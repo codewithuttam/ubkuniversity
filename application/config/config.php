@@ -1,6 +1,25 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+
+$allowedOrigins = [
+    'https://easy.ubkerp.com',   // Production frontend
+    'http://localhost:3000',     // Optional: for local testing
+];
+
+if (isset($_SERVER['HTTP_ORIGIN']) && in_array($_SERVER['HTTP_ORIGIN'], $allowedOrigins)) {
+    header("Access-Control-Allow-Origin: {$_SERVER['HTTP_ORIGIN']}");
+    header("Access-Control-Allow-Methods: GET, POST, OPTIONS, PUT, DELETE");
+    header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
+    header("Access-Control-Allow-Credentials: true");
+}
+
+// Handle preflight (OPTIONS) requests immediately
+if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
+
 /*
 |--------------------------------------------------------------------------
 | Base Site URL
@@ -25,7 +44,7 @@ ss
 */
 
 
-$config['base_url'] = 'http://192.168.0.12/bansal_group/';
+$config['base_url'] = 'https://system.ubkerp.com/webservice/';
 // $config['base_url'] = 'http://192.168.0.109/newschoolERP/api/';
 
 /*
@@ -132,7 +151,7 @@ $config['subclass_prefix'] = 'MY_';
 | Or if you have your vendor/ directory located somewhere else, you
 | can opt to set a specific path as well:
 |
-|	$config['composer_autoload'] = FCPATH . 'vendor/autoload.php';
+|	$config['composer_autoload'] = '/path/to/vendor/autoload.php';
 |
 | For more information about Composer, please visit http://getcomposer.org/
 |
