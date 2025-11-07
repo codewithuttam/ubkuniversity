@@ -1,0 +1,1448 @@
+<?php
+if (!defined('BASEPATH')) exit('No direct script access allowed');
+/*
+	Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
+	© CODE COPY RIGHT: UBK INFOTCH PVT LTD
+	® ALL RIGHT RESERVED  
+*/
+require APPPATH . '/libraries/CreatorJwt.php';
+class FessStatement extends CI_Controller
+{
+	public function __construct()
+	{
+		parent::__construct();
+		$this->objOfJwt = new CreatorJwt();
+		$this->load->model('FeesCollection_model');
+		$this->load->model('Notification_model');
+		$this->load->model('Branch_model');
+		$this->load->model('Common_model');
+		$this->load->helper('main_helper');
+		$this->load->helper('fees_helper');
+		$this->load->helper('notification_helper');
+		//header('Access-Control-Allow-Origin: *');
+		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
+		//header('Access-Control-Max-Age: 1000');
+		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+	}
+	/*----------------------------------------DO NOT TOUCH TESTED OKAY-------------------------------------------------------*/
+	public function index()
+	{
+		$fees_helper = new Fees_helper();
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+			try {
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+
+				$year = $this->input->get('year');
+				$month = $this->input->get('month');
+				$page = $this->input->get('page');
+				$perPage = $this->input->get('per_page');
+				$years_months = $year . '-' . $month;
+				$class = $this->input->get('class_id');
+				$section_id = $this->input->get('section_id');
+				$batch_id = '';
+				$date = $year . '-' . $month . '-01';
+				$academy_session_id = $this->input->get('session_id');
+				$totalRowsData = $this->FeesCollection_model->get_courceFeesDue_months_rows($branchID, $years_months, $class);
+				$session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+				$session_end = $session_details[0]['end_date'];
+
+				$totalRows = $totalRowsData['num_row'];
+				$getFeesDue = $this->FeesCollection_model->get_courceFeesDue_months($branchID, $years_months, $class);
+				$get_feesMasterpayment = array();
+				$except_Course_dueStudent_ids = $fees_helper->getStudentExceptCourseDue($totalRowsData['data'], $class, $section_id, $batch_id, $branchID, $date, $session_end, $academy_session_id);
+				if ($except_Course_dueStudent_ids) {
+					$total_student_in_due = array_merge($totalRowsData['data'], $except_Course_dueStudent_ids);
+				} else {
+					$total_student_in_due = array_merge($totalRowsData['data'], []);
+				}
+				if (is_array($except_Course_dueStudent_ids)) {
+					if (count($except_Course_dueStudent_ids) > 0) {
+						$get_feesMasterpayment = $this->FeesCollection_model->searchfeesByFeesMasterStudentIds($total_student_in_due, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+					}
+				}
+				$get_feesMasterpaymentAllPaidStudent = $this->FeesCollection_model->searchfeesByFeesMasterStudentIdsPaidStudents($total_student_in_due, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+				$all_due_array = array_merge($getFeesDue, $get_feesMasterpayment);
+				$all_array = array_merge($all_due_array, $get_feesMasterpaymentAllPaidStudent);
+				if (count($all_array) > 0) {
+					$total_page = count($all_array) / $perPage;
+					$arr = array('Status' => "Success", "data" => $all_array, 'pagination' => array('current_page' => $page, 'total_pages' => $total_page, 'total_rows' => count($all_array)));
+				} else {
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function searchfeesByClassBatchDueDate()
+	{
+		$fees_helper = new Fees_helper();
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$page = $this->input->get('page');
+				$perPage = $this->input->get('per_page');
+				$date = $this->input->get('date');
+				$class = $this->input->get('class_id');
+				$section_id = $this->input->get('section_id');
+				$academy_session_id = $this->input->get('session_id');
+				$search_keywords = $this->input->get('keywords');
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+
+				if (!empty($search_keywords)) {
+					$keywords = str_replace(' ', '', $search_keywords);
+					$studentDataDetails = $this->FeesCollection_model->serachStudent($branchID, $academy_session_id, $keywords);
+					$total_page = $studentDataDetails['rows'] / $perPage;
+					$arr = array('Status' => "Success", "data" => $studentDataDetails['data'], 'pagination' => array('current_page' => $page, 'total_pages' => $total_page, 'total_rows' => $studentDataDetails['rows']));
+				} else {
+					if (empty($date) || empty($class) || $class == 0) {
+						$arr = array('Status' => "Success",  "msg" => "please entered all required field");
+					} else {
+						$batch_id = $this->input->get('batch_id');
+						$session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+						$session_end = $session_details[0]['end_date'];
+						$totalRowsData = $this->FeesCollection_model->searchfeesByClassBatchDueDate_rows($branchID, $date, $class, $section_id, $batch_id, $academy_session_id);
+						//print_r($totalRowsData);exit;
+						$getFeesDue = $this->FeesCollection_model->searchfeesByClassBatchDueDate($branchID, $date, $class, $section_id, $batch_id, $academy_session_id);
+						$totalRows = $totalRowsData['num_row'];
+						$get_feesMasterpayment = array();
+						//print_r($getFeesDue);exit;
+						$except_Course_dueStudent_ids = $fees_helper->getStudentExceptCourseDue($totalRowsData['data'], $class, $section_id, $batch_id, $branchID, $date, $session_end, $academy_session_id);
+						if ($except_Course_dueStudent_ids == '') {
+							$except_Course_dueStudent_ids = [];
+						}
+						$total_student_in_due = array_merge($totalRowsData['data'], $except_Course_dueStudent_ids);
+						if (is_array($except_Course_dueStudent_ids)) {
+							if (count($except_Course_dueStudent_ids) > 0) {
+								$get_feesMasterpayment = $this->FeesCollection_model->searchfeesByFeesMasterStudentIds($except_Course_dueStudent_ids, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+							}
+						}
+						$get_feesMasterpaymentAllPaidStudent = $this->FeesCollection_model->searchfeesByFeesMasterStudentIdsPaidStudents($total_student_in_due, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+						$current_session_paid = $get_feesMasterpaymentAllPaidStudent['data'];
+						//print_r($getFeesDue);exit;
+						/*-----------------------PREVIOUS YEAR FEES DUE CHECKING START HERE----------------------------------*/
+
+						$previousFeesArray = array();
+						if (count($get_feesMasterpaymentAllPaidStudent['id']) > 0) {
+							if ($student_history = $this->FeesCollection_model->student_history_fess_status($get_feesMasterpaymentAllPaidStudent['id'], $academy_session_id)) {
+								foreach ($student_history as  $previous_session) {
+									$previous_due = $fees_helper->getStudentExceptCourseDue($totalRowsData['data'], $previous_session['class_id'], $previous_session['section_id'], $batch_id, $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
+									if ($previous_due && count($previous_due) > 0) {
+										foreach ($previous_due as  $pre_val) {
+											array_push($previousFeesArray, $pre_val);
+										}
+									}
+								}
+							}
+						}
+						$previous_session_due_studentId = array_unique($previousFeesArray);
+						if (count($previous_session_due_studentId) > 0) {
+							$final_all_previous_paid = $this->FeesCollection_model->searchfeesByFeesMasterStudentIdsPaidStudents($previous_session_due_studentId, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+							$final_all_previous_due = $this->FeesCollection_model->searchfeesByFeesMasterStudentIdsDueStudents($previous_session_due_studentId, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+							$final_all_paid_witprevious_session = $final_all_previous_paid['data'];
+						} else {
+							$final_all_paid_witprevious_session = $current_session_paid;
+							$final_all_previous_due = $getFeesDue;
+						}
+
+						/*-----------------------PREVIOUS YEAR FEES DUE CHECKING END HERE----------------------------------*/
+						$all_current_session_due_array = array_merge($getFeesDue, $get_feesMasterpayment);
+						$all_due_array = array_merge($all_current_session_due_array, $final_all_previous_due);
+						$all_array = array_merge($all_due_array, $final_all_paid_witprevious_session);
+						// array unique to remove the duplicate student 
+						$result = array_values(array_combine(array_column($all_array, 'id'), $all_array));
+						if (count($result) > 0) {
+							$total_page = count($result) / $perPage;
+							$arr = array('Status' => "Success", "data" => $result, 'pagination' => array('current_page' => $page, 'total_pages' => $total_page, 'total_rows' => count($result)));
+						} else {
+							$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+						}
+					}
+				}
+				echo json_encode($arr);
+				exit;
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function searchfeesByDueDateStatus()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			$due_date = $this->input->get('date');
+			$payment_status = $this->input->get('payment_status');
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$page = $this->input->get('page');
+				$perPage = $this->input->get('per_page');
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$totalRows = $this->FeesCollection_model->searchfeesByDueDateStatus_rows($branchID, $due_date, $payment_status);
+				if ($totalRows > $perPage) {
+					$totalPages = ceil($totalRows / $perPage);
+				} else {
+					$totalPages = 1;
+				}
+				if ($totalRows == 0) {
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+				} else {
+					if ($page <= 0 || $page > $totalPages) {
+						$arr = array(
+							'Status' => "Failed",
+							'data' => [],
+							'msg' => "Invalid page number."
+						);
+					} else {
+						$offset = ($page - 1) * $perPage;
+						$getFeesDue = $this->FeesCollection_model->searchfeesByDueDateStatus($branchID, $due_date, $payment_status);
+						http_response_code('200');
+						$arr = array('Status' => "Success", "data" => $getFeesDue, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
+						echo json_encode($arr);
+					}
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function getStudentFeesDetails()
+	{
+		$fees_helper = new Fees_helper();
+		$todayDate =  Date("Y-m-d");
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$params   = json_decode(file_get_contents('php://input'), true);
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$isSchool = ($jwtData['role'] == 'school');
+				$staffID = $isSchool ? '' : $jwtData['ID'];
+				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+				//print_r($jwtData);exit;
+				$latedata = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
+				$student_id = $params['student_id'];
+				$searchDate = $params['search_date'];
+				$class = $params['class_id'];
+				$academy_session_id = $params['session_id'];
+				if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
+					$arr = array('Status' => "Success", "msg" => "please entered all required field");
+				} else {
+					$session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+					$session_end = $session_details[0]['end_date'];
+					$upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
+					$upcoming_feescount = count($upcoming_fees);
+					if ($this->FeesCollection_model->searchStudentTransportfees($branchID, $student_id)) {
+						$trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
+						foreach ($trasport_fees as $trasportFees) {
+							array_push($upcoming_fees, $trasportFees);
+						}
+					}
+					/*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
+
+
+					$previousFeesArray = array();
+					if ($student_history = $this->FeesCollection_model->student_history($student_id, $academy_session_id)) {
+						foreach ($student_history as $key => $previous_session) {
+							$previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
+							if (count($previous_due) > 0) {
+								foreach ($previous_due as $key => $pre_val) {
+									array_push($previousFeesArray, $pre_val);
+								}
+							}
+						}
+					}
+					foreach ($previousFeesArray as $key => $previous_fees_due) {
+						array_push($upcoming_fees, $previous_fees_due);
+					}
+
+
+					/*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
+					$getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
+					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID);
+					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+					$getStudentFeesDetails = array();
+					foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
+						//print_r($emidata);
+						if ($emidata['status'] == 'due') {
+							if ($todayDate > $emidata['emi_date']) {
+								$datetime1 = new DateTime($todayDate);
+								$datetime2 = new DateTime($emidata['emi_date']);
+
+								$difference = $datetime1->diff($datetime2);
+								$nodays = $difference->days;
+								if ($latedata > 0) {
+									$late_fine = $latedata[0]['fine_type'];
+									$fine_amount = $latedata[0]['fine_amount'];
+									$emidata['late_fine'] = $nodays * $fine_amount;
+								}
+							} else {
+
+								$emidata['late_fine'] = 0;
+							}
+						} else {
+							$emidata['late_fine'] = 0;
+						}
+						array_push($getStudentFeesDetails, $emidata);
+					}
+					$getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
+					$getPaidRecipt = $this->FeesCollection_model->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
+					foreach ($getPaidRecipt as $key => $receipt) {
+						$get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+						$getFeesTrasportPaid = $this->FeesCollection_model->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+						$payment_paid = $this->FeesCollection_model->paymentHistoryFeesMasterSum($receipt['fees_receipt_id'], $branchID);
+						$total_paid = $payment_paid->total_paid;
+						$getPaidRecipt[$key]["total_paid_amount"] = $total_paid;
+						if (count($get_paid) > 0) {
+							$getPaidRecipt[$key]["children"] = $get_paid;
+						}
+						if (count($getFeesTrasportPaid) > 0 && count($get_paid) > 0) {
+							$traportFess = true;
+							foreach ($getFeesTrasportPaid as $transportfess) {
+								array_push($getPaidRecipt[$key]["children"], $transportfess);
+							}
+						}
+						if (count($getFeesTrasportPaid) > 0) {
+							$traportFess = true;
+							foreach ($getFeesTrasportPaid as $transportfess) {
+								array_push($getPaidRecipt[$key], $transportfess);
+							}
+						}
+					}
+					usort($upcoming_fees, function ($a, $b) {
+						return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
+					});
+					$monthlySummary_upcoming = [];
+					$monthMap = [];
+					// Sort the array by next_due_date short by monthly merge all the fees in same month
+					foreach ($upcoming_fees as $fee) {
+						$monthKey = date('Y-m', strtotime($fee['next_due_date']));
+
+						if (!isset($monthMap[$monthKey])) {
+							$monthMap[$monthKey] = count($monthlySummary_upcoming); // index in summary array		
+							$monthlySummary_upcoming[] = [
+								'titel' => '',
+								'group_name' => '',
+								'id' => strtotime($monthKey),
+								'next_due_date' => $monthKey,
+								'count' => 0,
+								'total_due_amount' => 0.0,
+								'due_amount' => 0,
+								'total_late_fine' => 0,
+								'late_fine' => 0,
+								'children' => []
+							];
+						}
+						//$fees_name_str.= $fee['fees_name'] . ', ';
+						//$fees_title_str = rtrim($fees_name_str, ', ');
+						$index = $monthMap[$monthKey];
+						@$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
+						$monthlySummary_upcoming[$index]['children'][] = $fee;
+						$monthlySummary_upcoming[$index]['count'] += 1;
+						$monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
+						$monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
+					}
+					//print_r($monthlySummary_upcoming); exit;
+					if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
+						http_response_code('200');
+						$arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $monthlySummary_upcoming, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data, 'receipt_info' => $receipt_info);
+					} else {
+						http_response_code('400');
+						$arr = array('Status' => "failed", 'message' => "No Data Found");
+					}
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function studentLedger()
+	{
+		$fees_helper = new Fees_helper();
+		$todayDate =  Date("Y-m-d");
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				//	$branchID=40;
+				//print_r($jwtData);exit;
+				//$latedata = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
+				$student_id = $this->input->get('student_id');
+				$searchDate = date('Y-m-d');
+				$academy_session_id = $this->input->get('session_id');
+				if (empty($academy_session_id) || empty($student_id) || empty($searchDate)) {
+					$arr = array('Status' => "Success", "msg" => "please entered all required field");
+					//exit;
+				} else {
+					$getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
+					$class =	$getStudentinformation[0]['class_id'];
+					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+					$session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+					$session_end = $session_details[0]['end_date'];
+					///$session_end = date('Y-m-d');
+					$today = date('Y-m-d');
+					if ($session_end >= $today) {
+						$session_end = date('Y-m-d', strtotime('+1 month'));
+					}
+					$upcoming_fees = $fees_helper->getstudentLedgerUpcomingReport($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
+					$upcoming_feescount = count($upcoming_fees);
+					if ($this->FeesCollection_model->searchStudentTransportfees($branchID, $student_id)) {
+						$trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
+						//echo "<pre>";
+						//print_r($trasport_fees);exit;
+
+						foreach ($trasport_fees as $trasportFees) {
+							array_push($upcoming_fees, $trasportFees);
+						}
+					}
+					/*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
+					$previousFeesArray = array();
+					if ($student_history = $this->FeesCollection_model->student_history($student_id, $academy_session_id)) {
+						foreach ($student_history as $key => $previous_session) {
+							$previous_due = $fees_helper->getstudentLedgerUpcomingReport($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
+							if (count($previous_due) > 0) {
+								foreach ($previous_due as $key => $pre_val) {
+									array_push($previousFeesArray, $pre_val);
+								}
+							}
+						}
+					}
+					//print_r($previousFeesArray);exit;
+					foreach ($previousFeesArray as $key => $previous_fees_due) {
+						array_push($upcoming_fees, $previous_fees_due);
+					}
+					/*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
+					//$getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
+					$payment_recipt_data = $this->FeesCollection_model->getstudentLeadgerAdmissionDetails($student_id, $branchID);
+					$getPaidRecipt = $this->FeesCollection_model->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
+					$paid_reciept = array();
+					foreach ($getPaidRecipt as $key => $receipt) {
+						$get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+						$getFeesTrasportPaid = $this->FeesCollection_model->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+
+						if (count($get_paid) > 0) {
+							//$getPaidRecipt[$key]["children"] = $get_paid;	
+							//array_push($paid_reciept,$get_paid);
+							foreach ($get_paid as $paid) {
+								array_push($paid_reciept, $paid);
+							}
+						}
+						if (count($getFeesTrasportPaid) > 0 && count($get_paid) > 0) {
+							$traportFess = true;
+							foreach ($getFeesTrasportPaid as $transportfess) {
+								array_push($paid_reciept, $transportfess);
+							}
+						}
+
+						if (count($getFeesTrasportPaid) > 0) {
+							$traportFess = true;
+							foreach ($getFeesTrasportPaid as $transportfess) {
+								array_push($paid_reciept, $transportfess);
+							}
+						}
+					}
+					usort($upcoming_fees, function ($a, $b) {
+						return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
+					});
+					$monthlySummary_upcoming = [];
+					$monthMap = [];
+					foreach ($upcoming_fees as $fee) {
+						$monthKey = date('Y-m-d', strtotime($fee['next_due_date']));
+
+						if (!isset($monthMap[$monthKey])) {
+							$monthMap[$monthKey] = count($monthlySummary_upcoming); // index in summary arra
+							$monthlySummary_upcoming[] = [
+								'titel' => '',
+								'group_name' => '',
+								'id' => strtotime($monthKey),
+								'next_due_date' => $monthKey,
+								'filiter_date' => $monthKey,
+								'count' => 0,
+								'due_amount' => 0.0,
+								'amount' => 0.0,
+								'total_late_fine' => 0,
+								'payment_type' => 'due'
+								//'children' => []
+							];
+						}
+						$index = $monthMap[$monthKey];
+						@$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
+						$monthlySummary_upcoming[$index]['count'] += 1;
+						$monthlySummary_upcoming[$index]['due_amount'] += $fee['due_amount'];
+						$monthlySummary_upcoming[$index]['amount'] += $fee['due_amount'];
+						$monthlySummary_upcoming[$index]['total_late_fine'] = $fee['late_fine'];
+					}
+					$getPaidRecipt_total = array_merge($payment_recipt_data, $paid_reciept);
+					usort($getPaidRecipt_total, function ($a, $b) {
+						return new DateTime($a['filiter_date']) <=> new DateTime($b['filiter_date']);
+					});
+					$total_report = array_merge($monthlySummary_upcoming, $getPaidRecipt_total);
+					$grouped = [];
+					foreach ($total_report as $item) {
+						// echo "<pre>";
+						// print_r($item);
+						if (!isset($item['filiter_date'])) {
+							continue;
+						}
+
+						$monthKey = substr($item['filiter_date'], 0, 7); // e.g. "2025-04"
+
+						if (!isset($grouped[$monthKey])) {
+							$grouped[$monthKey] = [
+								'month' => date('F Y', strtotime($monthKey . '-01')), // e.g. "April 2025"
+								'items' => []
+							];
+						}
+
+						$grouped[$monthKey]['items'][] = $item;
+					}
+					ksort($grouped);
+					foreach ($grouped as $monthKey => $group) {
+						$final[] = [
+							'month' => $group['month'],  // keep "April 2025"
+							'items' => $group['items']   // keep items inside
+						];
+					}
+
+					if (count($final) > 0) {
+						http_response_code('200');
+						$arr = array('Status' => "Success", 'total_report' => $final, 'receipt_info' => $receipt_info, "data" => $getStudentinformation);
+					} else {
+						http_response_code('400');
+						$arr = array('Status' => "failed", 'message' => "No Data Found");
+					}
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+
+	public function collect_payment()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$params   = json_decode(file_get_contents('php://input'), true);
+			$postData = $params['arg'];
+			$header = $this->input->request_headers();
+			$emi_id = $postData['emi_id'];
+			$payment_type = $postData['payment_type'];
+			$student_id = $postData['student_id'];
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Branch_manager';
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Employee';
+				}
+				if (empty($emi_id) || empty($payment_type) || empty($student_id)) {
+					http_response_code('400');
+					$arr = array(
+						'Status' => "Success",
+						'data' => [],
+						"msg" => "please entered all required field"
+					);
+					echo json_encode($arr);
+					exit;
+				} else {
+
+					$collect_fess = array(
+						'payment_mode' => $postData['payment_type'],
+						'notes' => $postData['notes'],
+						'attchement' => $postData['attchement'],
+						'emi_discount' => $postData['emi_discount'],
+						'status' => 'paid',
+						'payment_date' => date('Y-m-d H:i:s'),
+					);
+					if ($this->FeesCollection_model->collect_payment($emi_id, $student_id, $collect_fess)) {
+						$payment_recipt_data = $this->FeesCollection_model->getEmiDetails($emi_id, $branchID, $student_id);
+						$payment_reciept = array(
+							'receipt_no' => receiptNumber($branchID),
+							'Fees_info' => $payment_recipt_data[0]['Fees_info'],
+							'fees_discount' => $payment_recipt_data[0]['emi_discount'],
+							'receipt_amount' => $payment_recipt_data[0]['emi_amount'],
+							'receipt_date' => date('Y-m-d'),
+							'recived_by' => $staffID,
+							'role_type' => $role_type,
+							'payment_mode' => $postData['payment_type'],
+							'fk_student_id' => $student_id,
+							'fk_branchID' => $branchID,
+							'receipt_type' => 'Course_fees',
+							'payment_status' => 'paid',
+							'fk_emi_id' => $emi_id
+						);
+						if ($this->FeesCollection_model->add_receipt_transction($payment_reciept)) {
+							$branchName = $this->Branch_model->getBranchDetails($branchID);
+							$student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $student_id);
+							if (count($student_token) > 0) {
+								$payment_date = date('Y-m-d');
+								$title = "Payment Successful";
+								$message = "Dear Parent,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$postData['payment_type']} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
+								$message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
+								pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+								$notification_data = array(
+									"student_id" => $student_id,
+									"fk_branchID" => $branchID,
+									"type" => 'student',
+									"message" => $message,
+									"title" => $title
+								);
+								$notificationID = $this->Common_model->data_insert('notification_table', $notification_data);
+							}
+							http_response_code('200');
+							$arr = array('Status' => "Success", "data" => $payment_reciept);
+						} else {
+							http_response_code('400');
+							$arr = array('Status' => "failed", "data" => []);
+						}
+					} else {
+						http_response_code('400');
+						$arr = array('Status' => "failed", "data" => []);
+					}
+					echo json_encode($arr);
+					exit;
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function collectFessmasterPayment()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$params   = json_decode(file_get_contents('php://input'), true);
+			$postData = $params['arg'];
+			//$data = json_decode($postData['data'], true);
+			$fees_data = json_decode($postData['data'], true);
+			$header = $this->input->request_headers();
+			$payment_type = $postData['payment_type'];
+			$student_id = $postData['student_id'];
+
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Branch_manager';
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Employee';
+				}
+				$academy_session_id = $postData['session_id'];;
+				if (empty($payment_type) || empty($student_id) || empty($academy_session_id)) {
+					http_response_code('400');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+					echo json_encode($arr);
+					exit;
+				} else {
+					$due_amount = $postData['main_amount'] - $postData['recived_payment'];
+					if ($due_amount == 0) {
+						$payment_status = 'paid';
+					} else {
+						$payment_status = 'partially_paid';
+					}
+					$payment_reciept = array(
+						'receipt_no' => receiptNumber($branchID),
+						'Fees_info' => 'fess master payment',
+						'fees_discount' => $postData['emi_discount'],
+						'due_amount' => $due_amount,
+						'receipt_amount' => $postData['amount'],
+						'total_payable_amount' => $postData['main_amount'],
+						'receipt_date' => $postData['receipt_date'] ?? date('Y-m-d'),
+						'next_due_date' => @$postData['next_due_date'],
+						'fk_student_id' => $student_id,
+						'fk_branchID' => $branchID,
+						'receipt_type' => 'Fees_master',
+						'payment_mode' => $postData['payment_type'],
+						'notes' => $postData['notes'],
+						'recived_by' => $staffID,
+						'role_type' => $role_type,
+						'payment_status' => $payment_status,
+						'academy_session_id' => $academy_session_id,
+						'fk_emi_id' => 0
+					);
+					if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPayment($student_id, $payment_reciept, $fees_data)) {
+						$branchName = $this->Branch_model->getBranchDetails($branchID);
+						$student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $student_id);
+						if (count($student_token) > 0) {
+							$payment_date = date('Y-m-d');
+							$title = "Payment Successful";
+							$message = "Dear Parent,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$postData['payment_type']} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
+							$message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
+							pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+							$notification_data = array(
+								"student_id" => $student_id,
+								"fk_branchID" => $branchID,
+								"type" => 'student',
+								"message" => $message,
+								"title" => $title
+							);
+							$notificationID = $this->Common_model->data_insert('notification_table', $notification_data);
+						}
+						http_response_code('200');
+						$arr = array('Status' => "Success", "data" => $fees_recipt_id);
+					} else {
+						http_response_code('400');
+						$arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
+					}
+
+					echo json_encode($arr);
+					exit;
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function payment_recipt()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$admission_id = $this->input->get('admission_id');
+				if (empty($admission_id) || empty($branchID)) {
+					http_response_code('400');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+				} else {
+					if ($payment_recipt_data = $this->FeesCollection_model->getReciptDetails($admission_id, $branchID)) {
+						$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+						$paymentHistory = $this->FeesCollection_model->paymentHistory($admission_id, $branchID);
+						$receipt_settings = $this->FeesCollection_model->receipt_settings($branchID);
+						http_response_code('200');
+						$arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'paymentHistory' => $paymentHistory, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+					} else {
+						http_response_code('500');
+						$arr = array('Status' => "failed", "data" => []);
+					}
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function getReciptDetailsFeesMaster()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$receipt_id = $this->input->get('receipt_id');
+				$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+				$receipt_settings = $this->FeesCollection_model->receipt_settings($branchID);
+				if (empty($receipt_id) || empty($branchID)) {
+					http_response_code('500');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+				} else {
+					$trsportFees = false;
+					if ($payment_recipt_data = $this->FeesCollection_model->getReciptDetailsFeesMaster($receipt_id, $branchID)) {
+						$getFeesTrasportPaid = $this->FeesCollection_model->getFeesTrasportPaidPrint($branchID, $receipt_id);
+						$paymentHistory = $this->FeesCollection_model->paymentHistoryFeesMaster($receipt_id, $branchID);
+
+						//$trsportFees = false;
+						if (count($getFeesTrasportPaid) > 0) {
+							//$trsportFees = true;
+							foreach ($getFeesTrasportPaid as $transportfess) {
+								array_push($payment_recipt_data, $transportfess);
+							}
+						}
+						http_response_code('200');
+						$arr = array('Status' => "Success", "trsportFees" => $trsportFees,  'paymentHistory' => $paymentHistory,  "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+						echo json_encode($arr);
+						exit;
+					} else {
+						$getFeesTrasportPaid = $this->FeesCollection_model->getFeesTrasportPaidPrint($branchID, $receipt_id);
+						$paymentHistory = $this->FeesCollection_model->paymentHistoryFeesMaster($receipt_id, $branchID);
+						if (count($getFeesTrasportPaid) > 0) {
+							$arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory' => $paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+						} else {
+							$arr = array('Status' => "failed", "data" => []);
+						}
+						echo json_encode($arr);
+						exit;
+					}
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function PartiallyPaidRecipt()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$receipt_id = $this->input->get('receipt_id');
+				$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+				$receipt_settings = $this->FeesCollection_model->receipt_settings($branchID);
+				if (empty($receipt_id) || empty($branchID)) {
+					http_response_code('500');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+				} else {
+					if ($payment_recipt_data = $this->FeesCollection_model->PartiallyPaidRecipt($receipt_id, $branchID)) {
+
+						$arr = array('Status' => "Success", 'paymentHistory' => [], "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+					}
+					echo json_encode($arr);
+					exit;
+					//}
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function getReciptDetailsStore()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+
+				$receipt_id = $this->input->get('receipt_id');
+				if (empty($receipt_id) || empty($branchID)) {
+					http_response_code('400');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+				} else {
+					if ($payment_recipt_data = $this->FeesCollection_model->getReciptDetailsStore($receipt_id, $branchID)) {
+						$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+						$receipt_settings = $this->FeesCollection_model->receipt_settings($branchID);
+						http_response_code('200');
+						$arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+					} else {
+						http_response_code('400');
+						$arr = array('Status' => "failed", "data" => []);
+					}
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function getaddmissionFees()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				//print_r($jwtData);exit;
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$active_session = $this->input->get('session_id');
+
+				$class_id = $this->input->get('class_id');
+				$student_cat_id = $this->input->get('student_cat_id');
+				if (empty($class_id) || empty($branchID) || empty($student_cat_id)) {
+					http_response_code('400');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+				} else {
+					$total_fees = 0;
+					if ($admission_fees = $this->FeesCollection_model->getaddmissionFees($branchID, $student_cat_id, $class_id, $active_session)) {
+						foreach ($admission_fees as $key => $val) {
+							$total_fees += $val['amount'];
+						}
+
+						http_response_code('200');
+						$arr = array('Status' => "Success", "data" => $admission_fees, "total_fees" => $total_fees);
+					} else {
+						http_response_code('400');
+						$arr = array();
+					}
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function PartiallyPaid()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$params   = json_decode(file_get_contents('php://input'), true);
+			//print_r($params);exit;
+			$postData = $params['arg'];
+			$header = $this->input->request_headers();
+			$payment_type = $postData['payment_type'];
+			$admission_id = $postData['admission_id'];
+			$student_id = $postData['student_id'];
+			$receipt_type = $postData['receipt_type'];
+			$next_due_date = $postData['next_due_date'];
+			$recipt_id = $postData['recipt_id'];
+			$due_amount = $postData['dueamount'];
+			$academy_session_id = $postData['session_id'];
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Branch_manager';
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Employee';
+				}
+				if (empty($payment_type) || empty($admission_id) || empty($academy_session_id) || empty($student_id)) {
+					http_response_code('400');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+					echo json_encode($arr);
+					exit;
+				} else {
+					if ($due_amount == 0) {
+						$payment_status = 'paid';
+					} else {
+						$payment_status = 'partially_paid';
+					}
+
+					$payment_reciept = array(
+						'receipt_no' => receiptNumber($branchID),
+						'Fees_info' => 'Partially Paid',
+						'fees_discount' => $postData['discount'],
+						'receipt_amount' => $postData['amount'],
+						'due_amount' => $due_amount,
+						'receipt_date' => date('Y-m-d'),
+						'next_due_date' => $next_due_date,
+						'fk_student_id' => $student_id,
+						'fk_branchID' => $branchID,
+						'receipt_type' => 'Course_fees',
+						'payment_mode' => $postData['payment_type'],
+						'addmission_id' => $postData['admission_id'],
+						'recived_by' => $staffID,
+						'role_type' => $role_type,
+						'payment_status' => $payment_status,
+						'academy_session_id' => $academy_session_id,
+						'fk_emi_id' => 0
+					);
+					if ($fees_recipt_id = $this->FeesCollection_model->PartiallyPaid($student_id, $payment_reciept, $recipt_id)) {
+						http_response_code('200');
+						$arr = array('Status' => "Success", "data" => $fees_recipt_id);
+					} else {
+						http_response_code('400');
+						$arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
+					}
+
+					echo json_encode($arr);
+					exit;
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function PartiallyPaidFeesMaster()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$params   = json_decode(file_get_contents('php://input'), true);
+			$postData = $params['arg'];
+			$header = $this->input->request_headers();
+			$payment_type = $postData['payment_type'];
+			$recipt_id = $postData['recipt_id'];
+			$parent_recipt_id = $postData['parent_recipt_id'];
+			$student_id = $postData['student_id'];
+			$academy_session_id = $postData['session_id'];
+			$due_amount = $postData['dueamount'];
+			$next_due_date = $postData['next_due_date'];
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Branch_manager';
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					$role_type = 'Employee';
+				}
+				if (empty($payment_type) || empty($recipt_id) || empty($student_id) || empty($academy_session_id)) {
+					http_response_code('400');
+					$arr = array(
+						'Status' => "Failed",
+						"msg" => "please entered all required field"
+					);
+					echo json_encode($arr);
+					exit;
+				} else {
+					if ($due_amount == 0) {
+						$payment_status = 'paid';
+					} else {
+						$payment_status = 'partially_paid';
+					}
+					$payment_reciept = array(
+						'receipt_no' => receiptNumber($branchID),
+						'Fees_info' => 'Partially Paid',
+						'fees_discount' => $postData['discount'],
+						'receipt_amount' => $postData['amount'],
+						'total_payable_amount' => $postData['amount'],
+						'next_due_date' => $next_due_date,
+						'due_amount' => $due_amount,
+						'receipt_date' => date('Y-m-d'),
+						'fk_student_id' => $student_id,
+						'fk_branchID' => $branchID,
+						'receipt_type' => 'partially_paid',
+						'payment_mode' => $postData['payment_type'],
+						'academy_session_id' => $academy_session_id,
+						'parent_recipt_id' => $recipt_id,
+						'recived_by' => $staffID,
+						'role_type' => $role_type,
+						'payment_status' => $payment_status,
+						'fk_emi_id' => 0
+					);
+
+					if ($fees_recipt_id = $this->FeesCollection_model->PartiallyPaidFeesMaster($student_id, $payment_reciept, $parent_recipt_id)) {
+						http_response_code('200');
+						$arr = array('Status' => "Success", "data" => $fees_recipt_id);
+					} else {
+						http_response_code('400');
+						$arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
+					}
+
+					echo json_encode($arr);
+					exit;
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+
+	public function getStudenttranstionlog()
+	{
+
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$student_id = $this->input->get('student_id');
+				$getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
+				$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+				$payment_log = $this->FeesCollection_model->getStudenttranstionlog($student_id, $branchID);
+				http_response_code('200');
+				$arr = array('Status' => "Success", "payment_log" => $payment_log, 'receipt_info' => $receipt_info, "data" => $getStudentinformation);
+				echo json_encode($arr);
+				exit;
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function branchHeader()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+				http_response_code('200');
+				$arr = array('Status' => "Success", 'receipt_info' => $receipt_info);
+				echo json_encode($arr);
+				exit;
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+
+	public function addFine()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$isSchool = ($jwtData['role'] == 'school');
+				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+				$arr = array(
+					'fine_amount' => $this->input->post('fine_amount'),
+					'fine_type' => $this->input->post('fine_type'),
+					'fine_start_after_nodays' => $this->input->post('fine_start_after_nodays'),
+					'to_days' => $this->input->post('to_days'),
+					'fk_branchID' => $branchID,
+					'created_at' => date('Y-m-d H:i:s'),
+				);
+				if ($this->Common_model->data_insert('manage_fine', $arr)) {
+					http_response_code('200');
+					$arr = array('Status' => "Success", 'message' => 'Fine Added Successfully');
+				} else {
+					http_response_code('400');
+					$arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+
+	public function editFine()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$isSchool = ($jwtData['role'] == 'school');
+				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+
+				$fine_id = $this->input->post('fine_id');
+				if (empty($fine_id)) {
+					http_response_code('400');
+					echo json_encode(array('Status' => 'failed', 'message' => 'Fine ID is required'));
+					exit;
+				}
+				$arr = array(
+					'fine_amount' => $this->input->post('fine_amount'),
+					'fine_type' => $this->input->post('fine_type'),
+					'fine_start_after_nodays' => $this->input->post('fine_start_after_nodays'),
+					'to_days' => $this->input->post('to_days'),
+					'updated_at' => date('Y-m-d H:i:s'),
+				);
+				$where = array('id' => $fine_id, 'fk_branchID' => $branchID);
+				if ($this->Common_model->data_update('manage_fine', $arr, $where)) {
+					http_response_code('200');
+					$arr = array('Status' => "Success", 'message' => 'Fine Updated Successfully');
+				} else {
+					http_response_code('400');
+					$arr = array('Status' => "failed", 'message' => '!ohh something went Wrong please try Again');
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+
+	public function	getfineDetailsById()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$isSchool = ($jwtData['role'] == 'school');
+				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+				$fine_id = $this->input->get('fine_id');
+				if (empty($fine_id)) {
+					http_response_code('400');
+					echo json_encode(array('Status' => 'failed', 'message' => 'Fine ID is required'));
+					exit;
+				}
+				$where = array('id' => $fine_id, 'fk_branchID' => $branchID);
+				$fine_details = $this->Common_model->fetch_all_table_new('manage_fine', $where);
+				if (empty($fine_details)) {
+					http_response_code('400');
+					echo json_encode(array('Status' => 'failed', 'message' => '!ohh something went Wrong please try Again'));
+					exit;
+				}else{
+					http_response_code('200');
+					$arr = array('Status' => "Success", "data" => $fine_details);
+					echo json_encode($arr);
+					exit;
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+
+
+	public function getfineList()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$isSchool = ($jwtData['role'] == 'school');
+				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+				$arr = array(
+					'fk_branchID' => $branchID,
+				);
+				$fine_list = $this->Common_model->fetch_all_table_new('manage_fine', $arr);
+				http_response_code('200');
+				$arr = array('Status' => "Success", "data" => $fine_list, 'pagination' => array('current_page' => 1, 'total_pages' => 1, 'total_rows' => count($fine_list)));
+				echo json_encode($arr);
+				exit;
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function deleteFine($fine_id)
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'DELETE') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$isSchool = ($jwtData['role'] == 'school');
+				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+				//$fine_id = $this->input->post('fine_id');
+				if (empty($fine_id)) {
+					http_response_code('400');
+					echo json_encode(array('Status' => 'failed', 'message' => 'Fine ID is required'));
+					exit;
+				}
+				$arr = array(
+					'fk_branchID' => $branchID,
+				);
+				$where = array('id' => $fine_id, 'fk_branchID' => $branchID);
+				if ($this->Common_model->data_remove('manage_fine', $where)) {
+					http_response_code('200');
+					$arr = array('Status' => "Success", 'message' => 'Fine Deleted Successfully');
+				} else {
+					http_response_code('400');
+					$arr = array('Status' => "failed", 'message' => '!ohh something went Wrong please try Again');
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	// public function checkfine($fine_type,$due_date,$school_id)
+	// {
+	// 	$paid_date = date('Y-m-d');
+	// 	return $this->FeesCollection_model->calculateFine($fine_type, $due_date, $paid_date, $school_id);
+		
+	// }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	/*------------------------DO NOT TOUCH TESTED OKAY-------------------------------------------------------*/
+}

@@ -1,0 +1,595 @@
+
+@font-face
+{
+    font-family: PlayFont;
+    src: url('http://digiprofile.in/fonts/play.ttf');
+    font-weight: normal;
+    font-style: normal;
+}
+@font-face
+{
+    font-family: PlayBold;
+    src: url('http://digiprofile.in/fonts/play-bold.ttf');
+    font-weight: normal;
+    font-style: normal;
+}
+        
+
+html,body,div,span,applet,object,iframe,h1,h2,h3,h4,h5,h6,p,blockquote,pre,a,abbr,acronym,address,big,cite,code,del,dfn,em,
+font,img,ins,kbd,q,s,samp,small,strike,strong,sub,tt,var,dl,dt,dd,ol,ul,li,fieldset,form,label,legend,table,caption,tbody,tfoot,thead,tr,th,td
+{
+    margin:0;
+    padding:0;
+    border:0;
+    outline:0;
+    font-weight:inherit;
+    font-style:inherit;
+    font-size:100%;
+    font-family:inherit;
+    vertical-align:baseline;
+    font-family:PlayFont;
+}
+
+:focus{outline:0}
+
+body
+{
+    line-height:1;
+    color:black;
+    background-color:#E4E4E4;
+    background-image:url('images/background.jpg');
+    font-family:Tahoma;
+    min-height:100%;
+}
+
+blockquote:before,blockquote:after,q:before,q:after
+{
+    content:""
+}
+
+blockquote,q
+{
+    quotes:"" ""
+}
+
+iFrame 
+{
+    padding-top:1px;
+    padding-bottom: 1px;
+}
+
+h2
+{
+    font-size: 17px;
+    font-family: playBold;
+    color: #666;
+    text-transform: uppercase;
+    margin: 10px 0px 5px 0px;
+}
+
+hr
+{
+    margin:5px 0px 10px;
+    width:100%;
+    height: 1px;
+    background: #ccc;
+    display:block;
+    border:none;
+}
+
+.logo {
+	text-align:center;
+	max-width:100%;
+}
+.logo img {
+	max-height:50px;
+	padding-bottom: 7px;
+	padding-top: 7px;
+}
+.logoText
+{
+    color: White;
+    font-size: 35px;
+    font-family: Arial;
+    text-decoration: none;
+    margin: 5px 0px;
+}
+        
+@media only screen and (max-width : 400px)
+{
+    .logoText
+    {
+        color: White;
+        font-size: 32px;
+        font-family: Arial;
+        text-decoration: none;
+    }
+}
+@media only screen and (max-width : 320px)
+{
+    .logoText
+    {
+        color: White;
+        font-size: 27px;
+        font-family: Arial;
+        text-decoration: none;
+    }
+}
+.logo p
+{
+    padding: 0px;
+}
+
+.sliderBox
+{
+    width:95%;
+    margin:5px 2.5%;
+    overflow:hidden;
+}
+
+.inp2
+{
+    color: #ccc;
+    padding: 11px 0px;
+    display: inline-block;
+    width: 100%;
+    background: #fff;
+    border: 2px solid #606360;
+    font-size: 12px;
+    text-indent: 10px;
+    border-radius: 4px;
+    margin-left: -2px;
+}
+
+.inp2:focus
+{
+    background-color:aliceblue;
+    color:#666;
+    border:1px solid red;
+}
+.submitButton
+{
+    text-decoration: none;
+    color: #fff;
+    cursor: pointer;
+    /* width: 80px; */
+    text-align: center;
+    padding: 9px 20px;
+    background-color: #606360;
+    display: inline-block;
+    position: relative;
+    top: -36px;
+    /* border-top: 1px groove #999; */
+    border-radius: 0px 4px 4px 0px;
+    /* box-shadow: 0px 0px 2px 1px #111; */
+    margin-right: 4px;
+    float: right;
+    font-size: 13px;
+    font-family: tahoma;
+    right: 0%;
+}
+.submitButton img
+{
+    height:25px;
+    position:relative;
+    top:-33px;
+}
+
+.gridAnc
+{
+    width:98%;
+    margin: 10px 1%;
+    background:white;
+    height:0px;
+    padding-bottom:49%;
+    display:inline-block;
+	color: #fff;
+    text-decoration:none;
+    vertical-align:bottom;
+	font-size:18px;	
+}
+
+.gridAnc img
+{
+	height:auto;	
+	width:50%;	
+	float:right;
+}
+
+.gridAnc center
+{
+ float: right;
+  width: 49%;
+  height: 80px;
+  margin-top: 20%;
+  margin-bottom:5px;
+  font-size: 15px;
+  line-height: 15px;
+  vertical-align: middle;
+  overflow:hidden;
+}
+.gridAnc span
+{
+	font-size:11px;	
+	border:1px solid white;
+	padding:3px 5px;
+}
+
+.gridImageLeft
+{
+    padding:0%;
+    width:100%;
+}
+
+.gridAnc h3
+{
+    position: relative;
+    bottom: 30px;
+    display: block;
+    font-size: 12px;
+    line-height: 21px;
+    background: green;
+    color: white;
+    text-indent: 15px;
+    opacity: 0.9;
+}
+
+.heading
+{
+    font-size:16px;
+    color:#2b83f3;
+    font-family:PlayBold;
+    font-weight:bold;
+    line-height:20px;
+    margin:8px 0px 3px;
+}
+
+.para
+{
+    font-size: 15px;
+    line-height: 22px;
+    letter-spacing: .3px;
+    text-align: jusify;
+    font-family:PlayFont;
+    margin:5px 0px 15px;
+}
+
+.circleFix
+{
+    position: fixed;
+    bottom: 35px;
+    right: 4%;
+    height: 40px;
+    width: 40px;
+    background: darkgray;
+    border-radius: 20px;
+    z-index: 1000;
+    box-shadow: 0px 0px 5px #111;
+    z-index:1000;
+} 
+
+.circleFix img
+{
+    width:24px;
+    padding:8px;
+}
+.buttonFade
+{
+    display: none;
+    width: 100%;
+    background: #fff;
+    opacity: .9;
+    height: 5000px;
+    position: fixed;
+    top: 0px;
+    overflow: hidden;
+    -moz-transition: all 2s ease-out;
+    -webkit-transition: all 2s ease-out;
+    -o-transition: all 2s ease-out;
+    transition: all 2s ease-out;
+    z-index:100;
+}
+
+.quickLinks
+{
+    display: inline;
+    position: fixed;
+    bottom: 90px;
+    right: 4%;
+}
+
+.quickLinks a
+{
+    text-decoration: none;
+    display: inline-block;
+    width: 100%;
+    text-align: right;
+    font-size: 14px;
+    font-family: Calibri;
+    color: #444;
+    font-weight: bold;
+    margin:7px 0px;
+}
+
+
+
+.textSpan
+{
+    position: relative;
+    top: -18px;
+    right: 10px;
+    padding: 3px 20px;
+    background: #6d6b6b;
+    box-shadow: 0px 0px 5px black;
+    margin-right:10px;
+}
+
+.pictureSpan
+{
+    height: 25px;
+    width: 25px;
+    border-radius: 20px;
+    box-shadow: 0px 0px 5px #fff;
+    padding: 8px;
+}
+
+.c3
+{
+    background-color:#3a7bdc;
+}
+.c1
+{
+    background-color:#197B2E;
+}
+.c2
+{
+    background-color:#DD4C39;
+}
+.c0
+{
+    background-color:#105C96;
+}
+.c4
+{
+    background-color:#EB292A;
+}
+.c5
+{
+    background-color: #2A9CCE;
+}
+
+
+
+.footer 
+{
+    padding-top: 5px;
+    padding-bottom:5px;
+    background-color: #eee;	
+    text-align: center;
+    margin:10px auto 0px auto;
+    font-size:11px;
+}
+
+.d0
+{
+    background-color:#5D697E;
+    
+}
+.d1
+{
+    background-color:#D49072;    
+}
+
+.pageloaddiv
+{
+    position: fixed;
+    left: 0px;
+    top: 0px;
+    width: 100%;
+    height: 100%;
+    z-index: 1000;
+    background-color: #000;
+    opacity: 0.95;
+    filter: alpha(opacity=90);
+    -moz-opacity: 0.95;
+}
+
+.registrationDivOuter
+{
+    width:92.6%;
+    position:relative;
+    border:1px solid black;
+    margin:25% 3.5%;
+    opacity:.95;
+    z-index:10000;
+}
+
+.innerDiv
+{
+    width:auto;
+    padding:10px 15px 30px;
+    border-radius:6px;
+    border: 1px solid white;  
+    background:floralwhite;      
+}
+
+.skipButton
+{
+    float:right;
+    font-size:10px;
+    color:#333;
+    padding:10px 5px;
+}
+
+.inp
+{   
+    -webkit-appearance: button;     
+    color:#666;
+    font-weight:300;
+    padding: 5px 0px;
+    display: block;
+    width: 100%;
+    background: rgba(174, 175, 164, 0.14);
+    /*background:-webkit-linear-gradient(#FAFAFA, #F4F4F4 40%, #E5E5E5);*/
+    outline: none;
+    border-radius: 3px;
+    -webkit-border-radius: 3px;
+    -moz-border-radius: 3px;
+    -o-border-radius: 3px;
+    font-size:14px; 
+    margin-top: 5px;
+    margin-bottom: 5px;    
+    border: 1px #AAA solid;   
+    text-indent:10px;    
+}
+    
+.inp:focus
+{
+    background:transparent;
+    color:#666;
+    border:1px gray inset;
+}
+
+.sinp 
+{
+   -webkit-appearance: button;
+   -webkit-border-radius: 3px;
+   -webkit-box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
+   -webkit-padding-end: 20px;
+   -webkit-padding-start: 2px;
+   -webkit-user-select: none;
+   background: rgba(174, 175, 164, 0.14);
+   background-image: url(../../../tinypic.com/images/goodbye.jpg), -webkit-linear-gradient(#FAFAFA, #F4F4F4 40%, #E5E5E5);
+   background-position: 97% center;
+   background-repeat: no-repeat;
+   border: 1px solid #AAA;
+   color:#666;
+   font-weight:300;
+   font-size: 13px;
+   overflow: hidden;
+   padding: 5px;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   width: 100%;
+}
+
+.btn
+{
+    font-family: 'Baumans', cursive;
+    padding: 7px 0px;
+    color: #FFF;
+    cursor: pointer;
+    position: relative;            
+    -webkit-border-radius: 4px;
+    -moz-border-radius: 4px;
+    -o-border-radius: 4px;
+    border: 1px solid rgb(71, 78, 17);
+    background:lightslategrey;
+    width:100%;
+    margin:10px 0px 5px;
+    text-align:center;
+}
+
+.txtbg
+{
+    background-image: url(../../../tinypic.com/images/goodbye.jpg), -webkit-linear-gradient(#FAFAFA, #F4F4F4 40%, #E5E5E5);
+    background-position: 97% center;
+    background-repeat: no-repeat;
+}
+    
+span
+{
+    font-size: 12px;
+    font-family: PlayFont;
+    font-style: normal;
+    text-transform: uppercase;
+    margin: 1px 0px;
+    color: white;
+    letter-spacing: 1px;
+}
+
+input[type=radio], input[type=checkbox] {
+    display:none;
+}
+        
+input[type=checkbox] + label:before {
+    content: "";  
+    display: inline-block;  
+    width: 14px;  
+    height: 14px;  
+    vertical-align:middle;
+    margin: 3px 8px 3px 9px;  
+    background-color: #aaa;  
+    box-shadow: inset 1px 2px 2px rgba(0, 0, 0, .3);
+    border-radius: 4px;  
+}
+input[type=checkbox]:checked + label:before {
+    content:"\2714"; /* Tick */
+    color:white;
+    background-color: #666; 
+    text-align:center;
+    line-height:15px;
+    text-shadow:0px 0px 3px #eee;
+}
+        
+.button {
+    /* POSITIONING */
+    padding: 8px 0px;
+    text-align:center;
+    border-radius: 8px;
+    position: relative;
+    float: left;
+
+    /* BUTTON STYLING */
+    border-top: 1px solid #fff;
+    box-shadow: 0 5px 8px #002851, 0 8px 0 #002851, -2px 1px 0 #003872, 2px 1px 0 #003872, 0px 8px 10px #000, 0 10px 30px #1b1b1b;
+
+    /* FONT STYLING */
+    font: bold 14px 'Trebuchet Ms', helvetica;
+    letter-spacing: 1px;
+    text-decoration: none;
+    text-shadow: -1px -1px 1px #00172e,1px 1px 1px #a1cfff;
+    color: #14467a;
+}
+
+.button:hover {  
+    /* BUTTON SHADOW */
+    box-shadow: 0 6px 6px #002851, 0 6px 0 #002851, -1px 0px 0 #003872, 0px 0px 0 #003872, 0px 7px 8px #000, 0 7px 20px #1b1b1b;
+}
+
+.button:active {  
+    border-top: 1px solid #cde4fc;
+    /* BUTTON SHADOW */
+    box-shadow: 0 0px 0px #002851, 0 3px 0 #002851, 0px 0px 0 #003872, 0px 0px 0 #003872, 0px 2px 4px #000, 0 2px 10px #1b1b1b;
+}
+
+/* BLUE GRADIENT ON BUTTON */
+.grad {
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,rgba(114,184,255,1)), color-stop(100%,rgba(64,150,238,1)));
+    background: linear-gradient(to bottom, rgba(114,184,255,1) 0%,rgba(64,150,238,1) 100%);
+}
+
+/* ANIMATE THE BUTTON */
+.transition,
+.transition:hover,
+.transition:active
+{
+    -webkit-transition: all 0.3s ease-in-out;
+    -moz-transition: all 0.3s ease-in-out;
+    -o-transition: all 0.3s ease-in-out;
+    transition: all 0.3s ease-in-out;
+    top: 0px;
+    left: 0px;
+}
+
+.highlight 
+{
+    position: relative;
+    margin: -200px auto 0 auto;
+    width: 45%;
+    height: 30px;
+    opacity: 0.4;
+    background: -moz-radial-gradient(top, ellipse cover, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 100%);
+    background: -webkit-gradient(radial, top top, 0px, center center, 100%, color-stop(0%,rgba(255,255,255,1)), color-stop(100%,rgba(255,255,255,0)));
+    background: -webkit-radial-gradient(top, ellipse cover, rgba(255,255,255,0.3) 0px,rgba(255,255,255,0) 275px);
+}
