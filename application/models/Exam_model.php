@@ -2626,4 +2626,9 @@ class Exam_model extends CI_Model
 		return $totals;
 	}
 
+	public function getTotalsForSubjectType($branchID, $exam_id, $student_id, $subject_type)
+	{
+		return $this->getExamTotalsByType($branchID, $exam_id, $student_id, $subject_type);
+	}
+
 }

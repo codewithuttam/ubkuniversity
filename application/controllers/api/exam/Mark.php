@@ -15,6 +15,7 @@ class Mark extends CI_Controller
 		$this->load->model('Common_model');
 		$this->load->model('Attendace_model');
 		$this->load->model('Academy_model');
+		$this->load->helper('exam_helper');
 		//header('Access-Control-Allow-Origin: *');
 		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
 		//header('Access-Control-Max-Age: 1000');
@@ -740,8 +741,6 @@ class Mark extends CI_Controller
 
 	private function getstudentExammarks($branchID, $studentID, $exam, $session_id)
 	{
-		//echo 1111; exit;
-		//echo "branchID====$branchID=====studentID====$studentID=== exam =====$exam ====$session_id "; exit;
 		$total_marks = 0;
 		$out_of = 0;
 		$all_total_assesment_marks = 0;
@@ -761,55 +760,25 @@ class Mark extends CI_Controller
 		$remarks = '';
 		$others = [];
 		$coscholasticgrade = $this->Common_model->fetch_all_table_new('gradecoscholastic', array('fk_branchID' => $branchID));
-		
-		if ($studentmain = $this->Exam_model->getmainadinationmarks($branchID, $exam, $studentID, 'Main')) {
-			$total_assesment = 0;
-			$main_totaltheory_marks = 0;
-			foreach ($studentmain as $key => $exam_marks_id) {
-				$main_totaltheory_marks += $exam_marks_id['totaltheory'];
-				$exam_type_marks_id = $exam_marks_id['exam_type_marks_id'];
-				if ($assementMarks =  $this->Exam_model->assementMarks($exam_type_marks_id)) {
-					$total_assesment += $assementMarks[0]['assessment_total'];
-				}
-			}
-			$total_main_exam_marks = $main_totaltheory_marks + $total_assesment;
-		}
-		if ($student_minor = $this->Exam_model->getmainadinationmarks($branchID, $exam, $studentID, 'Additional')) {
-
-			$total__minior_assesment = 0;
-			$minior_totaltheory_marks = 0;
-			foreach ($student_minor as $key => $exam_minory_marks_id) {
-				$minior_totaltheory_marks += $exam_minory_marks_id['totaltheory'];
-				$exam_type_marks_id = $exam_minory_marks_id['exam_type_marks_id'];
-				if ($assementMarksMinior =  $this->Exam_model->assementMarks($exam_type_marks_id)) {
-					$total__minior_assesment += $assementMarksMinior[0]['assessment_total'];
-				}
-			}
-			$total_minior_exam_marks = $minior_totaltheory_marks + $total__minior_assesment;
-		}
+		$mainTotals = calculateTotalsForSubjectType($branchID, $exam, $studentID, 'Main');
+		$total_main_exam_marks = $mainTotals['total'];
+		$additionalTotals = calculateTotalsForSubjectType($branchID, $exam, $studentID, 'Additional');
+		$total_minior_exam_marks = $additionalTotals['total'];
 		$notAssignedSubjectids = $this->Academy_model->removeAssignStudentSubject($branchID, $studentID, $session_id);
 		if ($student_data = $this->Exam_model->getstudentdatabyExams($branchID, $studentID)) {
-			$coscholastic_category = $this->Academy_model->getscholasticCategoryByClassIdExam($branchID, $student_data[0]['class_id']);
-			foreach ($coscholastic_category as $co_cat_key => $coscholastic_cat) {
-				$coscholastic = $this->Exam_model->getcoscholasticListByCategoryIdResult($coscholastic_cat['id'], $branchID, $studentID);
-				$coscholastic_category[$co_cat_key]['data'] = $this->Exam_model->getCoscholasticMarksResult($branchID, $studentID, $exam, $coscholastic_cat['id']);
-			}
+			$coscholastic_category = coscholastic_category($branchID, $student_data[0]['class_id'], $studentID, $exam);
 			if ($examDetails = $this->Exam_model->getExamDetails($branchID, $exam)) {
 				$assessment_type = $examDetails[0]['assessment_type'];
 				$assessment_id = $examDetails[0]['assessment_id'];
 				if ($schedule = $this->Exam_model->getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $student_data[0]['class_id'], $student_data[0]['section_id'], $notAssignedSubjectids)) {
-
 					if ($grade = $this->Exam_model->getgrade($branchID)) {
 						$grade = $grade;
 					} else {
 						$grade = [];
 					}
-					// echo "<pre>";
-					//  print_r($schedule);exit;
 					foreach ($schedule as $key => &$item) {
 						if (!empty($schedule[$key + 1])) {
 							if ($schedule[$key]['subjects_id'] == $schedule[$key + 1]['subjects_id']) {
-
 								if ((empty($schedule[$key]['practical_full_marks']) || $schedule[$key]['practical_full_marks'] == 0) && (empty($schedule[$key]['practical_pass_marks']) || $schedule[$key]['practical_pass_marks'] == 0)) {
 									$schedule[$key]['full_marks'] = $schedule[$key + 1]['full_marks'];
 									$schedule[$key]['passing_marks'] = $schedule[$key + 1]['passing_marks'];
@@ -824,12 +793,8 @@ class Mark extends CI_Controller
 							}
 						}
 					}
-					//echo "<pre>";
-					//	print_r($schedule);exit;
-
-
 					foreach ($schedule as $key => $examSchedule) {
-
+						// ***********Check the Student Attendance*********
 						if ($attendance_data = $this->Attendace_model->student_attendances_check($examSchedule['date_of_exam'], $student_data[0]['student_session_id'], $branchID)) {
 							$schedule[$key]['attendance'] = $attendance_data[0]['type'];
 						} else {
@@ -839,74 +804,34 @@ class Mark extends CI_Controller
 						$schedule[$key]['practical_subject_marks'] = 0;
 						$schedule[$key]['grade'] = '';
 						$student_marks = $this->Exam_model->getexamStudentMarks($branchID, $exam, $examSchedule['classes_id'], $examSchedule['subjects_id'], $examSchedule['fk_section_id'], $studentID);
-
-						//print_r($student_marks);
-						//fk_assement_type_id
 						if (count($student_marks) > 0) {
-							//print_r($student_marks);exit;
-
-							// if($assessment_type=='Exam_wise')
-							// {
-
 							if ($practical_marks = $this->Exam_model->getExamAssesmentmarks($student_marks[0]['id'], $student_marks[0]['fk_assement_type_id'])) {
-								// echo "<pre>";
-								// ($practical_marks);exit;
-
-
-
 								$schedule[$key]['assement_marks'] = $practical_marks;
 								$total_assessment_marks = 0;
 								$total_assessment_fullmarks = 0;
 								foreach ($practical_marks as $assessment) {
-
 									$total_assessment_marks += $assessment['marks'];
 									$total_assessment_fullmarks += $assessment['max_marks'];
 								}
-								//echo count($practical_marks);
-								//print_r($practical_marks);
 								$total_assessment_mark = number_format($total_assessment_marks, 2);
-
 								$schedule[$key]['total_assessment_marks'] = $total_assessment_mark;
 								$schedule[$key]['total_assessment_fullmarks'] = $total_assessment_fullmarks;
-
 								if ($examSchedule['subject_type'] == 'Main') {
 									$all_total_assesment_marks += $total_assessment_fullmarks;
 									$all_total_assesment_obtained_marks += $total_assessment_mark;
 								}
 							}
-							//echo $student_marks[0]['exam_marks']."========".$student_marks[0]['exam_marks']; exit;
-
 							if (($student_marks[0]['exam_marks'] != 0 || !empty($student_marks[0]['exam_marks']))) {
-								//echo 55555555; exit;			
 								$schedule[$key]['theory_subject_marks'] = $student_marks[0]['exam_marks'];
-								//$schedule[$key]['only_theory'] = true;
-								//$schedule[$key]['only_practical'] = false;
 								if ($examSchedule['subject_type'] === 'Additional') {
-
-									//$schedule[$key]['full_marks'];
 									if ($examSchedule['is_theory'] == "yes" &&  $schedule[$key]['full_marks'] != 0 &&  $schedule[$key]['full_marks'] != '') {
-										//	echo 'exam_marks=====>'.$student_marks[0]['exam_marks'];
-										//echo   'full_marks=====>'.$schedule[$key]['full_marks']; exit;
 										$marks_percent = ($student_marks[0]['exam_marks'] / $schedule[$key]['full_marks']) * 100;
 									}
 									if ($examSchedule['is_practical'] == "yes" &&  $schedule[$key]['practical_full_marks'] !== 0 &&  $schedule[$key]['practical_full_marks'] !== '') {
 										$marks_percent = ($student_marks[0]['exam_marks'] / $schedule[$key]['practical_full_marks']) * 100;
 									}
-
-									if (!empty($grade)) {
-										foreach ($grade as $keys => $values) {
-											//echo $marks_percent;exit; 
-											if ($values['mark_from'] <= round($marks_percent) && $values['mark_to'] >= round($marks_percent)) {
-												//echo $values['grade_title'].'=========>'.$examSchedule['subjects_id'];
-
-												$schedule[$key]['grade'] = $values['grade_title'];
-												//echo $marks_percent_theory."<br>"; 
-											}
-										}
-									}
+									$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent);
 								} else {
-									// echo 222222; exit;
-
 									if (!isset($total_assessment_mark) || !isset($total_assessment_fullmarks)) {
 										//echo 2;
 										if ($student_marks[0]['exam_marks'] != 0 && $schedule[$key]['full_marks'] != 0 && $student_marks[0]['exam_marks'] != '' && $schedule[$key]['full_marks'] != '') {
@@ -915,7 +840,6 @@ class Mark extends CI_Controller
 											$marks_percent = 0;
 										}
 									} else {
-										//echo 3;
 										$totalfull_marks_total_assessment_fullmarks = $schedule[$key]['full_marks'] + $total_assessment_fullmarks;
 										if ($totalfull_marks_total_assessment_fullmarks != 0 && $total_assessment_fullmarks != '') {
 											$marks_percent = (($student_marks[0]['exam_marks'] + $total_assessment_mark) / ($totalfull_marks_total_assessment_fullmarks)) * 100;
@@ -923,35 +847,13 @@ class Mark extends CI_Controller
 											$marks_percent = 0;
 										}
 									}
-									if (!empty($grade)) {
-										foreach ($grade as $keys => $values) {
-
-											if ($values['mark_from'] <= round($marks_percent) && $values['mark_to'] >= round($marks_percent)) {
-												//	echo $values['grade_title'];
-												$schedule[$key]['grade'] = $values['grade_title'];
-
-												//echo $marks_percent."__".$values['grade_title']."___".$schedule[$key]['id']."<br>"; 
-												//print_r($student_marks[$key]);
-											}
-										}
-										//exit;
-
-									}
+									$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent);
 								}
-
-								//echo $marks_percent; exit;
-
-
 							}
 							if (($student_marks[0]['practical_marks'] != 0 || !empty($student_marks[0]['practical_marks'])) && (empty($student_marks[0]['exam_marks']) || $student_marks[0]['exam_marks'] == 0)) {
-
 								$schedule[$key]['practical_subject_marks'] = $student_marks[0]['practical_marks'];
-								//$schedule[$key]['only_theory'] = false;
-								//$schedule[$key]['only_practical'] = true;
 								if (!isset($total_assessment_mark) || !isset($total_assessment_fullmarks)) {
 									if ($assessment_type != 'only_assessment') {
-										//print_r($schedule[$key]['is_practical']); exit;
-										// echo $schedule[$key]['practical_full_marks']; exit;
 										if ($schedule[$key]['is_practical'] == 'yes' && $schedule[$key]['practical_full_marks'] != 0 && $schedule[$key]['practical_full_marks'] != '') {
 											$marks_percent = ($student_marks[0]['practical_marks'] / $schedule[$key]['practical_full_marks']) * 100;
 										} else {
@@ -961,78 +863,28 @@ class Mark extends CI_Controller
 								} else {
 									$marks_percent = (($student_marks[0]['practical_marks'] + $total_assessment_mark) / ($schedule[$key]['practical_full_marks'] + $total_assessment_fullmarks)) * 100;
 								}
-
-								if (!empty($grade)) {
-
-
-									foreach ($grade as $keys => $values) {
-										if ($values['mark_from'] <= round($marks_percent) && $values['mark_to'] >= round($marks_percent)) {
-											$schedule[$key]['grade'] = $values['grade_title'];
-										}
-									}
-								}
+								$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent);
 							} else if (($student_marks[0]['practical_marks'] != 0 || !empty($student_marks[0]['practical_marks'])) && (!empty($student_marks[0]['exam_marks']) || $student_marks[0]['exam_marks'] != 0)) {
-
-								//echo  $student_marks[0]['practical_marks']; exit;
 								$schedule[$key]['theory_subject_marks'] = $student_marks[0]['exam_marks'];
 								$schedule[$key]['practical_subject_marks'] = $student_marks[0]['practical_marks'];
-								//$schedule[$key]['only_theory'] = true;
-								//$schedule[$key]['only_practical'] = true;
 								$total_obtained_marks = $student_marks[0]['exam_marks'] + $student_marks[0]['practical_marks'];
-
-								//	echo "total_obtained_marks---------------------------".$total_obtained_marks."<br>";
-								//echo "full_marks---------------------------".$schedule[$key]['full_marks']."<br>";
-								//echo "practical_full_marks---------------------------".$schedule[$key]['practical_full_marks']."<br>";
-
 								if (!isset($total_assessment_mark) || !isset($total_assessment_fullmarks)) {
-
-
 									$marks_percent_theory = ($total_obtained_marks / ($schedule[$key]['full_marks'] + $schedule[$key]['practical_full_marks'])) * 100;
-									//echo "marks_percent_theory============".$marks_percent_theory;
-
 								} else {
-
-
-									//echo "SUBJECT=========".$total_obtained_marks."<br>";	
-									//echo "total_assessment_mark=========".$total_assessment_mark."<br>";	
-									//echo "FULL MARKS=========".$schedule[$key]['full_marks'] + $schedule[$key]['practical_full_marks']."<br>";	
-
-									//$total_get_marks= $total_obtained_marks + $total_assessment_mark;
 									$total_full_marks = ($schedule[$key]['full_marks'] + $schedule[$key]['practical_full_marks']) + $total_assessment_fullmarks;
-									//echo "total_assessment_fullmarks======".$total_assessment_fullmarks;
-									//echo "total_full_marks===============".$total_full_marks;
 									$marks_percent_theory = (($total_obtained_marks + $total_assessment_mark) / ($total_full_marks)) * 100;
-									//echo "total_obtained_marks2222=======".$marks_percent_theory;
 								}
-								//echo 'vvvvvvvvvvvvvvvvvvvvvvv'.$marks_percent_theory;
-
-								if (!empty($grade)) {
-									foreach ($grade as $keys => $values) {
-										if ($values['mark_from'] <= round($marks_percent_theory) && $values['mark_to'] >= round($marks_percent_theory)) {
-											//echo $values['grade_title'];
-											if ($examSchedule['subject_type'] === 'Main') {
-												$schedule[$key]['grade'] = $values['grade_title'];
-											}
-											//echo $marks_percent_theory."<br>"; 
-										}
-									}
-									//exit;
+								if ($examSchedule['subject_type'] === 'Main') {
+									$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent_theory);
 								}
-							} else {
 							}
-							//}else 
-
 							if ($assessment_type == 'subject_wise' || $assessment_type == 'only_assessment') {
 								//	echo 11111; exit;
 								$subjects_id = $examSchedule['subjects_id'];
 								if ($subjectAssessmentMarks = $this->Exam_model->getSubjectAssessment($studentID, $subjects_id, $exam)) {
 									$total_assessment_marks = 0;
-									//print_r($subjectAssessmentMarks); exit;
-
-
 									foreach ($subjectAssessmentMarks as $keyAssessment => $assessment) {
 										if ($assessment['skill_type'] == 'Regular') {
-
 											$total_assessment_marks += $assessment['marks'];
 										}
 									}
@@ -1041,29 +893,13 @@ class Mark extends CI_Controller
 											$subjectAssessmentMarks[$assessment_key]['total_assessment_marks'] = $total_assessment_marks;
 										}
 									}
-									//$subjectAssessmentMarks[$key]['total_assessment_marks'] = $total_assessment_marks;
-
-									//$assessment_marks = array_column($subjectAssessmentMarks, 'marks');
-									//$total_assessment_marks = array_sum($assessment_marks);
-
-
 									$schedule[$key]['total_assessment_marks'] = $total_assessment_marks;
 									$schedule[$key]['assessment_full_marks'] = $subjectAssessmentMarks[0]['assessment_full_marks'];
-
-
 									array_push($subjectAssessmentdata, $subjectAssessmentMarks);
 								}
-								//print_r($subjectAssessmentMarks);exit;
-
 							}
 						} else {
-
-							//echo 12233233213123; exit;
-
-							// if($assessment_type=='Exam_wise')
-							// {
 							$assement_marks = $this->Exam_model->getassement_hedings($exam, $examSchedule['classes_id'], $examSchedule['subjects_id']);
-							//print_r($assement_marks);exit;
 							$filtered_assessment_marks = $assement_marks;
 							$total_assessment_marks = 0;
 							$total_assessment_fullmarks = 0;
@@ -1075,13 +911,7 @@ class Mark extends CI_Controller
 							$schedule[$key]['assement_marks'] = $assement_marks;
 							$total_assessment_mark = number_format($total_assessment_marks, 2);
 							$schedule[$key]['total_assessment_marks'] = $total_assessment_mark;
-
-
 							$schedule[$key]['total_assessment_fullmarks'] = $total_assessment_fullmarks;
-
-
-
-
 							$all_total_assesment_marks += $total_assessment_fullmarks;
 							$all_total_assesment_obtained_marks += $total_assessment_mark;
 							if ($assessment_type == 'subject_wise' || $assessment_type == 'only_assessment') {
@@ -1092,27 +922,17 @@ class Mark extends CI_Controller
 							}
 						}
 						if ($examSchedule['subject_type'] == 'Main') {
-							$total_marks += $schedule[$key]['theory_subject_marks']; //+$schedule[$key]['practical_subject_marks'];
-							$out_of +=  $schedule[$key]['full_marks']; //+ $schedule[$key]['practical_full_marks'];
+							$total_marks += $schedule[$key]['theory_subject_marks'];
+							$out_of +=  $schedule[$key]['full_marks'];
 						}
 					}
-					//	exit;
 					$total_marks . "/" . $out_of;
 					if (isset($total_assessment_mark) && !empty($total_assessment_mark) && isset($total_assessment_fullmarks) && !empty($total_assessment_fullmarks)) {
 						$total_marks += $all_total_assesment_obtained_marks;
-
 						$out_of += $all_total_assesment_marks;
 					}
-
 					$total_marks_percent = ($total_marks / $out_of) * 100;
-					if (!empty($grade)) {
-
-						foreach ($grade as $keys => $values) {
-							if ($values['mark_from'] <= round($total_marks_percent) && $values['mark_to'] >= round($total_marks_percent)) {
-								$overall_grade = $values['grade_title'];
-							}
-						}
-					}
+					$overall_grade =  calculateGrade($branchID, $total_marks_percent);
 					$exam_settings = $this->Common_model->fetch_all_table_new('exam_settings', array('fk_branchID' => $branchID, 'exam_name_id' => $exam, 'class_id' => $student_data[0]['class_id'], 'section_id' => $student_data[0]['section_id']));
 					if ($remarksData =  $this->Common_model->getdatabyID('student_exam_remarks', array("fk_student_id" => $studentID, "fk_exam_id" => $exam))) {
 						$remarks = $remarksData[0]['exam_remarks'];
@@ -1120,13 +940,11 @@ class Mark extends CI_Controller
 					} else {
 						$remarks = "";
 					}
-					//print_r($exam_settings);exit;
 					$exam_data = $this->Common_model->fetch_all_table_new('exam_name', array('fk_branchID' => $branchID, 'id' => $exam));
-
 					$exam_type_data = $this->Common_model->fetch_all_table_new('exam_type', array('fk_branchID' => $branchID, 'id' => $exam_data[0]['exam_type_id']));
-
+					
+					//***************Need to add Conduction For Pre Exam it is not requred ************
 					$academic_year = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID, 'status' => 'Active'));
-
 					$start_date = $academic_year[0]['start_date'];
 					$end_date = $academic_year[0]['end_date'];
 					$settings = $this->Common_model->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
@@ -1142,10 +960,8 @@ class Mark extends CI_Controller
 						'msg' => "Something went wrong please try again"
 					);
 				}
-				// print_r($schedule);exit;
 				$Brand_info = $this->Exam_model->getbranchData($branchID, $session_id);
 				$filtered_assessment_heading = $this->Exam_model->assement_heading($assessment_id);
-
 				$arr = array(
 					'Status' => "Success",
 					'data' => array_values($schedule),
@@ -1179,226 +995,4 @@ class Mark extends CI_Controller
 			return $arr;
 		}
 	}
-
-	function getmarkssheetDetailsFinal()
-	{
-
-		    $studentID = $this->input->get('student_id');
-			$exam_id = $this->input->get('exam_id');
-			$session_id = $this->input->get('session_id');
-			$branchID = 22;
-
-		if ($studentmain = $this->Exam_model->getmainadinationmarks($branchID, $exam_id, $studentID, 'Main')) {
-			$total_assesment = 0;
-			$main_totaltheory_marks = 0;
-			foreach ($studentmain as $key => $exam_marks_id) {
-				$main_totaltheory_marks += $exam_marks_id['totaltheory'];
-				$exam_type_marks_id = $exam_marks_id['exam_type_marks_id'];
-				if ($assementMarks =  $this->Exam_model->assementMarks($exam_type_marks_id)) {
-					$total_assesment += $assementMarks[0]['assessment_total'];
-				}
-			}
-			$total_main_exam_marks = $main_totaltheory_marks + $total_assesment;
-		}
-		if ($student_minor = $this->Exam_model->getmainadinationmarks($branchID, $exam_id, $studentID, 'Additional')) {
-
-			$total__minior_assesment = 0;
-			$minior_totaltheory_marks = 0;
-			foreach ($student_minor as $key => $exam_minory_marks_id) {
-				$minior_totaltheory_marks += $exam_minory_marks_id['totaltheory'];
-				$exam_type_marks_id = $exam_minory_marks_id['exam_type_marks_id'];
-				if ($assementMarksMinior =  $this->Exam_model->assementMarks($exam_type_marks_id)) {
-					$total__minior_assesment += $assementMarksMinior[0]['assessment_total'];
-				}
-			}
-			$total_minior_exam_marks = $minior_totaltheory_marks + $total__minior_assesment;
-		}
-
-			
-
-
-
-	}  
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	
 }
