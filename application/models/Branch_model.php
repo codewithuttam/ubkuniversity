@@ -30,7 +30,7 @@ class Branch_model extends CI_Model
 		$query = $this->db->query("
 			SELECT branch.branch_name, branch.erp_type,branch.email,branch.conatct_number as contact_no, branch.branch_id as branch_id, branch.type_branch, branch.password, branch.branch_id as ID, branch.genrall_settings as branch_general_settings  
 			FROM branch 
-			WHERE email = '$email' 
+			WHERE email = '$email'
 			UNION 
 			SELECT staff.name as staff_name, '',staff.email,staff.contact_no, staff.fk_branchID as staff_id, staff.fk_roleid, staff.password, staff.id as ID, staff.is_active as branch_general_settings  
 			FROM staff 

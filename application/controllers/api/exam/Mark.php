@@ -761,6 +761,7 @@ class Mark extends CI_Controller
 		$remarks = '';
 		$others = [];
 		$coscholasticgrade = $this->Common_model->fetch_all_table_new('gradecoscholastic', array('fk_branchID' => $branchID));
+		
 		if ($studentmain = $this->Exam_model->getmainadinationmarks($branchID, $exam, $studentID, 'Main')) {
 			$total_assesment = 0;
 			$main_totaltheory_marks = 0;
@@ -787,7 +788,7 @@ class Mark extends CI_Controller
 			$total_minior_exam_marks = $minior_totaltheory_marks + $total__minior_assesment;
 		}
 		$notAssignedSubjectids = $this->Academy_model->removeAssignStudentSubject($branchID, $studentID, $session_id);
-		if ($student_data = $this->Exam_model->getstudentdatabyIDs($branchID, $studentID)) {
+		if ($student_data = $this->Exam_model->getstudentdatabyExams($branchID, $studentID)) {
 			$coscholastic_category = $this->Academy_model->getscholasticCategoryByClassIdExam($branchID, $student_data[0]['class_id']);
 			foreach ($coscholastic_category as $co_cat_key => $coscholastic_cat) {
 				$coscholastic = $this->Exam_model->getcoscholasticListByCategoryIdResult($coscholastic_cat['id'], $branchID, $studentID);
@@ -1178,4 +1179,226 @@ class Mark extends CI_Controller
 			return $arr;
 		}
 	}
+
+	function getmarkssheetDetailsFinal()
+	{
+
+		    $studentID = $this->input->get('student_id');
+			$exam_id = $this->input->get('exam_id');
+			$session_id = $this->input->get('session_id');
+			$branchID = 22;
+
+		if ($studentmain = $this->Exam_model->getmainadinationmarks($branchID, $exam_id, $studentID, 'Main')) {
+			$total_assesment = 0;
+			$main_totaltheory_marks = 0;
+			foreach ($studentmain as $key => $exam_marks_id) {
+				$main_totaltheory_marks += $exam_marks_id['totaltheory'];
+				$exam_type_marks_id = $exam_marks_id['exam_type_marks_id'];
+				if ($assementMarks =  $this->Exam_model->assementMarks($exam_type_marks_id)) {
+					$total_assesment += $assementMarks[0]['assessment_total'];
+				}
+			}
+			$total_main_exam_marks = $main_totaltheory_marks + $total_assesment;
+		}
+		if ($student_minor = $this->Exam_model->getmainadinationmarks($branchID, $exam_id, $studentID, 'Additional')) {
+
+			$total__minior_assesment = 0;
+			$minior_totaltheory_marks = 0;
+			foreach ($student_minor as $key => $exam_minory_marks_id) {
+				$minior_totaltheory_marks += $exam_minory_marks_id['totaltheory'];
+				$exam_type_marks_id = $exam_minory_marks_id['exam_type_marks_id'];
+				if ($assementMarksMinior =  $this->Exam_model->assementMarks($exam_type_marks_id)) {
+					$total__minior_assesment += $assementMarksMinior[0]['assessment_total'];
+				}
+			}
+			$total_minior_exam_marks = $minior_totaltheory_marks + $total__minior_assesment;
+		}
+
+			
+
+
+
+	}  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
 }

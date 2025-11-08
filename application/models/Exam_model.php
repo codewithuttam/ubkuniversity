@@ -1519,6 +1519,25 @@ class Exam_model extends CI_Model
 			return false;
 		}
 	}
+	// public function getmainadinationmarks($branchID, $exam_id, $student_id, $subject_type)
+	// {
+	// 	$this->db->select('exam_type_marks.exam_marks as totaltheory,exam_type_marks.id as exam_type_marks_id,exam_type_marks.practical_marks');
+	// 	$this->db->from('exam_type_marks');
+	// 	$this->db->join('subjects', 'subjects.id = exam_type_marks.subject_id');
+	// 	$this->db->join('exam_practical', 'exam_practical.fk_exam_type_marks_id = exam_type_marks.id', 'left');
+	// 	$this->db->where('exam_type_marks.fk_exam_id', $exam_id);
+	// 	$this->db->where('subjects.subject_type', $subject_type);
+	// 	//$this->db->where('exam_type_marks.subject_id', $subject_id);
+	// 	$this->db->where('exam_type_marks.student_id', $student_id);
+	// 	$this->db->group_by('exam_type_marks.subject_id');
+	// 	$query = $this->db->get();
+	// 	$result = $query->num_rows();
+	// 	if ($result > 0) {
+	// 		return $query->result_array();
+	// 	} else {
+	// 		return false;
+	// 	}
+	// }
 	public function assementMarks($fk_exam_type_marks_id)
 	{
 		$this->db->select('SUM(exam_practical.marks) as assessment_total');
@@ -2167,6 +2186,18 @@ class Exam_model extends CI_Model
 		$query = $this->db->get();
 		return $query->result_array();
 	}
+	public function getstudentdatabyExams($branchID, $studentID)
+	{
+		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*,student_session.*');
+		$this->db->from('students');
+		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('classes', 'classes.id = student_session.class_id');
+		$this->db->join('sections', 'sections.id = student_session.section_id');
+		$this->db->where('students.id', $studentID);
+		$this->db->where('students.created_by', $branchID);
+		$query = $this->db->get();
+		return $query->result_array();
+	}
 
 	public function getExamAssesmentmarks($exam_type_id, $assement_id)
 	{
@@ -2567,6 +2598,32 @@ class Exam_model extends CI_Model
 				$this->db->trans_commit();
 				return true;
 			}
+	}
+
+	// Aggregates theory and assessment marks for a given subject type
+	public function getExamTotalsByType($branchID, $exam_id, $student_id, $subject_type)
+	{
+		$totals = array(
+			'theory' => 0.0,
+			'assessment' => 0.0,
+			'total' => 0.0,
+		);
+
+		$records = $this->getmainadinationmarks($branchID, $exam_id, $student_id, $subject_type);
+		if (!$records) {
+			return $totals;
+		}
+
+		foreach ($records as $record) {
+			$totals['theory'] += (float)(isset($record['totaltheory']) ? $record['totaltheory'] : 0);
+			$assessment = $this->assementMarks($record['exam_type_marks_id']);
+			if (!empty($assessment) && isset($assessment[0]['assessment_total'])) {
+				$totals['assessment'] += (float)$assessment[0]['assessment_total'];
+			}
+		}
+
+		$totals['total'] = $totals['theory'] + $totals['assessment'];
+		return $totals;
 	}
 
 }
