@@ -387,59 +387,70 @@ class SuperAdmin_model extends CI_Model
 	}
 	public function paymonthlyBill($insert_array, $data)
 	{
-		$this->db->trans_start();
-		$this->db->trans_strict(FALSE);
-		$this->db->select('id');
-		$this->db->from('paying_monthly_payments');
-		$this->db->where('client_transaction_id', $insert_array['client_transaction_id']);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-		if ($result > 0) {
-			$this->db->trans_commit();
-			return true;
-		} else {
-			$this->db->insert('paying_monthly_payments', $insert_array);
-			$inserted_id = $this->db->insert_id();
-			foreach ($data as $d) {
-				$paying_monthly_payment_details = array(
-					'fk_branchID' => $insert_array['fk_branchID'],
-					'monthly_schedule_payment_date' => $d['payment_month'],
-					'fk_paying_monthly_id' => $inserted_id,
-					'fk_adminID' => $insert_array['fk_admin_id'],
-					'recived_amount' => $d['amount'],
-				);
-				$this->db->insert('monthly_payments_invoice', $paying_monthly_payment_details);
-			}
-			$this->db->select('admin_commission');
-			$this->db->from('branch');
-			$this->db->where('branch.branch_id', $insert_array['fk_branchID']);
+		if (is_array($data)) {
+			$no_months_payments = count($data);
+			$this->db->trans_start();
+			$this->db->trans_strict(FALSE);
+			$this->db->select('id');
+			$this->db->from('paying_monthly_payments');
+			$this->db->where('client_transaction_id', $insert_array['client_transaction_id']);
 			$query = $this->db->get();
-			$data = $query->row_array();
-			//print_r($data);exit;
-			$commission_percent = $data['admin_commission'];
-			if ($commission_percent != 0 || $commission_percent != null) {
-				$commission_amount = $insert_array['payment_amount'] * ($commission_percent / 100);
-				$rand = rand(1000, 9999);
-				$dateObj = new DateTime($insert_array['receipt_date']);
-				$formatted_date = $dateObj->format('m/y');
-				$receipt_no = "UBK/PAY/" . $rand . "/" . $formatted_date;
-				$insert_array = array(
-					'fk_agent_id' => $insert_array['fk_admin_id'],
-					'fk_branchID' =>  $insert_array['fk_branchID'],
-					'receipt_date' => $insert_array['receipt_date'],
-					'receipt_no' => $receipt_no,
-					'agent_commission' => $commission_amount,
-					'fk_paying_monthly_payments' => $inserted_id,
-					'status' => 'Due'
-				);
-				$this->db->insert('paying_agent_commission', $insert_array);
-			}
-			if ($this->db->trans_status() === FALSE) {
-				$this->db->trans_rollback();
-				return false;
-			} else {
+			$result = $query->num_rows();
+			if ($result > 0) {
 				$this->db->trans_commit();
 				return true;
+			} else {
+				$this->db->insert('paying_monthly_payments', $insert_array);
+				$inserted_id = $this->db->insert_id();
+				foreach ($data as $d) {
+					$paying_monthly_payment_details = array(
+						'fk_branchID' => $insert_array['fk_branchID'],
+						'monthly_schedule_payment_date' => $d['payment_month'],
+						'fk_paying_monthly_id' => $inserted_id,
+						'fk_adminID' => $insert_array['fk_admin_id'],
+						'recived_amount' => $d['amount'],
+					);
+					$this->db->insert('monthly_payments_invoice', $paying_monthly_payment_details);
+				}
+				$this->db->select('admin_commission,next_payment_date,created_at');
+				$this->db->from('branch');
+				$this->db->where('branch.branch_id', $insert_array['fk_branchID']);
+				$query = $this->db->get();
+				$data = $query->row_array();
+				$previous_payment_date = $data['next_payment_date'];
+				if ($previous_payment_date == null) {
+					$previous_payment_date =  date('Y-m-d', strtotime($data['created_at']));
+				}
+				$date = new DateTime($previous_payment_date);
+				$date->modify('+' . $no_months_payments . ' month');
+				$previous_payment_date = $date->format('Y-m-d');
+				$this->db->update('branch', array('next_payment_date' => $previous_payment_date), array('branch_id' => $insert_array['fk_branchID']));
+				//print_r($data);exit;
+				$commission_percent = $data['admin_commission'];
+				if ($commission_percent != 0 || $commission_percent != null) {
+					$commission_amount = $insert_array['payment_amount'] * ($commission_percent / 100);
+					$rand = rand(1000, 9999);
+					$dateObj = new DateTime($insert_array['receipt_date']);
+					$formatted_date = $dateObj->format('m/y');
+					$receipt_no = "UBK/PAY/" . $rand . "/" . $formatted_date;
+					$insert_array = array(
+						'fk_agent_id' => $insert_array['fk_admin_id'],
+						'fk_branchID' =>  $insert_array['fk_branchID'],
+						'receipt_date' => $insert_array['receipt_date'],
+						'receipt_no' => $receipt_no,
+						'agent_commission' => $commission_amount,
+						'fk_paying_monthly_payments' => $inserted_id,
+						'status' => 'Due'
+					);
+					$this->db->insert('paying_agent_commission', $insert_array);
+				}
+				if ($this->db->trans_status() === FALSE) {
+					$this->db->trans_rollback();
+					return false;
+				} else {
+					$this->db->trans_commit();
+					return true;
+				}
 			}
 		}
 	}

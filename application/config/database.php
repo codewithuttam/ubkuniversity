@@ -85,7 +85,6 @@ $db['default'] = array(
     'username' =>'root',
 	'password' => 'ubk@12345',
 	'database' => 'new_liveerp',
-	'port'=>'3307',
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,

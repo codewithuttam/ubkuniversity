@@ -635,13 +635,16 @@ class Admin extends CI_Controller
 				}
 				$total_due = array_sum(array_column($orderencpData, 'amount'));
 				if ($total_due == $amount) {
+					$gst=($total_due*18)/100;
+					$grand_total= $gst+$total_due;
 					$client_transaction_id = time();
 					$orderData = [
-						'amount'          => (int) round($total_due * 100),
+						'amount'          => (int) round($grand_total * 100),
 						'currency'        => 'INR',
 						'receipt'         => 'rcpt_' . uniqid(),
 						'payment_capture' => 1,
 						'notes'           => [
+							'main_amount' => $total_due,
 							'admin_id' => $admin_id,
 							'fk_branchID' => $fk_branchID,
 							'data' => $orderencpData,
@@ -715,9 +718,10 @@ class Admin extends CI_Controller
 				$total_due = array_sum(array_column($orderencpData, 'amount'));
 				if ($total_due == $amount) {
 					$client_transaction_id = time();
-
-					$orderData =	array(
-						'amount' => (int) round($total_due * 100),
+						$gst=($total_due*18)/100;
+						$grand_total= $gst+$total_due;
+					     $orderData =	array(
+						'amount' => (int) round($grand_total * 100),
 						'currency' => 'INR',
 						'accept_partial' => false,
 						'description' => 'Payment For ERP',
@@ -725,6 +729,7 @@ class Admin extends CI_Controller
 						'notify' => array('sms' => true, 'email' => true),
 						'reminder_enable' => true,
 						'notes'           => array(
+							'main_amount' => $total_due,
 							'admin_id' => $admin_id,
 							'fk_branchID' => $fk_branchID,
 							'data' => $orderencpData,
@@ -787,11 +792,14 @@ class Admin extends CI_Controller
 					$notes = $paymentArray['notes'];
 					$amount = $paymentArray['amount'] / 100;
 					$data = $notes['data'];
+					// echo "<pre>";
+					// print_r($data);exit;
+					$main_amount = $notes['main_amount'];
 					$client_transaction_id = $notes['client_transaction_id'];
 					$params = array(
 						'receipt_date' => date('Y-m-d'),
 						'discount' => 0,
-						'main_amount' => $amount,
+						'main_amount' => $main_amount,
 						'amount' => $amount,
 						'notes' => '',
 						'attchement' => '',
@@ -799,9 +807,10 @@ class Admin extends CI_Controller
 						'payment_type' => 'Online',
 						'client_transaction_id' => $client_transaction_id,
 					);
+					
 					$adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
 					//print_r($adminData);exit;
-					if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $amount, $data)) {
+					if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $data)) {
 						$arr = array(
 							'Status' => "Success",
 							'data' => $data,
@@ -851,12 +860,13 @@ class Admin extends CI_Controller
 							$data = $notes['data'];
 							$client_transaction_id = $notes['client_transaction_id'];
 							$amount = $event['payload']['payment']['entity']['amount'] / 100;
+							$main_amount = $notes['main_amount'];
 							file_put_contents('razorpay_notes.log', print_r($notes, true) . PHP_EOL, FILE_APPEND);
 
 							$params = array(
 								'receipt_date' => date('Y-m-d'),
 								'discount' => 0,
-								'main_amount' => $amount,
+								'main_amount' => $main_amount,
 								'amount' => $amount,
 								'notes' => '',
 								'attchement' => '',
@@ -865,7 +875,7 @@ class Admin extends CI_Controller
 								'client_transaction_id' => $client_transaction_id,
 							);
 							$adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
-							if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $amount, $data)) {
+							if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $data)) {
 								$arr = array(
 									'Status' => "Success",
 									'data' => $data,
@@ -879,6 +889,7 @@ class Admin extends CI_Controller
 							$data = $notes['data'];
 							$client_transaction_id = $notes['client_transaction_id'];
 							$amount = $event['payload']['payment']['entity']['amount'] / 100;
+							$main_amount = $notes['main_amount'];
 							preg_match_all('/map\[([^\]]+)\]/', $data, $matches);
 							$result = [];
 							foreach ($matches[1] as $item) {
@@ -898,7 +909,7 @@ class Admin extends CI_Controller
 							$params = array(
 								'receipt_date' => date('Y-m-d'),
 								'discount' => 0,
-								'main_amount' => $amount,
+								'main_amount' => $main_amount,
 								'amount' => $amount,
 								'notes' => '',
 								'attchement' => '',
@@ -907,7 +918,7 @@ class Admin extends CI_Controller
 								'client_transaction_id' => $client_transaction_id,
 							);
 							$adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
-							if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $amount, $result)) {
+							if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $result)) {
 								$arr = array(
 									'Status' => "Success",
 									'data' => $data,
@@ -937,6 +948,7 @@ class Admin extends CI_Controller
 			$status = $event['status'];
 			$amount = $event['amount'] / 100;
 			$notes = $event['notes'];
+			$main_amount = $notes['main_amount'];
 			$data = $notes['data'];
 			$client_transaction_id = $notes['client_transaction_id'];
 			preg_match_all('/map\[([^\]]+)\]/', $data, $matches);
@@ -959,7 +971,7 @@ class Admin extends CI_Controller
 				$params = array(
 					'receipt_date' => date('Y-m-d'),
 					'discount' => 0,
-					'main_amount' => $amount,
+					'main_amount' => $main_amount,
 					'amount' => $amount,
 					'notes' => '',
 					'attchement' => '',
@@ -968,7 +980,7 @@ class Admin extends CI_Controller
 					'client_transaction_id' => $client_transaction_id,
 				);
 				$adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
-				if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $amount, $result)) {
+				if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $result)) {
 					
 					$success = '
 						<div role="alert" aria-live="polite" style="
