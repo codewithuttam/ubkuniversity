@@ -25,6 +25,8 @@ class Admin extends CI_Controller
 		$this->load->model('Branch_model');
 		$this->load->model('SuperAdmin_model');
 		$this->load->model('Admin_invoice_model');
+		$this->load->model('FeesCollection_model');
+		$this->load->model('Notification_model');
 		$this->load->helper('main_helper');
 		// Ensure Composer autoload is loaded so Razorpay classes are available
 		if (!class_exists('\Razorpay\Api\Api')) {
@@ -635,8 +637,8 @@ class Admin extends CI_Controller
 				}
 				$total_due = array_sum(array_column($orderencpData, 'amount'));
 				if ($total_due == $amount) {
-					$gst=($total_due*18)/100;
-					$grand_total= $gst+$total_due;
+					$gst = ($total_due * 18) / 100;
+					$grand_total = $gst + $total_due;
 					$client_transaction_id = time();
 					$orderData = [
 						'amount'          => (int) round($grand_total * 100),
@@ -718,9 +720,9 @@ class Admin extends CI_Controller
 				$total_due = array_sum(array_column($orderencpData, 'amount'));
 				if ($total_due == $amount) {
 					$client_transaction_id = time();
-						$gst=($total_due*18)/100;
-						$grand_total= $gst+$total_due;
-					     $orderData =	array(
+					$gst = ($total_due * 18) / 100;
+					$grand_total = $gst + $total_due;
+					$orderData =	array(
 						'amount' => (int) round($grand_total * 100),
 						'currency' => 'INR',
 						'accept_partial' => false,
@@ -807,7 +809,7 @@ class Admin extends CI_Controller
 						'payment_type' => 'Online',
 						'client_transaction_id' => $client_transaction_id,
 					);
-					
+
 					$adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
 					//print_r($adminData);exit;
 					if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $data)) {
@@ -837,6 +839,81 @@ class Admin extends CI_Controller
 				exit;
 			}
 			echo json_encode($arr);
+		}
+	}
+
+		public function webhookforpayementErphdfc()
+	{
+		$webhookBody = @file_get_contents("php://input");
+		$event = json_decode($webhookBody, true);
+		file_put_contents('hdfcwebhook.log', print_r($event, true) . PHP_EOL, FILE_APPEND);
+		$header = $this->input->request_headers();
+		$authorization=	$header['Authorization'];
+		file_put_contents('hdfcwebhookAuthorization.log', print_r($authorization, true) . PHP_EOL, FILE_APPEND);
+		$user_name_password= base64_decode($authorization);
+		file_put_contents('hdfcwebhook_username_password.log', print_r($user_name_password, true) . PHP_EOL, FILE_APPEND);
+		$order_id = $event['content']['order']['txn_detail']['order_id'];
+		$status = $event['content']['order']['txn_detail']['status'];
+		$net_amount = $event['content']['order']['txn_detail']['net_amount'];
+		$TxnId = $event['content']['order']['txn_detail']['txn_id'];
+		$udf3 = $event['content']['order']['udf3'];
+		$event_name = $event['event_name'];
+		//$udf1 = $event['content']['order']['metadata']['udf1'];
+		
+		file_put_contents('hdfc_fetch.log', print_r(array('order_id'=>$order_id,'status'=>$status,'net_amount'=>$net_amount,'udf3'=>$udf3,'TxnId'=>$TxnId,'event_name'=>$event_name), true) . PHP_EOL, FILE_APPEND);
+
+		$before_payment_data = $this->Common_model->fetch_all_table_new('before_paymentgateway', array('order_id' => $order_id, 'recipt_genrated' => 'NO'));
+		if (count($before_payment_data) > 0 && $status == 'CHARGED' && $udf3 == $before_payment_data[0]['student_id'] && $event_name == 'ORDER_SUCCEEDED') {
+            	file_put_contents('hdfcwebhook_payment_CHARGED.log', print_r($before_payment_data,true) . PHP_EOL, FILE_APPEND);
+			// $before_amount=$before_payment_data[0]['order_amount'];
+			$student_id = $before_payment_data[0]['student_id'];
+			$academy_session_id = $before_payment_data[0]['session_id'];
+			// $total_fine=$before_payment_data[0]['total_fine'];
+			// $fine_details=$before_payment_data[0]['fine_details'];   
+			$branchID = $before_payment_data[0]['branch_id'];
+			//$fees_data= json_decode($before_payment_data[0]['order_data'],true);
+			$payment_reciept = array(
+				'receipt_no' => receiptNumber($branchID),
+				'Fees_info' => 'fess master payment',
+				'fees_discount' => 0,
+				'receipt_amount' => $net_amount,
+				'total_payable_amount' => $net_amount,
+				'receipt_date' => date('Y-m-d'),
+				'fk_student_id' => $student_id,
+				'fk_branchID' => $branchID,
+				'receipt_type' => 'Fees_master',
+				'payment_mode' => 'online',
+				'recived_by' => $branchID,
+				'role_type' => 'Parent',
+				'payment_status' => 'paid',
+				'academy_session_id' => $academy_session_id,
+				'TxnId' => $TxnId,
+				'fk_emi_id' => 0,
+				'notes' => 'Online Payment Receipt'
+			);
+			if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPaymentOnline($student_id, $payment_reciept, $order_id)) {
+				$branchName = $this->Branch_model->getBranchDetails($branchID);
+				$student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $student_id);
+				// print_r($student_token);exit;
+				if (count($student_token) > 0) {
+					$payment_date = date('Y-m-d');
+					$title = "Payment Successful";
+					$message = "Dear Parent,\n\nThis is to inform you that a payment of {$net_amount} has been successfully received for {$student_token[0]['full_name']}. The payment was made using Online on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
+					$message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
+					pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'Fees', $branchID);
+					$notification_data = array(
+						"student_id" => $student_id,
+						"fk_branchID" => $branchID,
+						"type" => 'student',
+						"message" => $message,
+						"title" => $title
+					);
+					$notificationID = $this->Common_model->data_insert('notification_table', $notification_data);
+				}
+				http_response_code('200');
+				$arr = array('Status' => "Success", "data" => $fees_recipt_id);
+				file_put_contents('hdfcwebhook_payment_status.log', print_r($arr, true) . PHP_EOL, FILE_APPEND);
+			}
 		}
 	}
 	public function webhookforpayementErp()
@@ -981,7 +1058,7 @@ class Admin extends CI_Controller
 				);
 				$adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
 				if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $result)) {
-					
+
 					$success = '
 						<div role="alert" aria-live="polite" style="
 						max-width:480px;
@@ -1013,7 +1090,7 @@ class Admin extends CI_Controller
 						</div>
 						';
 					echo $success;
-					  echo '<script>
+					echo '<script>
 							     setTimeout(function(){
 							  	 window.location.href = "https://www.ubkerp.com/";
 							     }, 5000); // 5 seconds
@@ -1050,8 +1127,8 @@ class Admin extends CI_Controller
 							</div>
 							</div>
 							';
-				   echo $failed;
-				   echo '<script>
+				echo $failed;
+				echo '<script>
 							     setTimeout(function(){
 							  	 window.location.href = "https://www.ubkerp.com/";
 							     }, 5000); // 5 seconds

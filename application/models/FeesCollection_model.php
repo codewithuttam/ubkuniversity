@@ -1218,7 +1218,7 @@ class FeesCollection_model extends CI_Model
           $this->db->distinct();
           $start_date = $duration[0];
           $end_date = $duration[1];
-          $this->db->select('students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,sections.section,fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_paid_amount,fee_receipt.receipt_type,fee_receipt.Fees_info,fee_receipt.payment_mode,fee_receipt.TxnId,students.ec_no');
+         $this->db->select("students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,sections.section,fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,(COALESCE(SUM(stfm.amount),0) + COALESCE(SUM(stfm_parent.amount),0)) as total_paid_amount,fee_receipt.receipt_type,fee_receipt.Fees_info,fee_receipt.payment_mode,fee_receipt.TxnId,students.ec_no", false);
           if ($student_id != '') {
                $this->db->where("students.id", $student_id);
           }
@@ -1246,7 +1246,7 @@ class FeesCollection_model extends CI_Model
           $this->db->from('fee_receipt');
           $this->db->group_by('fee_receipt.id');
           $query = $this->db->get();
-         // echo $this->db->last_query(); exit;
+        //  echo $this->db->last_query(); exit;
           return $query->result_array();
      }
      public function getFeesMasterPaidGroupReports_old($branchID = NULL, $student_id = NULL, $academy_session_id = NULL, $duration = [], $fees_type = NULL, $class = NULL, $section = NULL, $payment_mode = NULL)
@@ -1577,6 +1577,19 @@ class FeesCollection_model extends CI_Model
                }
           }
           return $total_fine;
+     }
+     public function getTransRepoort($branchID,$duration,$type){
+          $start_date = $duration[0];
+          $end_date = $duration[1];
+          $this->db->select('*');
+          $this->db->from('transactions');
+          $this->db->where('fk_branchID', $branchID);
+          if($type!=""){
+               $this->db->where('trans_type', $type);
+          }
+          $this->db->where("DATE(transactions.transaction_date) BETWEEN '$start_date' AND '$end_date'");
+          $query = $this->db->get();
+          return $query->result_array();
      }
 
 

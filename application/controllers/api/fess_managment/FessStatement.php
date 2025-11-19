@@ -712,7 +712,7 @@ class FessStatement extends CI_Controller
 					echo json_encode($arr);
 					exit;
 				} else {
-					$due_amount = $postData['main_amount'] - $postData['recived_payment'];
+					$due_amount = $postData['main_amount'] - ($postData['amount']+$postData['emi_discount']);
 					if ($due_amount == 0) {
 						$payment_status = 'paid';
 					} else {

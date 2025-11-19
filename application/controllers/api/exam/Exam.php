@@ -870,7 +870,6 @@ class Exam extends CI_Controller
 			}
 		}
 	}
-
 	public function getAdmitCard()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
@@ -893,8 +892,22 @@ class Exam extends CI_Controller
 				$examID = $this->input->get('exam_id');
 				if ($data = $this->Exam_model->getexamDetail($examID)) {
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-					$subjectdata = $this->Exam_model->getexamDetailByID($examID);
-					$studentDetails = $this->Exam_model->getstudentlistbyclasssection($class_id, $section_id);
+					$admitcard_settings = $this->Common_model->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
+					if (count($admitcard_settings) > 0) {
+						$room_no_show=$admitcard_settings[0]['room_no'];
+						$subject_show =$admitcard_settings[0]['subject_show'];
+					}else{
+						$subject_show='Yes';
+						$room_no_show='No';
+		            }
+					if($subject_show=='Yes')
+					{
+						$subjectdata = $this->Exam_model->getexamDetailByID($examID);
+					}else{
+						$subjectdata=[];
+					}
+					
+					$studentDetails = $this->Exam_model->getstudentlistbyclasssection($class_id, $section_id,$examID,$room_no_show);
 					$general_setting = $this->Branch_model->genral_settings($branchID);
 					http_response_code('200');
 					$arr = array(
@@ -903,7 +916,8 @@ class Exam extends CI_Controller
 						'schedule_details' => $subjectdata,
 						'student_details' => $studentDetails,
 						'general_setting' => $general_setting,
-						'receipt_info' => $receipt_info
+						'receipt_info' => $receipt_info,
+						'admitcard_settings'=>$admitcard_settings
 					);
 				} else {
 					$arr = array(
@@ -2294,32 +2308,147 @@ class Exam extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				$arr= array(
-					'class_room_id'=>$this->input->post('class_room_id'),
-					'exam_id'=>$this->input->post('exam_id'),
-					'rollno_from'=>$this->input->post('rollno_from'),
-					'rollno_to'=>$this->input->post('rollno_to'),
-					'class_id'=>$this->input->post('class_id'),
-					'section_id'=>$this->input->post('section_id'),
-					'fk_branchID'=>$branchID,
-				);
-
-				if($this->Common_model->data_insert('exam_class_room',$arr)){
-					$arr = array(
+				$class_id = $this->input->post('class_id');
+				$exam_id = $this->input->post('exam_id');
+				$data = $this->input->post('data');
+				$room_data=json_decode($data,true);
+				if(isset($class_id) && $class_id!='' && isset($exam_id) && $exam_id!=''  && isset($data) && isset($room_data) && count($room_data) > 0){
+				 if($this->Exam_model->assignClassRoom($room_data,$class_id,$exam_id,$branchID))
+				 {
+					 $arr = array(
 						'Status' => "Success",
-					);
-				}else{
-					$arr = array(
+						'data'=>$data
+					 );
+				 }else{
+					 $arr = array(
 						'Status' => "Failed",
 						'message' => '!ohh someting Went Wrong'
-					);
+					 );
+				 }
+				}else{
+
+					$arr = array(
+						'Status' => "Failed",
+						'message' => '!ohh Required Fields'
+					 );
 				}
-				echo json_encode($arr);
+				 echo json_encode($arr);
 			}catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
 				exit;
 			}
+		}
+	}
+	function getClassRoomdata()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$branchID = $jwtData['ID'];
+				} else {
+					$branchID = $jwtData['branchID'];
+				}
+			   
+				$class_id =$this->input->get('class_id');
+				$exam_id =$this->input->get('exam_id');
+				$data=$this->Exam_model->getClassRoomdata($branchID,$class_id,$exam_id);
+				echo json_encode(array('Status'=>'Success','data'=>$data));
+			}catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function roomDropdown()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$branchID = $jwtData['ID'];
+				} else {
+					$branchID = $jwtData['branchID'];
+				}
+				if ($data = $this->Common_model->commonDropdown('class_room', array('fk_branchID' => $branchID),'id as value, class_room as label')) {
+					$arr =$data;
+				} else {
+					$arr =[];
+					
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+		}
+	}
+	public function examDropdown_new()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$branchID = $jwtData['ID'];
+				} else {
+					$branchID = $jwtData['branchID'];
+				}
+				$class_id=$this->input->get('class_id');
+				if ($data = $this->Exam_model->getExamdropdown($branchID, $class_id,null)){//$this->Common_model->commonDropdown('exam_name', array('fk_branchID' => $branchID),'id as value, name as label')) {
+					$arr =$data;
+				} else {
+					$arr =[];
+					
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+		}
+	}
+	public function remove_exam_class_room($id)
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'DELETE') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$branchID = $jwtData['ID'];
+				} else {
+					$branchID = $jwtData['branchID'];
+				}
+				if ($data = $this->Common_model->data_remove('exam_class_room', array('id' => $id, 'fk_branchID' => $branchID))) {
+					http_response_code('200');
+					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
+				} else {
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+			echo json_encode($arr);
 		}
 	}
 	

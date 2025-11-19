@@ -16,6 +16,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $this->load->model('FeesReports_model');
             $this->load->model('Common_model');
             $this->load->model('Student_model');
+            $this->load->model('Store_model');
 			 $this->load->helper('main_helper');
 			 $this->load->helper('fees_helper');
             //header('Access-Control-Allow-Origin: *');
@@ -52,23 +53,22 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					$duration= $this->input->get("duration");
 					$i=1;
                     $getPaidReciptReport = $this->FeesCollection_model->getFeesMasterPaidGroupReports($branchID,$student_id,$academy_session_id,$duration,$fees_type,$class,$section,$payment_mode);
-                   // print_r($getPaidReciptReport);exit;
-					
 					$admission_report = $this->FeesCollection_model->AdmissionFeesCollection($branchID,$student_id,$academy_session_id,$duration,$fees_type,$class,$section,$payment_mode);
-					//print_r($admission_report); exit;
 					$getPaidRecipt = array_merge($getPaidReciptReport,$admission_report);
 					foreach($getPaidRecipt as $key =>$receipt)
 					{
 						$getPaidRecipt[$key]['index']=$i;
 						$get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class,$student_id,$academy_session_id,$receipt['fees_receipt_id']);
 						$geTransportPaid = $this->FeesCollection_model->geTransportPaid($receipt['fees_receipt_id'],$payment_mode);
+						$getStorepaid = $product_report = $this->Store_model->getstudentSelling($academy_session_id,$branchID,$receipt['fees_receipt_id']);
 						$mergeFeesTransport=array_merge($get_paid,$geTransportPaid);	
-						if(count($mergeFeesTransport)>0)
+						$mergeFeesTransport_store=array_merge($mergeFeesTransport,$getStorepaid);	
+						if(count($mergeFeesTransport_store)>0)
 						{
-							$getPaidRecipt[$key]["details"]= $mergeFeesTransport;
+							$getPaidRecipt[$key]["details"]= $mergeFeesTransport_store;
 						}
 						$i++;
-					}  
+					} 
 					if(count($getPaidRecipt)>0)
 					{
 						http_response_code('200');

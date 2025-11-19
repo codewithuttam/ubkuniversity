@@ -1083,7 +1083,75 @@ class Public_data extends CI_Controller
 		$getAbsentIStudentList = $this->Attendace_model->getAbsentIStudentList($exam_date, $branchID);
 		//print_r($getAbsentIStudentList);
 	}
-			
+		
+ 	public function studentPushnotification_demo()
+		{
+			$method = $this->input->server('REQUEST_METHOD');
+	    	if($method=='GET')
+	    	{
+					$student_session_id= $this->input->get('student_session_id');
+					$branchID =$this->input->get('branchID');
+					$attandance_date =$this->input->get('attandance_date');
+					$dtNow =$this->input->get('dtNow');
+					$type =$this->input->get('type');
+					$student_session = $this->Attendace_model->studentsessiondetails($student_session_id, $branchID);
+					$student_name = $student_session[0]['firstname'] . ' ' . $student_session[0]['lastname'];
+					$section_id = $student_session[0]['section_id'];
+					$class_id = $student_session[0]['class_id'];
+					$guardian_phone = $student_session[0]['guardian_phone'];
+					$message =$this->input->get('message');	
+					switch ($type) {
+                    case "all":
+                        //echo "all";
+                        sendSms($message,$guardian_phone,$student_name,$dtNow);
+                        sendWhatsapp($branchID,$message,$guardian_phone,$student_name,$dtNow);
+                        $token = $student_session[0]['device_token'];
+				    	if ($token != NULL || !empty($token)) {
+					     $title='Attendance Alert';
+					   // echo "noti";
+					   	pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+				    	}
+                        break;
+                
+                    case "sms":
+                       // echo "sms!";
+                        sendSms($message,$guardian_phone,$student_name,$dtNow);
+                        $token = $student_session[0]['device_token'];
+				    	if ($token != NULL || !empty($token)) {
+					     $title='Attendance Alert';
+					   // echo "noti";
+					   
+					   	pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+				    	}
+                        break;
+                
+                    case "wp":
+                       sendWhatsapp($branchID,$message,$guardian_phone,$student_name,$dtNow);
+                       $token = $student_session[0]['device_token'];
+				    	if ($token != NULL || !empty($token)) {
+					     $title='Attendance Alert';
+					   // echo "noti";
+					   
+					   	pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+				    	}
+                        break;
+                
+                    case "notification":
+                        
+                        $token = $student_session[0]['device_token'];
+				    	if ($token != NULL || !empty($token)) {
+					     $title='Attendance Alert';
+					   // echo "noti";
+					   
+					   	pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+				    	}
+                       
+                        break;
+					}
+		       
+		    }
+		}
+
 			
 
 }

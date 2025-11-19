@@ -1856,4 +1856,33 @@ class Student extends CI_Controller
 		}
 
 	}
+	public function genrate_student_gatepass()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				 $data= array(
+				  'fk_student_id'=>$this->input->post('student_id'),	
+				  'date_time'=>$this->input->post('date_time'),	
+				  'notes'=>$this->input->post('notes'),	
+				);
+				$this->Common_model->data_insert('student_gatepass',$data);
+				$arr = array(
+					'Status' => "Success",
+					'data' => $data
+				);
+	   }catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+			//echo json_encode($arr);
+		}
+	}
 }

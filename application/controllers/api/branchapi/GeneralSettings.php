@@ -270,7 +270,7 @@ class GeneralSettings extends CI_Controller
 						'color_code' => $params['color_code'],
 						'fontcolor_code' => $params['fontcolor_code'],
 						'note' => $params['note'],
-						'fk_state_id' => $params['state_id'],
+						'fk_state_id' => isset($params['state_id']) ? $params['state_id'] : '',
 						//'website' => $params['website'],
 					);
 					//echo "<pre>";

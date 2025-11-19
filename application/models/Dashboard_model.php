@@ -167,48 +167,26 @@ class Dashboard_model extends CI_Model
 		$currentYear = date('Y');
 		$currentMonth = date('m');
 		$currentMonthYear = sprintf('%04d-%02d', $currentYear, $currentMonth);
-
 		$this->db->select('SUM(transactions.transaction_amount) as total_amount');
 		$this->db->from('transactions');
-		$this->db->join('transaction_income', 'transaction_income.fk_transaction_id = transactions.id');
-		$this->db->join('income', 'income.id = transaction_income.fk_income_id');
-		$this->db->where('income.fk_branchID', $branchID);
+		$this->db->where('transactions.fk_branchID', $branchID);
 		$this->db->where('DATE_FORMAT(transactions.transaction_date, "%Y-%m") =', "'$currentMonthYear'", false);
 		$this->db->where('transactions.trans_type =', 'Credit');
 		$query = $this->db->get();
 		$income_results = $query->result_array();
-		$incomeamount = $income_results[0]['total_amount'];
-		$this->db->select('SUM(transactions.transaction_amount) as total_amount');
-		$this->db->from('transactions');
-		$this->db->join('transaction_fee_collection', 'transaction_fee_collection.fk_transaction_id = transactions.id');
-		$this->db->join('fee_receipt', 'fee_receipt.id = transaction_fee_collection.receipt_id');
-		$this->db->where('DATE_FORMAT(transactions.transaction_date, "%Y-%m") =', "'$currentMonthYear'", false);
-		$this->db->where('transactions.trans_type', 'Credit');
-		$this->db->where('fee_receipt.fk_branchID', $branchID);
-
-		$query = $this->db->get();
-		$fee_collection_results = $query->result_array();
-		$amount = $fee_collection_results[0]['total_amount'];
-		$totalincome = $incomeamount + $amount;
-		//print_r($combined_results);
-		return $totalincome;
+	    return  $income_results[0]['total_amount'];
 	}
 
 	public function gettodayexpense($branchID)
 	{
 		$today = date('Y-m-d');
-
 		$this->db->select('SUM(transactions.transaction_amount) as total_amount');
 		$this->db->from('transactions');
-		$this->db->join('transaction_expense', 'transaction_expense.fk_transaction_id = transactions.id');
-		$this->db->join('expenses', 'expenses.id = transaction_expense.fk_expense_id');
-		$this->db->where('expenses.fk_branchID', $branchID);
+		$this->db->where('transactions.fk_branchID', $branchID);
 		$this->db->where('transactions.trans_type', 'Debit');
 		$this->db->where("DATE(transactions.transaction_date)", $today);
 		$query = $this->db->get();
-
 		$result = $query->row();
-
 		if ($result && $result->total_amount !== null) {
 			return $result->total_amount;
 		} else {
@@ -221,26 +199,13 @@ class Dashboard_model extends CI_Model
 		$today = date("Y-m-d");
 		$this->db->select('SUM(transactions.transaction_amount) as total_amount');
 		$this->db->from('transactions');
-		$this->db->join('transaction_income', 'transaction_income.fk_transaction_id = transactions.id');
-		$this->db->join('income', 'income.id = transaction_income.fk_income_id');
-		$this->db->where('income.fk_branchID', $branchID);
+		$this->db->where('transactions.fk_branchID', $branchID);
 		$this->db->where("DATE(transactions.transaction_date)", $today);
 		$this->db->where('transactions.trans_type =', 'Credit');
 		$query = $this->db->get();
 		$income_results = $query->result_array();
 		$incomeamount = $income_results[0]['total_amount'];
-		$this->db->select('SUM(transactions.transaction_amount) as total_amount');
-		$this->db->from('transactions');
-		$this->db->join('transaction_fee_collection', 'transaction_fee_collection.fk_transaction_id = transactions.id');
-		$this->db->join('fee_receipt', 'fee_receipt.id = transaction_fee_collection.receipt_id');
-		$this->db->where("DATE(transactions.transaction_date)", $today);
-		$this->db->where('transactions.trans_type', 'Credit');
-		$this->db->where('fee_receipt.fk_branchID', $branchID);
-		$query = $this->db->get();
-		$fee_collection_results = $query->result_array();
-		$amount = $fee_collection_results[0]['total_amount'];
-		$totalincome = $incomeamount + $amount;
-		//print_r($combined_results);
+		$totalincome = $incomeamount; 
 		return $totalincome;
 	}
 
@@ -283,29 +248,15 @@ class Dashboard_model extends CI_Model
 	{
 		$this->db->select("MONTH(transactions.transaction_date) AS month, SUM(transactions.transaction_amount) AS issue_books");
 		$this->db->from('transactions');
-		$this->db->join('transaction_income', 'transaction_income.fk_transaction_id = transactions.id');
-		$this->db->join('income', 'income.id = transaction_income.fk_income_id');
 		$this->db->where('transactions.transaction_date >= DATE_SUB(NOW(), INTERVAL 12 MONTH)');
 		$this->db->where('transactions.trans_type', 'Credit');
-		$this->db->where('income.fk_branchID', $branch_id);
+		$this->db->where('transactions.fk_branchID', $branch_id);
 		$this->db->group_by('YEAR(transactions.transaction_date), MONTH(transactions.transaction_date)');
 		$this->db->order_by('YEAR(transactions.transaction_date) ASC, MONTH(transactions.transaction_date) ASC');
 		$query = $this->db->get();
 		$income_results = $query->result_array();
-		$this->db->select("MONTH(transactions.transaction_date) AS month, SUM(transactions.transaction_amount) AS issue_books");
-		$this->db->from('transactions');
-		$this->db->join('transaction_fee_collection', 'transaction_fee_collection.fk_transaction_id = transactions.id');
-		$this->db->join('fee_receipt', 'fee_receipt.id = transaction_fee_collection.receipt_id');
-		$this->db->where('transactions.transaction_date >= DATE_SUB(NOW(), INTERVAL 12 MONTH)');
-		$this->db->where('transactions.trans_type', 'Credit');
-		$this->db->where('fee_receipt.fk_branchID', $branch_id);
-		$this->db->group_by('YEAR(transactions.transaction_date), MONTH(transactions.transaction_date)');
-		$this->db->order_by('YEAR(transactions.transaction_date) ASC, MONTH(transactions.transaction_date) ASC');
-		$query = $this->db->get();
-		$fee_collection_results = $query->result_array();
-		$merged_results = [];
 		$merged_results = array_reduce(
-			array_merge_recursive($income_results, $fee_collection_results),
+			array_merge_recursive($income_results),
 			function ($carry, $item) {
 				$month = $item['month'];
 				$carry[$month]['month'] = $month;

@@ -1796,66 +1796,29 @@ class Transport extends CI_Controller
 			}
 		}
 	}
-	// public function getStudentTransportFeesDetails()
-	// {
-	// 	//  /$fees_helper = new Fees_helper();
-	// 	 $method = $this->input->server('REQUEST_METHOD');
-	// 	 if($method != 'POST') {
-	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
-	// 	 } else {
-	// 		$params = $this->input->post();
-	// 		//json_decode(file_get_contents('php://input'), true);
-
-	// 		$header= $this->input->request_headers();
-	// 		try
-	// 		{	
-	// 			$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-	// 			$student_id = $params['student_id']; 
-	// 			if($jwtData['role'] == 'school')
-	// 			{
-	// 				$staffID = '';
-	// 				$branchID = $jwtData['ID'];
-	// 			}else{
-	// 				$staffID = $jwtData['ID'];
-	// 				$branchID = $jwtData['branchID'];
-	// 			}
-	// 				$academy_session_id=$params['session_id'];
-	// 				$session_details = $this->Common_model->fetch_all_table_new('academy_years',array('id'=>$academy_session_id));
-
-	// 				$session_end= $session_details[0]['end_date'];
-	// 				$session_start= $session_details[0]['start_date'];
-	// 				$transportdata= $this->Transport_model->getStudenttransportdata($student_id,$branchID); 
-	// 				$startdate = $transportdata[0]['start_date'];
-	// 				if($session_start < $startdate)
-	// 				{
-	// 					$session_start = $startdate;
-	// 				}
-	// 				$startyearMonth = substr($session_start, 0, 7);
-	// 				$endyearMonth = substr($session_end, 0, 7);
-
-	// 				$student_details = $this->Student_model->studentDetails($student_id);
-	// 				$paid_fees= $this->Transport_model->getStudentPaidTansportFees($student_id,$branchID,$endyearMonth,$startyearMonth);
-	// 				if($paid_fees){
-	// 					foreach($paid_fees as $key =>$receipt)
-	// 					{
-	// 						$get_paid = $this->Transport_model->getFeesMasterPaid($branchID,$receipt['fk_receipt_id']);
-	// 						$paid_fees [$key]["children"]= $get_paid;
-	// 					}
-	// 					http_response_code('200');
-	// 					$arr = array('Status' => "Success","data" => $student_details,"Paid_fees"=>$paid_fees);
-
-	// 				}else{
-	// 					http_response_code('400');
-	// 					$arr = array('Status' => "failed",'message'=>"No Data Found");
-	// 				}
-	// 				echo json_encode($arr);
-	// 		}
-	// 		catch (Exception $e){
-	// 		http_response_code('401');
-	// 		echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-	// 		}
-
-	// 	}
-	// }
+		public function removeStudentTransport($id)
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'DELETE') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($data = $this->Common_model->data_remove('student_transport_routes', array("id" => $id))) {
+					http_response_code('200');
+					//$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
+					$arr = new stdClass;
+				} else {
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+			echo json_encode($arr);
+		}
+	}
 
 }

@@ -74,7 +74,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						}else{
 							$student["paid"] = NULL;
 						}
-
 						if ($due_fees = $this->Transport_model->getStudentDueTansportFees($student['student_id'], $branchID,$startyearMonth,$student['rootCost'])) {
 							foreach ($due_fees as $keys => $due) {
 								$total_transportfees_due += $due['amount'];

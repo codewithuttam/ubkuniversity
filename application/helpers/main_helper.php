@@ -462,9 +462,10 @@ if (!function_exists('receiptNumber')) {
 			if ($data = $CI->GeneralSetting_model->getlastreceiptNumber($branchID)) {
 				//echo $data;exit;
 				preg_match('/([A-Za-z]+)([0-9]+)/', $data, $matches);
-				$numberPart = $matches[2];
+				$numberPart = @$matches[2];
+				//echo $numberPart;
 				$newNumberPart = intval($numberPart) + 1;
-				$numDigits = strlen($numberPart);
+				$numDigits = @strlen($numberPart);
 				$formattedNumberPart = sprintf('%0' . $numDigits . 'd', $newNumberPart);
 				$newReceiptNumber = $prefix . $formattedNumberPart;
 				return $newReceiptNumber;
@@ -1368,3 +1369,41 @@ function send_invoice($invoice_data)
 			return false;
 		}
 }
+
+function sendWhatsapp($branchID,$msg,$guardian_phone,$student_name,$dtNow)
+	{
+	    
+ 	     $branch_id=md5($branchID);
+         $url= "https://automessage.in/api/sendWhatsappMessageAPI_erp";
+          $ch = curl_init($url);
+            $data = [
+                "chatId" => $branch_id,
+                "content_no" => $guardian_phone,
+                "message" => $msg
+            ];
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode($data),
+                CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_SSL_VERIFYPEER => false, // <--- ignore SSL
+                CURLOPT_SSL_VERIFYHOST => false, // <--- ignore SSL
+            ]);
+            $response = curl_exec($ch);
+            echo $response;
+	   
+	}
+		
+		
+	function sendSms($msg,$guardian_phone,$student_name,$dtNow)
+	{
+       $message=urlencode($msg);
+       $url = "http://sms.hspsms.com/sendSMS?username=goMyS2022&message=$message&sendername=UBKInf&smstype=TRANS&numbers=$guardian_phone&apikey=42394669-2a8b-401c-9218-8a1ba223f07c";
+       $curl = curl_init($url);
+       curl_setopt($curl, CURLOPT_URL, $url);
+       curl_setopt($curl, CURLOPT_HEADER, false);
+       curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+       $response = curl_exec($curl);
+       echo $response;
+       curl_close($curl);
+	}

@@ -382,13 +382,30 @@ class Exam_model extends CI_Model
 		}
 	}
 
-	public function getstudentlistbyclasssection($class_id, $section_id)
+	public function getstudentlistbyclasssection($class_id, $section_id,$exam_id,$room_no_show)
 	{
-		$this->db->select('students.*,classes.class,sections.section');
+		if($room_no_show=='Yes')
+		{
+			$show_room_str='class_room.class_room';
+		}else{
+			$show_room_str='';
+		}
+		$this->db->select('students.firstname,students.lastname,students.image,students.admission_no,students.roll_no,students.roll_no,students.address,students.father_name,students.mother_name,classes.class,sections.section,'.$show_room_str);
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
+		if($room_no_show=='Yes'){
+		$this->db->join('exam_class_room',
+		'exam_class_room.class_id = student_session.class_id 
+		AND exam_class_room.section_id = student_session.section_id 
+		AND exam_class_room.exam_id = '.$exam_id.'
+		AND students.roll_no >= exam_class_room.rollno_from
+		AND students.roll_no <= exam_class_room.rollno_to',
+	    'left');
+	    $this->db->join('class_room', 'class_room.id = exam_class_room.class_room_id','left');
+		}		
+
 		$this->db->where('student_session.section_id', $section_id);
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->where('students.is_active', 'yes');
@@ -557,7 +574,10 @@ class Exam_model extends CI_Model
 		$this->db->where('exam_name.fk_branchID', $branchID);
 		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id', 'left');
 		$this->db->where('exam_schedules.classes_id', $class);
-		$this->db->where('exam_name.exam_type_id', $exam_type_id);
+		if($exam_type_id!='')
+		{
+				$this->db->where('exam_name.exam_type_id', $exam_type_id);
+		}
 		$this->db->group_by('exam_name.id');
 		$query = $this->db->get();
 		return $query->result_array();
@@ -2629,6 +2649,73 @@ class Exam_model extends CI_Model
 	public function getTotalsForSubjectType($branchID, $exam_id, $student_id, $subject_type)
 	{
 		return $this->getExamTotalsByType($branchID, $exam_id, $student_id, $subject_type);
+	}
+	public function assignClassRoom($room_data,$class_id,$exam_id,$branchID)
+	{
+		$this->db->trans_start();
+		$this->db->trans_strict(FALSE);
+			$this->db->select('id');
+			$this->db->from('exam_class_room');
+			$this->db->where('class_id', $class_id);
+			$this->db->where('exam_id', $exam_id);
+			$query = $this->db->get();
+			$result = $query->num_rows();
+			if ($result > 0) {
+				//$exam_class_room_id = $query->result_array()[0]['id'];
+				$this->db->delete('exam_class_room', array('class_id'=>$class_id,'exam_id'=>$exam_id));
+			}
+		foreach($room_data as $key => $value){
+			$insert_array = array(
+				'class_room_id'=>$value['room_no'],
+				'exam_id'=>$exam_id,
+				'rollno_from'=>$value['start_no'],
+				'rollno_to'=>$value['end_no'],
+				'class_id'=>$class_id,
+				'section_id'=>$value['section_id'],
+				'fk_branchID'=>$branchID,
+			);
+
+			$this->db->insert('exam_class_room', $insert_array);
+		}
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			return false;
+			} else {
+				$this->db->trans_commit();
+				return true;
+			}
+	}
+	public function getClassRoomdata($branchID,$class_id,$exam_id)
+	{
+		$this->db->select('exam_class_room.id,exam_class_room.class_id,exam_class_room.section_id,classes.class,sections.section,exam_class_room.exam_id,exam_name.name as exam_name,exam_name.start_date,exam_name.end_date');
+		$this->db->from('exam_class_room');
+		$this->db->join('classes','classes.id=exam_class_room.class_id');
+		$this->db->join('sections','sections.id=exam_class_room.section_id');
+		$this->db->join('exam_name','exam_name.id=exam_class_room.exam_id');
+		$this->db->where('exam_class_room.fk_branchID', $branchID);
+		if($class_id!=''){
+			$this->db->where('exam_class_room.class_id', $class_id);
+		}
+		if($exam_id!=''){
+			$this->db->where('exam_class_room.exam_id', $exam_id);
+		}
+		$this->db->group_by('exam_class_room.class_id,exam_class_room.section_id');
+		$query = $this->db->get();
+		$data= $query->result_array();
+		//$class_room_data=[];
+		foreach($data as $key => $value){
+			$this->db->select('exam_class_room.class_room_id,class_room.class_room,exam_class_room.rollno_from,exam_class_room.rollno_to');
+			$this->db->from('exam_class_room');
+			$this->db->join('class_room','class_room.id=exam_class_room.class_room_id');
+			$this->db->where('exam_class_room.class_id', $value['class_id']);
+			//$this->db->where('exam_class_room.section_id', $value['section_id']);
+			//$this->db->where('exam_class_room.exam_id', $exam_id);
+			//$this->db->where('exam_class_room.fk_branchID', $branchID);
+			$query = $this->db->get();
+			$data[$key]['class_room']=$query->result_array();
+				//$data[$key]['class_room']=[];
+		}
+		return $data;
 	}
 
 }
