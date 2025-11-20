@@ -776,25 +776,33 @@ class Mark extends CI_Controller
 					} else {
 						$grade = [];
 					}
-					foreach ($schedule as $key => &$item) {
-						if (!empty($schedule[$key + 1])) {
-							if ($schedule[$key]['subjects_id'] == $schedule[$key + 1]['subjects_id']) {
-								if ((empty($schedule[$key]['practical_full_marks']) || $schedule[$key]['practical_full_marks'] == 0) && (empty($schedule[$key]['practical_pass_marks']) || $schedule[$key]['practical_pass_marks'] == 0)) {
-									$schedule[$key]['full_marks'] = $schedule[$key + 1]['full_marks'];
-									$schedule[$key]['passing_marks'] = $schedule[$key + 1]['passing_marks'];
-									$schedule[$key]['practical_full_marks'] = $schedule[$key + 1]['practical_full_marks'];
-									$schedule[$key]['practical_pass_marks'] = $schedule[$key + 1]['practical_pass_marks'];
-									$schedule[$key]['practical_start_to'] = $schedule[$key + 1]['start_to'];
-									$schedule[$key]['practical_end_from'] = $schedule[$key + 1]['end_from'];
-									$schedule[$key]['practical_date_of_exam'] = $schedule[$key + 1]['date_of_exam'];
-									$schedule[$key]['practical_room_no'] = $schedule[$key + 1]['room_no'];
-									unset($schedule[$key + 1]);
-								}
-							}
-						}
-					}
+					// foreach ($schedule as $key => $item) {
+
+
+					// 	//print_r();
+                    //        //$schedule[$key]['practical_full_marks_new']=20;
+					// 	// if (!empty($schedule[$key + 1])) {
+					// 	// 	if ($schedule[$key]['subjects_id'] == $schedule[$key + 1]['subjects_id']) {
+					// 	// 		if ((empty($schedule[$key]['practical_full_marks']) || $schedule[$key]['practical_full_marks'] == 0) && (empty($schedule[$key]['practical_pass_marks']) || $schedule[$key]['practical_pass_marks'] == 0)) {
+					// 	// 			$schedule[$key]['full_marks'] = $schedule[$key + 1]['full_marks'];
+					// 	// 			$schedule[$key]['passing_marks'] = $schedule[$key + 1]['passing_marks'];
+					// 	// 			$schedule[$key]['practical_full_marks'] = $schedule[$key + 1]['practical_full_marks'];
+					// 	// 			$schedule[$key]['practical_pass_marks'] = $schedule[$key + 1]['practical_pass_marks'];
+					// 	// 			$schedule[$key]['practical_start_to'] = $schedule[$key + 1]['start_to'];
+					// 	// 			$schedule[$key]['practical_end_from'] = $schedule[$key + 1]['end_from'];
+					// 	// 			$schedule[$key]['practical_date_of_exam'] = $schedule[$key + 1]['date_of_exam'];
+					// 	// 			$schedule[$key]['practical_room_no'] = $schedule[$key + 1]['room_no'];
+					// 	// 			unset($schedule[$key + 1]);
+					// 	// 		}
+					// 	// 	}
+					// 	// }
+					// }
 					foreach ($schedule as $key => $examSchedule) {
 						// ***********Check the Student Attendance*********
+						if($exam_practical= $this->Exam_model->getPractical_full_marks($examSchedule))
+						{
+							$schedule[$key]['practical_full_marks']=$exam_practical['practical_full_marks'];
+						}
 						if ($attendance_data = $this->Attendace_model->student_attendances_check($examSchedule['date_of_exam'], $student_data[0]['student_session_id'], $branchID)) {
 							$schedule[$key]['attendance'] = $attendance_data[0]['type'];
 						} else {

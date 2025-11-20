@@ -49,7 +49,6 @@ if (!function_exists('getSubjectAssessmentMarks')) {
             $subjectAssessmentdata = array();
             foreach ($subjectAssessmentMarks as $keyAssessment => $assessment) {
                 if ($assessment['skill_type'] == 'Regular') {
-
                     $total_assessment_marks += $assessment['marks'];
                 }
             }

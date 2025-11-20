@@ -2317,7 +2317,7 @@ class Exam extends CI_Controller
 				 {
 					 $arr = array(
 						'Status' => "Success",
-						'data'=>$data
+						'data'=>[]
 					 );
 				 }else{
 					 $arr = array(

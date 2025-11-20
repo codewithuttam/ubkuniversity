@@ -1146,6 +1146,26 @@ class Exam_model extends CI_Model
 		$result = $query->result_array();
 		return $result;
 	}
+	public function getPractical_full_marks($examSchedule)
+	{
+		$this->db->select("exam_schedules.practical_full_marks");
+		$this->db->from('exam_schedules');
+		$this->db->where('exam_schedules.exam_id', $examSchedule['exam_id']);
+		$this->db->where('exam_schedules.classes_id',  $examSchedule['classes_id']);
+		$this->db->where('exam_schedules.subjects_id', $examSchedule['subjects_id']);
+		$this->db->where('exam_schedules.practical_full_marks!=',0 );
+		$query = $this->db->get();
+		$row = $query->num_rows();
+		if($row>0)
+		{
+			return  $query->row_array();
+		}else{
+			return false;
+		}
+		
+		
+
+	}
 	public function getAssesmentlist($branchID, $sessionID)
 	{
 		$this->db->select('assesment.*,classes.class,exam_type.exam_type,type_name');
@@ -2208,7 +2228,7 @@ class Exam_model extends CI_Model
 	}
 	public function getstudentdatabyExams($branchID, $studentID)
 	{
-		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*,student_session.*');
+		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,students.roll_no,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
@@ -2654,16 +2674,9 @@ class Exam_model extends CI_Model
 	{
 		$this->db->trans_start();
 		$this->db->trans_strict(FALSE);
-			$this->db->select('id');
-			$this->db->from('exam_class_room');
-			$this->db->where('class_id', $class_id);
-			$this->db->where('exam_id', $exam_id);
-			$query = $this->db->get();
-			$result = $query->num_rows();
-			if ($result > 0) {
-				//$exam_class_room_id = $query->result_array()[0]['id'];
-				$this->db->delete('exam_class_room', array('class_id'=>$class_id,'exam_id'=>$exam_id));
-			}
+		foreach($room_data as $key => $value){
+			$this->db->delete('exam_class_room', array('class_id'=>$class_id,'exam_id'=>$exam_id,'section_id'=>$value['section_id'],));
+		}
 		foreach($room_data as $key => $value){
 			$insert_array = array(
 				'class_room_id'=>$value['room_no'],
@@ -2674,7 +2687,6 @@ class Exam_model extends CI_Model
 				'section_id'=>$value['section_id'],
 				'fk_branchID'=>$branchID,
 			);
-
 			$this->db->insert('exam_class_room', $insert_array);
 		}
 		if ($this->db->trans_status() === FALSE) {
