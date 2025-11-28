@@ -2643,28 +2643,42 @@ class Academy extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$active_session= $jwtData['active_session'];
-
 				$student_id = $this->input->post('student_id');
 				$subject_ids = $this->input->post('subject');
-				if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids))
-				  {
-					//print_r($arr); exit;
-						if($this->Academy_model->updateUnassignedSubject($arr,$student_id,$active_session))
-						{
-							$arr = array('Status' => "Success");
-						}
-				  }else{
-						if($this->Academy_model->removeUnassignedSubject($student_id,$active_session))
-						{
-								$arr = array('Status' => "Success");
-						}
-				  }
+				$subjectUncheck = $this->input->post('subjectUncheck');
+				
+				$unassigned_subject=json_decode($subjectUncheck[0],true);
+				//print_r($unassigned_subject);exit;
+
+				if($this->Academy_model->updateUnassignedSubjectErp($student_id,$active_session,$unassigned_subject))
+				{
+					$arr = array('Status' => "Success");
+				}else{
+					$arr = array('Status' => "Failed");
+				}
+				echo json_encode($arr);
+				// if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids))
+				//   {
+				// 	//print_r($arr); exit;
+				// 		if($this->Academy_model->updateUnassignedSubject($arr,$student_id,$active_session))
+				// 		{
+				// 			$arr = array('Status' => "Success");
+				// 		}
+				//   }else{
+				// 		if($this->Academy_model->removeUnassignedSubject($student_id,$active_session))
+				// 		{
+				// 				$arr = array('Status' => "Success");
+				// 		}
+				//   }
+
+
+
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
 				exit;
 			}
-			echo json_encode($arr);
+			
 		}
 	}
 	public function getSubjectsbyClassaslablevalue()

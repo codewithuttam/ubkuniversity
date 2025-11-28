@@ -767,6 +767,9 @@ class Mark extends CI_Controller
 		$notAssignedSubjectids = $this->Academy_model->removeAssignStudentSubject($branchID, $studentID, $session_id);
 		if ($student_data = $this->Exam_model->getstudentdatabyExams($branchID, $studentID)) {
 			$coscholastic_category = coscholastic_category($branchID, $student_data[0]['class_id'], $studentID, $exam);
+
+
+			//print_r($coscholastic_category);exit;
 			if ($examDetails = $this->Exam_model->getExamDetails($branchID, $exam)) {
 				$assessment_type = $examDetails[0]['assessment_type'];
 				$assessment_id = $examDetails[0]['assessment_id'];
@@ -776,27 +779,6 @@ class Mark extends CI_Controller
 					} else {
 						$grade = [];
 					}
-					// foreach ($schedule as $key => $item) {
-
-
-					// 	//print_r();
-                    //        //$schedule[$key]['practical_full_marks_new']=20;
-					// 	// if (!empty($schedule[$key + 1])) {
-					// 	// 	if ($schedule[$key]['subjects_id'] == $schedule[$key + 1]['subjects_id']) {
-					// 	// 		if ((empty($schedule[$key]['practical_full_marks']) || $schedule[$key]['practical_full_marks'] == 0) && (empty($schedule[$key]['practical_pass_marks']) || $schedule[$key]['practical_pass_marks'] == 0)) {
-					// 	// 			$schedule[$key]['full_marks'] = $schedule[$key + 1]['full_marks'];
-					// 	// 			$schedule[$key]['passing_marks'] = $schedule[$key + 1]['passing_marks'];
-					// 	// 			$schedule[$key]['practical_full_marks'] = $schedule[$key + 1]['practical_full_marks'];
-					// 	// 			$schedule[$key]['practical_pass_marks'] = $schedule[$key + 1]['practical_pass_marks'];
-					// 	// 			$schedule[$key]['practical_start_to'] = $schedule[$key + 1]['start_to'];
-					// 	// 			$schedule[$key]['practical_end_from'] = $schedule[$key + 1]['end_from'];
-					// 	// 			$schedule[$key]['practical_date_of_exam'] = $schedule[$key + 1]['date_of_exam'];
-					// 	// 			$schedule[$key]['practical_room_no'] = $schedule[$key + 1]['room_no'];
-					// 	// 			unset($schedule[$key + 1]);
-					// 	// 		}
-					// 	// 	}
-					// 	// }
-					// }
 					foreach ($schedule as $key => $examSchedule) {
 						// ***********Check the Student Attendance*********
 						if($exam_practical= $this->Exam_model->getPractical_full_marks($examSchedule))
@@ -952,6 +934,8 @@ class Mark extends CI_Controller
 					$exam_type_data = $this->Common_model->fetch_all_table_new('exam_type', array('fk_branchID' => $branchID, 'id' => $exam_data[0]['exam_type_id']));
 					
 					//***************Need to add Conduction For Pre Exam it is not requred ************
+
+
 					$academic_year = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID, 'status' => 'Active'));
 					$start_date = $academic_year[0]['start_date'];
 					$end_date = $academic_year[0]['end_date'];
@@ -960,6 +944,9 @@ class Mark extends CI_Controller
 					$holidays = $this->Attendace_model->getHolidays($branchID, $start_date, $end_date);
 					$total_working = $this->Attendace_model->getTotalWorkingDays($start_date, $end_date, $weeklyOff, $holidays);
 					$total_attendance = $this->Attendace_model->getTotalStudentAttendanceInAY($start_date, $end_date, $studentID, $branchID);
+
+
+					
 				} else {
 					http_response_code('200');
 					$arr = array(

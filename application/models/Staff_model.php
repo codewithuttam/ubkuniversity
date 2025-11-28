@@ -309,6 +309,7 @@ class Staff_model extends CI_Model
 			$this->db->or_like('staff_designation.designation', $keyword, false);
 			$this->db->or_like('department.department_name', $keyword, false);
 			$this->db->or_like('staff.contact_no', $keyword, false);
+			$this->db->or_like('staff.employee_id', $keyword, false);
 			$this->db->or_like('roles.name', $keyword, false);
 			$this->db->group_end();
 		}
@@ -440,6 +441,7 @@ class Staff_model extends CI_Model
 			$this->db->or_like('staff_designation.designation', $keyword, false);
 			$this->db->or_like('department.department_name', $keyword, false);
 			$this->db->or_like('staff.contact_no', $keyword, false);
+			$this->db->or_like('staff.employee_id', $keyword, false);
 			$this->db->or_like('roles.name', $keyword, false);
 			$this->db->group_end();
 		}

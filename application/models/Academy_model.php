@@ -914,7 +914,7 @@ class Academy_model extends CI_Model
 
 	public function  getSubjectsbyclass($branchID, $class_id)
 	{
-		$this->db->select('subjects.id as value,subjects.name as label');
+		$this->db->select('subjects.id as value,subjects.name as label,subjects.is_practical,subjects.is_theory');
 		$this->db->from('class_subjects');
 		$this->db->where('class_subjects.class_id', $class_id);
 		$this->db->where('class_subjects.branchID', $branchID);
@@ -1769,6 +1769,29 @@ class Academy_model extends CI_Model
 		return $query->result_array();
 	}
 	public function updateUnassignedSubject($arr,$student_id,$active_session)
+	{
+		$this->db->trans_start();
+		$this->db->trans_strict(FALSE);
+        $this->db->where('fk_student_id', $student_id);
+        $this->db->where('active_session_id', $active_session);
+	    $this->db->delete('student_subject_not_assigned');
+		foreach ($arr as $val) {
+			$data = array(
+				'fk_student_id' => $student_id,
+				'active_session_id' => $active_session,
+				'subject_id' => $val['value'],
+			);
+			$this->db->insert('student_subject_not_assigned', $data);
+		}
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			return false;
+		} else {
+			$this->db->trans_commit();
+			return true;
+		}
+	}
+	public function updateUnassignedSubjectErp($student_id,$active_session,$arr)
 	{
 		$this->db->trans_start();
 		$this->db->trans_strict(FALSE);

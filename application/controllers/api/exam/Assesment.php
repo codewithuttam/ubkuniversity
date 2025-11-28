@@ -102,15 +102,17 @@ class Assesment extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-
+                $assesment_full_marks=$this->input->post('full_marks');
 				$insert_array = array(
 					'name' => $this->input->post('name'),
 					'fk_branchId' => $branchID,
 					'assessment_type' => $assessment_type,
 					'fk_exam_id' => $final_exam_id,
+					'full_marks'=>$assesment_full_marks
 				);
 				$this->Common_model->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $final_exam_id));
 				if ($assessment_type == 'Exam_wise') {
+					//echo 222222222222222222; exit;
 					$previous_exam_id = $this->input->post('previous_exam_id');
 					if ($this->Exam_model->cloneAssesmentExamWise($previous_exam_id, $insert_array)) {
 						http_response_code('200');
@@ -119,8 +121,6 @@ class Assesment extends CI_Controller
 						http_response_code('500');
 						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
 					}
-					
-
 				} else {
 					if ($this->Exam_model->cloneAssesmentSubjectWise($previous_exam_id, $insert_array)) {
 						http_response_code('200');
@@ -228,10 +228,21 @@ class Assesment extends CI_Controller
 				$sessionID = $jwtData['active_session'];
 				$i = 1;
 				if ($assesment = $this->Exam_model->getAssesmentlist($branchID, $sessionID)) {
+					//echo "<pre>";
+					//print_r($assesment);exit;
 					foreach ($assesment as $key => $assesments) {
 						$assesments[$key]['index'] = $i;
-						$vehicle_data = $this->Exam_model->getAssesmenttypelist($assesments['id']);
-						$assesment[$key]['children'] = $vehicle_data;
+						if($assesments['assessment_type']=='Exam_wise')
+						{
+							$assment_data = $this->Exam_model->getAssesmenttypelist($assesments['id']);
+							
+							
+						}else{
+								$assment_data=$this->Exam_model->getSubjectAssement($assesments['id']);
+								//$assment_data['type']='subject_wise';
+						    }
+						
+						$assesment[$key]['children'] = $assment_data;
 						$i++;
 					}
 					http_response_code('200');
