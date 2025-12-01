@@ -923,6 +923,15 @@ class Mark extends CI_Controller
 					}
 					$total_marks_percent = ($total_marks / $out_of) * 100;
 					$overall_grade =  calculateGrade($branchID, $total_marks_percent);
+
+					$overall_grade_data =array(
+						'overall_grade'=>$overall_grade,
+						'grade_percent'=>$total_marks_percent,
+						'total_marks'=>$total_marks,
+						'out_of'=>$out_of
+					); 
+
+
 					$exam_settings = $this->Common_model->fetch_all_table_new('exam_settings', array('fk_branchID' => $branchID, 'exam_name_id' => $exam, 'class_id' => $student_data[0]['class_id'], 'section_id' => $student_data[0]['section_id']));
 					if ($remarksData =  $this->Common_model->getdatabyID('student_exam_remarks', array("fk_student_id" => $studentID, "fk_exam_id" => $exam))) {
 						$remarks = $remarksData[0]['exam_remarks'];
@@ -962,7 +971,7 @@ class Mark extends CI_Controller
 					'data' => array_values($schedule),
 					'subjectAssessmentMarks' => $subjectAssessmentdata,
 					'assesment_heading' => $filtered_assessment_heading,
-					'marks_details' => array("total_marks" => $total_marks, "total_main_exam_marks" => $total_main_exam_marks, "total_minior_exam_marks" => $total_minior_exam_marks, "out_of" => $out_of, 'overall_grade' => $overall_grade, 'total_marks_percent' => number_format($total_marks_percent, 2), 'verdict' => 'Pass'),
+					'marks_details' => array("total_marks" => $total_marks, "total_main_exam_marks" => $total_main_exam_marks, "total_minior_exam_marks" => $total_minior_exam_marks, "out_of" => $out_of, 'overall_grade' => $overall_grade,'overall_grade_data'=>$overall_grade_data, 'total_marks_percent' => number_format($total_marks_percent, 2), 'verdict' => 'Pass'),
 					'grade' => $grade,
 					'coscholastic_grade' => $coscholasticgrade,
 					'student_Date' => $student_data,
