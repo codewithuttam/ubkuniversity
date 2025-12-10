@@ -14,19 +14,15 @@ class Dashboard_model extends CI_Model
 	}
 	public function gettotalstudent($branchID,$active_session)
 	{
-		$this->db->select('students.id');
+		$this->db->select('COUNT(*) as total');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('student_session.session_id', $active_session);
 		$this->db->where('students.is_active', 'yes');
 		$query = $this->db->get();
-		$result = $query->num_rows();
-		if ($result > 0) {
-			return $result;
-		} else {
-			return 0;
-		}
+	    $result = $query->row_array();
+		return $result['total'];
 	}
 	public function gettotalstaff($branchID)
 	{

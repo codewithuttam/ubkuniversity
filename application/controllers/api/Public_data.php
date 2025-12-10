@@ -783,25 +783,25 @@ class Public_data extends CI_Controller
 
     public function sendwhatsappalertstudent()
 	{
-	    	$method = $this->input->server('REQUEST_METHOD');
-	    	if($method=='POST')
-	    	{
+			$method = $this->input->server('REQUEST_METHOD');
+			if($method=='POST')
+			{
 					$params  = json_decode(file_get_contents('php://input'), true);
 					if(isset($params['sendwhatsappalert']) && $params['sendwhatsappalert']==1)
 					{
-                       $enroll_id = $params['enroll_id'];
-                       $dtNov = $params['dtNov'];
-                       $branchid = $params['branchid'];
-					     $whatsappString= md5(42);
-					   $dateObj = new DateTime($dtNov);
-					   $attendance_date= $dateObj->format('Y-m-d');
-					   $attentdanceDateTime = date('d-m-Y H:i:s', strtotime($dtNov));
+						$enroll_id = $params['enroll_id'];
+						$dtNov = $params['dtNov'];
+						$branchid = $params['branchid'];
+							$whatsappString= md5(42);
+						$dateObj = new DateTime($dtNov);
+						$attendance_date= $dateObj->format('Y-m-d');
+						$attentdanceDateTime = date('d-m-Y H:i:s', strtotime($dtNov));
 						if (empty($enroll_id) || empty($dtNov) || empty($branchid)) {
 						$arr = array('Status' => "Failed", "msg" => "Please enter all required field");
 						echo json_encode($arr);
 						exit;
 						}else{
-						    if($data=$this->Attendace_model->getstudentByEcNo($enroll_id,$branchid))
+							if($data=$this->Attendace_model->getstudentByEcNo($enroll_id,$branchid))
 							{
 								$student_session_id = $data[0]['student_session_id'];
 								$student_id = $data[0]['student_id'];
@@ -834,8 +834,8 @@ class Public_data extends CI_Controller
 									);
 									$this->Common_model->data_insert('student_attendences',$insertData);
 
-								 }	
-								  $branchId= md5(42);
+									}	
+									$branchId= md5(42);
 									//$phone_no = '6200938310';
 									$whatsphonestring ="91$guardian_phone@c.us";
 									
@@ -866,14 +866,11 @@ class Public_data extends CI_Controller
 									echo $response;
 							}
 
-
-
 						}
 
 					}
-	    	}
+			}
 	    }
-
 		public function sendwhatsappapi()
 	    {
 	        $method = $this->input->server('REQUEST_METHOD');
@@ -894,6 +891,9 @@ class Public_data extends CI_Controller
                    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);    
                    $response = curl_exec($curl);
                    curl_close($curl); 
+
+
+				    	//pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
 	    	}
 	    	
 	        
@@ -1076,7 +1076,7 @@ class Public_data extends CI_Controller
 	}
   } 
   
-  public function getAbsentIStudentList()
+    public function getAbsentIStudentList()
 	{
 		$branchID=40;
 		$exam_date = '2025-09-02';

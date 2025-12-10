@@ -564,4 +564,26 @@ class Notification_model extends CI_Model
 		$query = $this->db->get();
 		return $query->result_array();
 	}
+	public function getmemberforWhatsapp($branchID,$staffid_str){
+		$staff_id=explode(',',$staffid_str);
+		$this->db->select("CONCAT('91', contact_no, '@c.us') AS whatsapp_number");
+		$this->db->from('staff');
+		$this->db->where_in('staff.id', $staff_id);
+		$this->db->where('fk_branchID', $branchID);
+		$query = $this->db->get();
+		$whatsapp_numbers= array_column($query->result_array(), 'whatsapp_number');
+		return array_unique($whatsapp_numbers);
+	}
+	public function getmemberforWhatsappStudent($branchID,$class_id,$section_id){
+		//$staff_id=explode(',',$staffid_str);
+		$this->db->select("CONCAT('91', guardian_phone, '@c.us') AS whatsapp_number");
+		$this->db->from('students');
+		$this->db->join('student_section', 'student_section.student_id = students.id');
+		$this->db->where('created_by', $branchID);
+		$this->db->where('student_section.class_id', $class_id);
+		$this->db->where('student_section.section_id', $section_id);
+		$query = $this->db->get();
+		$whatsapp_numbers= array_column($query->result_array(), 'whatsapp_number');
+		return array_unique($whatsapp_numbers);
+	}
 }

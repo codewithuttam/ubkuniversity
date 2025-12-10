@@ -108,7 +108,7 @@ class Assesment extends CI_Controller
 					'fk_branchId' => $branchID,
 					'assessment_type' => $assessment_type,
 					'fk_exam_id' => $final_exam_id,
-					'full_marks'=>$assesment_full_marks
+					'full_marks'=>30//$assesment_full_marks
 				);
 				$this->Common_model->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $final_exam_id));
 				if ($assessment_type == 'Exam_wise') {

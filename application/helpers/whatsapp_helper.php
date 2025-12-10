@@ -49,3 +49,26 @@ if (!function_exists('sendWhatsappMessage')) {
         return ['success' => true, 'response' => $response, 'httpCode' => $httpCode];
     }
 }
+function createWhatappGroup($name,$chatId,$members)
+	{
+	    
+         $url= "https://automessage.in/api/createWhatsappGroup";
+          $ch = curl_init($url);
+            $data = [
+                "name" => $name,
+                "chatId" => $chatId,
+                "member" => $members
+            ];
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode($data),
+                CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_SSL_VERIFYPEER => false, // <--- ignore SSL
+                CURLOPT_SSL_VERIFYHOST => false, // <--- ignore SSL
+            ]);
+             $response = curl_exec($ch); 
+             return json_decode($response, true);
+
+	   
+	}

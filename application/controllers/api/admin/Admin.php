@@ -12,10 +12,10 @@ require APPPATH . '/libraries/CreatorJwt.php';
 class Admin extends CI_Controller
 {
 	protected $razorpay;
-	protected $razorpayKeyId = "rzp_test_RbDBmf9YGnyNHx";
-	//protected $razorpayKeyId = "rzp_live_Rc2Fhtqtj05cmO";
-	protected $razorpayKeySecret = "4d1HBftbwTv10Ri81SMdWLMq";
-	//protected $razorpayKeySecret = "YjxNn64ug2mt2nD1cD58wigI";
+	//protected $razorpayKeyId = "rzp_test_RbDBmf9YGnyNHx";
+	protected $razorpayKeyId = "rzp_live_Rc2Fhtqtj05cmO";
+	//protected $razorpayKeySecret = "4d1HBftbwTv10Ri81SMdWLMq";
+	protected $razorpayKeySecret = "YjxNn64ug2mt2nD1cD58wigI";
 	public function __construct()
 	{
 		parent::__construct();

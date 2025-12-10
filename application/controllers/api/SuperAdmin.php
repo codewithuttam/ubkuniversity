@@ -15,6 +15,7 @@ class SuperAdmin extends CI_Controller
 		$this->objOfJwt = new CreatorJwt();
 		$this->load->model('SuperAdmin_model');
 		$this->load->model('Common_model');
+		$this->load->model('Branch_model');
 		$this->load->model('Admin_invoice_model');
 		$this->load->helper('main_helper');
 		$this->load->helper('Generate_pdf_helper');
@@ -905,10 +906,13 @@ class SuperAdmin extends CI_Controller
 			$id   = $this->input->get('id');
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				//$active_session = $jwtData['active_session'];
 				if ($data = $this->Common_model->getdatabyID('admin', array("id" => $id))) {
 					if ($schools = $this->Common_model->getdatabyID('branch', array("fk_admin_id" => $id))) {
 						foreach ($schools  as $key => $dt) {
-							$schools[$key]['payments']	= $this->getbranchUpccomingPayment($dt['branch_id']);
+							$active_sessionData = $this->Branch_model->active_session($dt['branch_id']);
+							$active_session= $active_sessionData[0]['session_id'];
+							$schools[$key]['payments']	= $this->getbranchUpccomingPayment($dt['branch_id'],$active_session);
 						}
 					}
 					http_response_code('200');
@@ -944,7 +948,8 @@ class SuperAdmin extends CI_Controller
 					} else {
 						$branchID = $jwtData['branchID'];
 					}
-		            $payment = $this->getbranchUpccomingPayment($branchID);
+					$active_session = $jwtData['active_session'];
+		            $payment = $this->getbranchUpccomingPayment($branchID,$active_session);
 		            echo json_encode($payment);		
 			} catch (Exception $e) {
 				http_response_code(401);
@@ -953,10 +958,10 @@ class SuperAdmin extends CI_Controller
 			}
 		}
 	}
-	private function getbranchUpccomingPayment($branch_id)
+	private function getbranchUpccomingPayment($branch_id,$active_session)
 	{
 
-		$student_count = $this->SuperAdmin_model->getStudentCountBySchool($branch_id);
+		$student_count = $this->SuperAdmin_model->getStudentCountBySchool($branch_id,$active_session);
 		$schools = $this->Common_model->getdatabyID('branch', array("branch_id" => $branch_id));
 		$per_student_cost = $schools[0]['per_student_cost'];
 		if ($per_student_cost != NUll || $per_student_cost != 0) {

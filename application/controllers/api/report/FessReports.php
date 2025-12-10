@@ -170,6 +170,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						  {
 							 $total_admission_payment =$payment_recipt_admission_data[0]['receipt_amount'];
 							 $total_discount+=$payment_recipt_admission_data[0]['admission_discount'];
+							 $total_upcoming+=$payment_recipt_admission_data[0]['due_amount'];
 						  }else{
 							$total_admission_payment=0;
 						  }

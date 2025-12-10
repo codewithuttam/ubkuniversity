@@ -329,16 +329,18 @@ class SuperAdmin_model extends CI_Model
 		return $result['total'];
 	}
 
-	public function getStudentCountBySchool($branchId)
+	public function getStudentCountBySchool($branchID,$active_session)
 	{
+	
 		$this->db->select('COUNT(*) as total');
 		$this->db->from('students');
-		$this->db->where('created_by', $branchId);
+		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->where('students.created_by', $branchID);
+		$this->db->where('student_session.session_id', $active_session);
 		$this->db->where('students.is_active', 'yes');
 		$query = $this->db->get();
-		// echo $this->db->last_query();exit;
-		$result = $query->row_array();
-		return $result['total'];
+	    $result = $query->row_array();
+		return $result['total'];	
 	}
 
 	public function getDataByIds($table, $column, $find_array, $condition = null)

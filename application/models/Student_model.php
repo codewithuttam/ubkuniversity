@@ -166,7 +166,7 @@ class Student_model extends CI_Model
 
 	public function fetchstudenttable($branchID, $offset, $perPage, $classID = NULL, $sectionID = NULL, $keyword = NULL, $active_session = NULL)
 	{
-		$this->db->select('students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status');
+		$this->db->select('students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,students.guardian_phone');
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.is_active','yes');
@@ -1002,5 +1002,22 @@ class Student_model extends CI_Model
 		} else {
 			return false;
 		}
+	}
+	public function studentsearchbyClassSection($classID,$sectionID,$branchID)
+	{	
+		$this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,student_session.section_id,"Continue" AS nextSessionStatus');
+		$this->db->from('students');
+		$this->db->where('students.created_by', $branchID);
+		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
+		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
+		$this->db->join('categories', 'categories.id = students.category_id', 'left');
+		$this->db->where('student_session.class_id', $classID);
+		$this->db->where('student_session.section_id', $sectionID);
+		$this->db->where('students.is_active', 'yes');
+		$this->db->order_by('students.firstname','ASC');
+		$query = $this->db->get();
+		//echo $this->db->last_query(); exit;
+		return $query->result_array();
 	}
 }

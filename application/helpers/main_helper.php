@@ -1393,6 +1393,7 @@ function sendWhatsapp($branchID,$msg,$guardian_phone,$student_name,$dtNow)
             echo $response;
 	   
 	}
+
 		
 		
 	function sendSms($msg,$guardian_phone,$student_name,$dtNow)

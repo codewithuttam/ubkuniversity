@@ -1153,16 +1153,9 @@ class AttendenceSection extends CI_Controller
 				$params   = json_decode(file_get_contents('php://input'), true);
 				$student_id = $params['student_id'];
 				$subject_arr = $params['subject'];
-				//print_r($subject_ids);exit;
-				
 				$subject_ids = array_column($subject_arr, 'value');
-				//print_r($subject_ids);exit;
-				
-
-
 				if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids))
 				  {
-					
 						if($this->Academy_model->updateUnassignedSubject($arr,$student_id,$active_session))
 						{
 							$arr = array('Status' => "Success");
@@ -1181,5 +1174,6 @@ class AttendenceSection extends CI_Controller
 			echo json_encode($arr);
 		}
 	}
+	
 	
 }

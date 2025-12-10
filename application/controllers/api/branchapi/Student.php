@@ -292,7 +292,6 @@ class Student extends CI_Controller
 					if ($params['dueamount'] == 0 && $params['total_fees'] == $params['net_fees']) {
 						$payment_status = 'paid';
 					}
-
 					$insert_array = array(
 						'student_id' => $params['student_id'],
 						'course_id' => $params['course_id'],
@@ -335,6 +334,7 @@ class Student extends CI_Controller
 							'fk_emi_id' => $admission_insert_data['emi_ID'],
 							'addmission_id' => $admission_insert_data['addmissionID']
 						);
+						//print_r($payment_reciept);exit;
 						if ($this->FeesCollection_model->add_receipt_transction($payment_reciept)) {
 							http_response_code('200');
 							$arr = array('Status' => "Success", "data" => $admission_insert_data['addmissionID']);
