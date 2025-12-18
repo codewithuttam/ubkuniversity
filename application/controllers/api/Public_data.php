@@ -1104,7 +1104,7 @@ class Public_data extends CI_Controller
                     case "all":
                         //echo "all";
                         sendSms($message,$guardian_phone,$student_name,$dtNow);
-                        sendWhatsapp($branchID,$message,$guardian_phone,$student_name,$dtNow);
+                        sendWhatsapp($branchID,$message,$guardian_phone);
                         $token = $student_session[0]['device_token'];
 				    	if ($token != NULL || !empty($token)) {
 					     $title='Attendance Alert';
@@ -1126,7 +1126,7 @@ class Public_data extends CI_Controller
                         break;
                 
                     case "wp":
-                       sendWhatsapp($branchID,$message,$guardian_phone,$student_name,$dtNow);
+                       sendWhatsapp($branchID,$message,$guardian_phone);
                        $token = $student_session[0]['device_token'];
 				    	if ($token != NULL || !empty($token)) {
 					     $title='Attendance Alert';

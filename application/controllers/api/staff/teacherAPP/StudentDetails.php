@@ -68,7 +68,7 @@ class StudentDetails extends CI_Controller
 					} else {
 						$branchID = $jwtData['branchID'];
 					}
-					$data = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID));
+					$data = $this->Student_model->sessiondropdown( $branchID);
 					echo json_encode($data);
 				} catch (Exception $e) {
 					http_response_code(401);
@@ -76,5 +76,76 @@ class StudentDetails extends CI_Controller
 					exit;
 				}
 		    }
+	}
+	public function promotestudent()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+				 try {
+					$header = $this->input->request_headers();
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+					if ($jwtData['role'] == 'school') {
+						$branchID = $jwtData['ID'];
+					} else {
+						$branchID = $jwtData['branchID'];
+					}
+						$params = json_decode(file_get_contents('php://input'), true);
+						$session_id = $params['session_id'];
+						$class_id = $params['class_id'];
+						$students = $params['students'];
+						if(empty($session_id) || empty($class_id) || empty($students)){
+							http_response_code('200');
+							$arr = array('Status' => "failed", 'data' => [], "msg" => "Please fill all the fields.");
+							echo json_encode($arr);
+							exit;
+						}else{
+								if($this->Student_model->promotestudent($session_id, $class_id, $students,$branchID)){
+									http_response_code('200');
+									$arr = array('Status' => "success",'success'=>true, 'data' => [], "msg" => "Student Promoted Successfully.");
+									echo json_encode($arr);
+									exit;
+								}else{
+									http_response_code('200');
+									$arr = array('Status' => "failed", 'success'=>false, 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+									echo json_encode($arr);
+									exit;
+								}
+
+						}
+
+
+
+				} catch (Exception $e) {
+					http_response_code(401);
+					echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+					exit;
+				}
+		    }
+		// foreach ($params['promoteArr'] as $value) {
+		// 						$student_session = array(
+		// 							'session_id' => $params['session_id'],
+		// 							'class_id' => $params['class_id'],
+		// 							'section_id' => $value['section_id'],
+		// 						);
+		// 						$student_history = array(
+		// 							'student_id' => $value['student_id'],
+		// 							'session_id' => $params['session_id'],
+		// 							'class_id' => $params['class_id'],
+		// 							'section_id' => $value['section_id'],
+		// 							'admission_date' => date('Y-m-d'),
+		// 							'yearly_result' => $value['current_result'],
+		// 						);
+		// 						if ($this->Common_model->data_insert('student_history', $student_history)) {
+		// 							if ($this->Common_model->data_update('student_session', $student_session, array("student_id" => $value['student_id']))) {
+		// 								$successCount++;
+		// 								$success = true;
+		// 							}
+		// 						} else {
+		// 							http_response_code('200');
+		// 							$arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+		// 						}
+		// 					}
 	}
 }

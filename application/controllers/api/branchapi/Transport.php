@@ -628,11 +628,11 @@ class Transport extends CI_Controller
 						'fk_route_id'  => $params['fk_route_id'],
 						'vehicle_id'  => $params['vehicle_id'],
 						'start_date'  => $params['start_date'],
-						'stop_id' => $params['stop_id'],
-						'payment_type' => $params['payment_type'],
-						'notes' => $params['notes'],
-						'attchement' => $params['attchement'],
-						'rootCost' => $params['rootCost'],
+						//'stop_id' => $params['stop_id'],
+						//'payment_type' => $params['payment_type'],
+						//'notes' => $params['notes'],
+						//'attchement' => $params['attchement'],
+						//'rootCost' => $params['rootCost'],
 						'status' => 'Active',
 					);
 					if ($data = $this->Common_model->data_update('student_transport_routes', $data, array('id' => $params['id']))) {

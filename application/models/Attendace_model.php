@@ -196,7 +196,7 @@ class Attendace_model extends CI_Model
 		);
 		return $percentageData;
 	}
-	public function searchAttendenceClassSection($branchID, $date, $section_id, $class_id,$active_session)
+	public function searchAttendenceClassSection($branchID, $date, $section_id, $class_id, $active_session)
 	{
 		$subquery = $this->db->select('student_session.id, student_session.student_id, IFNULL(student_attendences.date, "") as date, student_attendences.remark, IFNULL(student_attendences.intime, 0) as intime, IFNULL(student_attendences.outtime, 0) as outtime, IFNULL(student_attendences.id, 0) as attendence_id, student_attendences.attendence_type_id')
 			->from('student_session')
@@ -204,27 +204,27 @@ class Attendace_model extends CI_Model
 			->where('student_session.class_id', $class_id)
 			->where('student_session.session_id', $active_session)
 			->where('student_session.section_id', $section_id);
-		     $subquery = $this->db->get_compiled_select();
-		     $this->db->select('students.ec_no as ecno ,students.id,student_sessions.attendence_id, student_sessions.intime, student_sessions.outtime, student_sessions.remark, CONCAT(students.firstname, " ", students.lastname) as full_name, students.admission_no, student_sessions.date, students.roll_no, student_sessions.attendence_type_id, student_sessions.id as student_session_id')
+		$subquery = $this->db->get_compiled_select();
+		$this->db->select('students.ec_no as ecno ,students.id,student_sessions.attendence_id, student_sessions.intime, student_sessions.outtime, student_sessions.remark, CONCAT(students.firstname, " ", students.lastname) as full_name, students.admission_no, student_sessions.date, students.roll_no, student_sessions.attendence_type_id, student_sessions.id as student_session_id')
 			->from('students')
 			->join("($subquery) as student_sessions", 'student_sessions.student_id = students.id', 'inner')
 			->where('students.created_by', $branchID)
 			->where('students.Profile_status', 'Completed')
 			->where('students.is_active', 'yes')
 			->where('DATE(students.admission_date) <=', DATE($date))
-		    ->order_by('students.firstname', 'ASC');
+			->order_by('students.firstname', 'ASC');
 		$query = $this->db->get();
 		return $query->result_array();
 	}
-	public function studentlist($branchID, $date, $class_id,$active_session)
+	public function studentlist($branchID, $date, $class_id, $active_session)
 	{
 		$subquery = $this->db->select('student_session.id, student_session.student_id, IFNULL(student_attendences.date, "") as date, student_attendences.remark, IFNULL(student_attendences.intime, 0) as intime, IFNULL(student_attendences.outtime, 0) as outtime, IFNULL(student_attendences.id, 0) as attendence_id, student_attendences.attendence_type_id')
 			->from('student_session')
 			->join('student_attendences', 'student_attendences.student_session_id = student_session.id and student_attendences.date = ' . $this->db->escape($date), 'left')
 			->where('student_session.class_id', $class_id)
-			->where('student_session.session_id', $active_session);	
-		     $subquery = $this->db->get_compiled_select();
-		     $this->db->select('students.ec_no as ecno ,students.id,student_sessions.attendence_id, student_sessions.intime, student_sessions.outtime, student_sessions.remark, CONCAT(students.firstname, " ", students.lastname) as full_name, students.admission_no, student_sessions.date, students.roll_no, student_sessions.attendence_type_id, student_sessions.id as student_session_id')
+			->where('student_session.session_id', $active_session);
+		$subquery = $this->db->get_compiled_select();
+		$this->db->select('students.ec_no as ecno ,students.id,student_sessions.attendence_id, student_sessions.intime, student_sessions.outtime, student_sessions.remark, CONCAT(students.firstname, " ", students.lastname) as full_name, students.admission_no, student_sessions.date, students.roll_no, student_sessions.attendence_type_id, student_sessions.id as student_session_id')
 			->from('students')
 			->join("($subquery) as student_sessions", 'student_sessions.student_id = students.id', 'inner')
 			->where('students.created_by', $branchID)
@@ -1098,7 +1098,7 @@ class Attendace_model extends CI_Model
 		$result = $query->num_rows();
 		return $query->result_array();
 	}
-	
+
 	public function getstudentAbsentDate($branchID, $student_session_ID, $attendance_date)
 	{
 		$this->db->select("*");
@@ -1134,16 +1134,16 @@ class Attendace_model extends CI_Model
 			return false;
 		}
 	}
-	public function getstudentAttendanceApp($student_id, $month, $year,$branchID,$student_session_ID,$sessionID)
+	public function getstudentAttendanceApp($student_id, $month, $year, $branchID, $student_session_ID, $sessionID)
 	{
-		 $days_in_month = cal_days_in_month(CAL_GREGORIAN, $month, $year);
-		  $formatted_report = [];
-		  $presents=0;
-		  $absents=0;
-		  $holidays_count=0;
+		$days_in_month = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+		$formatted_report = [];
+		$presents = 0;
+		$absents = 0;
+		$holidays_count = 0;
 
-        for ($day = 1; $day <= $days_in_month; $day++) {
-            $date = sprintf("%04d-%02d-%02d", $year, $month, $day);
+		for ($day = 1; $day <= $days_in_month; $day++) {
+			$date = sprintf("%04d-%02d-%02d", $year, $month, $day);
 			$this->db->select("*");
 			$this->db->from('holidays');
 			$this->db->where('created_by', $branchID);
@@ -1151,18 +1151,18 @@ class Attendace_model extends CI_Model
 			$this->db->where('end_date >=', $date);
 			$query = $this->db->get();
 			$holiday = $query->row();
-            if ($holiday) {
-				$holidays_count+=1;
-				 $formatted_report[$date] = [
-                'selected' => true,
-                'marked' => true,
-                'selectedColor' => "#FF7A00",
-				'description' => $holiday->holiday_title
-              ];
-                continue;
-            }
-            // // Check attendance
-            $this->db->select("attendence_type.type,student_attendences.attendence_type_id");
+			if ($holiday) {
+				$holidays_count += 1;
+				$formatted_report[$date] = [
+					'selected' => true,
+					'marked' => true,
+					'selectedColor' => "#FF7A00",
+					'description' => $holiday->holiday_title
+				];
+				continue;
+			}
+			// // Check attendance
+			$this->db->select("attendence_type.type,student_attendences.attendence_type_id");
 			$this->db->from('student_attendences');
 			$this->db->join('attendence_type', 'attendence_type.id = student_attendences.attendence_type_id');
 			$this->db->where('fk_branchID', $branchID);
@@ -1170,100 +1170,93 @@ class Attendace_model extends CI_Model
 			$this->db->where('date', $date);
 			$query_attendance = $this->db->get();
 			$attendance = $query_attendance->row();
-            if ($attendance) {
-				if($attendance->attendence_type_id==1)
-				{
+			if ($attendance) {
+				if ($attendance->attendence_type_id == 1) {
 					$presents++;
 					$formatted_report[$date] = [
-					'selected' => true,
-					'marked' => true,
-					'selectedColor' => "#39AC00"
-				];
-				}else{
+						'selected' => true,
+						'marked' => true,
+						'selectedColor' => "#39AC00"
+					];
+				} else {
 					$absents++;
 					$formatted_report[$date] = [
-					'selected' => true,
-					'marked' => true,
-					'selectedColor' => "#DE0000"
-				   ];
+						'selected' => true,
+						'marked' => true,
+						'selectedColor' => "#DE0000"
+					];
 				}
-				
-            } else {
+			} else {
 				$date_attendance = new DateTime($date);
 				$now = new DateTime();
 				if ($date_attendance < $now) {
 					$absents++;
 					$formatted_report[$date] = [
-					'selected' => true,
-					'marked' => true,
-					'selectedColor' => "#DE0000"
-				   ];
+						'selected' => true,
+						'marked' => true,
+						'selectedColor' => "#DE0000"
+					];
 				} else {
 					$formatted_report[$date] = [
-					'selected' => false,
-					'marked' => false,
-				   ];
+						'selected' => false,
+						'marked' => false,
+					];
 				}
-                
-            }
-        }
-        return array('attendance_data'=>$formatted_report,'attendance_counts'=>array(
-			'presents'=>$presents,
-			'absents'=>$absents,
-			'holidays'=>$holidays_count,
-		)); ;
-	}
-	public function getStudentAttendanceStatus($student_session_ID, $branchID,$attendanceDate)
-	{
-			$this->db->select("*");
-			$this->db->from('holidays');
-			$this->db->where('created_by', $branchID);
-			$this->db->where('start_date <=', $attendanceDate);
-			$this->db->where('end_date >=', $attendanceDate);
-			$query = $this->db->get();
-			$holiday = $query->row();
-			
-            if ($holiday) {
-				$arr= array(
-				 'status'=>'holiday',
-				 'holiday_title'=> $holiday->holiday_title
-				);
-            }else{
-				 $this->db->select("attendence_type.type,intime,outtime,student_attendences.attendence_type_id");
-				 $this->db->from('student_attendences');
-				 $this->db->join('attendence_type', 'attendence_type.id = student_attendences.attendence_type_id');
-				 $this->db->where('fk_branchID', $branchID);
-				 $this->db->where('student_session_id', $student_session_ID);
-				 $this->db->where('date', $attendanceDate);
-				 $query_attendance = $this->db->get();
-				 $attendance = $query_attendance->row();
-				if ($attendance) {
-					if($attendance->attendence_type_id==1)
-					{
-						$arr= array(
-						'status'=>'present',
-						'intime'=> $attendance->intime,
-						'outtime'=> $attendance->outtime
-					    );
-					
-					}else{
-						$arr= array(
-						'status'=>'absent',
-						'intime'=> '',
-						'outtime'=> ''
-					   );
-					}
-				 }else{
-					$arr= array(
-						'status'=>'absent',
-						'intime'=> '',
-						'outtime'=> ''
-					   );
-				 }
-				 
 			}
-            return $arr;
-       
+		}
+		return array('attendance_data' => $formatted_report, 'attendance_counts' => array(
+			'presents' => $presents,
+			'absents' => $absents,
+			'holidays' => $holidays_count,
+		));;
+	}
+	public function getStudentAttendanceStatus($student_session_ID, $branchID, $attendanceDate)
+	{
+		$this->db->select("*");
+		$this->db->from('holidays');
+		$this->db->where('created_by', $branchID);
+		$this->db->where('start_date <=', $attendanceDate);
+		$this->db->where('end_date >=', $attendanceDate);
+		$query = $this->db->get();
+		$holiday = $query->row();
+
+		if ($holiday) {
+			$arr = array(
+				'status' => 'holiday',
+				'holiday_title' => $holiday->holiday_title
+			);
+		} else {
+			$this->db->select("attendence_type.type,intime,outtime,student_attendences.attendence_type_id");
+			$this->db->from('student_attendences');
+			$this->db->join('attendence_type', 'attendence_type.id = student_attendences.attendence_type_id');
+			$this->db->where('fk_branchID', $branchID);
+			$this->db->where('student_session_id', $student_session_ID);
+			$this->db->where('date', $attendanceDate);
+			$query_attendance = $this->db->get();
+			$attendance = $query_attendance->row();
+			if ($attendance) {
+				if ($attendance->attendence_type_id == 1) {
+					$arr = array(
+						'status' => 'present',
+						'intime' => $attendance->intime,
+						'outtime' => $attendance->outtime
+					);
+				} else {
+					$arr = array(
+						'status' => 'absent',
+						'intime' => '',
+						'outtime' => ''
+					);
+				}
+			} else {
+				$arr = array(
+					'status' => 'absent',
+					'intime' => '',
+					'outtime' => ''
+				);
+			}
+		}
+		return $arr;
 	}
 	public function student_attendance_techer_app($data, $attendanceDate, $student_session_id)
 	{
@@ -1343,7 +1336,7 @@ class Attendace_model extends CI_Model
 		$this->db->where('staff_attendance.staff_id', $staff_id);
 		$this->db->where('staff_attendance.date', $attendance_date);
 		$query = $this->db->get();
-	 //  echo $this->db->last_query(); exit;
+		//  echo $this->db->last_query(); exit;
 		return $query->result_array();
 	}
 	public function studentAttendence($branchID, $attendance_date, $student_ID)
@@ -1364,8 +1357,8 @@ class Attendace_model extends CI_Model
 	}
 	public function staffMenualAttendance($attendance_data)
 	{
-		$staff_id=$attendance_data['staff_id'];
-		$attendanceDate=$attendance_data['date'];
+		$staff_id = $attendance_data['staff_id'];
+		$attendanceDate = $attendance_data['date'];
 		$this->db->select("staff_attendance.id");
 		$this->db->from('staff_attendance');
 		$this->db->where('staff_id', $staff_id);
@@ -1388,7 +1381,8 @@ class Attendace_model extends CI_Model
 			}
 		}
 	}
-	public function getstudentByEcNo($enroll_id,$branchID){
+	public function getstudentByEcNo($enroll_id, $branchID)
+	{
 		$this->db->select('students.id as student_id,students.firstname,students.lastname,students.guardian_phone,student_session.id as student_session_id,classes.class,sections.section');
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
@@ -1403,10 +1397,8 @@ class Attendace_model extends CI_Model
 		} else {
 			return false;
 		}
-
-
 	}
-	public function checkEmployeeLeave($branchID,$attendance_date,$staff_id)
+	public function checkEmployeeLeave($branchID, $attendance_date, $staff_id)
 	{
 		$this->db->select('id');
 		$this->db->from('staff_leave_request');
@@ -1419,8 +1411,6 @@ class Attendace_model extends CI_Model
 		} else {
 			return false;
 		}
-	
-
 	}
 	public function getmonthlyHolidaySttaf_attendance($adminId, $session, $start_date, $end_date)
 	{
@@ -1435,7 +1425,7 @@ class Attendace_model extends CI_Model
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$holidays = $query->result_array();
-		
+
 		$result = array();
 		foreach ($holidays as $holiday) {
 			$startDate = new DateTime($holiday['start_date']);
@@ -1453,5 +1443,46 @@ class Attendace_model extends CI_Model
 			}
 		}
 		return $result;
+	}
+	public function studentAttendanceByTeacher($attendancedate, $attendanceData,$staff_id, $branchID,$class_id,$section_id)
+	{
+		$this->db->trans_start();
+		$this->db->trans_strict(FALSE);
+		foreach ($attendanceData as $val) {
+			$attendance_data = array(
+				'student_session_id' => $val['student_session_id'],
+				'attendence_type_id' => $val['attendence_type_id'],
+				'date' => $attendancedate,
+				'fk_branchID' => $branchID,
+				'classs'=>$class_id,
+				'sectons'=>$section_id,
+				'remark'=>'By Teacher',
+				'staf_id'=>$staff_id,
+			);
+			$student_session_id = $val['student_session_id'];
+			$this->db->select('id');
+			$this->db->from('student_attendences');
+			$this->db->where('student_session_id', $student_session_id);
+			$this->db->where('date', $attendancedate);
+			$query = $this->db->get();
+			$result = $query->num_rows();
+			if ($result === 0) {
+				$this->db->insert('student_attendences', $attendance_data);
+			} else {
+				$row = $query->row();
+				$condition = array("id" =>  $row->id);
+				$exitingAttendanceId = $row->attendence_type_id;
+				if ($exitingAttendanceId != $attendance_data['attendence_type_id']) {
+					$this->db->update('student_attendences', $attendance_data, $condition);
+				} 
+			}
+				
+			}
+			$this->db->trans_complete();
+			if ($this->db->trans_status() === FALSE) {
+				return false;
+			} else {
+				return true;
+			}
 	}
 }

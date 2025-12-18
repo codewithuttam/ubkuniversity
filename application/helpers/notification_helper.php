@@ -262,7 +262,7 @@ if (!function_exists('pushnotificationCommunication')) {
 		if ($result === FALSE) {
 			die('FCM Send Error: ' . curl_error($ch));
 		} else {
-			return $result;
+			//return $result;
 		}
 		curl_close($ch);
 	}

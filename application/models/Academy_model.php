@@ -970,7 +970,7 @@ class Academy_model extends CI_Model
 		$this->db->from('class_subjects');
 		$this->db->where('class_subjects.class_id', $class_id);
 		$this->db->where('class_subjects.branchID', $branchID);
-		$this->db->group_by('class_subjects.class_id');
+		$this->db->group_by('class_subjects.id');
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();

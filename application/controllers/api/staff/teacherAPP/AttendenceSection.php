@@ -77,6 +77,31 @@ class AttendenceSection extends CI_Controller
 			echo json_encode($arr);
 		}
 	}
+	public function getsectionDropdown()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$branchID = $jwtData['branchID'];
+				$teacherID = $jwtData['ID'];
+				$classID = $this->input->get('class_id');
+				if ($section_details = $this->Academy_model->searchsectionoftheClass($classID, $branchID)) {
+					$arr = array('Status' => "Success", 'data' => $section_details, "msg" => "section found");
+				} else {
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "No section found");
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+			echo json_encode($arr);
+		}
+	}
 
 
 	public function studentdetailsforTeacher()
@@ -1008,54 +1033,59 @@ class AttendenceSection extends CI_Controller
 				$staffID = $jwtData['ID'];
 				$branchID = $jwtData['branchID'];
 				$params   = json_decode(file_get_contents('php://input'), true);
-				$title = "Attendence Notification";
-				$path = "notifiction";
-				//$server_key = 'AAAAgZ-dOG0:APA91bGySiT23r5bo6HwVK9kffLCHwIYVTFQbklvme0XNS362wZaD-G13_b4X1pqtBwGtlt28vwval3fMHWxyOKyV9mP_a_ufjt2cU6s0_GmJnyql6c5VBAPJlTeglX52iCekpUb_gjN';
-				$all_assigned = false;
-				$notification = '';
 				$attendanceData=$params['attendanceData'];
 				$attendancedate=$params['attendanceDate'];
-
-				foreach ($attendanceData as $val) {
-					$student_session = $this->Attendace_model->studentsessiondetails($val['student_session_id'], $branchID);
-					$student_name = $student_session[0]['firstname'] . ' ' . $student_session[0]['lastname'];
-					$section_id = $student_session[0]['section_id'];
-					$class_id = $student_session[0]['class_id'];
-					$data = array(
-						'student_session_id' => $val['student_session_id'],
-						'staf_id' => $staffID,
-						'sectons' => $section_id,
-						'classs' => $class_id,
-						'date' => $attendancedate,
-						'intime' => date('H:i:s'),
-						'attendence_type_id' => $val['attendence_type_id'],
-						'is_active' => 'yes',
-						'remark' => 'by teacher',
-						'fk_branchID' => $branchID,
-					);
-					if ($this->Attendace_model->studentAttendenceStatusupdate($data, $branchID)) {
-						if ($val['attendence_type_id'] == '1') {
-							$message_body = "Dear Parent Your child $student_name is Present at '" . date('Y-m-d H:i:s') . "'";
-						} elseif ($val['attendence_type_id'] == '4') {
-							$message_body = "Dear Parent today, Your child $student_name is Absent  at '" . date('Y-m-d H:i:s') . "'";
-						}
-						$token = $student_session[0]['device_token'];
-						//echo $message_body; exit;
-						if ($token != NULL || !empty($token)) {
-							$notification = pushnotificationCommunication($title, $message_body, $token, $path, $branchID);
-						}
-
-						$all_assigned = true;
-					} else {
-						$all_assigned = false;
-					}
-				}
-				if ($all_assigned) {
-					$arr = array('Status' => "Success", 'data' => [$params], 'notification' => $notification, "msg" => "Student attendence added");
-				} else {
+				$class_id=$params['class_id'];
+				$section_id=$params['section_id'];
+				
+				if($this->Attendace_model->studentAttendanceByTeacher($attendancedate,$attendanceData,$staffID,$branchID,$class_id,$section_id)){
+					$arr = array('Status' => "Success","msg" => "Student attendence added");
+				}else{
 					$arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
 				}
 				http_response_code('200');
+				echo json_encode($arr);
+				//$this->sendpushnotification($attendanceData,$attendancedate,$branchID);
+				
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function studentAttendanceNotification()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$branchID = $jwtData['branchID'];
+				$params   = json_decode(file_get_contents('php://input'), true);
+				$attendanceData=$params['attendanceData'];
+				$date=$params['attendanceDate'];
+				$title = "Attendence Notification";
+				$path = "notifiction";
+				$attendance_date=$date.' '. date('H:i:s');
+		        foreach ($attendanceData as $val) {
+					$student_session = $this->Attendace_model->studentsessiondetails($val['student_session_id'], $branchID);
+					$student_name = $val['full_name'];
+					$guardian_phone =$student_session[0]['guardian_phone'];
+						if ($val['attendence_type_id'] == '1') {
+							$message_body = "Dear Parent Your child $student_name is Present at '" .$attendance_date . "'";
+						} elseif ($val['attendence_type_id'] == '4') {
+							$message_body = "Dear Parent today, Your child $student_name is Absent  at '" . $attendance_date  . "'";
+						}
+						$token = $student_session[0]['device_token'];
+						if ($token != NULL || !empty($token)) {
+							 pushnotificationCommunication($title, $message_body, $token, $path, $branchID);
+						}
+						// sendWhatsapp($branchID,$message_body,$guardian_phone);
+	            }
+				$arr = array('Status' => "Success","msg" => "Notification sent successfully");
 				echo json_encode($arr);
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -1064,7 +1094,7 @@ class AttendenceSection extends CI_Controller
 			}
 		}
 	}
-		public function removeAssignStudentSubject()
+	public function removeAssignStudentSubject()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {

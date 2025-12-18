@@ -2724,14 +2724,14 @@ class Exam_model extends CI_Model
 		return $data;
 	}
 
-    public function getExamlist($id)
-    {
-        $this->db->select("classes.class,exam_name.name,exam_name.start_date,exam_name.end_date,exam_name.exam_type_id,exam_name.Isassessment,,exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,exam_schedules.practical_full_marks, CASE WHEN COALESCE(exam_schedules.practical_full_marks, 0) > 0 THEN 'Practical' ELSE 'Theory' END AS paper_type, 'Pass' AS currentResult, 'Continue' AS nextSessionStatus", false);
-        $this->db->from('exam_schedules');
-        $this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
-        $this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id');
-        $this->db->join('classes', 'classes.id = exam_schedules.classes_id');
-        $this->db->where('exam_schedules.exam_id', $id);
+	public function getExamlist($id)
+	{
+		$this->db->select("classes.class,exam_name.name,exam_name.start_date,exam_name.end_date,exam_name.exam_type_id,exam_name.Isassessment,,exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,exam_schedules.practical_full_marks, CASE WHEN COALESCE(exam_schedules.practical_full_marks, 0) > 0 THEN 'Practical' ELSE 'Theory' END AS paper_type");
+		$this->db->from('exam_schedules');
+		$this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
+		$this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id');
+		$this->db->join('classes', 'classes.id = exam_schedules.classes_id');
+		$this->db->where('exam_schedules.exam_id', $id);
 		$this->db->order_by('subjects.id', 'ASC');
 		$query = $this->db->get();
 		$result = $query->result_array();

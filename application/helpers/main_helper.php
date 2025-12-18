@@ -1370,7 +1370,7 @@ function send_invoice($invoice_data)
 		}
 }
 
-function sendWhatsapp($branchID,$msg,$guardian_phone,$student_name,$dtNow)
+function sendWhatsapp($branchID,$msg,$guardian_phone)
 	{
 	    
  	     $branch_id=md5($branchID);

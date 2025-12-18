@@ -337,6 +337,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                  		'session_id' => $params['session_id'],
 						'due_date' => $params['date'],
 						'amount'   =>  $params['amount'],
+						'description'   =>  $params['description'],
 					);
 					if ($data = $this->Common_model->data_insert('fee_groups_feetype',$insert_array)) {
 						http_response_code('200');
@@ -366,9 +367,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			//$params   = json_decode(file_get_contents('php://input'), true);
 			$params = $this->input->post();
 			$id 	 = $params['id'];
-			if ( empty($params['amount'])) {
-				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
-			}else{
+			
 				try{	
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if($jwtData['role'] == 'school')
@@ -396,7 +395,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 				http_response_code('401');
 				echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
 				}
-			}
+			
 			echo json_encode($arr);
 		}
 	}
