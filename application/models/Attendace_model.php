@@ -1485,4 +1485,176 @@ class Attendace_model extends CI_Model
 				return true;
 			}
 	}
+	public function getAttendenceReportofstaffApp($staffID, $branchID, $month, $year, $sessionID)
+	{
+		$month = (int) $month;
+		$year = (int) $year;
+		$startDate = sprintf('%04d-%02d-01', $year, $month);
+		$endDate = date('Y-m-t', strtotime($startDate));
+		$days_in_month = (int) date('t', strtotime($startDate));
+
+		$formatted_report = [];
+		$presents = 0;
+		$absents = 0;
+		$holidays_count = 0;
+		$leaves_count = 0;
+
+		$attendanceByDate = [];
+		$this->db->select('id,date,staff_attendance_type_id,intime,outtime');
+		$this->db->from('staff_attendance');
+		$this->db->where('fk_branchID', $branchID);
+		$this->db->where('staff_id', $staffID);
+		//$this->db->where('session_id', $sessionID);
+		$this->db->where('date >=', $startDate);
+		$this->db->where('date <=', $endDate);
+		$this->db->order_by('date', 'ASC');
+		$this->db->order_by('id', 'DESC');
+		$attendanceRows = $this->db->get()->result_array();
+		foreach ($attendanceRows as $row) {
+			if (!isset($attendanceByDate[$row['date']])) {
+				$attendanceByDate[$row['date']] = $row;
+			}
+		}
+
+		$holidaysByDate = [];
+		$this->db->select('holiday_title,start_date,end_date');
+		$this->db->from('holidays');
+		$this->db->where('created_by', $branchID);
+		$this->db->where('session', $sessionID);
+		$this->db->group_start();
+		$this->db->where('start_date <=', $endDate);
+		$this->db->where('end_date >=', $startDate);
+		$this->db->group_end();
+		$holidayRows = $this->db->get()->result_array();
+		foreach ($holidayRows as $holiday) {
+			$hStart = new DateTime(max($holiday['start_date'], $startDate));
+			$hEnd = new DateTime(min($holiday['end_date'], $endDate));
+			while ($hStart <= $hEnd) {
+				$dateKey = $hStart->format('Y-m-d');
+				if (!isset($holidaysByDate[$dateKey])) {
+					$holidaysByDate[$dateKey] = $holiday['holiday_title'];
+				}
+				$hStart->modify('+1 day');
+			}
+		}
+
+		$leaveByDate = [];
+		$this->db->select('leave_from,leave_to,leave_type_id');
+		$this->db->from('staff_leave_request');
+		$this->db->where('fk_branchID', $branchID);
+		$this->db->where('staff_id', $staffID);
+		$this->db->where('status', 'approved');
+		$this->db->group_start();
+		$this->db->where('leave_from <=', $endDate);
+		$this->db->where('leave_to >=', $startDate);
+		$this->db->group_end();
+		$leaveRows = $this->db->get()->result_array();
+		foreach ($leaveRows as $leave) {
+			$lStart = new DateTime(max($leave['leave_from'], $startDate));
+			$lEnd = new DateTime(min($leave['leave_to'], $endDate));
+			while ($lStart <= $lEnd) {
+				$leaveByDate[$lStart->format('Y-m-d')] = $leave['leave_type_id'];
+				$lStart->modify('+1 day');
+			}
+		}
+
+		$now = new DateTime();
+		for ($day = 1; $day <= $days_in_month; $day++) {
+			$date = sprintf('%04d-%02d-%02d', $year, $month, $day);
+
+			if (isset($holidaysByDate[$date])) {
+				$holidays_count += 1;
+				$formatted_report[] = [
+					'attendanceDate'=>$date,
+					'attendance'=>'Holiday',
+					'intime' => '',
+					'outtime' => '',
+					'selectedColor' => "#FF7A00",
+					'description' => $holidaysByDate[$date]
+				];
+				continue;
+			}
+
+			if (isset($leaveByDate[$date])) {
+				$leaves_count += 1;
+				$formatted_report[] = [
+					'attendanceDate'=>$date,
+					'intime' => '',
+					'outtime' => '',
+					'selectedColor' => "#0066CC",
+					'description' => 'Leave',
+					'attendance'=>'Leave',
+				];
+				continue;
+			}
+
+			if (isset($attendanceByDate[$date])) {
+				$attType = (int) $attendanceByDate[$date]['staff_attendance_type_id'];
+				$inTime = isset($attendanceByDate[$date]['intime']) ? $attendanceByDate[$date]['intime'] : '';
+				$outTime = isset($attendanceByDate[$date]['outtime']) ? $attendanceByDate[$date]['outtime'] : '';
+				if ($attType === 1) {
+					$presents++;
+					$formatted_report[] = [
+						'attendanceDate'=>$date,
+						'attendance'=>'Present',
+						'intime' => $inTime,
+						'outtime' => $outTime,
+						'selectedColor' => "#39AC00"
+
+					];
+				} elseif ($attType === 3) {
+					$presents++;
+					$formatted_report[] = [
+						'attendanceDate'=>$date,
+						'attendance'=>'Late',
+						'intime' => $inTime,
+						'outtime' => $outTime,
+						'selectedColor' => "#39AC00"
+					];
+				} else {
+					$absents++;
+					$formatted_report[] = [
+						'attendanceDate'=>$date,
+						'attendance'=>'Absent',
+						'intime' => $inTime,
+						'outtime' => $outTime,
+						'selectedColor' => "#DE0000"
+					];
+				}
+				continue;
+			}
+
+			$dateObj = new DateTime($date);
+			if ($dateObj < $now) {
+				$absents++;
+				$formatted_report[] = [
+					'attendanceDate'=>$date,
+					'selectedColor' => "#DE0000",
+					'attendance'=>'Absent',
+					'intime' => '',
+					'outtime' => '',
+				];
+			} else {
+				$formatted_report[] = [
+					'attendance'=>'Upcoming',
+					'selected' => false,
+					'marked' => false,
+					'attendanceDate'=>$date,
+					'intime' => '',
+					'outtime' => '',
+				];
+			}
+		}
+
+		return array(
+			'attendance_data' => $formatted_report,
+			'attendance_counts' => array(
+				'presents' => $presents,
+				'absents' => $absents,
+				'holidays' => $holidays_count,
+				'leaves' => $leaves_count,
+			)
+		);
+	}
+	
 }

@@ -752,7 +752,7 @@ class Exam_model extends CI_Model
 		// } else {
 		// 	$ids=[];
 		// }
-
+		//print_r($ids);exit;
 		$this->db->select('s.name,s.is_practical,s.is_theory, etm.exam_marks as theory_marks, etm.practical_marks');
 		$this->db->from('exam_schedules es');
 		$this->db->join(
@@ -844,14 +844,13 @@ class Exam_model extends CI_Model
 		$this->db->select('exam_name.*,classes.class,classes.id as class_id,academy_years.name as session,exam_type.type_name as exam_type');
 		$this->db->from('exam_name');
 		$this->db->where('exam_name.fk_branchID', $branchID);
-		$this->db->join('exam_type', 'exam_type.id = exam_name.exam_type_id');
+		$this->db->join('exam_type', 'exam_type.id = exam_name.exam_type_id','left');
 		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id', 'left');
-		$this->db->join('classes', 'classes.id = exam_schedules.classes_id', 'left');
+	    $this->db->join('classes', 'classes.id = exam_schedules.classes_id');
 		$this->db->join('academy_years', 'academy_years.id = exam_schedules.session_id', 'left');
 		$this->db->limit($perPage, $offset);
 		$this->db->group_by('exam_name.id');
 		$query = $this->db->get();
-		//echo $this->db->last_query(); exit;
 		$result = $query->row_array();
 		if (!empty($result)) {
 			return $query->result_array();
@@ -907,7 +906,7 @@ class Exam_model extends CI_Model
 
 	public function getExamScheduleNew($exam_id, $number = NULL)
 	{
-		$this->db->select('exam_schedules.*,classes.class,academy_years.name as session,subjects.name as subject,subjects.is_practical,subjects.is_theory');
+		$this->db->select('exam_schedules.*,classes.class,academy_years.name as session,subjects.name as subject,subjects.is_practical,subjects.is_theory,subjects.subject_type');
 		$this->db->from('exam_schedules');
 		$this->db->where('exam_schedules.exam_id', $exam_id);
 		$this->db->join('classes', 'classes.id = exam_schedules.classes_id');
@@ -2395,7 +2394,7 @@ class Exam_model extends CI_Model
 	}
 	public function templeteDetails($studentId)
 	{
-		$this->db->select('template_details.*');
+		$this->db->select('template_details.*,assign_templete.*');
 		$this->db->from('students');
 		$this->db->where('students.id', $studentId);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
@@ -2769,6 +2768,10 @@ class Exam_model extends CI_Model
 		$exam_start_date=$params['start_date'];
 		$exam_end_date=$params['end_date'];
 		$schedule=$params['schedule'];
+		$session_id=$params['session_id'];
+		$classes_id=$params['classes_id'];
+		$section_id=$params['section_id'];
+		
 		//print_r($schedule);
 		$deleted_subjects=$params['deleted_subjects'];
 		if(count($deleted_subjects)>0)
@@ -2790,6 +2793,11 @@ class Exam_model extends CI_Model
 				'date_of_exam'=>$value['date_of_exam'],
 				'start_to'=>$value['start_to'],
 				'end_from'=>$value['end_from'],
+				'classes_id'=>$classes_id,
+				'fk_section_id'=>$section_id,
+				'session_id'=>$session_id,
+				'subjects_id'=>$value['subjects_id'],
+				'exam_id'=>$exam_id,
 			);
 			
 			if($value['paper_type']=='Theory')
@@ -2805,24 +2813,13 @@ class Exam_model extends CI_Model
 				$this->db->where('subjects_id',$value['subjects_id']);
 				$this->db->where("(full_marks != 0 AND full_marks IS NOT NULL)", null, false);
 				$query = $this->db->get();
-				//echo 'Theory=======';
-				//echo $this->db->last_query()."<br>";
-			
 				$therory_row = $query->num_rows();
-			//	echo 'therory_row==>'.$therory_row;
 				if($therory_row==0)
 				{
-				    
-						//$this->db->insert('exam_schedules',$arr);
-			
-			
+					$this->db->insert('exam_schedules',$arr);
 				 }else{
 					$therory_result = $query->result_array();
-					//echo $therory_result[0]['id'];
-					 //echo $update_id;
-					// print_r($arr);
 					$this->db->update('exam_schedules',$arr,array('id'=>$therory_result[0]['id']));
-					
 				 }
 			}
 			 if($value['paper_type']=='Practical')
@@ -2837,42 +2834,16 @@ class Exam_model extends CI_Model
 				$this->db->where('subjects_id',$value['subjects_id']);
 			    $this->db->where("(practical_full_marks != 0 AND practical_full_marks IS NOT NULL)", null, false);
 				$query = $this->db->get();
-				//echo 'Practical=======';
-			//	echo $this->db->last_query();
 				$practical_row = $query->num_rows();
-			//	echo 'practical_row==>'.$practical_row;
 				if($practical_row==0)
 				{
-					//$this->db->insert('exam_schedules',$arr);
+					$this->db->insert('exam_schedules',$arr);
 				}else{
 					 $practical_result = $query->result_array();
-					//echo $practical_result[0]['id'];
-					// echo ;
-					// //echo $update_id;
-				    // print_r($arr);
-					$this->db->update('exam_schedules',$arr,array('id'=>$practical_result[0]['id']));
-					//echo $this->db->last_query(); 
+					 $this->db->update('exam_schedules',$arr,array('id'=>$practical_result[0]['id']));
 				}
 			}
-			//print_r($arr);
-			
-
-			// $this->db->select('id');
-			// $this->db->from('exam_schedules');
-		    // $this->db->where('exam_id',$exam_id);
-			// $this->db->where('subjects_id',$value['subjects_id']);
-			// $this->db->where('full_marks!=',0);
-			// $query = $this->db->get();
-			// echo $this->db->last_query(); exit;
-
-
-
-			// $this->db->where('exam_id',$exam_id);
-			// $this->db->where('subjects_id',$value['subjects_id']);
-			// $this->db->update('exam_schedules',$arr);
-
 		}
-		//exit;
 		if ($this->db->trans_status() === FALSE) {
 			$this->db->trans_rollback();
 			return false;

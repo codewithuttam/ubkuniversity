@@ -2022,7 +2022,8 @@ class GeneralSettings extends CI_Controller
 				}
 				$class_ids = $this->input->post('class_id');
 				$temp_id = $this->input->post('temp_id');
-				if($this->GeneralSetting_model->assign_templete($class_ids,$temp_id))
+				$ui_id = $this->input->post('ui_id');
+				if($this->GeneralSetting_model->assign_templete($class_ids,$temp_id,$ui_id))
 				{
 					$arr = array('Status' => "Success");
 

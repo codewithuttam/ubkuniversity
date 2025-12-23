@@ -653,11 +653,14 @@ class Mark extends CI_Controller
 					//	echo 22222; exit;
 					if ($getpreviousExam = $this->Exam_model->getpreviousExamid($exam_id, $session_id, $branchID, $studentID)) {
 						$previousExam = $this->getstudentExammarks($branchID, $studentID, $getpreviousExam[0]['exam_id'], $session_id);
+						//print_r($previousExam['marks_details']);exit;
+						//   $previousExam_exam_grade_percent= $previousExam['marks_details']['overall_grade_data']['grade_percent'];
+						//   $main_exam_grade_percent = $data['marks_details']['overall_grade_data']['grade_percent'];
+						//   $overall_grade_percent = ($previousExam_exam_grade_percent + $main_exam_grade_percent) / 2;
+						//   $grade = calculateGrade($branchID, round($overall_grade_percent));
+						//    $overall_grade = array('grade'=>$grade,'main_exam_grade_percent'=>$main_exam_grade_percent);
 					}
-				} else {
 				}
-				//echo "<pre>";
-				///print_r($data);exit;
 				/*----------------GET Previous Exam Detials --------------------*/
 			} catch (Exception $e) {
 				http_response_code(401);
@@ -759,6 +762,7 @@ class Mark extends CI_Controller
 		$exam_data = [];
 		$remarks = '';
 		$others = [];
+		$overall_grade_data=[];
 		$coscholasticgrade = $this->Common_model->fetch_all_table_new('gradecoscholastic', array('fk_branchID' => $branchID));
 		$mainTotals = calculateTotalsForSubjectType($branchID, $exam, $studentID, 'Main');
 		$total_main_exam_marks = $mainTotals['total'];
@@ -780,6 +784,7 @@ class Mark extends CI_Controller
 						$grade = [];
 					}
 					foreach ($schedule as $key => $examSchedule) {
+						//print_r($examSchedule);
 						// ***********Check the Student Attendance*********
 						if($exam_practical= $this->Exam_model->getPractical_full_marks($examSchedule))
 						{
@@ -806,7 +811,7 @@ class Mark extends CI_Controller
 								$total_assessment_mark = number_format($total_assessment_marks, 2);
 								$schedule[$key]['total_assessment_marks'] = $total_assessment_mark;
 								$schedule[$key]['total_assessment_fullmarks'] = $total_assessment_fullmarks;
-								if ($examSchedule['subject_type'] == 'Main') {
+								if ($examSchedule['subject_type'] == 'Main' && $examSchedule['is_main_additional'] == 'False') {
 									$all_total_assesment_marks += $total_assessment_fullmarks;
 									$all_total_assesment_obtained_marks += $total_assessment_mark;
 								}
@@ -820,7 +825,7 @@ class Mark extends CI_Controller
 									if ($examSchedule['is_practical'] == "yes" &&  $schedule[$key]['practical_full_marks'] !== 0 &&  $schedule[$key]['practical_full_marks'] !== '') {
 										$marks_percent = ($student_marks[0]['exam_marks'] / $schedule[$key]['practical_full_marks']) * 100;
 									}
-									$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent);
+									$schedule[$key]['grade'] =  calculateGrade($branchID, round($marks_percent));
 								} else {
 									if (!isset($total_assessment_mark) || !isset($total_assessment_fullmarks)) {
 										//echo 2;
@@ -837,7 +842,7 @@ class Mark extends CI_Controller
 											$marks_percent = 0;
 										}
 									}
-									$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent);
+									$schedule[$key]['grade'] =  calculateGrade($branchID, round($marks_percent));
 								}
 							}
 							if (($student_marks[0]['practical_marks'] != 0 || !empty($student_marks[0]['practical_marks'])) && (empty($student_marks[0]['exam_marks']) || $student_marks[0]['exam_marks'] == 0)) {
@@ -853,7 +858,7 @@ class Mark extends CI_Controller
 								} else {
 									$marks_percent = (($student_marks[0]['practical_marks'] + $total_assessment_mark) / ($schedule[$key]['practical_full_marks'] + $total_assessment_fullmarks)) * 100;
 								}
-								$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent);
+								$schedule[$key]['grade'] =  calculateGrade($branchID, round($marks_percent));
 							} else if (($student_marks[0]['practical_marks'] != 0 || !empty($student_marks[0]['practical_marks'])) && (!empty($student_marks[0]['exam_marks']) || $student_marks[0]['exam_marks'] != 0)) {
 								$schedule[$key]['theory_subject_marks'] = $student_marks[0]['exam_marks'];
 								$schedule[$key]['practical_subject_marks'] = $student_marks[0]['practical_marks'];
@@ -865,7 +870,7 @@ class Mark extends CI_Controller
 									$marks_percent_theory = (($total_obtained_marks + $total_assessment_mark) / ($total_full_marks)) * 100;
 								}
 								if ($examSchedule['subject_type'] === 'Main') {
-									$schedule[$key]['grade'] =  calculateGrade($branchID, $marks_percent_theory);
+									$schedule[$key]['grade'] =  calculateGrade($branchID, round($marks_percent_theory));
 								}
 							}
 							if ($assessment_type == 'subject_wise' || $assessment_type == 'only_assessment') {
@@ -911,18 +916,21 @@ class Mark extends CI_Controller
 								}
 							}
 						}
-						if ($examSchedule['subject_type'] == 'Main') {
+						if ($examSchedule['subject_type'] == 'Main' && $examSchedule['is_main_additional'] == 'False') {
+							
 							$total_marks += $schedule[$key]['theory_subject_marks'];
 							$out_of +=  $schedule[$key]['full_marks'];
 						}
 					}
+					//exit;
 					$total_marks . "/" . $out_of;
 					if (isset($total_assessment_mark) && !empty($total_assessment_mark) && isset($total_assessment_fullmarks) && !empty($total_assessment_fullmarks)) {
+						//echo 333333333333333333; exit;	
 						$total_marks += $all_total_assesment_obtained_marks;
 						$out_of += $all_total_assesment_marks;
 					}
 					$total_marks_percent = ($total_marks / $out_of) * 100;
-					$overall_grade =  calculateGrade($branchID, $total_marks_percent);
+					$overall_grade =  calculateGrade($branchID, round($total_marks_percent));
 
 					$overall_grade_data =array(
 						'overall_grade'=>$overall_grade,
@@ -944,15 +952,18 @@ class Mark extends CI_Controller
 					
 					//***************Need to add Conduction For Pre Exam it is not requred ************
 
+					
 
-					$academic_year = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID, 'status' => 'Active'));
-					$start_date = $academic_year[0]['start_date'];
-					$end_date = $academic_year[0]['end_date'];
-					$settings = $this->Common_model->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
-					$weeklyOff = json_decode($settings[0]['weekly_off']);
-					$holidays = $this->Attendace_model->getHolidays($branchID, $start_date, $end_date);
-					$total_working = $this->Attendace_model->getTotalWorkingDays($start_date, $end_date, $weeklyOff, $holidays);
-					$total_attendance = $this->Attendace_model->getTotalStudentAttendanceInAY($start_date, $end_date, $studentID, $branchID);
+						$academic_year = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID, 'status' => 'Active'));
+						$start_date = $academic_year[0]['start_date'];
+						$end_date = $academic_year[0]['end_date'];
+						$settings = $this->Common_model->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
+						$weeklyOff = json_decode($settings[0]['weekly_off']);
+						$holidays = $this->Attendace_model->getHolidays($branchID, $start_date, $end_date);
+						$total_working = $this->Attendace_model->getTotalWorkingDays($start_date, $end_date, $weeklyOff, $holidays);
+						$total_attendance = $this->Attendace_model->getTotalStudentAttendanceInAY($start_date, $end_date, $studentID, $branchID);
+					
+					
 
 
 					

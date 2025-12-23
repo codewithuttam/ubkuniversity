@@ -636,17 +636,28 @@ class GeneralSetting_model extends CI_Model
 		$query = $this->db->get();
 		return $query->result_array();
 	}
-	public function assign_templete($class_ids,$temp_id)
+	public function assign_templete($class_ids,$temp_id,$ui_id)
 	{
 		$this->db->trans_start();
 		$this->db->trans_strict(FALSE);
 		foreach($class_ids as $class_id )
 		{
-				$data =array(
+			    $data =array(
 				'fk_template_id'=>$temp_id,
-				'class_id'=>$class_id
-			    );
-				$this->db->insert('assign_templete',$data);
+				'class_id'=>$class_id,
+				'ui_id'=>$ui_id
+			    );	
+                $this->db->select('id');
+				$this->db->from('assign_templete');
+				$this->db->where('assign_templete.class_id', $class_id);
+				$query = $this->db->get();
+				$result = $query->num_rows();
+				if ($result== 0) {
+					$this->db->insert('assign_templete',$data);
+				}else{
+					$this->db->where('assign_templete.class_id', $class_id);
+					$this->db->update('assign_templete',$data);
+				}	
 		}
 		if ($this->db->trans_status() === FALSE) {
 			$this->db->trans_rollback();
@@ -658,8 +669,7 @@ class GeneralSetting_model extends CI_Model
 	}
 	public function getassign_templete($branchID)
 	{
-
-		$this->db->select('classes.class,marksheet_template.name,assign_templete.id');
+		$this->db->select('classes.class,marksheet_template.name,assign_templete.id,assign_templete.ui_id');
 		$this->db->from ('assign_templete');
 		$this->db->join('classes', 'classes.id = assign_templete.class_id');
 		$this->db->join('marksheet_template', 'marksheet_template.id = assign_templete.fk_template_id');

@@ -2087,6 +2087,37 @@ class Exam extends CI_Controller
 			}
 		}
 	}
+	public function examisMainadditional()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			$params = json_decode(file_get_contents('php://input'), true);
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$isSchool = ($jwtData['role'] == 'school');
+				$id = $this->input->get('id');
+				$main_additional = $this->input->get('main_additional');
+				if ($this->Common_model->data_update('exam_schedules', array('is_main_additional' => $main_additional), array('id' => $id))) {
+					$arr = array(
+						'Status' => "Success",
+					);
+				} else {
+					$arr = array(
+						'Status' => "Failed",
+						'message' => '!ohh someting Went Wrong'
+					);
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+		}
+	}
 	public function addClassRoom()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
