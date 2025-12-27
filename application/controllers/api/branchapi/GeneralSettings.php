@@ -125,6 +125,7 @@ class GeneralSettings extends CI_Controller
 						'affliated_board_id' => $this->input->post('affliated_board_id'),
 						'salary_period' => $this->input->post('salary_period'),
 						'multiple_shift' => $this->input->post('multiple_shift'),
+						'readmission_charges' => $this->input->post('readmission_charges'),
 						'json_file' => $this->input->post('json_file'),
 					);
 					//print_r($insert_array);exit;

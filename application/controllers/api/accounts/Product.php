@@ -51,10 +51,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						}
 						$insert_array = array(
 							'name' => $params['name'],
-							// 'fk_companyID' => $params['fk_companyID'],
 							'fk_categoryID' => $params['fk_categoryID'],
 							'fk_vendor_id' => $params['vendor_id'],
-							'class_id' => $params['class_id'],
 							'fk_sub_categoryID' => $params['fk_sub_categoryID'],
 							'quantity' => $params['quantity'],
 							'hsn_code' => $params['hsn_code'],
@@ -66,7 +64,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 							'barcode' => $barcode
 						);
 
-						if ($data = $this->Common_model->data_insert('product', $insert_array)) {
+						if ($data = $this->Store_model->addproduct($insert_array)) {
 							$insert_array['id'] = $data;
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product added Successfully");
@@ -116,9 +114,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						'name' => $params['name'],
 						'fk_vendor_id' => $params['vendor_id'],
 						'fk_categoryID' => $params['fk_categoryID'],
-						'class_id' => $params['class_id'],
 						'fk_sub_categoryID' => $params['fk_sub_categoryID'],
-						'quantity' => $params['quantity'],
+						//'quantity' => $params['quantity'],
 						'hsn_code' => $params['hsn_code'],
 						'description' => $params['description'],
 						'image' => $params['image'],
@@ -577,7 +574,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 		}
 		public function getstoreSellReports()
 		{
-			 $method = $this->input->server('REQUEST_METHOD');
+			$method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'GET') {
 				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
 			} else {
@@ -619,5 +616,52 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 				}
 			}
 		}
+		//Add Stock Start Here===== 26/12/2025=========  
+		public function addStock()
+		{
+			$method = $this->input->server('REQUEST_METHOD');
+			if ($method != 'POST') {
+				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
+			} else {
+				$header= $this->input->request_headers();
+				try
+				{	
+					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					if($jwtData['role'] == 'school')
+					{
+						$branchID = $jwtData['ID'];
+					}else{
+						$branchID = $jwtData['branchID'];
+					}
+					
+					$stackData=array(
+						'product_id'=>$this->input->post('product_id'),
+						'qty'=>$this->input->post('qty'),
+						'type'=>'IN',
+						'tran_date'=>$this->input->post('tran_date'),
+						'remarks'=>$this->input->post('remarks'),
+						'reference_no'=>$this->input->post('reference_no'),
+					);
+					if($this->Common_model->data_insert('stock_transactions',$stackData)){
+						http_response_code('200');
+						$arr = array('Status' => "Success","data"=>$stackData);
+						echo json_encode($arr);
+					}else{
+						http_response_code('401');
+						echo json_encode(array( "status" => false, "message" => "Failed to add stock."));exit;
+					}
+				}
+				catch (Exception $e){
+					http_response_code('401');
+						echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+				}
+			}
+		}
+
+
+		//Add Stock End Here===== 26/12/2025=========  
+
+
+
 	}
 ?>

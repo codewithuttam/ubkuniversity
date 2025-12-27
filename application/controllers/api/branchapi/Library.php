@@ -842,13 +842,13 @@ class Library extends CI_Controller
 					$member_id = $params['member_id'];
 					$issue_status = true;
 					$totalBooksIssued = count($params['books']);
-					$getReturnDate = $this->Library_model->returnDate($branchID);
+					$getReturnDate =  $this->Library_model->returnDate($branchID);
 					foreach ($params['books'] as $value) {
 						$bookID = $value['id'];
 						$availableBooks = $value['available_qty'];
 						$data = array(
 							'book_id' => $bookID,
-							'return_date' => $getReturnDate,
+							'return_date' => $value['return_date'],
 							'issue_date' => date('Y-m-d'),
 							'is_returned' => 'no',
 							'member_id' => $member_id,

@@ -423,7 +423,7 @@ class Exam_model extends CI_Model
 	}
 	public function getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $teacher_id)
 	{
-		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ');
+		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ,exam_type_marks.status');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . ' and exam_type_marks.fk_exam_id = ' . $examID, 'left');
@@ -1136,7 +1136,7 @@ class Exam_model extends CI_Model
 	public function getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $class, $section, $notAssignedSubjectids)
 	{
 
-		$this->db->select("exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory");
+		$this->db->select("exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,subjects.code as subject_code");
 		$this->db->from('exam_schedules');
 		$this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
 		$this->db->where_not_in('subjects.id', $notAssignedSubjectids);
@@ -1524,6 +1524,36 @@ class Exam_model extends CI_Model
 		}
 	}
 
+	// public function getexamStudentMarks($branchID, $exam_id, $class_id, $subject_id, $section_id, $student_id)
+	// {
+	// 	$this->db->select('exam_type_marks.exam_marks,exam_type_marks.practical_marks,exam_type_marks.student_id,exam_practical.fk_assement_type_id,exam_type_marks.id');
+	// 	$this->db->from('exam_type_marks');
+	// 	$this->db->join('exam_practical', 'exam_practical.fk_exam_type_marks_id = exam_type_marks.id', 'left');
+	// 	$this->db->join('exam_schedules', 'exam_schedules.id = exam_type_marks.exam_schedule_id', 'inner');
+	// 	$this->db->where('exam_type_marks.fk_exam_id', $exam_id);
+	// 	$this->db->where('exam_type_marks.subject_id', $subject_id);
+	// 	$this->db->where('exam_type_marks.student_id', $student_id);
+	// 	$this->db->where('exam_schedules.classes_id', $class_id);
+	// 	$this->db->group_by('exam_type_marks.student_id');
+	// 	$query = $this->db->get();
+	// 	$result = $query->result_array();
+
+	// 	$this->db->select('MAX(exam_type_marks.exam_marks) as highest_exam_marks, MAX(exam_type_marks.practical_marks) as highest_practical_marks');
+	// 	$this->db->from('exam_type_marks');
+	// 	$this->db->join('exam_schedules', 'exam_schedules.id = exam_type_marks.exam_schedule_id', 'inner');
+	// 	$this->db->where('exam_type_marks.fk_exam_id', $exam_id);
+	// 	$this->db->where('exam_type_marks.subject_id', $subject_id);
+	// 	$this->db->where('exam_schedules.classes_id', $class_id);
+	// 	$this->db->where('exam_type_marks.fk_branchID', $branchID);
+	// 	$maxQuery = $this->db->get();
+	// 	$maxRow = $maxQuery->row_array();
+
+	// 	if (!empty($result)) {
+	// 		$result[0]['highest_exam_marks'] = isset($maxRow['highest_exam_marks']) ? $maxRow['highest_exam_marks'] : null;
+	// 		$result[0]['highest_practical_marks'] = isset($maxRow['highest_practical_marks']) ? $maxRow['highest_practical_marks'] : null;
+	// 	}
+	// 	return $result;
+	//  }
 	public function getexamStudentMarks($branchID, $exam_id, $class_id, $subject_id, $section_id, $student_id)
 	{
 		$this->db->select('exam_type_marks.exam_marks,exam_type_marks.practical_marks,exam_type_marks.student_id,exam_practical.fk_assement_type_id,exam_type_marks.id');
@@ -1634,7 +1664,7 @@ class Exam_model extends CI_Model
 	}
 	public function getpractical_marks($fk_exam_type_marks_id)
 	{
-		$this->db->select('marks,fk_assement_type_id as assement_id');
+		$this->db->select('marks,fk_assement_type_id as assement_id,status');
 		$this->db->from('exam_practical');
 		$this->db->where('fk_exam_type_marks_id', $fk_exam_type_marks_id);
 		$query = $this->db->get();
@@ -1643,7 +1673,7 @@ class Exam_model extends CI_Model
 	}
 	public function getsubject_assessment_marks($fk_exam_type_marks_id)
 	{
-		$this->db->select('marks,subject_assessment_skill_id as assement_id');
+		$this->db->select('marks,subject_assessment_skill_id as assement_id,status');
 		$this->db->from('subject_assessment_marks');
 		$this->db->where('fk_exam_type_marks_id', $fk_exam_type_marks_id);
 		$query = $this->db->get();
@@ -1679,7 +1709,7 @@ class Exam_model extends CI_Model
 				'student_id' => $exam_mark['student_id'],
 				'subject_id' => $exam_mark['subject_id'],
 				'fk_exam_id' => $exam_mark['exam_id'],
-				'exam_marks' => isset($exam_mark['main_marks']) ? $exam_mark['main_marks'] : '',
+				'exam_marks' => isset($exam_mark['main_marks']) ? ($exam_mark['main_marks'] == 'AB' ? 0 : $exam_mark['main_marks']) : '',
 				'practical_marks' => (isset($exam_mark['practical_marks'])) ? $exam_mark['practical_marks'] : '',
 				'fk_assesment_id' => $fk_assesment_id,
 			);
@@ -1909,7 +1939,8 @@ class Exam_model extends CI_Model
 				'student_id' => $exam_mark['student_id'],
 				'subject_id' => $marksData['subject_id'],
 				'fk_exam_id' => $marksData['exam_id'],
-				'exam_marks' => isset($exam_mark['main_marks']) ? $exam_mark['main_marks'] : '',
+				'exam_marks' => isset($exam_mark['main_marks']) ? ($exam_mark['main_marks'] == 'AB' ? 0 : $exam_mark['main_marks']) : '',
+				'status' => isset($exam_mark['main_marks']) && $exam_mark['main_marks'] == 'AB' ? 'Absent' : 'Present',
 				'practical_marks' => (isset($exam_mark['practical_marks'])) ? $exam_mark['practical_marks'] : '',
 				'fk_assesment_id' => $fk_assesment_id,
 			);
@@ -1935,11 +1966,12 @@ class Exam_model extends CI_Model
 					foreach ($assesment_coloum as $assement_key => $assement_marks) {
 						$assement_id = $assement_marks['assement_id'];
 						if (isset($assement_marks['marks'])) {
-							$practical_marks = $assement_marks['marks'];
+							$practical_marks = isset($assement_marks['marks']) 
+								&& ($assement_marks['marks'] === 'AB' ? 0 : $assement_marks['marks']);
 							$exam_practical_marks = array(
-								'marks' => $practical_marks
+								'marks' => $practical_marks,
+								'status'=>isset($assement_marks['marks']) && $assement_marks['marks'] == 'AB' ? 'Absent' : 'Present',
 							);
-
 							$this->db->select('id');
 							$this->db->from('subject_assessment_marks');
 							$this->db->where('subject_assessment_marks.fk_exam_type_marks_id', $fk_exam_type_marks_id);
@@ -1956,7 +1988,8 @@ class Exam_model extends CI_Model
 								$exam_practical_marks = array(
 									'fk_exam_type_marks_id' => $fk_exam_type_marks_id,
 									'subject_assessment_skill_id' => $assement_id,
-									'marks' => $practical_marks
+									'marks' => $practical_marks,
+									'status'=>isset($assement_marks['marks']) && $assement_marks['marks'] == 'AB' ? 'Absent' : 'Present',
 								);
 								$this->db->insert('subject_assessment_marks', $exam_practical_marks);
 							}
@@ -2015,7 +2048,8 @@ class Exam_model extends CI_Model
 				'student_id' => $exam_mark['student_id'],
 				'subject_id' => $marksData['subject_id'],
 				'fk_exam_id' => $marksData['exam_id'],
-				'exam_marks' => isset($exam_mark['main_marks']) ? $exam_mark['main_marks'] : '',
+				'exam_marks' => isset($exam_mark['main_marks']) ? ($exam_mark['main_marks'] == 'AB' ? 0 : $exam_mark['main_marks']) : '',
+				'status'=>isset($exam_mark['main_marks']) && $exam_mark['main_marks'] == 'AB' ? 'Absent' : 'Present',
 				'practical_marks' => (isset($exam_mark['practical_marks'])) ? $exam_mark['practical_marks'] : '',
 				'fk_assesment_id' => $fk_assesment_id,
 			);
@@ -2037,10 +2071,14 @@ class Exam_model extends CI_Model
 					foreach ($assesment_coloum as $assement_key => $assement_marks) {
 						$assement_id = $assement_marks['assement_id'];
 						if (isset($assement_marks['marks'])) {
-							$practical_marks = $assement_marks['marks'];
-							//echo $practical_marks; 
+							$practical_marks = isset($assement_marks['marks']) 
+								&& ($assement_marks['marks'] === 'AB' ? 0 : $assement_marks['marks']);
+
+
+							//echo $practical_marks; isset($exam_mark['main_marks']) ? ($exam_mark['main_marks'] == 'AB' ? 0 : $exam_mark['main_marks']) : ''
 							$exam_practical_marks = array(
-								'marks' => $practical_marks
+								'marks' => $practical_marks,
+								'status'=>isset($assement_marks['marks']) && $assement_marks['marks'] == 'AB' ? 'Absent' : 'Present',
 							);
 							$this->db->select('id');
 							$this->db->from('exam_practical');
@@ -2057,7 +2095,8 @@ class Exam_model extends CI_Model
 								$exam_practical_marks = array(
 									'fk_exam_type_marks_id' => $fk_exam_type_marks_id,
 									'fk_assement_type_id' => $assement_id,
-									'marks' => $practical_marks
+									'marks' => $practical_marks,
+									'status'=>isset($assement_marks['marks']) && $assement_marks['marks'] == 'AB' ? 'Absent' : 'Present',
 								);
 								$this->db->insert('exam_practical', $exam_practical_marks);
 							}
@@ -2071,11 +2110,13 @@ class Exam_model extends CI_Model
 				foreach ($assesment_coloum as $assement_key => $assement_marks) {
 					$assement_id = $assement_marks['assement_id'];
 					if (isset($assement_marks['marks'])) {
-						$practical_marks = $assement_marks['marks'];
+						$practical_marks = isset($assement_marks['marks']) 
+								&& ($assement_marks['marks'] === 'AB' ? 0 : $assement_marks['marks']);;
 						$exam_practical_marks = array(
 							'fk_exam_type_marks_id' => $insert_id,
 							'fk_assement_type_id' => $assement_id,
-							'marks' => $practical_marks
+							'marks' => $practical_marks,
+							'status'=>isset($assement_marks['marks']) && $assement_marks['marks'] == 'AB' ? 'Absent' : 'Present',
 						);
 						$this->db->insert('exam_practical', $exam_practical_marks);
 					}

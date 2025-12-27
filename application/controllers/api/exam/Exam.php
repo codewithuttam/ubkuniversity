@@ -1963,7 +1963,8 @@ class Exam extends CI_Controller
 					'metting_date_3' => $this->input->post('date_3'),
 					'attended_3' => $this->input->post('attended_3'),
 					'days_present' => $this->input->post('days_present'),
-					'working_days' => $this->input->post('working_days')
+					'working_days' => $this->input->post('working_days'),
+					'final_result' => $this->input->post('result'),
 				);
 				if ($data = $this->Exam_model->studentExamRemarks($remarksData)) {
 					$arr = array(

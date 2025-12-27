@@ -337,7 +337,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                  		'session_id' => $params['session_id'],
 						'due_date' => $params['date'],
 						'amount'   =>  $params['amount'],
-						'description'   =>  $params['description'],
 					);
 					if ($data = $this->Common_model->data_insert('fee_groups_feetype',$insert_array)) {
 						http_response_code('200');

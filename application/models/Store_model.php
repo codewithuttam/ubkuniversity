@@ -137,7 +137,7 @@ class Store_model extends CI_Model
 					$this->db->where('product.id', $product['id']);
 					$query = $this->db->get();
 					$product_existing_data = $query->result_array();
-					$remainQuantity = $product_existing_data[0]['quantity'] - 1;
+					$remainQuantity = $product_existing_data[0]['quantity'] - $product['min_quantity'];
 					$updatedetails = array(
 						'quantity' => $remainQuantity
 					);
@@ -146,22 +146,27 @@ class Store_model extends CI_Model
 						'student_id ' => $student_id,
 						'product_id ' => $product['id'],
 						'fk_branchID ' => $payment_reciept['fk_branchID'],
-						'quantity ' => 1,
+						'quantity ' => $product['min_quantity'],
 						'total_price ' => $product['price'],
 						'sell_date' => date('Y-m-d'),
 						'fk_receipt_id' => $fees_recipt_id,
 					);
+					$stock_update = array(
+						'product_id ' => $product['id'],
+						'qty ' => $product['min_quantity'],
+						'type ' => 'OUT',
+						'tran_date' => date('Y-m-d'),
+					);
+
 					if ($this->db->insert('sell_product', $product_details)) {
 						if ($this->db->update('product', $updatedetails, array('id' => $product['id']))) {
 							$all_collect = true;
 						}
-
+						$this->db->insert('stock_transactions', $stock_update);
 					} else {
 						$this->db->trans_rollback();
 						return false;
-
 					}
-
 				}
 				if ($all_collect) {
 
@@ -199,8 +204,7 @@ class Store_model extends CI_Model
 		$end_date = $duration[1];
 		$this->db->select('fee_receipt.id as receipt_id, fee_receipt.receipt_no,fee_receipt.Fees_info,fee_receipt.receipt_amount,fee_receipt.fees_discount,fee_receipt.receipt_date,fee_receipt.receipt_date,fee_receipt.recived_by,fee_receipt.payment_status,fee_receipt.created_at');
 		$this->db->from('fee_receipt');
-		$this->db->join('student_session', 'student_session.student_id = fee_receipt.fk_student_id');
-		;
+		$this->db->join('student_session', 'student_session.student_id = fee_receipt.fk_student_id');;
 		$this->db->where('fee_receipt.fk_branchID', $branchID);
 		$this->db->where('fee_receipt.receipt_type', 'store_payment');
 		$this->db->where('fee_receipt.academy_session_id', $academy_session_id);
@@ -218,7 +222,6 @@ class Store_model extends CI_Model
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		return $query->result_array();
-
 	}
 	public function getstudentSelling($academy_session_id, $branchID, $fees_recipt_id)
 	{
@@ -232,7 +235,141 @@ class Store_model extends CI_Model
 		$this->db->where('fee_receipt.academy_session_id', $academy_session_id);
 		$query = $this->db->get();
 		return $query->result_array();
+	}
+	public function addproduct($insert_array)
+	{
+		$this->db->trans_start();
+		$this->db->trans_strict(FALSE);
+		if ($this->db->insert('product', $insert_array)) {
+			$product_id = $this->db->insert_id();
+			$stock_update = array(
+				'product_id ' => $product_id,
+				'qty ' => $insert_array['quantity'],
+				'type ' => 'IN',
+				'tran_date' => date('Y-m-d'),
+			);
+			$this->db->insert('stock_transactions', $stock_update);
+			$this->db->trans_commit();
+			return true;
+		} else {
+			$this->db->trans_rollback();
+			return false;
+		}
+	}
+	public function getStockLedgerReport($branchID, $product_id, $from_date, $to_date)
+	{
+		$start = new DateTime($from_date);
+		$end = new DateTime($to_date);
 
+		// 1. Determine which products to report on
+		// If product_id is provided, report on that product only.
+		// If not, fetch all products for the branch that have transactions or exist.
+		$products = [];
+		if (!empty($product_id)) {
+			$this->db->select('id, name');
+			$this->db->where('id', $product_id);
+			$q = $this->db->get('product');
+			$products = $q->result_array();
+		} else {
+			// Option A: Fetch all products for the branch OR products having transactions in this branch
+			// We join product table because stock_transactions does not have fk_branchID.
+			// We include products where fk_branchID is the current branch OR 0 (Global/Shared)
+			$sql = "SELECT id, name FROM product WHERE fk_branchID = ? OR fk_branchID = 0
+					UNION 
+					SELECT p.id, p.name FROM stock_transactions st 
+					JOIN product p ON st.product_id = p.id 
+					WHERE p.fk_branchID = ? OR p.fk_branchID = 0";
+			$q = $this->db->query($sql, array($branchID, $branchID));
+			$products = $q->result_array();
+		}
+
+		$final_report = [];
+
+		foreach ($products as $prod) {
+			$p_id = $prod['id'];
+			$p_name = $prod['name'];
+			
+			$product_ledger = []; // To store daily entries for this product
+
+			// 2. Calculate Opening Balance for THIS product
+			// JOIN product to filter by branch (since stock_transactions lacks branch ID)
+			$this->db->select("SUM(CASE WHEN st.type = 'IN' THEN st.qty ELSE 0 END) as total_in");
+			$this->db->select("SUM(CASE WHEN st.type = 'OUT' THEN st.qty ELSE 0 END) as total_out");
+			$this->db->from('stock_transactions st');
+			$this->db->join('product p', 'p.id = st.product_id');
+			$this->db->group_start();
+			$this->db->where('p.fk_branchID', $branchID);
+			$this->db->or_where('p.fk_branchID', 0);
+			$this->db->group_end();
+			$this->db->where('st.product_id', $p_id);
+			$this->db->where('st.tran_date <', $from_date);
+			$opening_query = $this->db->get();
+			$opening_result = $opening_query->row();
+			$opening_balance = ($opening_result) ? ($opening_result->total_in - $opening_result->total_out) : 0;
+
+			// 3. Get Transactions within range for THIS product
+			$this->db->select('st.tran_date');
+			$this->db->select("SUM(CASE WHEN st.type = 'IN' THEN st.qty ELSE 0 END) as inward");
+			$this->db->select("SUM(CASE WHEN st.type = 'OUT' THEN st.qty ELSE 0 END) as outward");
+			$this->db->from('stock_transactions st');
+			$this->db->join('product p', 'p.id = st.product_id');
+			$this->db->group_start();
+			$this->db->where('p.fk_branchID', $branchID);
+			$this->db->or_where('p.fk_branchID', 0);
+			$this->db->group_end();
+			$this->db->where('st.product_id', $p_id);
+			$this->db->where('st.tran_date >=', $from_date);
+			$this->db->where('st.tran_date <=', $to_date);
+			$this->db->group_by('st.tran_date');
+			$this->db->order_by('st.tran_date', 'ASC');
+			$trans_query = $this->db->get();
+			$transactions = $trans_query->result_array();
+
+			$trans_by_date = [];
+			foreach ($transactions as $t) {
+				$trans_by_date[$t['tran_date']] = $t;
+			}
+
+			// 4. Build the daily report for THIS product
+			$current_balance = (int)$opening_balance;
+			$loop_start = clone $start; 
+			
+			while ($loop_start <= $end) {
+				$date_str = $loop_start->format('Y-m-d');
+				$display_date = $loop_start->format('d-M');
+
+				$inward = 0;
+				$outward = 0;
+
+				if (isset($trans_by_date[$date_str])) {
+					$inward = (int)$trans_by_date[$date_str]['inward'];
+					$outward = (int)$trans_by_date[$date_str]['outward'];
+				}
+
+				$closing_balance = $current_balance + $inward - $outward;
+				
+				$product_ledger[] = [
+					'date' => $display_date,
+					'opening' => $current_balance,
+					'inward' => $inward,
+					'outward' => $outward,
+					'closing' => $closing_balance
+				];
+
+				$current_balance = $closing_balance;
+				$loop_start->modify('+1 day');
+			}
+			
+			// Add to final report grouped by product
+			if (!empty($product_ledger)) {
+				$final_report[] = [
+					'product_id' => $p_id,
+					'product_name' => $p_name,
+					'ledger' => $product_ledger
+				];
+			}
+		}
+
+		return $final_report;
 	}
 }
-?>

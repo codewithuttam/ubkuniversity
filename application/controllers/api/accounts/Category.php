@@ -95,7 +95,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						$set_array = array(
 							'name' => $params['name'],
 							'description' => $params['description'],
-							// 'img' => $params['image']
 						);
 						if ($data = $this->Common_model->data_update('storecategory', $set_array, array('id' => $params['id']))) {
 							//$set_array['id'] = $id;

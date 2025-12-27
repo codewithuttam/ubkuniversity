@@ -176,7 +176,7 @@ class Assesment extends CI_Controller
 								$data = array(
 									'title' => $assesments['type'],
 									'max_marks' => $assesments['marks'],
-									'assesment_date' => $assesments['assesment_date']
+									//'assesment_date' => $assesments['assesment_date']
 								);
 								if (($assesments['id']) != NULL) {
 									$this->Common_model->data_update('assesment_type', $data, array('id' => $assesments['id']));

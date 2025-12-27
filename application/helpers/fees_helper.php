@@ -1118,6 +1118,9 @@ class Fees_helper
         // }
         public function calculateLibaryFine($fine_amount, $return_date)
         {
+                if (empty($return_date)) {
+                        return 0;
+                }
                 $now = date('Y-m-d'); // or your date as well
                 $date1 = new DateTime($now);
                 $date2 = new DateTime($return_date);
