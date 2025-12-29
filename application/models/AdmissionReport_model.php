@@ -15,20 +15,17 @@ class AdmissionReport_model extends CI_Model
 
     public function AdmissionReports($branchID,$dateRange,$academy_session_id,$class,$section,$student_id)
     {
-		$start_date =$dateRange[0];
-		$end_date =$dateRange[1];
+		 $start_date =$dateRange[0];
+		 $end_date =$dateRange[1];
 		 $this->db->distinct(); 
-		$this->db->select('(SELECT  course_fees- (SELECT sum( emi.amount) FROM  emi 
-        WHERE `fk_student_id` = students.id AND `status` = "paid") as total
-		FROM admission_details 
-        WHERE admission_details.student_id  =  students.id) as balnce_amount,admission_details.course_fees as total_fees, (SELECT sum( emi.amount) FROM  emi 
-        WHERE `fk_student_id` = students.id AND `status` = "paid" ) as paid_amount, students.id as student_id,students.roll_no ,students.Profile_status,CONCAT(students.firstname," ", students.lastname) AS full_name,students.admission_no,students.admission_date,students.ec_no,classes.class,sections.section');
-		$this->db->join('student_session', 'student_session.student_id = students.id');
-		$this->db->join('classes', 'classes.id = student_session.class_id');
-		$this->db->join('sections', 'sections.id = student_session.section_id');
-		$this->db->join('admission_details', 'admission_details.student_id = students.id','left');
-		$this->db->join('emi', 'emi.fk_student_id = students.id');
-		if($class!=''){
+		 $this->db->select('students.id as student_id,students.roll_no,CONCAT(students.firstname," ", students.lastname) AS full_name,students.admission_no,students.admission_date,students.ec_no,classes.class,sections.section,admission_details.course_fees as total_fees,admission_details.net_fees as paid_amount,admission_details.due_amount as balnce_amount');
+		 $this->db->select('(SELECT GROUP_CONCAT(CONCAT(fees_info, " : ", amount) SEPARATOR ", ") FROM admission_fees_details WHERE fk_admission_details_id = admission_details.id) as fees_breakdown');
+		 $this->db->from('admission_details');
+		 $this->db->join('students', 'students.id = admission_details.student_id');
+		 $this->db->join('student_session', 'student_session.student_id = students.id');
+		 $this->db->join('classes', 'classes.id = student_session.class_id');
+		 $this->db->join('sections', 'sections.id = student_session.section_id');
+		 if($class!=''){
 			$this->db->where('student_session.class_id',$class);
 		}
 		if($section!='')
@@ -39,21 +36,17 @@ class AdmissionReport_model extends CI_Model
 		{
 			$this->db->where('students.id',$student_id);	
 		}	
-		$this->db->where("DATE(students.admission_date) BETWEEN '$start_date' AND '$end_date'" );
-		$this->db->where("students.created_by" , $branchID);
-		$this->db->from('students');
-		$this->db->group_by('admission_details.id');
-		$this->db->group_by('students.id');
-		$query=$this->db->get();
-		// echo $this->db->last_query();exit;
-		$result = $query->num_rows();
-		if($result>0)
-		{
-			return $query->result_array();
+		 $this->db->where("students.created_by" , $branchID);
+		 $this->db->where("DATE(admission_details.created_at) BETWEEN '$start_date' AND '$end_date'" );
+		 $query=$this->db->get();
+		 $result = $query->num_rows();
+		 if($result>0)
+		 {
+		 	return $query->result_array();
 		}
-		else{ 
+		 else{ 
 			return false ;
-		}
+		 } 
     }
    
     public function medicalReport($branchID,$dateRange,$academy_session_id,$class,$section,$student_id)

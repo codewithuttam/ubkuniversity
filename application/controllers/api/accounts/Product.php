@@ -112,7 +112,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					}
 					$set_array = array(
 						'name' => $params['name'],
-						'fk_vendor_id' => $params['vendor_id'],
+						'fk_vendor_id' => $params['fk_vendor_id'],
 						'fk_categoryID' => $params['fk_categoryID'],
 						'fk_sub_categoryID' => $params['fk_sub_categoryID'],
 						//'quantity' => $params['quantity'],
@@ -139,6 +139,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product type updated Successfully");
 					} else {
+						http_response_code('200');
 						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
 					}
                 } catch (Exception $e) {
@@ -202,10 +203,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 				}
                 if ($data = $this->Common_model->getproductdropdownwithdata('product', $branchID,'id','name')) {
                     http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
+                    $arr = $data;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
                 }

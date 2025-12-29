@@ -402,7 +402,7 @@ class Student_model extends CI_Model
 			return false;
 		}
 	}
-	public function student_Admission_emi($admssion_details, $emi_data, $collect_fess, $admissionFeesdetails)
+	public function student_Admission_emi($admssion_details, $emi_data, $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description)
 	{
 		$this->db->trans_start();
 		$this->db->trans_strict(FALSE);
@@ -418,6 +418,17 @@ class Student_model extends CI_Model
 		if ($result == 0) {
 			if ($this->db->insert('admission_details', $admssion_details)) {
 				$addmissionID = $this->db->insert_id();
+				if($previous_due>0)
+				{
+					$previous_due_data=array(
+						'feetype_type' => 'Previous Due ('.$previous_due_description.')',
+						'amount' => $previous_due,
+						'id' => 0,
+						'fk_admission_details_id' => $addmissionID
+					);
+					//$this->db->insert('admission_fees_details', $previous_due_data);
+					array_push($admissionFeesdetails,$previous_due_data);
+				}
 				foreach ($admissionFeesdetails as $key => $admissiondata) {
 
 					$admission_fees = array(

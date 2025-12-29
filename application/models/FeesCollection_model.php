@@ -1207,6 +1207,7 @@ class FeesCollection_model extends CI_Model
           $this->db->join('student_trasport_fees_master as stfm_parent', 'stfm_parent.fk_receipt_id = fee_receipt.parent_recipt_id', 'left');
           $this->db->join('fee_groups_feetype as fgf', 'fgf.id = sfm.fee_session_group_id', 'left');
           $this->db->where("DATE(fee_receipt.receipt_date) BETWEEN '$start_date' AND '$end_date'");
+          $this->db->where("fee_receipt.addmission_id", "0");
           $this->db->from('fee_receipt');
           $this->db->group_by('fee_receipt.id');
           $query = $this->db->get();
@@ -1293,6 +1294,7 @@ class FeesCollection_model extends CI_Model
           $start_date = $duration[0];
           $end_date = $duration[1];
           $this->db->select('students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,sections.section,fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_paid_amount,fee_receipt.receipt_type,fee_receipt.Fees_info as fees_name,fee_receipt.payment_mode,fee_receipt.TxnId,students.ec_no');
+          $this->db->select('(SELECT GROUP_CONCAT(CONCAT(fees_info, " : ", amount) SEPARATOR ", ") FROM admission_fees_details WHERE fk_admission_details_id = admission_details.id) as fees_name');
           if ($student_id != '') {
                $this->db->where("students.id", $student_id);
           }
@@ -1316,7 +1318,7 @@ class FeesCollection_model extends CI_Model
                $this->db->where("fee_receipt.payment_mode", $payment_mode);
           }
           $this->db->where("fee_receipt.fk_branchID", $branchID);
-          $this->db->where("DATE(students.admission_date) BETWEEN '$start_date' AND '$end_date'");
+          $this->db->where("DATE(admission_details.created_at) BETWEEN '$start_date' AND '$end_date'");
           $this->db->group_by('fee_receipt.id');
           $query = $this->db->get();
           return $query->result_array();

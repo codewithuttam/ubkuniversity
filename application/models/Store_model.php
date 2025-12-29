@@ -256,11 +256,12 @@ class Store_model extends CI_Model
 			return false;
 		}
 	}
-	public function getStockLedgerReport($branchID, $product_id, $from_date, $to_date)
+	public function getStockLedgerReport($branchID, $product_id, $duration)
 	{
-		$start = new DateTime($from_date);
-		$end = new DateTime($to_date);
-
+		$start = new DateTime($duration[0]);
+		$end = new DateTime($duration[1]);
+		$from_date = $start->format('Y-m-d');
+		$to_date = $end->format('Y-m-d');
 		// 1. Determine which products to report on
 		// If product_id is provided, report on that product only.
 		// If not, fetch all products for the branch that have transactions or exist.

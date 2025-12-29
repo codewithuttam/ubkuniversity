@@ -89,25 +89,24 @@ class StoreReport extends CI_Controller
 	// }
 		public function stock_report()
 		{
-			// $method = $this->input->server('REQUEST_METHOD');
-			// if ($method != 'GET') {
-			// 	echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
-			// } else {
-			// 	$header= $this->input->request_headers();
-			// 	try
-			// 	{
-			// 		$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-			// 		if($jwtData['role'] == 'school')
-			// 		{
-			// 			$branchID = $jwtData['ID'];
-			// 		}else{
-			// 			$branchID = $jwtData['branchID'];
-			// 		}
-			       $branchID=32;
-					$product_id='';//$this->input->get('product_id');
-					$from_date='2025-12-26';//$this->input->get('from_date');
-					$to_date='2025-12-27';//$this->input->get('to_date');
-						$stock_report=$this->Store_model->getStockLedgerReport($branchID,$product_id,$from_date,$to_date);
+			$method = $this->input->server('REQUEST_METHOD');
+			if ($method != 'GET') {
+				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
+			} else {
+				$header= $this->input->request_headers();
+				try
+				{
+					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					if($jwtData['role'] == 'school')
+					{
+						$branchID = $jwtData['ID'];
+					}else{
+						$branchID = $jwtData['branchID'];
+					}
+					$product_id=$this->input->get('product_id');
+					$duration=$this->input->get('duration');
+					//$to_date=$this->input->get('to_date');
+						$stock_report=$this->Store_model->getStockLedgerReport($branchID,$product_id,$duration);
 						if($stock_report){
 							http_response_code('200');
 							$arr = array('Status' => "Success","data"=>$stock_report);
@@ -118,12 +117,12 @@ class StoreReport extends CI_Controller
 						}
 					
 
-				// }
-				// catch (Exception $e){
-				// 	http_response_code('401');
-				// 		echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-				// }
-			//}
+				}
+				catch (Exception $e){
+					http_response_code('401');
+						echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+				}
+			}
 		}
 }
 ?>

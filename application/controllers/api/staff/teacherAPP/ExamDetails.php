@@ -591,8 +591,8 @@ public function getstudentlistforExamAssesment()
 			// $params = $this->input->post();
 			$params = json_decode(file_get_contents('php://input'), true);
 			//echo json_encode($params); exit;
-		//	echo "<pre>";
-			//print_r($params);exit;
+			// echo "<pre>";
+			// print_r($params);exit;
 			//echo json_encode($params); exit;
 			$exam_type =  @$params['isFinalExam']; 
 			$assessment_type =  @$params['assessment_type'];
@@ -612,34 +612,16 @@ public function getstudentlistforExamAssesment()
                $section_id = $params['section_id'];
                $exam_schedule_id = $params['exam_schedule_id'];
                $Isassessment = @$params['Isassessment'];
-			//    if( $Isassessment=='Yes')
-			//    {
-			// 	   $assesment_type_id = @$params['assesment_type_id'];
-			// 	   if( empty( $assesment_type_id))
-			// 	   {
-			// 		   $arr = array('Status' => "Failed", 'data' => [], "msg" => "Please fill all the fields");
-			// 		   echo json_encode($arr);
-			// 		   exit;
-			// 	   }
-			//    }
+	
 			   if( empty( $exam_id) || empty( $subject_id) || empty( $section_id) || empty( $exam_schedule_id))
 			   {
 				   $arr = array('Status' => "Failed", 'data' => [], "msg" => "Please fill all the fields");
 				   echo json_encode($arr);
 				   exit;
 			   }
-				if ($exam_type == true) {
-					//echo 666666666666; exit;
-					if ($this->Exam_model->addexamMarks($params, $branchID)) {
-						http_response_code('200');
-						$arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
-					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-					}
-				} else {
 					if($assessment_type=='Exam_wise' && $Isassessment=='Yes')
 					{
-						//echo 1111111; exit;
+						//echo 1111111; 
 							if($this->Exam_model->addexamMarksV2($params, $branchID))
 							{
 								http_response_code('200');
@@ -649,7 +631,7 @@ public function getstudentlistforExamAssesment()
 							}
 						
 					}else if($assessment_type=='subject_wise' && $Isassessment=='Yes'){
-					    //echo 2222222; exit;
+					   // echo 2222222; 
 							if($this->Exam_model->addexamMarkssubjectwiseAssementV2($params, $branchID))
 							{
 									http_response_code('200');
@@ -659,7 +641,7 @@ public function getstudentlistforExamAssesment()
 							}
 					
 					}else if($assessment_type=='only_assessment' && $Isassessment=='Yes'){
-						//echo 666666666; exit;
+						//echo 666666666; ;
 							if($this->Exam_model->addexamMarkssubjectwiseAssementV2($params, $branchID))
 							{
 									http_response_code('200');
@@ -670,7 +652,7 @@ public function getstudentlistforExamAssesment()
 					}
 					else 
 					{
-						//echo 5555555555; exit;
+					//echo 5555555555; 
 						if($this->Exam_model->addexamMarksMainSubject($params, $branchID))
 							{
 									http_response_code('200');
@@ -680,7 +662,6 @@ public function getstudentlistforExamAssesment()
 							}
 
 					}
-				}
 				echo json_encode($arr);
 				exit;
 			} catch (Exception $e) {

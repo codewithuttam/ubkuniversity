@@ -778,9 +778,6 @@ class Mark extends CI_Controller
 				$assessment_type = $examDetails[0]['assessment_type'];
 				$assessment_id = $examDetails[0]['assessment_id'];
 				if ($schedule = $this->Exam_model->getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $student_data[0]['class_id'], $student_data[0]['section_id'], $notAssignedSubjectids)) {
-						//print_r($schedule);exit;
-					
-					
 					if ($grade = $this->Exam_model->getgrade($branchID)) {
 						$grade = $grade;
 					} else {
@@ -816,14 +813,14 @@ class Mark extends CI_Controller
 								$total_assessment_mark = number_format($total_assessment_marks, 2);
 								$schedule[$key]['total_assessment_marks'] = $total_assessment_mark;
 								$schedule[$key]['total_assessment_fullmarks'] = $total_assessment_fullmarks;
-								if ($examSchedule['subject_type'] == 'Main') {
+								if ($examSchedule['subject_type'] == 'Main' && $examSchedule['is_main_additional'] == 'False') {
 									$all_total_assesment_marks += $total_assessment_fullmarks;
 									$all_total_assesment_obtained_marks += $total_assessment_mark;
 								}
 							}
 							if (($student_marks[0]['exam_marks'] != 0 || !empty($student_marks[0]['exam_marks']))) {
-								$schedule[$key]['theory_subject_marks'] =$student_marks[0]['exam_marks'];
-								$schedule[$key]['highest_theory_marks'] = 0;//$student_marks[0]['highest_exam_marks'];
+								$schedule[$key]['theory_subject_marks'] = $student_marks[0]['exam_marks'];
+								$schedule[$key]['highest_theory_marks'] = $student_marks[0]['highest_exam_marks'];
 
 								if ($examSchedule['subject_type'] === 'Additional') {
 									if ($examSchedule['is_theory'] == "yes" &&  $schedule[$key]['full_marks'] != 0 &&  $schedule[$key]['full_marks'] != '') {
@@ -854,7 +851,7 @@ class Mark extends CI_Controller
 							}
 							if (($student_marks[0]['practical_marks'] != 0 || !empty($student_marks[0]['practical_marks'])) && (empty($student_marks[0]['exam_marks']) || $student_marks[0]['exam_marks'] == 0)) {
 								$schedule[$key]['practical_subject_marks'] = $student_marks[0]['practical_marks'];
-								$schedule[$key]['highest_practical_marks'] =0; //$student_marks[0]['highest_practical_marks'];
+								$schedule[$key]['highest_practical_marks'] = $student_marks[0]['highest_practical_marks'];
 								if (!isset($total_assessment_mark) || !isset($total_assessment_fullmarks)) {
 									if ($assessment_type != 'only_assessment') {
 										if ($schedule[$key]['is_practical'] == 'yes' && $schedule[$key]['practical_full_marks'] != 0 && $schedule[$key]['practical_full_marks'] != '') {
@@ -870,8 +867,8 @@ class Mark extends CI_Controller
 							} else if (($student_marks[0]['practical_marks'] != 0 || !empty($student_marks[0]['practical_marks'])) && (!empty($student_marks[0]['exam_marks']) || $student_marks[0]['exam_marks'] != 0)) {
 								$schedule[$key]['theory_subject_marks'] = $student_marks[0]['exam_marks'];
 								$schedule[$key]['practical_subject_marks'] = $student_marks[0]['practical_marks'];
-								$schedule[$key]['highest_theory_marks'] =0; //$student_marks[0]['highest_exam_marks'];
-								$schedule[$key]['highest_practical_marks'] =0; //$student_marks[0]['highest_practical_marks'];
+								$schedule[$key]['highest_theory_marks'] = $student_marks[0]['highest_exam_marks'];
+								$schedule[$key]['highest_practical_marks'] = $student_marks[0]['highest_practical_marks'];
 								$total_obtained_marks = $student_marks[0]['exam_marks'] + $student_marks[0]['practical_marks'];
 								if (!isset($total_assessment_mark) || !isset($total_assessment_fullmarks)) {
 									$marks_percent_theory = ($total_obtained_marks / ($schedule[$key]['full_marks'] + $schedule[$key]['practical_full_marks'])) * 100;
@@ -926,7 +923,8 @@ class Mark extends CI_Controller
 								}
 							}
 						}
-						if ($examSchedule['subject_type'] == 'Main') {
+						if ($examSchedule['subject_type'] == 'Main' && $examSchedule['is_main_additional'] == 'False') {
+							
 							$total_marks += $schedule[$key]['theory_subject_marks'];
 							$out_of +=  $schedule[$key]['full_marks'];
 						}
@@ -991,7 +989,7 @@ class Mark extends CI_Controller
 					'data' => array_values($schedule),
 					'subjectAssessmentMarks' => $subjectAssessmentdata,
 					'assesment_heading' => $filtered_assessment_heading,
-					'marks_details' => array("total_marks" => $total_marks, "total_main_exam_marks" => $total_marks, "total_minior_exam_marks" => $total_minior_exam_marks, "out_of" => $out_of, 'overall_grade' => $overall_grade,'overall_grade_data'=>$overall_grade_data, 'total_marks_percent' => number_format($total_marks_percent, 2), 'verdict' => 'Pass'),
+					'marks_details' => array("total_marks" => $total_marks, "total_main_exam_marks" => $total_main_exam_marks, "total_minior_exam_marks" => $total_minior_exam_marks, "out_of" => $out_of, 'overall_grade' => $overall_grade,'overall_grade_data'=>$overall_grade_data, 'total_marks_percent' => number_format($total_marks_percent, 2), 'verdict' => 'Pass'),
 					'grade' => $grade,
 					'coscholastic_grade' => $coscholasticgrade,
 					'student_Date' => $student_data,

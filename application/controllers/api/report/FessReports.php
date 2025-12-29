@@ -60,7 +60,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						$getPaidRecipt[$key]['index']=$i;
 						$get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class,$student_id,$academy_session_id,$receipt['fees_receipt_id']);
 						$geTransportPaid = $this->FeesCollection_model->geTransportPaid($receipt['fees_receipt_id'],$payment_mode);
-						$getStorepaid = $product_report = $this->Store_model->getstudentSelling($academy_session_id,$branchID,$receipt['fees_receipt_id']);
+						$getStorepaid  = $this->Store_model->getstudentSelling($academy_session_id,$branchID,$receipt['fees_receipt_id']);
 						$mergeFeesTransport=array_merge($get_paid,$geTransportPaid);	
 						$mergeFeesTransport_store=array_merge($mergeFeesTransport,$getStorepaid);	
 						if(count($mergeFeesTransport_store)>0)

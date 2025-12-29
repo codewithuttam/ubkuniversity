@@ -267,6 +267,8 @@ class Student extends CI_Controller
 			$postData = json_decode(file_get_contents('php://input'), true);
 			$params = $postData['arg'];
 			$admissionFeesdetails = $params['admissionFeesdetails'];
+			$previous_due=$params['previous_due'];
+			$previous_due_description=$params['previous_due_description'];
 			if (count($admissionFeesdetails) == 0) {
 				echo json_encode(array('status' => 'failed', 'msg' => 'Admission Fees Details is Requried'));
 				exit;
@@ -295,7 +297,7 @@ class Student extends CI_Controller
 					$insert_array = array(
 						'student_id' => $params['student_id'],
 						'course_id' => $params['course_id'],
-						'course_fees' => $params['total_fees'],
+						'course_fees' => $params['total_fees']+$previous_due,
 						'fk_branchId' => $branchID,
 						'staff_id' => $staff_id,
 						'net_fees' => $params['net_fees'],
@@ -305,6 +307,7 @@ class Student extends CI_Controller
 						'due_amount_payment_date' => $params['due_amount_payment_date'],
 						'batch_id' => $params['batch_id'],
 						'no_emi' => $params['no_emi'],
+						
 					);
 
 					$collect_fess = array(
@@ -315,7 +318,7 @@ class Student extends CI_Controller
 						'status' => $payment_status,
 						'payment_date' => $receipt_date// date('Y-m-d H:i:s'),
 					);
-					if ($admission_insert_data = $this->Student_model->student_Admission_emi($insert_array, $params['emi'], $collect_fess, $admissionFeesdetails)) {
+					if ($admission_insert_data = $this->Student_model->student_Admission_emi($insert_array, $params['emi'], $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description)) {
 						//$payment_recipt_data= $this->FeesCollection_model->getEmiDetails($admission_insert_data['emi_ID'],$branchID,$params['student_id']);
 						$payment_reciept = array(
 							'receipt_no' => receiptNumber($branchID),
