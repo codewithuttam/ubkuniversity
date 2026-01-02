@@ -44,7 +44,7 @@ ss
 */
 
 
-$config['base_url'] = 'http://192.168.0.12/bansal_group/';
+$config['base_url'] = 'https://system.ubkerp.com/webservice/';
 // $config['base_url'] = 'http://192.168.0.109/newschoolERP/api/';
 
 /*
