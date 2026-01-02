@@ -19,10 +19,11 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			$this->load->helper('Main_helper');
 			$this->load->model('Common_model');
 			$this->load->model('Staff_model');
+			$this->load->model('Store_model');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+            //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 
         }
 
@@ -35,7 +36,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 				$header= $this->input->request_headers();
 				try{
 					$data = array();	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					//echo json_encode($jwtData); exit;
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
@@ -67,7 +68,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 				try
 				{
 					$header= $this->input->request_headers();
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					// echo $jwtData['role'];exit;
 					// echo "<pre>";
 					// print_r($jwtData);exit;
@@ -124,7 +125,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 				$header= $this->input->request_headers();
 				try
 				{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					$staff_id = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 					if($data = $this->Staff_model->getstaffdetails1($staff_id,$branchID))
@@ -141,6 +142,62 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					http_response_code('401');
 					echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
 				}
+			}
+		}
+		public function list_product()
+		{
+			$method = $this->input->server('REQUEST_METHOD');
+			if ($method != 'GET') {
+				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
+			} else {
+				$params   = json_decode(file_get_contents('php://input'), true);
+				$header= $this->input->request_headers();
+				try {
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+					//$staff_id = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					if($data = $this->Store_model->list_product($branchID))
+					{
+						http_response_code('200');
+						$arr = array('Status' => "Success",'data' => $data);
+					} else {
+						$arr = array('Status' => "Failed",'data' => [],'msg' => "No data found.");
+					}
+				}
+				catch (Exception $e){
+					http_response_code('401');
+					echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+				}
+				echo json_encode($arr);
+			}
+		}
+		public function approve_product()
+		{
+			$method = $this->input->server('REQUEST_METHOD');
+			if ($method != 'POST') {
+				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
+			} else {
+				$params   = json_decode(file_get_contents('php://input'), true);
+				$header= $this->input->request_headers();
+				try {
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+					//$staff_id = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+					//print_r($params);exit;
+					//echo json_encode($params);exit;
+					if($this->Store_model->approve_product($params))
+					{
+						http_response_code('200');
+						$arr = array('Status' => "Success",'msg' => "Product approved successfully.");
+					} else {
+						$arr = array('Status' => "Failed",'msg' => "No data found.");
+					}
+				}
+				catch (Exception $e){
+					http_response_code('401');
+					echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+				}
+				echo json_encode($arr);
 			}
 		}
 	}

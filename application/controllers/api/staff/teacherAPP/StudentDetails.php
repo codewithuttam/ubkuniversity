@@ -123,29 +123,5 @@ class StudentDetails extends CI_Controller
 					exit;
 				}
 		    }
-		// foreach ($params['promoteArr'] as $value) {
-		// 						$student_session = array(
-		// 							'session_id' => $params['session_id'],
-		// 							'class_id' => $params['class_id'],
-		// 							'section_id' => $value['section_id'],
-		// 						);
-		// 						$student_history = array(
-		// 							'student_id' => $value['student_id'],
-		// 							'session_id' => $params['session_id'],
-		// 							'class_id' => $params['class_id'],
-		// 							'section_id' => $value['section_id'],
-		// 							'admission_date' => date('Y-m-d'),
-		// 							'yearly_result' => $value['current_result'],
-		// 						);
-		// 						if ($this->Common_model->data_insert('student_history', $student_history)) {
-		// 							if ($this->Common_model->data_update('student_session', $student_session, array("student_id" => $value['student_id']))) {
-		// 								$successCount++;
-		// 								$success = true;
-		// 							}
-		// 						} else {
-		// 							http_response_code('200');
-		// 							$arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
-		// 						}
-		// 					}
 	}
 }

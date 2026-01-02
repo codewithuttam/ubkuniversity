@@ -327,7 +327,7 @@ class Student_model extends CI_Model
 
 	public function studentdata($id, $branchID)
 	{
-		$this->db->select('students.UDISE,students.signature,students.aadhaar_number,students.admission_no,students.image,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.id as class_id,sections.id as section_id,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.father_name,students.admission_date,students.email,students.religion,categories.id as categoryID,students.blood_group,students.height,students.weight,student_session.fk_batch_id as batch_id,students.image,students.pan_no,students.last_school_address,students.certificate_issue_date,students.specially_abled,students.EWS,students.transfer_certificate_no,students.last_school_board,students.last_attend_class,students.last_school_name,students.single_girl');
+		$this->db->select('students.UDISE,students.signature,students.caste,students.aadhaar_number,students.admission_no,students.image,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.id as class_id,sections.id as section_id,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.father_name,students.admission_date,students.email,students.religion,categories.id as categoryID,students.blood_group,students.height,students.weight,student_session.fk_batch_id as batch_id,students.image,students.pan_no,students.last_school_address,students.certificate_issue_date,students.specially_abled,students.EWS,students.transfer_certificate_no,students.last_school_board,students.last_attend_class,students.last_school_name,students.single_girl');
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.id', $id);
@@ -1099,6 +1099,33 @@ class Student_model extends CI_Model
 		} else {
 			$this->db->trans_commit();
 			return true;
+		}
+	}
+	public function studentAuthorizedPersons($arr)
+	{
+		$this->db->select('id');
+		$this->db->from('student_authorized_persons');
+		$this->db->where('student_authorized_persons.id',$arr['fk_student_id']);
+		$this->db->where('student_authorized_persons.mobile_no',$arr['mobile_no']);
+		$query = $this->db->get();
+		$result = $query->num_rows();
+		if($result==4)
+		{
+			return false;   
+		}
+		if($result>0){
+		   $ID = $query->row()->id;
+		   if($this->db->update('student_authorized_persons', $arr,array('id'=>$ID))){
+			return true;
+		   }else{
+			return false;
+		   }
+		}else{
+			if($this->db->insert('student_authorized_persons', $arr)){
+			return true;
+			}else{
+			return false;
+			}
 		}
 	}
 }

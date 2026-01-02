@@ -1791,6 +1791,7 @@ class Exam extends CI_Controller
 					$sections = $this->Academy_model->searchsectionoftheClass($params['arg']['class_id'], $branchID);
 					foreach ($sections as $section) {
 						$insert_array = array(
+							'reportCardTitle'=>$params['arg']['reportCardTitle'],
 							'class_id' => $params['arg']['class_id'],
 							'section_id' => $section['value'],
 							'class_teacher_sign' => $params['arg']['classteachersign_' . $section['value']],

@@ -655,7 +655,7 @@ class Fees_helper
         }
 
 
-        public function getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount)
+         public function getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount)
         {
                 $i = $upcoming_feescount + 1;
                 $CI = get_instance();
@@ -664,6 +664,20 @@ class Fees_helper
                 $CI->load->model('FeesCollection_model');
                 $next_upcomingDueDate = array();
                 $studentTrasportAssignData = $CI->FeesCollection_model->searchStudentTransportfees($branchID, $student_id);
+                //print_r($studentTrasportAssignData);exit;
+                if(count($studentTrasportAssignData) > 0){
+                        if($studentTrasportAssignData[0]['service_push'] != "" || $studentTrasportAssignData[0]['service_push'] != null)
+                        {
+                             $service_push = json_decode($studentTrasportAssignData[0]['service_push'], true);
+                        }else{
+                            
+                            $service_push = array();
+                        }
+                       
+                        //echo $service_push; exit;
+                }else{
+                        $service_push = array();
+                }
                 // print_r($studentTrasportAssignData);exit;
                 $latedata = $CI->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $trasport_Assign_date = $studentTrasportAssignData[0]['fees_start_date'];
@@ -730,12 +744,24 @@ class Fees_helper
 
                                         $next_upcomingDueDate[$monthkey]['late_fine'] = 0;
                                 }
+                                
+                                $due_amount=$studentTrasportAssignData[0]['due_amount'];
+                                $months=  $dt->format("Y-m");
+                                //$service_push=[];
+                              //  echo $service_push; exit;
+                                if(is_array($service_push))
+                                {
+                                    if (in_array($months, $service_push, true)) {
+                                        $due_amount=0;
+                                    } 
+                                }
+                                
                                 $next_upcomingDueDate[$monthkey]['next_due_date'] = $dt->format("Y-m-d");
                                 $next_upcomingDueDate[$monthkey]['duration'] = 'monthly';
                                 $next_upcomingDueDate[$monthkey]['fess_type'] = 'transport_fess';
                                 $next_upcomingDueDate[$monthkey]['session_id'] = $academy_session_id;
                                 $next_upcomingDueDate[$monthkey]['fees_name'] = 'Transport Fees';
-                                $next_upcomingDueDate[$monthkey]['due_amount'] = $studentTrasportAssignData[0]['due_amount'];
+                                $next_upcomingDueDate[$monthkey]['due_amount'] =$due_amount;
                                 $next_upcomingDueDate[$monthkey]['fees_index_id'] =  $i++;
                                 $next_upcomingDueDate[$monthkey]['routes_assign_id'] = $studentTrasportAssignData[0]['routes_assign_id'];
                         }
@@ -752,7 +778,13 @@ class Fees_helper
                 $CI->load->model('FeesCollection_model');
                 $next_upcomingDueDate = array();
                 $studentTrasportAssignData = $CI->FeesCollection_model->searchStudentTransportfees($branchID, $student_id);
+                if(count($studentTrasportAssignData) > 0){
+                        $service_push = json_decode($studentTrasportAssignData[0]['service_push'], true);
+                }else{
+                        $service_push = array();
+                }
                 // print_r($studentTrasportAssignData);exit;
+                
                 $latedata = $CI->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $trasport_Assign_date = $studentTrasportAssignData[0]['fees_start_date'];
                 //echo $trasport_Assign_date; exit;
@@ -817,12 +849,17 @@ class Fees_helper
 
                                         $next_upcomingDueDate[$monthkey]['late_fine'] = 0;
                                 }
+                                $due_amount=$studentTrasportAssignData[0]['due_amount'];
+                                $months=  $dt->format("Y-m");
+                                if (in_array($months, $service_push, true)) {
+                                    $due_amount=0;
+                                } 
                                 $next_upcomingDueDate[$monthkey]['next_due_date'] = $dt->format("Y-m-d");
                                 $next_upcomingDueDate[$monthkey]['duration'] = 'monthly';
                                 $next_upcomingDueDate[$monthkey]['fess_type'] = 'transport_fess';
                                 $next_upcomingDueDate[$monthkey]['session_id'] = $academy_session_id;
                                 $next_upcomingDueDate[$monthkey]['fees_name'] = 'Transport Fees';
-                                $next_upcomingDueDate[$monthkey]['due_amount'] = $studentTrasportAssignData[0]['due_amount'];
+                                $next_upcomingDueDate[$monthkey]['due_amount'] = $due_amount;
                                 $next_upcomingDueDate[$monthkey]['fees_index_id'] =  $i++;
                         }
                 }

@@ -778,6 +778,9 @@ class Mark extends CI_Controller
 				$assessment_type = $examDetails[0]['assessment_type'];
 				$assessment_id = $examDetails[0]['assessment_id'];
 				if ($schedule = $this->Exam_model->getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $student_data[0]['class_id'], $student_data[0]['section_id'], $notAssignedSubjectids)) {
+					// echo "<pre>";
+					// print_r($schedule);exit;
+					
 					if ($grade = $this->Exam_model->getgrade($branchID)) {
 						$grade = $grade;
 					} else {
@@ -936,7 +939,11 @@ class Mark extends CI_Controller
 						$total_marks += $all_total_assesment_obtained_marks;
 						$out_of += $all_total_assesment_marks;
 					}
-					$total_marks_percent = ($total_marks / $out_of) * 100;
+					if($out_of != 0){
+						$total_marks_percent = ($total_marks / $out_of) * 100;
+					}else{
+						$total_marks_percent = 0;
+					}
 					$overall_grade =  calculateGrade($branchID, round($total_marks_percent));
 
 					$overall_grade_data =array(

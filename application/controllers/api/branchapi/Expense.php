@@ -560,7 +560,7 @@ class Expense extends CI_Controller
 				try
 				{	
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-					if($data = $this->Common_model->data_remove('expenses',array("id" => $id))){
+					if($data = $this->IncomeExpense_model->deleteExpense($id)){
 						http_response_code('200');
 						$arr= new stdClass;
 					}else{

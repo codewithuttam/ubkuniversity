@@ -21,7 +21,7 @@ class Login extends CI_Controller
 		//header('Access-Control-Allow-Origin: *');
 		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
 		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+		//header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 
 	}
 	public function index()
@@ -73,7 +73,8 @@ class Login extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			json_output(400, array('status' => 400, 'message' => 'Bad request.'));
+			$arr=array('status' => 400, 'message' => 'Bad request.');
+			echo json_encode($arr);exit;
 		} else {
 			$params = json_decode(file_get_contents('php://input'), true);
 			$email = $params['email']; 
@@ -90,7 +91,8 @@ class Login extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			json_output(400, array('status' => 400, 'message' => 'Bad request.'));
+			$arr=array('status' => 400, 'message' => 'Bad request.');
+			echo json_encode($arr);exit;
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			//$params = $_POST;
@@ -120,7 +122,8 @@ class Login extends CI_Controller
 	public function resetPassword(){
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			json_output(400, array('status' => 400, 'message' => 'Bad request.'));
+			$arr=array('status' => 400, 'message' => 'Bad request.');
+			echo json_encode($arr);exit;
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header= $this->input->request_headers();
@@ -142,7 +145,7 @@ class Login extends CI_Controller
 				);
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					$staffID = $jwtData['ID'];
 					$new_password2 = password_hash($new_password2, PASSWORD_DEFAULT);
 					$newPasswordArray = array('password' => $new_password2);

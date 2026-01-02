@@ -640,13 +640,14 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						'remarks'=>$this->input->post('remarks'),
 						'reference_no'=>$this->input->post('reference_no'),
 					);
-					if($this->Common_model->data_insert('stock_transactions',$stackData)){
-						http_response_code('200');
-						$arr = array('Status' => "Success","data"=>$stackData);
-						echo json_encode($arr);
+					if($this->Store_model->addStock($stackData,$branchID))
+					{
+							http_response_code('200');
+						    $arr = array('Status' => "Success","data"=>$stackData);
+						    echo json_encode($arr);
 					}else{
 						http_response_code('401');
-						echo json_encode(array( "status" => false, "message" => "Failed to add stock."));exit;
+					    echo json_encode(array( "status" => false, "message" => "Failed to add stock."));exit;
 					}
 				}
 				catch (Exception $e){

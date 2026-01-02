@@ -23,7 +23,7 @@ class SendNotification extends CI_Controller
 		//header('Access-Control-Allow-Origin: *');
 		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
 		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+		//header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 	}
 	public function index()
 	{
@@ -34,7 +34,7 @@ class SendNotification extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 				if ($jwtData['role'] == 'principal') {
 					$params = json_decode(file_get_contents('php://input'), true);
 					//print_r($params); exit;
@@ -145,7 +145,7 @@ class SendNotification extends CI_Controller
 			$perPage = $this->input->get('per_page');
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 				$staffID = $jwtData['ID'];
 				$branchID = $jwtData['branchID'];
 				//$branchID=4;

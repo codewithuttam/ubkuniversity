@@ -19,7 +19,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+            //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 
         }
 		public function index()
@@ -30,7 +30,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			} else {
 				$header= $this->input->request_headers();
 				try{
-						$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);	
+						$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);	
 						$branchID = $jwtData['branchID'];
 						$month = $this->input->get('month');
 						$year = $this->input->get('year');
@@ -373,7 +373,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			} else {
 			   	$header= $this->input->request_headers();
 				try {
-						$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+						$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 						if($jwtData['role'] == 'school') {
 							$staffID = '';
 							$branchID = $jwtData['ID'];
@@ -458,7 +458,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			} else {
 				$header= $this->input->request_headers();
 				try{
-						$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);	
+						$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);	
 						if($jwtData['role'] == 'school')
 						{
 							$staffID = '';
@@ -571,7 +571,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			} else {
 			   $header= $this->input->request_headers();
 			try{
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					if($jwtData['role'] == 'school')
 					{
 						$staffID = '';
@@ -659,7 +659,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			} else {
 			   $header= $this->input->request_headers();
 			   try{
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					if($jwtData['role'] == 'school')
 					{
 						$staffID = '';
@@ -755,7 +755,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 				if ($jwtData['role'] == 'school') {
 					$staffID = '';
 					$branchID = $jwtData['ID'];

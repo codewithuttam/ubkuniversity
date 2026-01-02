@@ -278,12 +278,24 @@ class Assesment extends CI_Controller
 				}
 				$id = $this->input->get('id');
 				if ($data = $this->Exam_model->getAssesmentbyID($id, $branchID)) {
+					
 					foreach ($data as &$assesment) {
+						//echo $assesment['assessment_type']; exit;
 						$assesment['assessment'] = array();
-						if ($feesdata = $this->Exam_model->getAssesmenttypelist($id)) {
-							foreach ($feesdata as $fee) {
+						if($assesment['assessment_type']=='Exam_wise')
+						{
+							if ($assment_data = $this->Exam_model->getAssesmenttypelist($id)) {
+								foreach ($assment_data as $assesment_val) {
 
-								$assesment['assessment'][] = $fee;
+									$assesment['assessment'][] = $assesment_val;
+								}
+							}
+						}else{
+							if ($assment_data=$this->Exam_model->getSubjectAssement($id)) {
+								foreach ($assment_data as $assesment_val) {
+
+									$assesment['assessment'][] = $assesment_val;
+								}
 							}
 						}
 					}

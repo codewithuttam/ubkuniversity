@@ -24,7 +24,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+            //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 
         }
 
@@ -39,7 +39,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			$perPage = $this->input->get('per_page');
 			$header= $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
 				if ($jwtData['role'] == 'principal') {
@@ -102,7 +102,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			//$params = $_POST;
 			try{
 				// print_r($params);exit;
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 				$staffID = $jwtData['ID'];
 				$branchID = $jwtData['branchID'];
 

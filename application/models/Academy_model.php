@@ -918,7 +918,7 @@ class Academy_model extends CI_Model
 		$this->db->from('class_subjects');
 		$this->db->where('class_subjects.class_id', $class_id);
 		$this->db->where('class_subjects.branchID', $branchID);
-		$this->db->join('subjects', 'class_subjects.subject_id = subjects.id', 'left');
+		$this->db->join('subjects', 'class_subjects.subject_id = subjects.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {

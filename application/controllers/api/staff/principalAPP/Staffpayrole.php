@@ -21,7 +21,7 @@ class Staffpayrole extends CI_Controller
 		//header('Access-Control-Allow-Origin: *');
 		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
 		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+		//header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 	}
 	public function index()
 	{
@@ -32,7 +32,7 @@ class Staffpayrole extends CI_Controller
 			$header= $this->input->request_headers();
 			try
 			{	
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 				$staffID = $jwtData['ID'];
 				$branchID = $jwtData['branchID'];
 				$role = $this->input->get('role');
@@ -71,7 +71,7 @@ class Staffpayrole extends CI_Controller
 						$apiUrl = base_url()."staff/attendence/getAlloverAttendenceReportofStaff?id=$staffID&year=$year&session_id=$sessionID&month=$month";
 						$headers = [
 							'http' => [
-								'header' => "Authorization: {$header['Authorization']}",
+								'header' => "authorization: {$header['authorization']}",
 							],
 						];
 						$context = stream_context_create($headers);
@@ -127,7 +127,7 @@ class Staffpayrole extends CI_Controller
 			} else {
 				$header= $this->input->request_headers();
 				try {
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					$staff_id = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 					///print_r($jwtData);
@@ -164,7 +164,7 @@ class Staffpayrole extends CI_Controller
 			$RoleID = $this->input->get('role_id');
 			$header= $this->input->request_headers();
 				try {
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					$branchID = $jwtData['branchID'];
 					$totalRows = $this->Staff_model->getTotalRowsofstaff($branchID,$RoleID); 
 					$totalPages = ceil($totalRows / $perPage);

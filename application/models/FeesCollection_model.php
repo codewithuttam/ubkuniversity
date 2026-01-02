@@ -1187,10 +1187,6 @@ class FeesCollection_model extends CI_Model
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
-          // if($academy_session_id!=NULL)
-          // {
-          //      $this->db->where("fee_receipt.academy_session_id",$academy_session_id);
-          // }
           if ($section != '') {
                $this->db->where("student_session.section_id", $section);
           }
@@ -1432,9 +1428,10 @@ class FeesCollection_model extends CI_Model
 
      public function searchStudentTransportfees($branchID, $studentId)
      {
-          $this->db->select('student_transport_routes.id as routes_assign_id,start_date as fees_start_date,rootCost as due_amount');
+          $this->db->select('student_transport_routes.id as routes_assign_id,start_date as fees_start_date,rootCost as due_amount,student_transport_routes.service_push');
           $this->db->from('student_transport_routes');
           $this->db->where('student_transport_routes.fk_student_id', $studentId);
+          $this->db->where('student_transport_routes.status', 'Active');
           $query = $this->db->get();
           $result = $query->num_rows();
           if ($result > 0) {

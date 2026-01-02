@@ -373,4 +373,100 @@ class Store_model extends CI_Model
 
 		return $final_report;
 	}
+	public function addStock($stackData,$branchID)
+	{
+		$this->db->trans_start();
+		$this->db->trans_strict(FALSE);
+        $this->db->select('id,stock_approval');
+        $this->db->from('settings');
+        $this->db->where('fk_branchId', $branchID);
+        $query = $this->db->get();
+        $result = $query->row();
+		$stock_approval = $result->stock_approval;
+		$this->db->select('id,quantity');
+        $this->db->from('product');
+        $this->db->where('id', $stackData['product_id']);
+        $query = $this->db->get();
+        $product_result = $query->row();
+		$stock_quantity = $product_result->quantity;
+		if($stock_approval == 'No')
+        {
+			$new_stock_quantity = $stock_quantity + $stackData['qty'];
+			$stackData['approval_status'] = 'Approved';
+            if($this->db->insert('stock_transactions', $stackData))
+			{
+				$this->db->where('id', $stackData['product_id']);
+			    if($this->db->update('product', array('quantity' => $new_stock_quantity)))
+				{
+					$this->db->trans_commit();
+				    return true;
+				}else{
+
+					$this->db->trans_rollback();
+				    return false;
+				}
+			}
+        }
+        else{
+			$stackData['approval_status'] = 'Pending';
+            $this->db->insert('stock_transactions', $stackData);
+			if($this->db->affected_rows() > 0)
+			{
+				$this->db->trans_commit();
+				return true;
+			}
+			else{
+				$this->db->trans_rollback();
+				return false;
+			}
+        }
+			
+		
+	}
+	public function list_product($branchID)
+	{
+		$this->db->select('product.name,product.id as product_id,product.quantity as available_quantity,stock_transactions.qty as pending_quantity,stock_transactions.id as stock_transaction_id');
+		$this->db->from('product');
+		$this->db->join('stock_transactions', 'stock_transactions.product_id = product.id');
+		$this->db->where('product.fk_branchID', $branchID);
+		$this->db->where('stock_transactions.approval_status', 'Pending');
+		$query = $this->db->get();
+		return $query->result_array();
+	}
+	public function approve_product($params)
+	{
+		//return true;
+		$this->db->trans_start();
+		$this->db->trans_strict(FALSE);
+		$this->db->where('id', $params['stock_transaction_id']);
+		$status=$params['status'];
+		if($this->db->update('stock_transactions', array('approval_status' => $status)))
+		{
+			//$this->db->trans_commit();
+			//return true;
+			if($status == 'Approved')
+			{
+				$new_stock_quantity=$params['available_quantity']+$params['pending_quantity'];
+				$this->db->where('id', $params['product_id']);
+			    if($this->db->update('product', array('quantity' => $new_stock_quantity)))
+				{
+					$this->db->trans_commit();
+				    return true;
+				}else{
+
+					$this->db->trans_rollback();
+				    return false;
+				}
+			}else{
+				$this->db->trans_commit();
+				return true;
+			}
+			
+			
+		}
+		else{
+			$this->db->trans_rollback();
+			return false;
+		}
+	}
 }

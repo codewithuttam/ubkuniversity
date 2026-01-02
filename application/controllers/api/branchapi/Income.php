@@ -276,10 +276,10 @@ class Income extends CI_Controller
 				try
 				{	
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-					if($data = $this->Common_model->data_remove('income',array("id" => $id))){
+					if($data = $this->IncomeExpense_model->deleteIncome($id)){
 						http_response_code('200');
-						//$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
-						$arr= new stdClass;
+						$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
+						//$arr= new stdClass;
 					}else{
 						$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
 					}
