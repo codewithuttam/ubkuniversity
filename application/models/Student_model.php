@@ -1193,6 +1193,7 @@ class Student_model extends CI_Model
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('student_authorized_persons', 'student_authorized_persons.id = student_gatepass.requested_by_id');
 		$this->db->where('students.created_by',$branchID);
+		$this->db->where('student_gatepass.status','Generated');
 		$this->db->limit($perPage, $offset);
 		$this->db->order_by('student_gatepass.id','DESC');
 		$query = $this->db->get();
