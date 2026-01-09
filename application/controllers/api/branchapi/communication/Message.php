@@ -444,6 +444,7 @@ class Message extends CI_Controller
 				$type = $this->input->post('type');
 				if ($type == 'Staff') {
 					$staff_id= $this->input->post('staff_id');
+
 					$member_data=$this->Notification_model->getmemberforWhatsapp($branchID,$staff_id);
 					$group_type='Staff';
 				} else {
@@ -452,6 +453,7 @@ class Message extends CI_Controller
 					$member_data=$this->Notification_model->getmemberforWhatsappStudent($branchID,$class_id,$section_id);
 					$group_type='Student';
 				}
+				//echo json_encode($member_data);exit;
 			     $response=createWhatappGroup($name,$chatId,$member_data);
 				 if($response['success']){			
 					$group_data=array(

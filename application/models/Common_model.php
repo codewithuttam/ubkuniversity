@@ -24,7 +24,7 @@ class Common_model extends CI_Model
 	public function data_update($table, $set_array, $condition)
 	{
 		$this->db->update($table, $set_array, $condition);
-	   //echo $this->db->last_query(); exit;
+	  // echo $this->db->last_query(); exit;
 		return $this->db->affected_rows();
 	}
 	public function update_attendance($data)
@@ -84,6 +84,7 @@ class Common_model extends CI_Model
 		//echo $this->db->last_query(); exit;
 		return $query->result_array();
 	}
+
 	public function fetch_all($table)
 	{
 		$this->db->select('*');

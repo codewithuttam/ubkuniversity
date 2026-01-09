@@ -623,13 +623,13 @@ class Transport extends CI_Controller
 						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
-					$service_push =$params['puse_service'];
-					if(count($service_push) > 0){
+					$service_push =$params['puse_service'] ?? [];
+				///	if(count($service_push) > 0){
 						$service_push_json = json_encode($service_push);
-					}else{
-						$service_push_json = [];
-					}
-					//print_r($puse_service);exit;
+					//}else{
+					//	$service_push_json = [];
+					//}
+					//print_r($service_push_json);exit;
 					
 
 

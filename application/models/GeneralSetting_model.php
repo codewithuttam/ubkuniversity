@@ -669,7 +669,7 @@ class GeneralSetting_model extends CI_Model
 	}
 	public function getassign_templete($branchID)
 	{
-		$this->db->select('classes.class,marksheet_template.name,assign_templete.id,assign_templete.ui_id');
+		$this->db->select('classes.class,marksheet_template.name,assign_templete.id,assign_templete.ui_id,classes.id as class_id');
 		$this->db->from ('assign_templete');
 		$this->db->join('classes', 'classes.id = assign_templete.class_id');
 		$this->db->join('marksheet_template', 'marksheet_template.id = assign_templete.fk_template_id');

@@ -80,6 +80,7 @@ class ExamDetails extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
+				$sessionID = $jwtData['active_session'];
 				$exam_type = $this->Exam_model->getExamType();
 				$exam_menu = array();
 				$index = 0;
@@ -90,7 +91,7 @@ class ExamDetails extends CI_Controller
 					$exam_menu[$index]['labelStyle'] = array('color' => 'gray');
 					$index++;
 
-					$options = $this->Exam_model->getExamdropdown($branchID, $class, $val['exam_type_id']);
+					$options = $this->Exam_model->getExamdropdown($branchID, $class, $val['exam_type_id'], $sessionID);
 					foreach ($options as $option) {
 						$exam_menu[$index]['label'] = $option['label'];
 						$exam_menu[$index]['value'] = $option['value'];

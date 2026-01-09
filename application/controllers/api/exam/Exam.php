@@ -167,8 +167,8 @@ class Exam extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				//$branchID = 1;
-				$totalRows = $this->Common_model->getTotalRows('exam_name', $branchID);
+				$sessionID = $jwtData['active_session'];
+				$totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID'=>$branchID,'session_id'=>$sessionID));
 				//echo $totalRows; exit;
 				if ($totalRows > $perPage) {
 					$totalPages = ceil($totalRows / $perPage);
@@ -182,7 +182,7 @@ class Exam extends CI_Controller
 						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
 					} else {
 						$offset = ($page - 1) * $perPage;
-						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset)) {
+						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset,$sessionID)) {
 							$i = 1;
 							foreach ($data as $key => $exams) {
 								//print_r($exams);exit;
@@ -335,12 +335,13 @@ class Exam extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
+				$sessionID = $jwtData['active_session'];
 				//$branchID=1;
 				$exam_type = $data = $this->Exam_model->getExamType();
 				$exam_menu = array();
 				foreach ($exam_type as $key => $val) {
 					$exam_menu[$key]['label'] = $val['type_name'];
-					$exam_menu[$key]['options'] = $this->Exam_model->getExamdropdown($branchID, $class, $val['exam_type_id']);
+					$exam_menu[$key]['options'] = $this->Exam_model->getExamdropdown($branchID, $class, $val['exam_type_id'], $sessionID);
 				}
 				http_response_code('200');
 				echo json_encode($exam_menu);
@@ -1839,7 +1840,8 @@ class Exam extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$totalRows = $this->Common_model->getTotalRows('exam_name', $branchID);
+				$sessionID = $jwtData['active_session'];
+				$totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID'=>$branchID,'session_id'=>$sessionID));
 				if ($totalRows > $perPage) {
 					$totalPages = ceil($totalRows / $perPage);
 				} else {
@@ -1852,7 +1854,7 @@ class Exam extends CI_Controller
 						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
 					} else {
 						$offset = ($page - 1) * $perPage;
-						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset)) {
+						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset,$sessionID)) {
 							$i = 1;
 							foreach ($data as $key => $exams) {
 								//print_r($exams);
@@ -2388,8 +2390,9 @@ class Exam extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
+				$sessionID = $jwtData['active_session'];
 				$class_id=$this->input->get('class_id');
-				if ($data = $this->Exam_model->getExamdropdown($branchID, $class_id,null)){//$this->Common_model->commonDropdown('exam_name', array('fk_branchID' => $branchID),'id as value, name as label')) {
+				if ($data = $this->Exam_model->getExamdropdown($branchID, $class_id,null,$sessionID)){//$this->Common_model->commonDropdown('exam_name', array('fk_branchID' => $branchID),'id as value, name as label')) {	
 					$arr =$data;
 				} else {
 					$arr =[];

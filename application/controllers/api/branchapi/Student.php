@@ -1645,20 +1645,28 @@ class Student extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$student_id= $this->input->get('student_id');
-				if($all_sibling=$this->Student_model->siblingList($student_id))
+				$student_id = $this->input->get('student_id');
+				if($all_sibling=$this->Student_model->siblingList_student_id($student_id))
 				{
-					if(count($all_sibling)==1)
+				   $studentid_data=[];
+					foreach($all_sibling as $key=>$value)
 					{
-						$data=$this->Student_model->siblingList($all_sibling[0]['student_id']);
-						$all_sibling= array_merge($all_sibling,$data);
-					} 		
-
-                   $arr = array(
+						array_push($studentid_data,$value['student_id']);
+						$data=$this->Student_model->siblingList_student_id($value['student_id']);
+						 $s_ids = array_column($data, 'student_id');
+						 foreach($s_ids as $key=>$s_id)
+						 {
+							array_push($studentid_data,$s_id);
+						 }
+					}
+					$student_ids = array_unique($studentid_data);
+					$data=$this->Student_model->siblingListAll($student_ids,$student_id);
+					     $arr = array(
 								'Status' => "Success",
-								'data' => $all_sibling
+								'data' => $data
 							);
-				}else{
+				}
+				else{
 					$arr = array(
 								'Status' => "Failed",
 								'data' => []
@@ -1813,19 +1821,19 @@ class Student extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				
-				$arr= array(
-					'fk_student_id'=>$this->input->post('student_id'),
-					'full_name'=>$this->input->post('full_name'),
-					'gender'=>$this->input->post('gender'),
-					'mobile_no'=>$this->input->post('mobile_no'),
-					'unique_id'=>random_int(10000000, 99999999),
-					'image'=>$this->input->post('image'),
-					'relation'=>$this->input->post('relation'),
-					'notes'=>$this->input->post('notes'),
-					'govt_id_no'=>$this->input->post('govt_id_no'),
-					'govt_id_file'=>$this->input->post('govt_id_file'),
-				 );
+				$unique_id = random_int(10000000, 99999999);
+					$arr= array(
+						'fk_student_id'=>$this->input->post('student_id'),
+						'full_name'=>$this->input->post('full_name'),
+						'gender'=>$this->input->post('gender'),
+						'mobile_no'=>$this->input->post('mobile_no'),
+						'unique_id'=>$unique_id,
+						'image'=>$this->input->post('image'),
+						'relation'=>$this->input->post('relation'),
+						'notes'=>$this->input->post('notes'),
+						'govt_id_no'=>$this->input->post('govt_id_no'),
+						'govt_id_file'=>$this->input->post('govt_id_file'),
+					);
 				
 				  if($data=$this->Student_model->studentAuthorizedPersons($arr))
 				  {
@@ -1866,7 +1874,27 @@ class Student extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$student_id = $this->input->get('student_id');
-				if($data=$this->Common_model->fetch_all_table_new('student_authorized_persons',array('fk_student_id'=>$student_id)))
+
+				if($all_sibling=$this->Student_model->siblingList_student_id($student_id))
+				{
+				   $studentid_data=[];
+					foreach($all_sibling as $key=>$value)
+					{
+						array_push($studentid_data,$value['student_id']);
+						$data=$this->Student_model->siblingList_student_id($value['student_id']);
+						 $s_ids = array_column($data, 'student_id');
+						 foreach($s_ids as $key=>$s_id)
+						 {
+							array_push($studentid_data,$s_id);
+						 }
+					}
+					$student_ids = array_unique($studentid_data);
+                 //	print_r($student_ids);
+				}else{
+						$student_ids = array($student_id);
+				}
+				
+				if($data=$this->Student_model->studentAuthorizedPersonslist($student_ids))
 				{
 					$arr = array(
 						'Status' => "Success",	
@@ -1887,4 +1915,149 @@ class Student extends CI_Controller
 			echo json_encode($arr);
 		}	
 	}
+	public function studentGatePass()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				if($data=$this->Student_model->studentGatePass($branchID))
+				{
+					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+					$arr = array(
+						'Status' => "Success",	
+						'data' => $data,
+						'school_header'=>$receipt_info
+					);
+				}else{
+					$arr = array(
+						'Status' => "Failed",
+						'data' => [],
+						'message' => 'Failed to get authorized persons.'
+					);
+				}
+			  }
+			 catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+			 echo json_encode($arr);
+
+	}
+   }
+	public function studentGatePassList()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+			//$branchID=32;
+			$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+			$page = $this->input->get('page');
+			$perPage = $this->input->get('per_page');
+			$offset = ($page - 1) * $perPage;
+			$totalRows=$this->Student_model->studentGatePassCount($branchID);
+			//echo $totalRows; exit;
+			if($totalRows==0)
+			{
+				echo json_encode(array('status' => 200,'data'=>[], 'message' => 'No data found.'));exit;
+				
+			}
+                $totalPages = ceil($totalRows / $perPage);   
+				if($data=$this->Student_model->studentGatePassList($branchID,$perPage,$offset))
+				{
+					$arr = array(
+						'Status' => "Success",	
+						'data' => $data,
+						'school_header'=>$receipt_info,
+						'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+					);
+				}else{
+					$arr = array(
+						'Status' => "Failed",
+						'data' => [],
+						'message' => 'No data found.'
+					);
+				}
+			  }
+			 catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+			 echo json_encode($arr);
+
+	}
+   }
+   public function updateStudentGatePass()
+   {
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$id=$this->input->post('student_gatepass_id');
+				$update_arr=array();
+				$expected_return_date=$this->input->post('expected_return_date_time');
+				$reason=$this->input->post('reason');
+				$status=$this->input->post('status');
+				if(isset($expected_return_date) && $expected_return_date!='')
+				{
+					$update_arr['expected_return_date_time']=$this->input->post('expected_return_date_time');
+				}
+				if(isset($reason) && $reason!='')
+				{
+					$update_arr['reason']=$this->input->post('reason');
+				}
+				if(isset($status) && $status!='')
+				{
+					$update_arr['status']=$this->input->post('status');
+				}
+				if($this->Common_model->data_update('student_gatepass',$update_arr,array('id'=>$id)))
+				{
+					$arr=array('status' => 200,'data'=>[], 'message' => 'Data updated successfully.');
+				}else{
+					$arr=array('status' => 400,'data'=>[], 'message' => 'Failed to update data.');
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+		}
+   }
 }

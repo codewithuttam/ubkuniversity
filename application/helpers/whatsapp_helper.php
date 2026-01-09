@@ -48,7 +48,7 @@ if (!function_exists('sendWhatsappMessage')) {
         curl_close($ch);
         return ['success' => true, 'response' => $response, 'httpCode' => $httpCode];
     }
-}
+}  
 function createWhatappGroup($name,$chatId,$members)
 	{
 	    
