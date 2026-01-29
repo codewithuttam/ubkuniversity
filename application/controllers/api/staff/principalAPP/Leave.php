@@ -90,7 +90,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			echo json_encode($arr);
 		}
 	}
-	public function approveleaveRequest()
+		public function approveleaveRequest()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
@@ -98,11 +98,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 		} else {
 			$header= $this->input->request_headers();
 			 $params   = json_decode(file_get_contents('php://input'), true);
-			
-			//$params = $_POST;
 			try{
 				// print_r($params);exit;
-				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$staffID = $jwtData['ID'];
 				$branchID = $jwtData['branchID'];
 
@@ -110,6 +108,24 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					$insert_array = array(
 						'status' => $params['status']
 					);
+					$staff_id=$params['staff_id'];
+					$staff_token = $this->Notification_model->pushNotificationByStaffIds($branchID, $staff_id);
+				
+					if($params['status']=='approved')
+					{
+					    	$title='Leave Approved';
+					    	$message='Your leave request has been approved';
+					}else{
+					    $title='Leave Request Rejected';
+					    $message='Your leave request has been rejected';
+					    
+					}
+					if(count($staff_token)>0)
+					{
+					    //echo 111111; exit;
+					   pushnotificationCommunication($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
+					}
+					
 					if ($data = $this->Common_model->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
@@ -125,6 +141,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			}
 			echo json_encode($arr);
 		}
-	}
-	}
+	  }
+}
 ?>

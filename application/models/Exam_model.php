@@ -423,7 +423,7 @@ class Exam_model extends CI_Model
 	}
 	public function getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $teacher_id)
 	{
-		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ,exam_type_marks.status');
+		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ,exam_type_marks.status,exam_type_marks.practical_attendance');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . ' and exam_type_marks.fk_exam_id = ' . $examID, 'left');
@@ -1528,20 +1528,7 @@ class Exam_model extends CI_Model
 
 	public function getexamStudentMarks($branchID, $exam_id, $class_id, $subject_id, $section_id, $student_id)
 	{
-		// $this->db->select('exam_type_marks.exam_marks,exam_type_marks.practical_marks,exam_type_marks.student_id,exam_practical.fk_assement_type_id,exam_type_marks.id');
-		// $this->db->from('exam_type_marks');
-		// $this->db->join('exam_practical', 'exam_practical.fk_exam_type_marks_id = exam_type_marks.id', 'left');
-		// $this->db->join('exam_schedules', 'exam_schedules.id = exam_type_marks.exam_schedule_id', 'inner');
-		// $this->db->where('exam_type_marks.fk_exam_id', $exam_id);
-		// $this->db->where('exam_type_marks.subject_id', $subject_id);
-		// $this->db->where('exam_type_marks.student_id', $student_id);
-		// $this->db->where('exam_schedules.classes_id', $class_id);
-		// $this->db->group_by('exam_type_marks.student_id');
-		// $query = $this->db->get();
-		// $result = $query->result_array();
-
-
-		$this->db->select('exam_type_marks.exam_marks,exam_type_marks.practical_marks,exam_type_marks.student_id,exam_practical.fk_assement_type_id,exam_type_marks.id');
+		$this->db->select('exam_type_marks.exam_marks,exam_type_marks.practical_marks,exam_type_marks.student_id,exam_practical.fk_assement_type_id,exam_type_marks.id,exam_type_marks.status,exam_type_marks.practical_attendance');
 		$this->db->from('exam_type_marks');
 		$this->db->join('exam_practical', 'exam_practical.fk_exam_type_marks_id = exam_type_marks.id', 'left');
 		//$this->db->join('student_exam_remarks', 'student_exam_remarks.fk_exam_id = exam_type_marks.fk_exam_id', 'left');
@@ -1569,20 +1556,6 @@ class Exam_model extends CI_Model
 		}
 		return $result;
 	 }
-	// public function getexamStudentMarks($branchID, $exam_id, $class_id, $subject_id, $section_id, $student_id)
-	// {
-	// 	$this->db->select('exam_type_marks.exam_marks,exam_type_marks.practical_marks,exam_type_marks.student_id,exam_practical.fk_assement_type_id,exam_type_marks.id');
-	// 	$this->db->from('exam_type_marks');
-	// 	$this->db->join('exam_practical', 'exam_practical.fk_exam_type_marks_id = exam_type_marks.id', 'left');
-	// 	//$this->db->join('student_exam_remarks', 'student_exam_remarks.fk_exam_id = exam_type_marks.fk_exam_id', 'left');
-	// 	$this->db->where('exam_type_marks.fk_exam_id', $exam_id);
-	// 	$this->db->where('exam_type_marks.subject_id', $subject_id);
-	// 	$this->db->where('exam_type_marks.student_id', $student_id);
-	// 	$this->db->group_by('exam_type_marks.student_id');
-	// 	$query = $this->db->get();
-	// 	//echo $this->db->last_query(); exit;
-	// 	return $query->result_array();
-	// }
 	public function getmainadinationmarks($branchID, $exam_id, $student_id, $subject_type)
 	{
 		$this->db->select('exam_type_marks.exam_marks as totaltheory,exam_type_marks.id as exam_type_marks_id,exam_type_marks.practical_marks');
@@ -2065,6 +2038,7 @@ class Exam_model extends CI_Model
 				'fk_exam_id' => $marksData['exam_id'],
 				'exam_marks' => isset($exam_mark['main_marks']) ? ($exam_mark['main_marks'] == 'AB' ? 0 : $exam_mark['main_marks']) : '',
 				'status'=>isset($exam_mark['main_marks']) && $exam_mark['main_marks'] == 'AB' ? 'Absent' : 'Present',
+				'practical_attendance'=>isset($exam_mark['practical_marks']) && $exam_mark['practical_marks'] == 'AB' ? 'Absent' : 'Present',
 				'practical_marks' => isset($exam_mark['practical_marks']) ? ($exam_mark['practical_marks'] == 'AB' ? 0 : $exam_mark['practical_marks']) : '',
 				'fk_assesment_id' => $fk_assesment_id,
 			);
@@ -2161,7 +2135,9 @@ class Exam_model extends CI_Model
 				'subject_id' => $marksData['subject_id'],
 				'fk_exam_id' => $marksData['exam_id'],
 				'exam_marks' => isset($exam_mark['main_marks']) ? ($exam_mark['main_marks'] == 'AB' ? 0 : $exam_mark['main_marks']) : '',
-				'practical_marks' => (isset($exam_mark['practical_marks'])) ? $exam_mark['practical_marks'] : '',
+				'status'=>isset($exam_mark['main_marks']) && $exam_mark['main_marks'] == 'AB' ? 'Absent' : 'Present',
+				'practical_attendance'=>isset($exam_mark['practical_marks']) && $exam_mark['practical_marks'] == 'AB' ? 'Absent' : 'Present',
+				'practical_marks' => isset($exam_mark['practical_marks']) ? ($exam_mark['practical_marks'] == 'AB' ? 0 : $exam_mark['practical_marks']) : '',
 				'fk_assesment_id' =>  0
 			);
 			$this->db->select('id');

@@ -809,17 +809,6 @@ class Staff_model extends CI_Model
 	}
 	public function getStaffAllowances($staff_id, $type)
 	{
-		/*
-		   "id": "1",
-      "title": "HRA",
-      "amount_type": "Percentage",
-      "type": "Allowances",
-      "Amount": "15.00",
-      "fk_branchID": "2",
-      "value": "0"
-		
-		*/
-
 		$this->db->select('staff_payroll_allowances_dedection.amount as value ,setting_payroll_allowances_dedection.type,setting_payroll_allowances_dedection.title,setting_payroll_allowances_dedection.amount_type,setting_payroll_allowances_dedection.id,setting_payroll_allowances_dedection.Amount');
 		$this->db->from('staff_payroll');
 		$this->db->join('staff_payroll_allowances_dedection', 'staff_payroll_allowances_dedection.fk_staff_payroll_id = staff_payroll.id');

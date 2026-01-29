@@ -25,7 +25,7 @@ class SendNotification extends CI_Controller
 		//header('Access-Control-Max-Age: 1000');
 		//header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 	}
-	public function index()
+		public function index()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
@@ -34,7 +34,7 @@ class SendNotification extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'principal') {
 					$params = json_decode(file_get_contents('php://input'), true);
 					//print_r($params); exit;
@@ -59,17 +59,21 @@ class SendNotification extends CI_Controller
 								exit;
 							}
 
-							$visible_parent = $params['visible_parent'];
+							$visible_parent = $params['visible_student'];
 							$title = $params['title'];
 							$message = $params['message'];
 							$student_visible = 'no';
-							if ($publishDate == $currentDate) {
+
 								if ($visible_parent == "yes") {
+								   // echo 11111; exit;
 									$student_token = $this->Notification_model->getpushNotificationStudent($branchID);
-									pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
+									foreach($student_token as $s_token)
+								    {
+								         pushnotificationCommunication($title, $message, $s_token, 'NoticeBoard', $branchID);
+								    }
 									$student_visible = 'yes';
 								}
-							}
+							
 							$status = false;
 							$notficationData = array(
 								"title" => $title,
@@ -96,14 +100,20 @@ class SendNotification extends CI_Controller
 											$status = true;
 										}
 									}
-									if ($publishDate == $currentDate) {
+								
 										if (count($params['role']) > 0) {
+										    //echo 22222222;exit;
 											$staff_token = $this->Notification_model->pushNotificationStaff($branchID, $params['role']);
 											if (count($staff_token) > 0) {
-												pushnotificationCommunication($title, $message, $staff_token, 'NoticeBoard', $branchID);
+											  //  print_r($staff_token);exit;
+											    foreach($staff_token as $f_token)
+											    {
+											         pushnotificationCommunication($title, $message, $f_token, 'NoticeBoard', $branchID);
+											    }
+											
 											}
 										}
-									}
+								        
 								}
 								if ($status) {
 									http_response_code('200');

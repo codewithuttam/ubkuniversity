@@ -1164,7 +1164,7 @@ class FeesCollection_model extends CI_Model
      }
      public function getPaidFessMasterReportData($branchID, $student_id, $academy_session_id, $session_start, $session_end)
      {
-          $this->db->select('fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_paid_amount');
+          $this->db->select('fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_paid_amount,fee_receipt.Fees_info as fees_name,fee_receipt.fees_discount');
           if ($student_id != '') {
                $this->db->where("fee_receipt.fk_student_id ", $student_id);
           }
@@ -1557,13 +1557,21 @@ class FeesCollection_model extends CI_Model
                          $total_fine = $setting['fine_amount'];
                          break; // Take only the highest applicable fine
                     } else if ($fine_type == 'per_month') {
-                         $applicable_days = $days_difference - $setting['fine_start_after_nodays'] + 1;
+                         //print_r($setting);
+                         // $applicable_days = $days_difference - $setting['fine_start_after_nodays'] + 1;
                          if ($setting['to_days'] != 0 || $setting['to_days'] != 'NULL') {
-                              if ($setting['fine_start_after_nodays'] >= $applicable_days && $applicable_days <= $setting['to_days']) {
+                              if ($setting['fine_start_after_nodays'] >= $days_difference && $days_difference <= $setting['to_days']) {
                                    $total_fine = $setting['fine_amount'];
                               } else {
-                                   $months = max(1, (int)floor($days_difference / 30));
+                                    $start = new DateTime($due_date);
+                                    $end   = new DateTime($paid_date);
+                                    $diff = $start->diff($end);
+                                    $months = ($diff->y * 12) + $diff->m;
+                                   if ($diff->d > 0) {
+                                        $months++;
+                                   }
                                    $total_fine = $setting['fine_amount'] * $months;
+
                               }
                          }
                     } else if ($fine_type == 'daily') {

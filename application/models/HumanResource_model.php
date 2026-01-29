@@ -96,7 +96,7 @@ class HumanResource_model extends CI_Model
 		$subquery = $this->db->get_compiled_select();
 
 		// Main query
-		$this->db->select('staff_payroll.id,staff_payroll.*,staff_payslip.id as payslip_id');
+		$this->db->select('staff_payroll.id,staff_payroll.*,staff_payslip.id as payslip_id,staff.employee_id, CONCAT(staff.name, " ", staff.surname) as full_name');
 		$this->db->select("(CASE WHEN staff.id IN ($subquery) THEN 'paid' ELSE 'due' END) as status", false);
 		$this->db->from('staff_payroll');
 		$this->db->join('staff', 'staff.id = staff_payroll.fk_staffID', 'left');

@@ -1084,8 +1084,7 @@ class HumanResource extends CI_Controller
 					
 					//echo json_encode($params['arg']);exit;
 					$params = $postData['arg'];
-				    // echo "<pre>";
-					 //print_r($params);exit;
+				   
 				
 				if (empty($params['id']) || empty($params['Total_Payable_Amount']) || empty($params['year']) || empty($params['month'])) {
 					http_response_code('200');
@@ -1118,7 +1117,7 @@ class HumanResource extends CI_Controller
 					'payment_date' => date('Y-m-d'),
 					'note' => $params['notes']
 				);
-				///print_r($insert_array);
+				//print_r($insert_array);exit;
 				$expense_head = $this->HumanResource_model->getexpenseHead($branchID);
 				$voucher = voucherNumber($branchID);
 				$invoice = voucherNumber($branchID);
@@ -1143,7 +1142,7 @@ class HumanResource extends CI_Controller
 					'trans_type' => 'Debit',
 					'type' => $jwtData['role'],
 					'fk_branchID' => $branchID,
-					'remarks'=>'salary Payament'.$params['full_name'],
+					'remarks'=>'salary Payament  '.$params['full_name'],
 					'transaction_date' => date('Y-m-d')
 				);
 				if ($this->HumanResource_model->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
@@ -1243,7 +1242,7 @@ class HumanResource extends CI_Controller
 					$year = $date->format('Y');
 					$month = $date->format('m');
 					$payrole = $payrole_helper->getStaffPayrole($month, $year, $id, $academy_session_id, $branchID);
-					array_push($staffpayRole,$payrole);
+				    array_push($staffpayRole,$payrole);
 				}
 				http_response_code('200');
 				echo json_encode($staffpayRole);

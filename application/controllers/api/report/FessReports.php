@@ -113,7 +113,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 				}
            	}
 		}
-		public function getfeesReportsForAdmin()
+       		public function getfeesReportsForAdmin()
 		{
 			 $method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'GET') {
@@ -151,29 +151,49 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						$total_upcoming =0; 
 						$total_discount=0;
 						$upcoming_fees=$fees_helper->getStudentStudentPaidUpcomingFeesFeesReport($students['student_id'],$students['class_id'],$branchID,$session_start,$session_end, $academy_session_id); 	
+					
+					    $upcoming_feescount = count($upcoming_fees);
+						if ($this->FeesCollection_model->searchStudentTransportfees($branchID, $students['student_id'])) {
+						$trasport_fees = $fees_helper->getTransportFeesDue($students['student_id'], $class, $branchID, $session_start, $session_end, $academy_session_id, $upcoming_feescount);
+						foreach ($trasport_fees as $trasportFees) {
+							array_push($upcoming_fees, $trasportFees);
+						  }
+				      	}
 						usort($upcoming_fees, function($a, $b) {
 							return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
 						});
 						$student_id=$students['student_id'];
-						$getPaidRecipt = $this->FeesCollection_model->getFeesMasterPaidReports($branchID, $student_id, $academy_session_id);
+						$getPaidRecipt = $this->FeesCollection_model->getPaidFessMasterReportData($branchID, $student_id, $academy_session_id, $session_start, $session_end); 
 						$payment_recipt_admission_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetailsReport($students['student_id'], $branchID);
 						foreach($upcoming_fees as $upcomingkey=>$upoming_amount)
 						{
 							$total_upcoming+=$upoming_amount['due_amount'];
 						}
-						foreach($getPaidRecipt as $paid_key=>$paid_amount)
-						{
-							 $total_paid_amount+=$paid_amount['total_paid_amount'];
-							 $total_discount+=$paid_amount['fees_discount'];
-						}
+						
 						if(count($payment_recipt_admission_data)>0)
 						  {
 							 $total_admission_payment =$payment_recipt_admission_data[0]['receipt_amount'];
 							 $total_discount+=$payment_recipt_admission_data[0]['admission_discount'];
 							 $total_upcoming+=$payment_recipt_admission_data[0]['due_amount'];
+							 
+							 $admssion_array=array(
+							     'receipt_no'=>$payment_recipt_admission_data[0]['receipt_no'],
+							     'fees_name'=>'Admission Fees',
+							     'total_paid_amount'=>$total_admission_payment,
+							     'receipt_date'=>$payment_recipt_admission_data[0]['receipt_date'],
+								 'fees_discount'=>$payment_recipt_admission_data[0]['admission_discount'],
+							     
+							     );
+							 array_push($getPaidRecipt,$admssion_array);
+							 
 						  }else{
 							$total_admission_payment=0;
 						  }
+						  foreach($getPaidRecipt as $paid_key=>$paid_amount)
+						{
+							 $total_paid_amount+=$paid_amount['total_paid_amount'];
+							 $total_discount+=$paid_amount['fees_discount'];
+						}
 						  $student_data[$key]['admission_payment']=$total_admission_payment;
 						  $student_data[$key]['total_upcoming_amount']=round($total_upcoming,2);
 						  $student_data[$key]['total_discount']=$total_discount;
@@ -182,7 +202,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						  $student_data[$key]['admission_details']=$payment_recipt_admission_data;
 						  $student_data[$key]['fees_paid']=$getPaidRecipt;
 						
-						  $student_data[$key]['grand_total_paid']=round($total_admission_payment+$total_paid_amount,2);
+						  $student_data[$key]['grand_total_paid']=round($total_paid_amount,2);
 			
 					}
 					http_response_code('200');

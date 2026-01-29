@@ -476,7 +476,8 @@ class Notification_model extends CI_Model
 		$this->db->where('steps', 3);
 		$this->db->from('staff');
 		$query = $this->db->get();
-		return $ids = array_column($query->result_array(), 'device_token');
+		$data=	array_column($query->result_array(), 'device_token');
+        return $data;
 	}
 	public function pushNotificationByStaffIds($branchID, $staffids)
 	{

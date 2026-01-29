@@ -39,10 +39,8 @@ class Payroll_model extends CI_Model
 		}
 		$this->db->join('staff', 'staff.id = staff_payslip.staff_id');
 	    $this->db->where("DATE_FORMAT(staff_payslip.payment_date,'%Y-%m') BETWEEN '".$start_date."' AND '".$end_date."'");
-		$this->db->group_by("staff_payslip.payment_date");
 		$query = $this->db->get();
 		$result = $query->num_rows();
-		//echo  $this->db->last_query();exit;
 		if ($result > 0) {
 			return $query->result_array();
 		} else {

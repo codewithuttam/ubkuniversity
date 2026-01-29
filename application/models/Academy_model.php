@@ -1302,7 +1302,7 @@ class Academy_model extends CI_Model
 
 	public function gettransferCertificatebyStudentID($studentID)
 	{
-		$this->db->select('fee_receipt_info.school_Code,fee_receipt_info.affliated_number,fee_receipt_info.email_id as school_email,fee_receipt_info.address as school_full_address,fee_receipt_info.principal_signature,fee_receipt_info.stamp,classes.id as class_id,transfer_certificate.*,transfer_certificate.id as transfer_certificate_id,classes.class,settings.name as school_name,settings.address as school_address,settings.logo,classes.class as last_class,CONCAT(students.firstname," ",students.lastname) as student_name,students.dob,students.mother_name,students.father_name,students.religion,students.admission_date,students.admission_no,students.image,settings.transefer_certificate_id,students.ec_no,students.UDISE as appar_no,students.address');
+		$this->db->select('fee_receipt_info.school_Code,fee_receipt_info.affliated_number,fee_receipt_info.email_id as school_email,fee_receipt_info.address as school_full_address,fee_receipt_info.principal_signature,fee_receipt_info.stamp,classes.id as class_id,transfer_certificate.*,transfer_certificate.id as transfer_certificate_id,classes.class,settings.name as school_name,settings.address as school_address,settings.logo,classes.class as last_class,CONCAT(students.firstname," ",students.lastname) as student_name,students.dob,students.mother_name,students.father_name,students.religion,students.admission_date,students.admission_no,students.image,settings.transefer_certificate_id,students.ec_no,students.UDISE as appar_no,students.address,  1 as template_id');
 		$this->db->from('transfer_certificate');
 		$this->db->where('transfer_certificate.student_id', $studentID);
 		$this->db->join('students', 'students.id = transfer_certificate.student_id');
@@ -1310,7 +1310,6 @@ class Academy_model extends CI_Model
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('settings', 'settings.fk_branchId = students.created_by');
 		$this->db->join('fee_receipt_info', 'fee_receipt_info.fk_branchID = students.created_by');
-
 
 		$query = $this->db->get();
 		$result = $query->num_rows();
