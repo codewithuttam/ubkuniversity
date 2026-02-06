@@ -848,7 +848,11 @@ class Mark extends CI_Controller
 									}		
 								}
 							}else{
-									$marks_percent = (($student_marks[0]['exam_marks'] + $total_assessment_mark) / ($totalfull_marks_total_assessment_fullmarks)) * 100;
+								if(@$totalfull_marks_total_assessment_fullmarks != 0 && @$total_assessment_fullmarks != ''){
+									$marks_percent = (($student_marks[0]['exam_marks'] + @$total_assessment_mark) / (@$totalfull_marks_total_assessment_fullmarks)) * 100;
+								}else{
+									$marks_percent = 0;
+								}
 
 							}
 							$schedule[$key]['grade'] =  calculateGrade($branchID, round($marks_percent));
@@ -857,14 +861,18 @@ class Mark extends CI_Controller
 								$schedule[$key]['highest_practical_marks'] = $student_marks[0]['highest_practical_marks'];
 								if (!isset($total_assessment_mark) || !isset($total_assessment_fullmarks)) {
 									if ($assessment_type != 'only_assessment') {
-										if ($schedule[$key]['is_practical'] == 'yes' && $schedule[$key]['practical_full_marks'] != 0 && $schedule[$key]['practical_full_marks'] != '') {
-											$marks_percent = ($student_marks[0]['practical_marks'] / $schedule[$key]['practical_full_marks']) * 100;
+										if (@$schedule[$key]['is_practical'] == 'yes' && @$schedule[$key]['practical_full_marks'] != 0 && @$schedule[$key]['practical_full_marks'] != '') {
+											$marks_percent = (@$student_marks[0]['practical_marks'] / @$schedule[$key]['practical_full_marks']) * 100;
 										} else {
 											$marks_percent = 0;
 										}
 									}
 								} else {
-									$marks_percent = (($student_marks[0]['practical_marks'] + $total_assessment_mark) / ($schedule[$key]['practical_full_marks'] + $total_assessment_fullmarks)) * 100;
+									if((@$schedule[$key]['practical_full_marks'] + @$total_assessment_fullmarks) != 0){
+										@$marks_percent = ((@$student_marks[0]['practical_marks'] + @$total_assessment_mark) / (@$schedule[$key]['practical_full_marks'] + @$total_assessment_fullmarks)) * 100;
+									}else{
+										@$marks_percent = 0;
+									}
 								}
 								$schedule[$key]['grade'] =  calculateGrade($branchID, round($marks_percent));
 							} else if (($student_marks[0]['practical_marks'] != 0 || !empty($student_marks[0]['practical_marks'])) && (!empty($student_marks[0]['exam_marks']) || $student_marks[0]['exam_marks'] != 0)) {

@@ -109,171 +109,6 @@ class ExamDetails extends CI_Controller
 			}
 		}
 	}
-
-	// public function getstudentlistforExam()
-	// {
-	// 	$method = $this->input->server('REQUEST_METHOD');
-	// 	if ($method != 'GET') {
-	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));exit;
-	// 	} else {
-	// 		$class_id = $this->input->get('class_id');
-	// 		$section_id = $this->input->get('section_id');
-	// 		$examID = $this->input->get('exam_id');
-	// 		$subjectID = $this->input->get('subject_id');
-	// 		$header= $this->input->request_headers();
-	// 		 try {
-	// 			$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-	// 			$staffID =$jwtData['ID'];
-	// 			$branchID =$jwtData['branchID'];
-	// 			if($data = $this->Exam_model->getexambyIDsubject($subjectID,$examID,$class_id)){
-	// 				if ($studentdata = $this->Exam_model->getstudentlist($branchID,$section_id,$class_id,$subjectID,$examID,$staffID)) {
-	// 					foreach($studentdata as $key=>$val)
-	// 					{
-	// 						if($attendance_data=$this->Attendace_model->student_attendances_check($data[0]['date_of_exam'],$val['student_session_id'],$branchID))
-	// 						{
-	// 							$studentdata[$key]['attendance']=$attendance_data[0]['type'];
-	// 						}else{
-	// 							$studentdata[$key]['attendance']='NO Attendance';
-	// 						}
-	// 					}
-	// 					http_response_code('200');
-	// 					$arr = array(
-	// 						'Status' => "Success",
-	// 						'exam_details'=>$data ,
-	// 						'data' => $studentdata,
-	// 					);
-	// 				}else{
-	// 					$arr = array(
-	// 						'Status' => "Failed",
-	// 						'exam_details'=>$data ,
-	// 						'data' => [],
-	// 						'msg' => "Subject Not Assigned In This Exam."
-	// 					);
-	// 				}
-	// 			} else {
-	// 				$arr = array(
-	// 					'Status' => "Failed",
-	// 					'data' => [],
-	// 					'msg' => "Exam not completed yet."
-	// 				);
-	// 			}
-	// 			echo json_encode($arr);
-
-	// 		} catch (Exception $e) {
-	// 			http_response_code(401);
-	// 			echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
-	// 			exit;
-	// 		}
-
-	// 	}
-	// }
-
-	// public function getstudentlistforExam()
-	// {
-	// 	$method = $this->input->server('REQUEST_METHOD');
-	// 	if ($method != 'GET') {
-	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-	// 		exit;
-	// 	} else {
-	// 		// $page = $this->input->get('page');
-	// 		// $perPage = $this->input->get('per_page');
-	// 		$class_id = $this->input->get('class_id');
-	// 		$section_id = $this->input->get('section_id');
-	// 		$examID = $this->input->get('exam_id');
-	// 		$subjectID = $this->input->get('subject_id');
-	// 		$header = $this->input->request_headers();
-	// 		try {
-	// 			$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-	// 			if ($jwtData['role'] == 'school') {
-	// 				$staffID = '';
-	// 				$branchID = $jwtData['ID'];
-	// 			} else {
-	// 				$staffID = $jwtData['ID'];
-	// 				$branchID = $jwtData['branchID'];
-	// 			}
-
-	// 			$exam_schedules = $this->Exam_model->exam_schedulesNew($branchID, $section_id, $class_id, $subjectID, $examID, $staffID);
-
-	// 			if ($data = $this->Exam_model->getexambyIDsubject($subjectID, $examID, $class_id)) {
-	// 				//print_r($data);exit;
-
-	// 				if ($data[0]['Isassessment'] == 'Yes') {
-	// 					if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-	// 						$Assesment_type = $this->Exam_model->getExamAssesmenttype($data[0]['assessment_type']);
-	// 						if ($Assesment_type) {
-	// 							$data[0]["assesment_type"] = $Assesment_type;
-	// 						}
-	// 						$data[0]["assesment"] = $Assesment;
-	// 					}
-	// 				} else {
-	// 					$data[0]["assesment"] = NULL;
-	// 				}
-	// 				foreach ($data as $key => &$dt) {
-	// 					if (isset($data[$key + 1])) {
-	// 						if ($data[$key]['subjects_id'] == $data[$key + 1]['subjects_id']) {
-	// 							if (empty($data[$key]['practical_full_marks']) && empty($data[$key]['practical_pass_marks'])) {
-	// 								$data[$key]['practical_full_marks'] = $data[$key + 1]['practical_full_marks'];
-	// 								$data[$key]['practical_pass_marks'] = $data[$key + 1]['practical_pass_marks'];
-	// 								unset($data[$key + 1]);
-	// 							}
-	// 						}
-	// 					}
-	// 					if (empty($data[$key]['full_marks']) && empty($data[$key]['passing_marks'])) {
-	// 						$data[$key]['full_marks'] = $data[$key]['practical_full_marks'];
-	// 						$data[$key]['passing_marks'] = $data[$key]['practical_pass_marks'];
-	// 					}
-	// 				}
-
-	// 				if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID)) {
-	// 					foreach ($studentdata as $key => $val) {
-	// 						if ($attendance_data = $this->Attendace_model->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
-	// 							$studentdata[$key]['attendance'] = $attendance_data[0]['type'];
-	// 						} else {
-	// 							$studentdata[$key]['attendance'] = 'NO Attendance';
-	// 						}
-	// 						$student_marks = $this->Exam_model->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $section_id, $val['id']);
-	// 						if (count($student_marks) > 0) {
-
-	// 							if ($practical_marks = $this->Exam_model->getpractical_marks($student_marks[0]['id'])) {
-	// 								//print_r($practical_marks);
-	// 								$studentdata[$key]['assement_marks'] = $practical_marks;
-	// 							}
-	// 							$studentdata[$key]['main_subject_marks'] = $student_marks[0]['exam_marks'];
-	// 							$studentdata[$key]['practical_subject_marks'] = $student_marks[0]['practical_marks'];
-	// 							$studentdata[$key]['assement_type_id'] = $student_marks[0]['fk_assement_type_id'];
-	// 						}
-	// 					}
-	// 					//exit;
-	// 					http_response_code('200');
-	// 					$arr = array(
-	// 						'Status' => "Success",
-	// 						'exam_details' => $data,
-	// 						'data' => $studentdata,
-	// 					);
-	// 				} else {
-	// 					$arr = array(
-	// 						'Status' => "Success",
-	// 						'exam_details' => $data,
-	// 						'data' => [],
-	// 						'msg' => "Subject Not Assigned In This Exam."
-	// 					);
-	// 				}
-	// 			} else {
-	// 				$arr = array(
-	// 					'Status' => "Failed",
-	// 					'data' => [],
-	// 					'msg' => "No Exam found."
-	// 				);
-	// 			}
-	// 			echo json_encode($arr);
-	// 		} catch (Exception $e) {
-	// 			http_response_code(401);
-	// 			echo json_encode(array('status' => false, 'message' => 'Invalid or expired token. '.$e.''));
-	// 			exit;
-	// 		}
-	// 	}
-	// }
-
 	/* -------- Teacher App  bp  ------------*/
 public function getstudentlistforExamAssesment()
 {
@@ -784,27 +619,15 @@ public function getstudentlistforExamAssesment()
 				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 				$examID = $this->input->get('exam_id');
 				$classID = $this->input->get('class_id');
+				$section_id = $this->input->get('section_id');
 				$staffID = $jwtData['ID'];
 				$branchID = $jwtData['branchID'];
-				if ($subject_data = $this->Exam_model->getTeacherSubjectsAccordingtoExamid($examID, $classID, $staffID)) {
+				if ($subject_data = $this->Exam_model->getTeacherSubjectsAccordingtoExamid($examID, $classID, $staffID,$section_id)) {
 					$mergedData = [];
 					$mergedData[] = array(
 						'label' => $subject_data['key'],
 						'options' => $subject_data['data'],
 					);
-					// if($assesment = $this->Exam_model->getAssesmentAccordingtoExamid($examID)){
-					// 	$mergedData[] = [
-					// 		'label' => $assesment['key'],
-					// 		'options' => $assesment['data'],
-					// 	];
-					// }
-					// if($obsevation = $this->Exam_model->getObservationAccordingtoExamid($examID))
-					// {
-					// 	$mergedData[] = [
-					// 		'label' => $obsevation['key'],
-					// 		'options' => $obsevation['data'],
-					// 	];
-					// }
 					$jsonOutput = json_encode($mergedData, JSON_PRETTY_PRINT);
 					http_response_code('200');
 					echo $jsonOutput;

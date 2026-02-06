@@ -254,7 +254,7 @@ class Notes extends CI_Controller
 				}
 				$time = time();
 				$config['upload_path'] = 'uploads/student/note/';
-				$config['file_name'] = $time . $_FILES['file']['name'];
+				$config['file_name'] = $time . str_replace(' ', '_', $_FILES['file']['name']);
 				$UploadFile = $config['file_name'];
 				$config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC';
 				$config['image_library'] = 'gd2';
@@ -266,12 +266,12 @@ class Notes extends CI_Controller
 				if (!$this->upload->do_upload('file')) {
 				} else {
 					$this->upload->initialize($config);
-					$source_image = realpath('uploads/student/note/' . $UploadFile);
+					$source_image = realpath('uploads/student/note/'.$UploadFile);
 					$config['image_library']   = 'gd2';
 					$config['source_image']    = $source_image;
 					$config['create_thumb']    = TRUE;
 					$config['maintain_ratio']  = FALSE;
-					$config['new_image']       =    'uploads/student/note/' . $time . $_FILES['file']['name'];
+					$config['new_image']       = 'uploads/student/note/'.$UploadFile;
 					$config['thumb_marker']    = '';
 					//$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
 				}

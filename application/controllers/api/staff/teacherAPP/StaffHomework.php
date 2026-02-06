@@ -36,7 +36,7 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 					$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
-					if (empty($params['class_id']) || empty($params['file']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
+					if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
 						$arr = array('Status' => "Failed",'data' => [],"msg" => "please entered all required field");
 					}else{
 						$data = array(

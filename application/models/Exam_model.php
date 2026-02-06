@@ -1335,15 +1335,33 @@ class Exam_model extends CI_Model
 		}
 	}
 
-	public function getTeacherSubjectsAccordingtoExamid($examID, $classID, $staffID)
+	public function getTeacherSubjectsAccordingtoExamid($examID, $classID, $staffID,$section_id)
 	{
+		
+		if($section_id != null){
+			$this->db->select('id');
+			$this->db->from('class_teacher');
+			$this->db->where('class_id', $classID);
+			$this->db->where('section_id', $section_id);
+			$this->db->where('staff_id', $staffID);
+			$query = $this->db->get();
+			$result = $query->num_rows();
+			if ($result > 0) {
+				$specific_subject=false;
+			}else{
+				$specific_subject=true;
+			}
+		}
+
 		$this->db->select('subjects.id as value,subjects.name as label');
 		$this->db->from('exam_schedules');
 		$this->db->where('exam_schedules.classes_id', $classID);
 		$this->db->where('exam_schedules.exam_id', $examID);
 		$this->db->join('subjects', 'exam_schedules.subjects_id = subjects.id', 'left');
 		$this->db->join('teacher_subjects', 'teacher_subjects.subject_id = exam_schedules.subjects_id', 'left');
-		$this->db->where('teacher_subjects.fk_staff_id', $staffID);
+		if($specific_subject){
+			$this->db->where('teacher_subjects.fk_staff_id', $staffID);	
+		}
 		$this->db->where('teacher_subjects.class_id', $classID);
 		$this->db->group_by('exam_schedules.subjects_id');
 		$query = $this->db->get();

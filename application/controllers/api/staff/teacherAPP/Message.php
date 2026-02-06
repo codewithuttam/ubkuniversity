@@ -38,9 +38,11 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 					$params   = json_decode(file_get_contents('php://input'), true);
+					//print_r($params);exit;
 					if ($params !== null) {
 						if(empty($params['message']) || empty($params['title'])){
 							$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"please enter all data field");
+							echo json_encode($arr);exit;
 						}else{
 							$status = false;
 							$title = $params['title'];
@@ -54,36 +56,9 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 								"fk_staffID" => $staffID,
 								"fk_branchID" => $branchID
 							);
-							$allStudentTokens = array();
+							
 
 							if ($notificationID = $this->Common_model->data_insert('messages',$notficationData)){
-								if($params['is_class'] == "1")
-								{
-									if(is_array($params['classArr']) && isset($params['classArr']) && !empty($params['classArr'])){
-										$arrayclass = $params['classArr'];
-
-										foreach($arrayclass['section_ids'] as $val)
-										{
-											$roledata = array(
-												'message_id' => $notificationID,
-												'class_id' => $arrayclass['class_id'],
-												'section_id' => $val
-											);
-											if($this->Common_model->data_insert('class_message', $roledata))
-											{
-												$studentToken = $this->Notification_model->getstudenttokenbyclasssection($arrayclass['class_id'],$val,$branchID);
-												if ($studentToken) {
-													$allStudentTokens = array_merge($allStudentTokens, $studentToken);
-												}
-												$status = true;
-											}
-										}
-										
-									}else{
-										$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"please enter all data field");
-									}
-								}elseif($params['is_individual'] == "1")
-								{
 									if(is_array($params['student_ids']) && isset($params['student_ids']) && !empty($params['student_ids'])){
 										foreach ($params['student_ids'] as $val) {
 											$roledata = array(
@@ -100,7 +75,7 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 									}else{
 										$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"please enter all data field");
 									}
-								}
+								
 								if($status)
 								{
 									$path = 'Message';
@@ -108,24 +83,32 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 									{
 										foreach($allStudentTokens as $value)
 										{
-											pushnotification($title,$message_body,$value['device_token'],$path,$branchID);
-											$notification_data = array(
-												"student_id" => $value['id'],
-												"fk_branchID" => $branchID,
-												"type" => 'student',
-												"message" => $message_body,
-												"title" => $title
-											);
+											// if($value['device_token']!='')
+											// {
+											 	pushnotification($title,$message_body,$value['device_token'],$path,$branchID);
+												$notification_data = array(
+													"student_id" => $value['id'],
+													"fk_branchID" => $branchID,
+													"type" => 'student',
+													"message" => $message_body,
+													"title" => $title
+												);
+											// }
+											
 											$notificationID = $this->Common_model->data_insert('notification_table',$notification_data);
 										}
+										http_response_code('200');
+									     $arr = array('Status' => "Success",'data' => [$params],"msg" => "Notification send successfully");
+										 echo json_encode($arr);exit;
 									}
-									http_response_code('200');
-									$arr = array('Status' => "Success",'data' => [$params],"msg" => "Notification send successfully");
-									echo json_encode($arr);exit;
+									
+							
+									
 								}else{
 									http_response_code('400');
 									$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"Sorry please try again");
 								}	
+								
 							}else{
 								http_response_code('400');
 								$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"Sorry please try again");

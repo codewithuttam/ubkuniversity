@@ -46,13 +46,13 @@ class StoreReport extends CI_Controller
 							$arr = array('Status' => "Success","data"=>$stock_report);
 							echo json_encode($arr);
 						}else{
-							http_response_code('401');
-							echo json_encode(array( "status" => false, "message" => "No stock report found."));exit;
+							http_response_code('200');
+							echo json_encode(array( "Status" => false, "message" => "No stock report found."));exit;
 						}
 				}
 				catch (Exception $e){
 					http_response_code('401');
-						echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+						echo json_encode(array( "Status" => false, "message" => $e->getMessage()));exit;
 				}
 			}
 		}

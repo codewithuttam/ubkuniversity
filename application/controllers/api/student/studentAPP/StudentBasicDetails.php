@@ -206,6 +206,39 @@
 			}
 		}
 	}
+	public function getsyllabusBySubjectID()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$params = json_decode(file_get_contents('php://input'), true);
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				if ($jwtData['role'] == 'student') {
+					if ($data = $this->Common_model->fetch_all_table_new('syllabus', array("subject_id" => $params['subject_id']))) {
+						http_response_code('200');
+						$arr = array('Status' => "Success", 'data' => $data,);
+					} else {
+						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					}
+					echo json_encode($arr);
+					exit;
+				} else {
+					http_response_code('401');
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => 'Try To unauthorized Access');
+					echo json_encode($arr);
+					exit;
+				}
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
 
 	public function getStudentTeacherList()
 	{
@@ -343,45 +376,6 @@
 		}
 
 	   }
-	    // public function studentSiblingLogin()
-		// { 
-		// 	$method = $this->input->server('REQUEST_METHOD');
-		// 	if ($method != 'POST') {
-		// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-		// 	} else {
 
-				
-		// 		$params   = json_decode(file_get_contents('php://input'), true);
-		// 		$user_id = $params['user_id'];
-		// 		if (empty($user_id)) {
-		// 			$arr = array('status' => 400, 'message' => 'please enter user id');
-		// 		}else{ 
-		// 			if ($data = $this->StudentApp_model->studentSiblingLogin($user_id)) {
-		// 				//print_r($data);exit;
-		// 				if($data == 'nouser'){
-		// 					$arr = array('Status' => "Failed",'data' => [],"msg" => "User not found");
-		// 				}else{
-		// 					$studentID = $data[0]['student_id'];
-		// 					$branchID = $data[0]['fk_createdby'];
-		// 					$tokenData['uniqueId'] = $user_id;
-		// 					$tokenData['ID'] = $studentID;
-		// 					$tokenData['branchID'] = $branchID;
-		// 					$tokenData['role'] = 'student';
-		// 					$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-		// 					$jwtToken = $this->objOfJwt->GenerateToken($tokenData);
-		// 					$arr = array(
-		// 						'Status' => "Success",
-		// 						'data' => $data,
-		// 						'authToken' => $jwtToken,
-		// 						"msg" => "Login Successful"
-		// 					);
-		// 				}
-		// 			} else {
-		// 				$arr = array('Status' => "Failed",'data' => [],"msg" => "Password is incorrect");
-		// 			}
-		// 		}
-		// 		echo json_encode($arr);
-		// 	}
-	    // }
 	}
 ?>

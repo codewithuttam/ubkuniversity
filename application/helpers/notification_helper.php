@@ -102,7 +102,7 @@ if (!function_exists('pushnotification')) {
 		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 		curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fields));
 		$result = curl_exec($ch);
-		print_r($result);exit;
+		//print_r($result);exit;
 		if ($result === FALSE) {
 			die('FCM Send Error: ' . curl_error($ch));
 		} else {

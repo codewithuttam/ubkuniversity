@@ -1082,9 +1082,9 @@ class HumanResource extends CI_Controller
 				}
 				$postData   = json_decode(file_get_contents('php://input'), true);
 					
-					//echo json_encode($params['arg']);exit;
+					
 					$params = $postData['arg'];
-				   
+				   //echo json_encode($params);exit;
 				
 				if (empty($params['id']) || empty($params['Total_Payable_Amount']) || empty($params['year']) || empty($params['month'])) {
 					http_response_code('200');
