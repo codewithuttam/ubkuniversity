@@ -90,9 +90,7 @@
 					foreach ($getPaidRecipt as $key => $receipt) {
 						$get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
 						$getFeesTrasportPaid = $this->FeesCollection_model->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-
 						$getPaidRecipt[$key]["children"] = $get_paid;
-
 						if (count($getFeesTrasportPaid) > 0) {
 							$traportFess = true;
 							foreach ($getFeesTrasportPaid as $transportfess) {

@@ -246,37 +246,37 @@ class Fees_helper
                                 foreach ($period_month as $monthkey => $dt) {
                                         //  echo 111; 
                                         if ($student_ids_duePayment = $CI->FeesCollection_model->searchByfeesMaster($fees_master, $branchID, $dt->format("Y-m-d"), $student_id)) {
-                                                $fees_due_date = $dt->format("Y-m-d");
-                                                if (Date("Y-m-d") > $dt->format("Y-m-d")) {
-                                                        $datetime1 = new DateTime($todayDate);
-                                                        $datetime2 = new DateTime($fees_due_date);
-                                                        $difference = $datetime1->diff($datetime2);
-                                                        /*------No Of Months Diffrence-------*/
-                                                        $Months = $datetime2->diff($datetime1); 
-                                                        $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
+                                                //$fees_due_date = $dt->format("Y-m-d");
+                                                // if (Date("Y-m-d") > $dt->format("Y-m-d")) {
+                                                //         $datetime1 = new DateTime($todayDate);
+                                                //         $datetime2 = new DateTime($fees_due_date);
+                                                //         $difference = $datetime1->diff($datetime2);
+                                                //         /*------No Of Months Diffrence-------*/
+                                                //         $Months = $datetime2->diff($datetime1); 
+                                                //         $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
 
-                                                        $nodays = $difference->days;
-                                                        if ($latedata > 0) {
-                                                                        $fine_type = $latedata[0]['fine_type'];
-                                                                        $fine_amount = $latedata[0]['fine_amount'];
-                                                                        if($fine_type=="one_time")
-                                                                        {
-                                                                           $fees_master['late_fine']=  $fine_amount; 
-                                                                        }
-                                                                        if($fine_type=="per_day")
-                                                                        {
-                                                                           $fees_master['late_fine'] = $nodays * $fine_amount;
-                                                                        }
-                                                                        if($fine_type=="per_month")
-                                                                        {
-                                                                           $fees_master['late_fine'] = $howeverManyMonths * $fine_amount;
-                                                                        }
+                                                //         $nodays = $difference->days;
+                                                //         if ($latedata > 0) {
+                                                //                         $fine_type = $latedata[0]['fine_type'];
+                                                //                         $fine_amount = $latedata[0]['fine_amount'];
+                                                //                         if($fine_type=="one_time")
+                                                //                         {
+                                                //                            $fees_master['late_fine']=  $fine_amount; 
+                                                //                         }
+                                                //                         if($fine_type=="per_day")
+                                                //                         {
+                                                //                            $fees_master['late_fine'] = $nodays * $fine_amount;
+                                                //                         }
+                                                //                         if($fine_type=="per_month")
+                                                //                         {
+                                                //                            $fees_master['late_fine'] = $howeverManyMonths * $fine_amount;
+                                                //                         }
 
-                                                                }
-                                                } else {
+                                                //                 }
+                                                //      } else {
 
-                                                        $fees_master['late_fine'] = 0;
-                                                }
+                                                //         $fees_master['late_fine'] = 0;
+                                                //     }    
                                                 $fees_master['fess_type'] = 'fess';
                                                 $fees_master['next_due_date'] = $dt->format("Y-m-d");
                                                 $fees_master['fees_index_id'] = $fees_index_id;
@@ -292,38 +292,38 @@ class Fees_helper
                                         if ($validate_date_quarter <= $session_end && $validate_date_quarter >= $fees_master['fees_start_date']) {
                                                 if ($student_ids_duePayment = $CI->FeesCollection_model->searchByfeesMaster($fees_master, $branchID, $nextdate, $student_id)) {
 
-                                                        if (Date("Y-m-d") > $nextdate) {
-                                                                $datetime1 = new DateTime($todayDate);
-                                                                $datetime2 = new DateTime($nextdate);
-                                                                $difference = $datetime1->diff($datetime2);
-                                                                $nodays = $difference->days;
-                                                                /*------No Of Months Diffrence-------*/
-                                                                $Months = $datetime2->diff($datetime1); 
-                                                                $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
-                                                                if ($latedata > 0) {
-                                                                        $fine_type = $latedata[0]['fine_type'];
-                                                                        $fine_amount = $latedata[0]['fine_amount'];
-                                                                        if($fine_type=="one_time")
-                                                                        {
-                                                                           $fees_master['late_fine']=  $fine_amount; 
-                                                                        }
-                                                                        if($fine_type=="per_day")
-                                                                        {
-                                                                           $fees_master['late_fine'] = $nodays * $fine_amount;
-                                                                        }
-                                                                        if($fine_type=="per_month")
-                                                                        {
-                                                                           $fees_master['late_fine'] = $howeverManyMonths * $fine_amount;
-                                                                        }
+                                                        // if (Date("Y-m-d") > $nextdate) {
+                                                        //         $datetime1 = new DateTime($todayDate);
+                                                        //         $datetime2 = new DateTime($nextdate);
+                                                        //         $difference = $datetime1->diff($datetime2);
+                                                        //         $nodays = $difference->days;
+                                                        //         /*------No Of Months Diffrence-------*/
+                                                        //         $Months = $datetime2->diff($datetime1); 
+                                                        //         $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
+                                                        //         if ($latedata > 0) {
+                                                        //                 $fine_type = $latedata[0]['fine_type'];
+                                                        //                 $fine_amount = $latedata[0]['fine_amount'];
+                                                        //                 if($fine_type=="one_time")
+                                                        //                 {
+                                                        //                    $fees_master['late_fine']=  $fine_amount; 
+                                                        //                 }
+                                                        //                 if($fine_type=="per_day")
+                                                        //                 {
+                                                        //                    $fees_master['late_fine'] = $nodays * $fine_amount;
+                                                        //                 }
+                                                        //                 if($fine_type=="per_month")
+                                                        //                 {
+                                                        //                    $fees_master['late_fine'] = $howeverManyMonths * $fine_amount;
+                                                        //                 }
                                                                        
-                                                                        //echo $fine_type; exit;
-                                                                        // $fees_master['fess_amount']=$fees_master['due_amount'];
+                                                        //                 //echo $fine_type; exit;
+                                                        //                 // $fees_master['fess_amount']=$fees_master['due_amount'];
 
-                                                                }
-                                                        } else {
+                                                        //         }
+                                                        // } else {
 
-                                                                $fees_master['late_fine'] = 0;
-                                                        }
+                                                        //         $fees_master['late_fine'] = 0;
+                                                        // }
                                                         $fees_master['fess_type'] = 'fess';
                                                         $fees_master['next_due_date'] = $nextdate;
                                                         $fees_master['fees_index_id'] = $fees_index_id;
@@ -341,38 +341,38 @@ class Fees_helper
                                         if ($nextdate <= $session_end && $nextdate >= $fees_master['fees_start_date']) {
                                                 if ($student_ids_duePayment = $CI->FeesCollection_model->searchByfeesMaster($fees_master, $branchID, $nextdate, $student_id)) {
 
-                                                        if ($todayDate > $nextdate) {
-                                                                $datetime1 = new DateTime($todayDate);
-                                                                $datetime2 = new DateTime($nextdate);
-                                                                $difference = $datetime1->diff($datetime2);
-                                                                $nodays = $difference->days;
-                                                                 /*------No Of Months Diffrence-------*/
-                                                                $Months = $datetime2->diff($datetime1); 
-                                                                $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
-                                                                if ($latedata > 0) {
-                                                                         $fine_type = $latedata[0]['fine_type'];
-                                                                          $fine_amount = $latedata[0]['fine_amount'];
-                                                                         // echo $fine_type;exit;
-                                                                        if($fine_type=="one_time")
-                                                                        {
-                                                                           $fees_master['late_fine']=  $fine_amount; 
-                                                                        }
-                                                                        if($fine_type=="per_day")
-                                                                        {
-                                                                           $fees_master['late_fine'] = $nodays * $fine_amount;
-                                                                        }
-                                                                        if($fine_type=="per_month")
-                                                                        {
-                                                                           $fees_master['late_fine'] = $howeverManyMonths * $fine_amount;
-                                                                        }
+                                                        // if ($todayDate > $nextdate) {
+                                                        //         $datetime1 = new DateTime($todayDate);
+                                                        //         $datetime2 = new DateTime($nextdate);
+                                                        //         $difference = $datetime1->diff($datetime2);
+                                                        //         $nodays = $difference->days;
+                                                        //          /*------No Of Months Diffrence-------*/
+                                                        //         $Months = $datetime2->diff($datetime1); 
+                                                        //         $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
+                                                        //         if ($latedata > 0) {
+                                                        //                  $fine_type = $latedata[0]['fine_type'];
+                                                        //                   $fine_amount = $latedata[0]['fine_amount'];
+                                                        //                  // echo $fine_type;exit;
+                                                        //                 if($fine_type=="one_time")
+                                                        //                 {
+                                                        //                    $fees_master['late_fine']=  $fine_amount; 
+                                                        //                 }
+                                                        //                 if($fine_type=="per_day")
+                                                        //                 {
+                                                        //                    $fees_master['late_fine'] = $nodays * $fine_amount;
+                                                        //                 }
+                                                        //                 if($fine_type=="per_month")
+                                                        //                 {
+                                                        //                    $fees_master['late_fine'] = $howeverManyMonths * $fine_amount;
+                                                        //                 }
                                                                         
-                                                                        // $fees_master['fess_amount']=$fees_master['due_amount'];
+                                                        //                 // $fees_master['fess_amount']=$fees_master['due_amount'];
 
-                                                                }
-                                                        } else {
+                                                        //         }
+                                                        // } else {
 
-                                                                $fees_master['late_fine'] = 0;
-                                                        }
+                                                        //         $fees_master['late_fine'] = 0;
+                                                        // }
                                                         // $next_upcomingDueDate[$monthkey]['fess_type']='transport_fess';
                                                         $fees_master['next_due_date'] = $nextdate;
                                                         $fees_master['fess_type'] = 'fess';

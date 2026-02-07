@@ -306,25 +306,25 @@ class FessStatement extends CI_Controller
 					$getStudentFeesDetails = array();
 					foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
 						//print_r($emidata);
-						if ($emidata['status'] == 'due') {
-							if ($todayDate > $emidata['emi_date']) {
-								$datetime1 = new DateTime($todayDate);
-								$datetime2 = new DateTime($emidata['emi_date']);
+						// if ($emidata['status'] == 'due') {
+						// 	if ($todayDate > $emidata['emi_date']) {
+						// 		$datetime1 = new DateTime($todayDate);
+						// 		$datetime2 = new DateTime($emidata['emi_date']);
 
-								$difference = $datetime1->diff($datetime2);
-								$nodays = $difference->days;
-								if ($latedata > 0) {
-									$late_fine = $latedata[0]['fine_type'];
-									$fine_amount = $latedata[0]['fine_amount'];
-									$emidata['late_fine'] = $nodays * $fine_amount;
-								}
-							} else {
+						// 		$difference = $datetime1->diff($datetime2);
+						// 		$nodays = $difference->days;
+						// 		if ($latedata > 0) {
+						// 			$late_fine = $latedata[0]['fine_type'];
+						// 			$fine_amount = $latedata[0]['fine_amount'];
+						// 			$emidata['late_fine'] = $nodays * $fine_amount;
+						// 		}
+						// 	} else {
 
-								$emidata['late_fine'] = 0;
-							}
-						} else {
-							$emidata['late_fine'] = 0;
-						}
+						// 		$emidata['late_fine'] = 0;
+						// 	}
+						// } else {
+						// 	$emidata['late_fine'] = 0;
+						// }
 						array_push($getStudentFeesDetails, $emidata);
 					}
 					$getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);

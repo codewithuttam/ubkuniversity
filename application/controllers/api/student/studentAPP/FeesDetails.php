@@ -126,6 +126,7 @@ class FeesDetails extends CI_Controller
 	}
 	public function payOnlineShortByMonths()
 	{
+		//echo 11111; exit;
 		$fees_helper = new Fees_helper();
 		$todayDate =  Date("Y-m-d");
 		$method = $this->input->server('REQUEST_METHOD');
@@ -146,6 +147,7 @@ class FeesDetails extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$latedata = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
+				$receipt_settings = $this->FeesCollection_model->receipt_settings($branchID);
 				$student_id = $jwtData['ID'];
 				$searchDate = $params['search_date'];
 				$class = $params['class_id'];
@@ -163,31 +165,31 @@ class FeesDetails extends CI_Controller
 							array_push($upcoming_fees, $trasportFees);
 						}
 					}
-				   
 					/*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
-					/*	
-						$previousFeesArray= Array();
-						if($student_history= $this->FeesCollection_model->student_history($student_id,$academy_session_id))
+						$previois_fees = $receipt_settings[0]['previois_fees'];
+						if($previois_fees == 1)
 						{
-							foreach($student_history as $key=>$previous_session)
+							$previousFeesArray= Array();
+							if($student_history= $this->FeesCollection_model->student_history($student_id,$academy_session_id))
 							{
-								$previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
-								if(count($previous_due)>0)
+								foreach($student_history as $key=>$previous_session)
 								{
-									foreach($previous_due as $key=>$pre_val)
+									$previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
+									if(count($previous_due)>0)
 									{
-										array_push($previousFeesArray,$pre_val);
+										foreach($previous_due as $key=>$pre_val)
+										{
+											array_push($previousFeesArray,$pre_val);
+										}
 									}
+									
 								}
-								
 							}
-						}
-						
 						foreach($previousFeesArray as $key =>$previous_fees_due)
 						{
 								array_push($upcoming_fees, $previous_fees_due);
 						}
-					*/
+					}
 					/*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
 					$getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
 					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID);
@@ -195,25 +197,25 @@ class FeesDetails extends CI_Controller
 					$getStudentFeesDetails = array();
 					foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
 						//print_r($emidata);
-						if ($emidata['status'] == 'due') {
-							if ($todayDate > $emidata['emi_date']) {
-								$datetime1 = new DateTime($todayDate);
-								$datetime2 = new DateTime($emidata['emi_date']);
+						// if ($emidata['status'] == 'due') {
+						// 	if ($todayDate > $emidata['emi_date']) {
+						// 		$datetime1 = new DateTime($todayDate);
+						// 		$datetime2 = new DateTime($emidata['emi_date']);
 
-								$difference = $datetime1->diff($datetime2);
-								$nodays = $difference->days;
-								if ($latedata > 0) {
-									$late_fine = $latedata[0]['fine_type'];
-									$fine_amount = $latedata[0]['fine_amount'];
-									$emidata['late_fine'] = $nodays * $fine_amount;
-								}
-							} else {
+						// 		$difference = $datetime1->diff($datetime2);
+						// 		$nodays = $difference->days;
+						// 		if ($latedata > 0) {
+						// 			$late_fine = $latedata[0]['fine_type'];
+						// 			$fine_amount = $latedata[0]['fine_amount'];
+						// 			$emidata['late_fine'] = $nodays * $fine_amount;
+						// 		}
+						// 	} else {
 
-								$emidata['late_fine'] = 0;
-							}
-						} else {
-							$emidata['late_fine'] = 0;
-						}
+						// 		$emidata['late_fine'] = 0;
+						// 	}
+						// } else {
+						// 	$emidata['late_fine'] = 0;
+						// }
 						array_push($getStudentFeesDetails, $emidata);
 					}
 					$getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
@@ -275,30 +277,12 @@ class FeesDetails extends CI_Controller
 						$monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
 						$monthlySummary_upcoming[$index]['total_late_fine']= $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
 					}
-
-
-					
-
-					//$final_arry_upcoming = [];
-					// foreach ($fees_by_month as $month_year => $fees) {
-					// 	//echo "Month: " . $month_year . ", Fees due: " . count($fees) . "<br>";
-					// 	$final_arry_upcoming['Month'.$month_year];
-					// 	foreach ($fees as $fee) {
-					// 		echo " - " . $fee['fees_name'] . " (" . $fee['group_name'] . "): ₹" . number_format($fee['due_amount'], 2) . "<br>";
-					// 	}
-					// 	echo "<br>";
-					// }
-					// echo "<pre>";
-					// print_r($monthlySummary);
-					// exit;
-
-					
 					if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
 						http_response_code('200');
-						$arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $monthlySummary_upcoming, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data,'receipt_info'=>$receipt_info);
+						$arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $monthlySummary_upcoming, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data,'receipt_info'=>$receipt_info,'receipt_settings'=>$receipt_settings);
 					} else {
 						http_response_code('400');
-						$arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => [], "upcoming_payments" => [], "Paid_fees" => [], 'payment_recipt_data' => [],'receipt_info'=>[]);
+						$arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => [], "upcoming_payments" => [], "Paid_fees" => [], 'payment_recipt_data' => [],'receipt_info'=>[],'receipt_settings'=>$receipt_settings);
 					}
 				}
 				echo json_encode($arr);
