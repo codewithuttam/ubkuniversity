@@ -1456,13 +1456,16 @@ class Academy_model extends CI_Model
 				$query = $this->db->get();
 				$result = $query->num_rows();
 				if ($result > 0) {
-					$this->db->where('class_id', $class_id);
-					$this->db->where('fk_branchID', $branchID);
-					$this->db->where('staff_id', $teacher_id);
-					$this->db->delete('class_teacher');
-					$this->db->insert('class_teacher', $classteacherData);
+					$this->db->trans_commit();
+				    return true;
 				} else {
-					return false;
+					$this->db->where('class_id', $class_id);
+					$this->db->where('section_id', $sections);
+					$this->db->where('fk_branchID', $branchID);
+				    $this->db->delete('class_teacher');
+					$this->db->insert('class_teacher', $classteacherData);
+					$this->db->trans_commit();
+				    return true;
 				}
 			} else {
 				$this->db->insert('class_teacher', $classteacherData);
