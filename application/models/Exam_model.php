@@ -388,14 +388,14 @@ class Exam_model extends CI_Model
 		}
 	}
 
-	public function getstudentlistbyclasssection($class_id, $section_id, $exam_id, $room_no_show)
+	public function getstudentlistbyclasssection($class_id, $section_id, $exam_id, $room_no_show,$active_session,$subject_show)
 	{
 		if ($room_no_show == 'Yes') {
 			$show_room_str = 'class_room.class_room';
 		} else {
 			$show_room_str = '';
 		}
-		$this->db->select('students.firstname,students.lastname,students.image,students.admission_no,students.roll_no,students.roll_no,students.address,students.father_name,students.mother_name,classes.class,classes.id as class_id,sections.id as section_id,sections.section,students.created_by as fk_branchId,' . $show_room_str);
+		$this->db->select('students.id as student_id,students.firstname,students.lastname,students.image,students.admission_no,students.roll_no,students.roll_no,students.address,students.father_name,students.mother_name,classes.class,classes.id as class_id,sections.id as section_id,sections.section,students.created_by as fk_branchId,' . $show_room_str);
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
@@ -419,7 +419,40 @@ class Exam_model extends CI_Model
 		$this->db->order_by('students.firstname', 'ASC');
 		$this->db->group_by('students.id');
 		$query = $this->db->get();
-		return $query->result_array();
+		$student_data=$query->result_array();
+		if($subject_show=='Yes'){
+		foreach($student_data as $key=>$value){
+		    $this->db->select('subject_id');
+			$this->db->from('student_subject_not_assigned');
+			$this->db->where('student_subject_not_assigned.fk_student_id', $value['student_id']);
+			$this->db->where('student_subject_not_assigned.active_session_id', $active_session);
+			$query = $this->db->get();
+			 $result = $query->num_rows();
+			if ($result > 0) {
+				$notAssignedSubjectids= array_column($query->result_array(), 'subject_id');
+			} else {
+				$notAssignedSubjectids =[];
+			}
+			$this->db->select('exam_schedules.*,classes.class,subjects.name as subject,subjects.is_practical,subjects.is_theory,exam_name.name as exam,exam_name.instruction');
+			$this->db->from('exam_schedules');
+			$this->db->where('exam_schedules.exam_id', $exam_id);
+			$this->db->where('exam_schedules.practical_full_marks', 0);
+			if(count($notAssignedSubjectids)){
+				$this->db->where_not_in('subjects.id', $notAssignedSubjectids);
+			}
+			$this->db->join('subjects', 'exam_schedules.subjects_id = subjects.id');
+			$this->db->join('classes', 'exam_schedules.classes_id = classes.id');
+			$this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id');
+			$this->db->order_by('exam_schedules.sl_no', 'ASC');
+			$query = $this->db->get();
+			$result_exam_schedules=$query->result_array();
+			$student_data[$key]['exam_schedules']=$result_exam_schedules;
+			
+		  }
+	   }
+		//exit;
+		return $student_data;
+
 	}
 	public function getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $teacher_id)
 	{
@@ -2450,7 +2483,6 @@ class Exam_model extends CI_Model
 		$this->db->join('template_details', 'template_details.fk_template_id = assign_templete.fk_template_id');
 		$this->db->group_by('template_details.id');
 		$query = $this->db->get();
-		//	echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
 		if ($result > 0) {
 			return $query->row_array();
@@ -2497,18 +2529,15 @@ class Exam_model extends CI_Model
 			return false;
 		}
 	}
-
 	public function templeteDetails_branch($class_id)
 	{
 		$this->db->select('template_details.*');
 		$this->db->from('template_details');
-
 		$this->db->join('marksheet_template', 'marksheet_template.id = template_details.fk_template_id');
 		$this->db->join('assign_templete', 'assign_templete.fk_template_id = template_details.fk_template_id');
 		$this->db->where('assign_templete.class_id', $class_id);
 		$this->db->group_by('template_details.id');
 		$query = $this->db->get();
-		//	echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
 		if ($result > 0) {
 			return $query->row_array();

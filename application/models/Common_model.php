@@ -158,10 +158,38 @@ class Common_model extends CI_Model
 		$this->db->from($table);
 		$query = $this->db->get();
 		// echo $this->db->last_query(); exit;
-		return $query->num_rows();
-	
-			
-		 
+		return $query->num_rows(); 
+	}
+	public function checkIsExist($table, $condition)
+	{
+		$this->db->select('id');
+		$this->db->from($table);
+		$this->db->where($condition);
+		$query = $this->db->get();
+		$result = $query->num_rows();
+		if ($result > 0) {
+			return true;
+		} else {
+			return false;
+		}
+	}
+	public function checkIsExistEdit($table, $condition, $id)
+	{
+		$this->db->select('id');
+		$this->db->from($table);
+		$this->db->where($condition);
+		$query = $this->db->get();
+		$result = $query->num_rows();
+		if ($result == 1) {
+			$data = $query->result_array();
+			if ($data[0]['id'] == $id) {
+				return false;
+			} else {
+				return true;
+			}
+		} else {
+			return false;
+		}
 	}
 	public function withpaginationJoin($table, $join_table, $join_condition, $condition, $offset, $perPage)
 	{

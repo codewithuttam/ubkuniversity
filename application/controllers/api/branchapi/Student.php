@@ -288,6 +288,7 @@ class Student extends CI_Controller
 						$staff_id = $jwtData['ID'];
 						$role_type = 'Employee';
 					}
+					$active_session=$jwtData['active_session'];
 				
 					$receipt_date = (!empty($params['receipt_date'])) ? $params['receipt_date'] : date('Y-m-d');
 					$payment_status = 'partially_paid';
@@ -307,6 +308,7 @@ class Student extends CI_Controller
 						'due_amount_payment_date' => $params['due_amount_payment_date'],
 						'batch_id' => $params['batch_id'],
 						'no_emi' => $params['no_emi'],
+						'session_id' => $active_session,
 						
 					);
 
@@ -318,7 +320,7 @@ class Student extends CI_Controller
 						'status' => $payment_status,
 						'payment_date' => $receipt_date// date('Y-m-d H:i:s'),
 					);
-					if ($admission_insert_data = $this->Student_model->student_Admission_emi($insert_array, $params['emi'], $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description)) {
+					if ($admission_insert_data = $this->Student_model->student_Admission_emi($insert_array, $params['emi'], $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description,$active_session)) {
 						//$payment_recipt_data= $this->FeesCollection_model->getEmiDetails($admission_insert_data['emi_ID'],$branchID,$params['student_id']);
 						$payment_reciept = array(
 							'receipt_no' => receiptNumber($branchID),
@@ -2059,5 +2061,43 @@ class Student extends CI_Controller
 				exit;
 			}
 		}
+   }
+   public function getstudentInfoDetialsByEcnoMobile()
+   {
+	    $method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				//$branchID=77;
+				$keywords=$this->input->get('keywords');
+				//echo $keywords;exit;
+				if($data=$this->Student_model->getstudentInfoDetialsByEcnoMobile($branchID,$keywords))
+				{
+					$arr=array('status' => 200,'data'=>$data, 'message' => 'Data updated successfully.');
+				}else{
+					$arr=array('status' => 200,'data'=>[], 'message' => 'No data found.');
+				}
+			      
+			  }
+			 catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+			 echo json_encode($arr);
+
+	  }
+
    }
 }

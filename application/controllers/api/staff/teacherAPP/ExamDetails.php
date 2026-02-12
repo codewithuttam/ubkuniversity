@@ -883,21 +883,9 @@ public function getClassTeacherClassList()
 						$branchID = $jwtData['branchID'];
 					}
 					$params = json_decode(file_get_contents('php://input'), true);
-
-
 					$studentId=$params['studentId'];
 					$examId= $params['examId'];
 					$remarks= $params['exam_remarks'];
-                      /*
-					  
-					  {"attended_1": "Yes", "attended_2": "No", "attended_3": "Yes", 
-					  "days_present": "78", "examId": "198", "exam_remarks": "Test",
-					   "metting_date_1": "20-12-2024", "metting_date_2": "20-06-2025",
-					    "metting_date_3": "12-02-2025",
-						 "studentId": "13497", "working_days": "210"}
-					 
-					 
-					  */
 					$remarksData=array(
 						'fk_student_id'=>$studentId,
 						'fk_exam_id'=>$examId,

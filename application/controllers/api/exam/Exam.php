@@ -630,8 +630,6 @@ class Exam extends CI_Controller
 								$studentdata[$key]['assement_marks'] = $practical_marks;
 							} else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
 								$subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
-								//print_r($subject_assessment_marks);exit;
-
 								$studentdata[$key]['assement_marks'] = $subject_assessment_marks;
 							} else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'only_assessment') {
 								$subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
@@ -835,6 +833,7 @@ class Exam extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
+				$active_session = $jwtData['active_session'];
 				$class_id = $this->input->get('class_id');
 				$section_id = $this->input->get('section_id');
 				$examID = $this->input->get('exam_id');
@@ -848,20 +847,12 @@ class Exam extends CI_Controller
 						$subject_show='Yes';
 						$room_no_show='No';
 		            }
-					if($subject_show=='Yes')
-					{
-						$subjectdata = $this->Exam_model->getexamDetailByID($examID);
-					}else{
-						$subjectdata=[];
-					}
-					
-					$studentDetails = $this->Exam_model->getstudentlistbyclasssection($class_id, $section_id,$examID,$room_no_show);
+					$studentDetails = $this->Exam_model->getstudentlistbyclasssection($class_id, $section_id,$examID,$room_no_show,$active_session,$subject_show);
 					$general_setting = $this->Branch_model->genral_settings($branchID);
 					http_response_code('200');
 					$arr = array(
 						'Status' => "Success",
 						'exam_details' => $data,
-						'schedule_details' => $subjectdata,
 						'student_details' => $studentDetails,
 						'general_setting' => $general_setting,
 						'receipt_info' => $receipt_info,
@@ -2463,6 +2454,52 @@ class Exam extends CI_Controller
 				exit;
 			}
 			echo json_encode($arr);
+		}
+	}
+
+	public function reportCardSetting()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$branchID = $jwtData['ID'];
+				} else {
+					$branchID = $jwtData['branchID'];
+				}
+				$arr=array(
+					'fk_template_id'=>$this->input->post('fk_template_id'),
+					'fk_branchID'=>$branchID,
+					'assessment_type'=>$this->input->post('assessment_type'),
+					'student_pic'=>$this->input->post('student_pic'),
+					'class_teacher_sign'=>$this->input->post('class_teacher_sign'),
+					'Exam_ic'=>$this->input->post('Exam_ic'),
+					'principal'=>$this->input->post('principal'),
+					'principal_stamp'=>$this->input->post('principal_stamp'),
+					'attendance'=>$this->input->post('attendance'),
+					'parent_meeting'=>$this->input->post('parent_meeting'),
+					'remakrs'=>$this->input->post('remakrs'),
+					'exam_instruction'=>$this->input->post('exam_instruction'),
+					'unit_test'=>$this->input->post('unit_test'),
+					'pass_fail'=>$this->input->post('pass_fail'),
+					'co_scholastic_area'=>$this->input->post('co_scholastic_area'),
+					'minor_sub_marks_type'=>$this->input->post('minor_sub_marks_type'),
+					'water_marks'=>$this->input->post('water_marks'),
+				  );
+
+
+
+				  
+				
+			}catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
 		}
 	}
 	

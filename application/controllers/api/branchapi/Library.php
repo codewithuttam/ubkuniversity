@@ -828,6 +828,7 @@ class Library extends CI_Controller
 		} else {
 			$post_data   = json_decode(file_get_contents('php://input'), true);
 			$params = $post_data['arg'];
+			//print_r($params);exit;
 			$header = $this->input->request_headers();
 			if (!empty($params)) {
 				try {

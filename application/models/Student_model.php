@@ -401,17 +401,17 @@ class Student_model extends CI_Model
 		} else {
 			return false;
 		}
-	}
-	public function student_Admission_emi($admssion_details, $emi_data, $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description)
+		}
+	public function student_Admission_emi($admssion_details, $emi_data, $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description,$active_session)
 	{
 		$this->db->trans_start();
 		$this->db->trans_strict(FALSE);
 		$this->db->select('id');
 		$this->db->from('admission_details');
 		$this->db->where('student_id', $admssion_details['student_id']);
+		$this->db->where('session_id', $active_session);
 		$this->db->where('fk_branchID ', $admssion_details['fk_branchId']);
 		$query = $this->db->get();
-		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
 		$emi_ID = 0;
 		$addmissionID = 0;
@@ -1197,6 +1197,21 @@ class Student_model extends CI_Model
 		$this->db->limit($perPage, $offset);
 		$this->db->order_by('student_gatepass.id','DESC');
 		$query = $this->db->get();
+		return $query->result_array();
+	}
+	public function getstudentInfoDetialsByEcnoMobile($branchID,$keywords)
+	{	$this->db->select('students.id as student_id, students.firstname,students.lastname,students.roll_no,students.admission_no,students.father_name,students.mother_name,students.father_phone,classes.class as class_name,sections.section as section_name');
+		$this->db->from('students');
+		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('classes', 'classes.id = student_session.class_id');
+		$this->db->join('sections', 'sections.id = student_session.section_id');
+		$this->db->where('created_by', $branchID);
+		$this->db->group_start();               // (
+		$this->db->where('students.ec_no', $keywords);
+		$this->db->or_where('students.guardian_phone', $keywords);
+		$this->db->group_end();                 // )
+		$query = $this->db->get();
+
 		return $query->result_array();
 	}
 }
