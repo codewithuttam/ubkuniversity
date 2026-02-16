@@ -569,10 +569,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			       if (empty($student_id)|| $student_id==0 ) {
 						$arr = array('Status' => "Success","msg" => "please entered all required field");
 					}else{
-						// 	$data= array(
-						// 	'fk_student_id'=>$student_id,
-						// 	'fk_fee_groups_feetype_id'=>$fee_groups_feetype_id,
-						// ); 
 						if($this->FeesCollection_model->extracurricularFees($student_id,$fee_groups_feetype_id,$active_session))
 						{
 							http_response_code(200);
@@ -604,28 +600,54 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
 			$header= $this->input->request_headers();
-			//$params   = json_decode(file_get_contents('php://input'), true);
 			$params = $this->input->post();
-			if (empty($params['name']) || empty($params['amount']) || empty($params['code'])) {
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			if ($auth === '') {
+				http_response_code('401');
+				echo json_encode(array( "status" => false, "message" => "Authorization header missing"));exit;
+			}
+			$name_raw = isset($params['name']) ? $params['name'] : '';
+			$code_raw = isset($params['code']) ? $params['code'] : '';
+			$amount_raw = isset($params['amount']) ? $params['amount'] : null;
+			$session_raw = isset($params['session_id']) ? $params['session_id'] : 0;
+			$name = is_string($name_raw) ? trim($name_raw) : '';
+			if (strlen($name) > 100) { $name = substr($name,0,100); }
+			$code = is_string($code_raw) ? trim($code_raw) : '';
+			if (strlen($code) > 32) { $code = substr($code,0,32); }
+			if ($code !== '' && !preg_match('/^[A-Za-z0-9_-]+$/', $code)) {
+				http_response_code('400');
+				echo json_encode(array('Status' => "Failed",'data' => [],"msg" => "invalid code"));exit;
+			}
+			$amount = is_numeric($amount_raw) ? floatval($amount_raw) : -1;
+			if ($amount < 0) { $amount = -1; }
+			$session_id = is_numeric($session_raw) ? intval($session_raw) : 0;
+			$description_raw = isset($params['description']) ? $params['description'] : '';
+			$description = is_string($description_raw) ? trim($description_raw) : '';
+			if (strlen($description) > 2000) { $description = substr($description,0,2000); }
+			if ($name === '' || $amount < 0 || $code === '') {
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($auth);
 					if($jwtData['role'] == 'school')
 					{
 						$staffID = '';
-						$branchID = $jwtData['ID'];
+						$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
 					}else{
-						$staffID = $jwtData['ID'];
-						$branchID = $jwtData['branchID'];
+						$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+						$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+					}
+					if ($branchID <= 0) {
+						http_response_code('400');
+						echo json_encode(array( "status" => false, "message" => "invalid branch id"));exit;
 					}
 					$insert_array = array(
-						'name' => $params['name'],
-						'code' => $params['code'],
-						'description' => $params['description'],
-						'amount'=>$params['amount'],
+						'name' => $name,
+						'code' => $code,
+						'description' => $description,
+						'amount'=> $amount,
 						'is_active' => 'yes',
-						'session_id'=>$params['session_id'],
+						'session_id'=> $session_id,
 						'fk_branchID'=>$branchID
 					);
 					if ($data = $this->Common_model->data_insert('fees_discounts',$insert_array)) {

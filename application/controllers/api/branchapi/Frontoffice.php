@@ -31,38 +31,68 @@ class Frontoffice extends CI_Controller
 		} else {
 			$params   = $this->input->post();
 			$header= $this->input->request_headers();
-			if (empty($params['name']) || empty($params['phone']) || empty($params['source'])) {
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			if ($auth === '') {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+			}
+			$name = isset($params['name']) ? trim($params['name']) : '';
+			$phone_raw = isset($params['phone']) ? preg_replace('/\s+/', '', $params['phone']) : '';
+			$source = isset($params['source']) ? trim($params['source']) : '';
+			if ($name === '' || $phone_raw === '' || $source === '') {
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($auth);
 					if($jwtData['role'] == 'school')
 					{
 						$staffID = '';
-						$branchID = $jwtData['ID'];
+						$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
 					}else{
-						$staffID = $jwtData['ID'];
-						$branchID = $jwtData['branchID'];
+						$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+						$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
 					}
+					if ($branchID <= 0) {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "invalid branch id"));exit;
+					}
+					if (!preg_match('/^\+?[0-9]{7,15}$/', $phone_raw)) {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "invalid phone number"));exit;
+					}
+					$email = isset($params['email']) ? trim($params['email']) : '';
+					if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254)) {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "invalid email format"));exit;
+					}
+					$address = isset($params['address']) ? trim($params['address']) : '';
+					$reference = isset($params['reference']) ? trim($params['reference']) : '';
+					$date = isset($params['date']) ? trim($params['date']) : '';
+					$description = isset($params['description']) ? trim($params['description']) : '';
+					$follow_up_date = isset($params['next_follow_date']) ? trim($params['next_follow_date']) : '';
+					$note = isset($params['note']) ? trim($params['note']) : '';
+					$class = isset($params['class']) ? trim($params['class']) : '';
+					$num_child = isset($params['num_child']) ? intval($params['num_child']) : 0;
+					if ($num_child < 0) { $num_child = 0; }
 					$userDetails=array(
-						'name' 			=> $params['name'],
-						'contact' 		=> $params['phone'],
-						'address' 		=> $params['address'],
-						'reference' 	=> $params['reference'],
-						'date' 			=> $params['date'],
-						'description' 	=> $params['description'],
-						'follow_up_date'=> $params['next_follow_date'],
-						'note' 			=> $params['note'],
-						'source' 		=> $params['source'],
-						'email' 		=> $params['email'],
-						'class' 		=> $params['class'],
-						'no_of_child' 	=> $params['num_child'],
+						'name' 			=> $name,
+						'contact' 		=> $phone_raw,
+						'address' 		=> $address,
+						'reference' 	=> $reference,
+						'date' 			=> $date,
+						'description' 	=> $description,
+						'follow_up_date'=> $follow_up_date,
+						'note' 			=> $note,
+						'source' 		=> $source,
+						'email' 		=> $email,
+						'class' 		=> $class,
+						'no_of_child' 	=> $num_child,
 						'status' 		=> 'active',
 						'fk_branchID'=>$branchID
 					);
 					if($data = $this->Frontoffice_model->common_insert_frontoffice('enquiry',$userDetails)){
 						http_response_code('200');
-						$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Addmission enquiry data added Successfully");
+						$arr= array('Status'=>"Success",'data'=>array('id'=>$data),"msg"=>"Addmission enquiry data added Successfully");
 					}else{
 						$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
 					}
@@ -84,34 +114,60 @@ class Frontoffice extends CI_Controller
 		} else {
 			$header= $this->input->request_headers();
 			$params   = $this->input->post();
-			//echo json_encode($params);exit;
-			$id			 = $params['id'];
-			if (empty($params['name']) || empty($params['phone']) || empty($params['source'])) {
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			if ($auth === '') {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+			}
+			$id_raw = isset($params['id']) ? $params['id'] : 0;
+			$id = is_numeric($id_raw) ? intval($id_raw) : 0;
+			$name = isset($params['name']) ? trim($params['name']) : '';
+			$phone_raw = isset($params['phone']) ? preg_replace('/\s+/', '', $params['phone']) : '';
+			$source = isset($params['source']) ? trim($params['source']) : '';
+			if ($id <= 0 || $name === '' || $phone_raw === '' || $source === '') {
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$jwtData = $this->objOfJwt->DecodeToken($auth);
+					$branchID = 0;
+					if($jwtData['role'] == 'school')
+					{
+						$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+					}else{
+						$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+					}
+					if ($branchID <= 0) {
+						http_response_code('400');
+						echo json_encode(array("Status" => "Failed", "data" => [], "msg" => "invalid branch id"));exit;
+					}
+					if (!preg_match('/^\+?[0-9]{7,15}$/', $phone_raw)) {
+						http_response_code('400');
+						echo json_encode(array("Status" => "Failed", "data" => [], "msg" => "invalid phone number"));exit;
+					}
+					$email = isset($params['email']) ? trim($params['email']) : '';
+					if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254)) {
+						http_response_code('400');
+						echo json_encode(array("Status" => "Failed", "data" => [], "msg" => "invalid email format"));exit;
+					}
 					$cat_arr=array(
-						'name' 			=> $params['name'],
-						'contact' 		=> $params['phone'],
-						'address' 		=> $params['address'],
-						'reference' 	=> $params['reference'],
-						'date' 			=> $params['date'],
-						'description' 	=> $params['description'],
-						'follow_up_date'=> $params['next_follow_date'],
-						'note' 			=> $params['note'],
-						'source' 		=> $params['source'],
-						'email' 		=> $params['email'],
-						'assigned' 		=> $params['assigned'],
-						'class' 		=> $params['class'],
-						'no_of_child' 	=> $params['num_child'],
+						'name' 			=> $name,
+						'contact' 		=> $phone_raw,
+						'address' 		=> isset($params['address']) ? trim($params['address']) : '',
+						'reference' 	=> isset($params['reference']) ? trim($params['reference']) : '',
+						'date' 			=> isset($params['date']) ? trim($params['date']) : '',
+						'description' 	=> isset($params['description']) ? trim($params['description']) : '',
+						'follow_up_date'=> isset($params['next_follow_date']) ? trim($params['next_follow_date']) : '',
+						'note' 			=> isset($params['note']) ? trim($params['note']) : '',
+						'source' 		=> $source,
+						'email' 		=> $email,
+						'assigned' 		=> isset($params['assigned']) ? trim($params['assigned']) : '',
+						'class' 		=> isset($params['class']) ? trim($params['class']) : '',
+						'no_of_child' 	=> isset($params['num_child']) ? max(0, intval($params['num_child'])) : 0,
 						'status' 		=> 'active',
 					);
-					//echo json_encode($cat_arr);exit;
-					if($data = $this->Frontoffice_model->update_frontoffice('enquiry',$cat_arr,array('id'=>$id))){
+					if($data = $this->Frontoffice_model->update_frontoffice('enquiry',$cat_arr,array('id'=>$id,'fk_branchID'=>$branchID))){
 						http_response_code('200');
-						//$cat_ar['id']=$id;
-						$arr= array('Status'=>"Success",'data'=>[$cat_arr],"msg"=>"Addmission enquiry updated Successfully");
+						$arr= array('Status'=>"Success",'data'=>array('id'=>$id),"msg"=>"Addmission enquiry updated Successfully");
 					}else{
 						http_response_code('400');
 						$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
@@ -581,10 +637,8 @@ class Frontoffice extends CI_Controller
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if($jwtData['role'] == 'school')
 				{
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				}else{
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$totalRows = $this->Frontoffice_model->visitortablerowcount($branchID); 
@@ -638,10 +692,8 @@ class Frontoffice extends CI_Controller
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if($jwtData['role'] == 'school')
 					{
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					}else{
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$calls = array(
@@ -656,7 +708,7 @@ class Frontoffice extends CI_Controller
 						'fk_branchID'=> $branchID
 					);
 					//print_r($calls);exit;
-					if ($inserted_id = $this->Frontoffice_model->common_insert_frontoffice('general_calls', $calls)) {
+					if ($this->Frontoffice_model->common_insert_frontoffice('general_calls', $calls)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success",'data' =>$calls,"msg" => "call log data added Successfully");
 					} else {
@@ -686,7 +738,7 @@ class Frontoffice extends CI_Controller
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$this->objOfJwt->DecodeToken($header['Authorization']);
 					$calls = array(
 						'name' => $params['name'],
 						'contact' => $params['phone'],
@@ -697,7 +749,7 @@ class Frontoffice extends CI_Controller
 						'note' => $params['note'],
 						'call_type' => $params['call_type'],
 					);
-					if($data = $this->Frontoffice_model->update_frontoffice('general_calls',$calls,array('id'=>$id))){
+					if($this->Frontoffice_model->update_frontoffice('general_calls',$calls,array('id'=>$id))){
 						http_response_code('200');
 						$arr= array('Status'=>"Success",'data'=>[$calls],"msg"=>"call log data updated Successfully");
 					}else{
@@ -751,10 +803,8 @@ class Frontoffice extends CI_Controller
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if($jwtData['role'] == 'school')
 					{
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					}else{
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 				if ($data = $this->Frontoffice_model->frontofficeData('general_calls',$params['id'],$branchID))
@@ -835,34 +885,64 @@ class Frontoffice extends CI_Controller
 		} else {
 			$params   =$this->input->post();
 			$header= $this->input->request_headers();
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
             if (empty($params['title'])) {
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					if ($auth === '') {
+						http_response_code('401');
+						echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+					}
+					$jwtData = $this->objOfJwt->DecodeToken($auth);
 					if($jwtData['role'] == 'school')
 					{
 						$staffID = '';
-						$branchID = $jwtData['ID'];
+						$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
 					}else{
-						$staffID = $jwtData['ID'];
-						$branchID = $jwtData['branchID'];
+						$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+						$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
 					}
+					if ($branchID <= 0) {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "invalid branch id"));exit;
+					}
+					$reference = isset($params['refernce']) ? trim($params['refernce']) : '';
+					if (strlen($reference) > 255) { $reference = substr($reference,0,255); }
+					$title = isset($params['title']) ? trim($params['title']) : '';
+					if ($title === '') {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "title required"));exit;
+					}
+					if (strlen($title) > 255) { $title = substr($title,0,255); }
+					$from_title = isset($params['from_title']) ? trim($params['from_title']) : '';
+					if (strlen($from_title) > 255) { $from_title = substr($from_title,0,255); }
+					$address = isset($params['address']) ? trim($params['address']) : '';
+					if (strlen($address) > 2000) { $address = substr($address,0,2000); }
+					$note = isset($params['note']) ? trim($params['note']) : '';
+					if (strlen($note) > 2000) { $note = substr($note,0,2000); }
+					$date = isset($params['date']) ? trim($params['date']) : '';
+					if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "invalid date format"));exit;
+					}
+					$image = isset($params['image']) ? trim($params['image']) : '';
+					if (strlen($image) > 255) { $image = substr($image,0,255); }
 					$dispatch = array(
-						'reference_no' =>$params['refernce'],
-						'to_title' => $params['title'],
-						'address' => $params['address'],
-						'note' => $params['note'],
-						'from_title' => $params['from_title'],
-						'date' => $params['date'],
+						'reference_no' =>$reference,
+						'to_title' => $title,
+						'address' => $address,
+						'note' => $note,
+						'from_title' => $from_title,
+						'date' => $date,
 						'type' => 'dispatch',
-						'image' => $params['image'],
+						'image' => $image,
 						'fk_branchID' => $branchID
 					);
 
 					if ($data = $this->Frontoffice_model->common_insert_frontoffice('dispatch_receive', $dispatch)) {
 						http_response_code('200');
-						$arr = array('Status' => "Success",'data' => $data,"msg" => "Postal dispatch data added Successfully");
+						$arr = array('Status' => "Success",'data' => array('id'=>$data),"msg" => "Postal dispatch data added Successfully");
 					} else {
 						$arr = array('Status' => "Failed",'data' => [],"msg" => "Sorry, please try again");
 					}
@@ -910,7 +990,7 @@ class Frontoffice extends CI_Controller
 							}
 						}
 					}
-					if($data = $this->Frontoffice_model->update_frontoffice('dispatch_receive',$dispatch,array('id'=>$id))){
+					if($this->Frontoffice_model->update_frontoffice('dispatch_receive',$dispatch,array('id'=>$id))){
 						http_response_code('200');
 						$arr= array('Status'=>"Success",'data'=>[$dispatch],"msg"=>"call log data updated Successfully");
 					}else{
@@ -1052,35 +1132,65 @@ class Frontoffice extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			$params   =  $this->input->post();//json_decode(file_get_contents('php://input'), true);
+			$params   =  $this->input->post();
 			$header= $this->input->request_headers();
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
             if (empty($params['title'])) {
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					if ($auth === '') {
+						http_response_code('401');
+						echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+					}
+					$jwtData = $this->objOfJwt->DecodeToken($auth);
 					if($jwtData['role'] == 'school')
 					{
 						$staffID = '';
-						$branchID = $jwtData['ID'];
+						$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
 					}else{
-						$staffID = $jwtData['ID'];
-						$branchID = $jwtData['branchID'];
+						$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+						$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
 					}
+					if ($branchID <= 0) {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "invalid branch id"));exit;
+					}
+					$reference = isset($params['refernce']) ? trim($params['refernce']) : '';
+					if (strlen($reference) > 255) { $reference = substr($reference,0,255); }
+					$title = isset($params['title']) ? trim($params['title']) : '';
+					if ($title === '') {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "title required"));exit;
+					}
+					if (strlen($title) > 255) { $title = substr($title,0,255); }
+					$from_title = isset($params['from_title']) ? trim($params['from_title']) : '';
+					if (strlen($from_title) > 255) { $from_title = substr($from_title,0,255); }
+					$address = isset($params['address']) ? trim($params['address']) : '';
+					if (strlen($address) > 2000) { $address = substr($address,0,2000); }
+					$note = isset($params['note']) ? trim($params['note']) : '';
+					if (strlen($note) > 2000) { $note = substr($note,0,2000); }
+					$date = isset($params['date']) ? trim($params['date']) : '';
+					if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+						http_response_code('400');
+						echo json_encode(array("status" => false, "message" => "invalid date format"));exit;
+					}
+					$image = isset($params['image']) ? trim($params['image']) : '';
+					if (strlen($image) > 255) { $image = substr($image,0,255); }
 					$dispatch = array(
-						'reference_no' =>$params['refernce'],
-						'to_title' => $params['title'],
-						'address' => $params['address'],
-						'note' => $params['note'],
-						'from_title' => $params['from_title'],
-						'date' => $params['date'],
+						'reference_no' =>$reference,
+						'to_title' => $title,
+						'address' => $address,
+						'note' => $note,
+						'from_title' => $from_title,
+						'date' => $date,
 						'type' => 'receive',
-						'image' => $params['image'],
+						'image' => $image,
 						'fk_branchID' => $branchID
 					);
 					if ($data = $this->Frontoffice_model->common_insert_frontoffice('dispatch_receive', $dispatch)) {
 						http_response_code('200');
-						$arr = array('Status' => "Success",'data' => $data,"msg" => "postal recive added successfully");
+						$arr = array('Status' => "Success",'data' => array('id'=>$data),"msg" => "postal recive added successfully");
 					} else {
 						$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
 					}
@@ -2157,19 +2267,44 @@ class Frontoffice extends CI_Controller
 		} else {
 			$params   = $this->input->post();
 			$header= $this->input->request_headers();
-			$id = $params['id'];
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			$id_raw = isset($params['id']) ? $params['id'] : 0;
+			$id = is_numeric($id_raw) ? intval($id_raw) : 0;
 			if (empty($params['title'])) {
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				   if ($auth === '') {
+						http_response_code('401');
+						echo json_encode(array( "status" => false, "message" => "Authorization header missing"));exit;
+				   }
+				   $jwtData = $this->objOfJwt->DecodeToken($auth);
+				   $branchID = 0;
+				   if($jwtData['role'] == 'school')
+				   {
+						$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+				   }else{
+						$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+				   }
+				   if ($branchID <= 0 || $id <= 0) {
+						http_response_code('400');
+						echo json_encode(array( "status" => false, "message" => "invalid branch or id"));exit;
+				   }
+				   $title = isset($params['title']) ? trim($params['title']) : '';
+				   if ($title === '') {
+						http_response_code('400');
+						echo json_encode(array( "status" => false, "message" => "title required"));exit;
+				   }
+				   if (strlen($title) > 255) { $title = substr($title,0,255); }
+				   $description = isset($params['description']) ? trim($params['description']) : '';
+				   if (strlen($description) > 2000) { $description = substr($description,0,2000); }
 					$complaint = array(
-						'visitors_purpose' => $params['title'],
-						'description' => $params['description'],
+						'visitors_purpose' => $title,
+						'description' => $description,
 					);
-					if($data = $this->Frontoffice_model->update_frontoffice('visitors_purpose',$complaint,array('id'=>$id))){
+					if($data = $this->Frontoffice_model->update_frontoffice('visitors_purpose',$complaint,array('id'=>$id,'fk_branchID'=>$branchID))){
 						http_response_code('200');
-						$arr = array('Status' => "Success",'data' =>[$complaint],"msg" => "visitors purpose updated Successfully");
+						$arr = array('Status' => "Success",'data' => array('id'=>$id),"msg" => "visitors purpose updated Successfully");
 					} else {
 						$arr = array('Status' => "Failed",'data' => [],"msg" => "Sorry, please try again");
 					}
@@ -2381,8 +2516,7 @@ class Frontoffice extends CI_Controller
 				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
 			}else{
 				try{	
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-					$branchID = $jwtData['ID'];
+				 $this->objOfJwt->DecodeToken($header['Authorization']);
 					$complaint = array(
 						'id_name' => $params['name'],
 						'description' => $params['description'],
@@ -2412,7 +2546,7 @@ class Frontoffice extends CI_Controller
 			$header= $this->input->request_headers();
 			$id = $params['id'];
 			try{	
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				if($data = $this->Frontoffice_model->common_delete($id,'id_card')){
 					http_response_code('200');
 					$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");

@@ -625,6 +625,8 @@ class Mark extends CI_Controller
 			$studentID = $this->input->get('student_id');
 			$exam_id = $this->input->get('exam_id');
 			$session_id = $this->input->get('session_id');
+			$class_id = 360;//$this->input->get('class_id');
+			$section_id = 180;//$this->input->get('section_id');
 			$header = $this->input->request_headers();
 			try {
 				$data = array();
@@ -638,7 +640,7 @@ class Mark extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				// echo $exam_id; exit;
-				$data = $this->getstudentExammarks($branchID, $studentID, $exam_id, $session_id);
+				$data = $this->getstudentExammarks($branchID, $studentID, $exam_id, $session_id,$class_id,$section_id);
 				//print_r($data);exit;
 
 				$exam_type_id = @$data['exam_details'][0]['exam_type_id'];
@@ -652,7 +654,7 @@ class Mark extends CI_Controller
 				if ($exam_type_id == 2) {
 					//	echo 22222; exit;
 					if ($getpreviousExam = $this->Exam_model->getpreviousExamid($exam_id, $session_id, $branchID, $studentID)) {
-						$previousExam = $this->getstudentExammarks($branchID, $studentID, $getpreviousExam[0]['exam_id'], $session_id);
+						$previousExam = $this->getstudentExammarks($branchID, $studentID, $getpreviousExam[0]['exam_id'], $session_id,$class_id,$section_id);
 						//print_r($previousExam['marks_details']);exit;
 						//   $previousExam_exam_grade_percent= $previousExam['marks_details']['overall_grade_data']['grade_percent'];
 						//   $main_exam_grade_percent = $data['marks_details']['overall_grade_data']['grade_percent'];
@@ -704,9 +706,9 @@ class Mark extends CI_Controller
 
 				foreach ($examGroup as $key => $exam) {
 					$exam_id = $exam['child_exam_id'];
-					$dataexam = $this->getstudentExammarks($branchID, $studentID, $exam_id, $session_id);
-					$data[$key]['data'] =  $dataexam;
-					$data[$key]['exam_type'] = $dataexam['exam_details'][0]['exam_type_id'];
+					//$dataexam = $this->getstudentExammarks($branchID, $studentID, $exam_id, $session_id);
+					// $data[$key]['data'] =  $dataexam;
+					// $data[$key]['exam_type'] = $dataexam['exam_details'][0]['exam_type_id'];
 				}
 
 
@@ -742,6 +744,39 @@ class Mark extends CI_Controller
 	}
 	// ************ For Testing***************
 
+
+
+	// private function getstudentExammarks($branchID, $studentID, $examID, $session_id,$class_id,$section_id)
+	// {
+	// 	$total_marks = 0;
+	// 	$out_of = 0;
+	// 	$all_total_assesment_marks = 0;
+	// 	$all_total_assesment_obtained_marks = 0;
+	// 	$overall_grade = 0;
+	// 	$filtered_assessment_marks = [];
+	// 	$subjectAssessmentdata = [];
+	// 	$total_main_exam_marks = 0;
+	// 	$total_minior_exam_marks = 0;
+	// 	$total_marks_percent = 0;
+	// 	$grade = NULL;
+	// 	$total_working = 0;
+	// 	$total_attendance = 0;
+	// 	$exam_settings = [];
+	// 	$exam_type_data = [];
+	// 	$exam_data = [];
+	// 	$remarks = '';
+	// 	$others = [];
+	// 	$overall_grade_data=[];
+	// 	$studentDetails = $this->Exam_model->getstudentlistbyclasssectionExamResult($branchID,$studentID,$class_id, $section_id,$examID,$session_id);
+	// 	echo json_encode($studentDetails);exit;
+
+	// }
+	
+
+
+
+
+
 	private function getstudentExammarks($branchID, $studentID, $exam, $session_id)
 	{
 		$total_marks = 0;
@@ -774,10 +809,14 @@ class Mark extends CI_Controller
 			if ($examDetails = $this->Exam_model->getExamDetails($branchID, $exam)) {
 				$assessment_type = $examDetails[0]['assessment_type'];
 				$assessment_id = $examDetails[0]['assessment_id'];
+				
+				
+				
 				if ($schedule = $this->Exam_model->getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $student_data[0]['class_id'], $student_data[0]['section_id'], $notAssignedSubjectids)) {
-					// echo "<pre>";
-					// print_r($schedule);exit;
-					
+	
+
+
+
 					if ($grade = $this->Exam_model->getgrade($branchID)) {
 						$grade = $grade;
 					} else {
@@ -790,11 +829,6 @@ class Mark extends CI_Controller
 						{
 							$schedule[$key]['practical_full_marks']=$exam_practical['practical_full_marks'];
 						}
-						// if ($attendance_data = $this->Attendace_model->student_attendances_check($examSchedule['date_of_exam'], $student_data[0]['student_session_id'], $branchID)) {
-						// 	$schedule[$key]['attendance'] = $attendance_data[0]['type'];
-						// } else {
-						// 	$schedule[$key]['attendance'] = 'Absent';
-						// }
 						$schedule[$key]['theory_subject_marks'] = 0;
 						$schedule[$key]['practical_subject_marks'] = 0;
 						$schedule[$key]['grade'] = '';
@@ -971,29 +1005,8 @@ class Mark extends CI_Controller
 					} else {
 						$remarks = "";
 					}
-					// Noo Need to call for Every Student
-					
 					$exam_data = $this->Common_model->fetch_all_table_new('exam_name', array('fk_branchID' => $branchID, 'id' => $exam));
 					$exam_type_data = $this->Common_model->fetch_all_table_new('exam_type', array('fk_branchID' => $branchID, 'id' => $exam_data[0]['exam_type_id']));
-					
-					//***************Need to add Conduction For Pre Exam it is not requred ************
-
-					
-                         /*
-						$academic_year = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID, 'status' => 'Active'));
-						$start_date = $academic_year[0]['start_date'];
-						$end_date = $academic_year[0]['end_date'];
-						$settings = $this->Common_model->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
-						$weeklyOff = json_decode($settings[0]['weekly_off']);
-						$holidays = $this->Attendace_model->getHolidays($branchID, $start_date, $end_date);
-
-						$total_working = $this->Attendace_model->getTotalWorkingDays($start_date, $end_date, $weeklyOff, $holidays);
-						$total_attendance = $this->Attendace_model->getTotalStudentAttendanceInAY($start_date, $end_date, $studentID, $branchID);
-					    */		
-					
-
-
-					
 				} else {
 					http_response_code('200');
 					$arr = array(
@@ -1015,8 +1028,6 @@ class Mark extends CI_Controller
 					'student_Date' => $student_data,
 					'coscholastic' => $coscholastic_category,
 					'branch_data' => $Brand_info,
-					//'total_working' => $total_working,
-					//'student_attendance' => $total_attendance,
 					'exam_settings' => $exam_settings,
 					'exam_type_data' => $exam_type_data,
 					'exam_details' => $exam_data,
@@ -1024,8 +1035,6 @@ class Mark extends CI_Controller
 					'parents_meetings' => $others,
 					'msg' => "Here are all data"
 				);
-				// echo "<pre>";
-				// print_r($arr);exit;
 			} else {
 				http_response_code('200');
 				$arr = array(
@@ -1037,4 +1046,8 @@ class Mark extends CI_Controller
 			return $arr;
 		}
 	}
+
+
+
+
 }

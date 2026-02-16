@@ -26,24 +26,35 @@ class Dashboard extends CI_Controller
 			exit;
 		} else {
 			$header = $this->input->request_headers();
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			if ($auth === '') {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => "Authorization header missing"));
+				exit;
+			}
 			try {
 				$data = array();
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branchID = $jwtData['ID'];
+				$jwtData = $this->objOfJwt->DecodeToken($auth);
+				$role = isset($jwtData['role']) ? $jwtData['role'] : '';
+				if ($role === 'school') {
+					$staffID = 0;
+					$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
 				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
+					$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+					$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
 				}
-				
-				$active_session = $jwtData['active_session'];
-				//echo $active_session; exit;
+				$active_session_raw = isset($jwtData['active_session']) ? $jwtData['active_session'] : null;
+				$active_session = is_numeric($active_session_raw) ? intval($active_session_raw) : 0;
+				if ($branchID <= 0) {
+					http_response_code('400');
+					echo json_encode(array("status" => false, "message" => "invalid branch id"));
+					exit;
+				}
 				$data['student'] = $this->Dashboard_model->gettotalstudent($branchID, $active_session);
 				$data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
 				$data['teacher'] = $this->Dashboard_model->gettotalteacher($branchID);
 				$data['student_present'] = $this->Dashboard_model->todayattendenceCount($branchID,);
-				$data['teacher_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID, $teacher = 3);
+				$data['teacher_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID, 3);
 				$data['student_absent'] = $this->Dashboard_model->todayabsentCount($branchID);
 				$teacher_absent = $data['teacher'] - $data['teacher_present'];
 				$data['teacher_absent'] = $teacher_absent;
@@ -63,7 +74,6 @@ class Dashboard extends CI_Controller
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
 				exit;
 			}
-			// echo json_encode($arr);
 		}
 	}
 	public function branchStatus()
@@ -160,17 +170,27 @@ class Dashboard extends CI_Controller
 			exit;
 		} else {
 			$header = $this->input->request_headers();
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			if ($auth === '') {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => "Authorization header missing"));
+				exit;
+			}
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branch_id = $jwtData['ID'];
+				$jwtData = $this->objOfJwt->DecodeToken($auth);
+				$role = isset($jwtData['role']) ? $jwtData['role'] : '';
+				if ($role == 'school') {
+					$branch_id = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
 				} else {
-					$staffID = $jwtData['ID'];
-					$branch_id = $jwtData['branchID'];
+					$branch_id = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
 				}
-				//$active_session=$jwtData['active_session'];
-				$active_session = $this->input->get('session_id');
+				if ($branch_id <= 0) {
+					http_response_code('400');
+					echo json_encode(array("status" => false, "message" => "invalid branch id"));
+					exit;
+				}
+				$active_session_raw = $this->input->get('session_id');
+				$active_session = is_numeric($active_session_raw) ? intval($active_session_raw) : 0;
 				if ($admission_report = $this->Dashboard_model->getpaymentreceivePiechartforAdmin($branch_id, $active_session)) {
 					if (count($admission_report) > 0) {
 						$labels = array_column($admission_report, 'payment_mode');
@@ -208,15 +228,27 @@ class Dashboard extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
 			$header = $this->input->request_headers();
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			if ($auth === '') {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => "Authorization header missing"));
+				exit;
+			}
 			try {
 				$data = array();
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branchID = $jwtData['ID'];
+				$jwtData = $this->objOfJwt->DecodeToken($auth);
+				$role = isset($jwtData['role']) ? $jwtData['role'] : '';
+				if ($role == 'school') {
+					$staffID = 0;
+					$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
 				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
+					$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+					$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+				}
+				if ($branchID <= 0) {
+					http_response_code('400');
+					echo json_encode(array("status" => false, "message" => "invalid branch id"));
+					exit;
 				}
 				$data['notifications'] = $this->Dashboard_model->getDetailsBranchNotification($branchID);
 				$data['noti_count'] = $this->Dashboard_model->branchNotificationCount($branchID);

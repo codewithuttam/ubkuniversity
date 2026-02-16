@@ -114,7 +114,6 @@ class FessStatement extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-
 				if (!empty($search_keywords)) {
 					$keywords = str_replace(' ', '', $search_keywords);
 					$studentDataDetails = $this->FeesCollection_model->serachStudent($branchID, $academy_session_id, $keywords);
@@ -1105,27 +1104,48 @@ class FessStatement extends CI_Controller
 			exit;
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
+			if (!is_array($params) || !isset($params['arg']) || !is_array($params['arg'])) {
+				http_response_code('400');
+				echo json_encode(array('Status' => "Failed", 'msg' => 'invalid request body'));exit;
+			}
 			$postData = $params['arg'];
 			$header = $this->input->request_headers();
-			$payment_type = $postData['payment_type'];
-			$recipt_id = $postData['recipt_id'];
-			$parent_recipt_id = $postData['parent_recipt_id'];
-			$student_id = $postData['student_id'];
-			$academy_session_id = $postData['session_id'];
-			$due_amount = $postData['dueamount'];
-			$next_due_date = $postData['next_due_date'];
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			$payment_type_raw = isset($postData['payment_type']) ? $postData['payment_type'] : '';
+			$payment_type = is_string($payment_type_raw) ? trim($payment_type_raw) : '';
+			if (strlen($payment_type) > 32) { $payment_type = substr($payment_type,0,32); }
+			$recipt_raw = isset($postData['recipt_id']) ? $postData['recipt_id'] : 0;
+			$recipt_id = is_numeric($recipt_raw) ? intval($recipt_raw) : 0;
+			$parent_recipt_raw = isset($postData['parent_recipt_id']) ? $postData['parent_recipt_id'] : 0;
+			$parent_recipt_id = is_numeric($parent_recipt_raw) ? intval($parent_recipt_raw) : 0;
+			$student_raw = isset($postData['student_id']) ? $postData['student_id'] : 0;
+			$student_id = is_numeric($student_raw) ? intval($student_raw) : 0;
+			$academy_session_raw = isset($postData['session_id']) ? $postData['session_id'] : 0;
+			$academy_session_id = is_numeric($academy_session_raw) ? intval($academy_session_raw) : 0;
+			$due_amount_raw = isset($postData['dueamount']) ? $postData['dueamount'] : 0;
+			$due_amount = is_numeric($due_amount_raw) ? floatval($due_amount_raw) : 0.0;
+			if ($due_amount < 0) { $due_amount = 0.0; }
+			
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($auth === '') {
+					http_response_code('401');
+					echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+				}
+				$jwtData = $this->objOfJwt->DecodeToken($auth);
 				if ($jwtData['role'] == 'school') {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
+					$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+					$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
 					$role_type = 'Branch_manager';
 				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
+					$staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+					$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
 					$role_type = 'Employee';
 				}
-				if (empty($payment_type) || empty($recipt_id) || empty($student_id) || empty($academy_session_id)) {
+				if ($branchID <= 0) {
+					http_response_code('400');
+					echo json_encode(array('Status' => "Failed", 'msg' => 'invalid branch id'));exit;
+				}
+				if ($payment_type === '' || $recipt_id <= 0 || $student_id <= 0 || $academy_session_id <= 0) {
 					http_response_code('400');
 					$arr = array(
 						'Status' => "Failed",
@@ -1134,24 +1154,38 @@ class FessStatement extends CI_Controller
 					echo json_encode($arr);
 					exit;
 				} else {
+					$amount_raw = isset($postData['amount']) ? $postData['amount'] : 0;
+					$amount = is_numeric($amount_raw) ? floatval($amount_raw) : 0.0;
+					if ($amount < 0) { $amount = 0.0; }
+					$discount_raw = isset($postData['discount']) ? $postData['discount'] : 0;
+					$discount = is_numeric($discount_raw) ? floatval($discount_raw) : 0.0;
+					if ($discount < 0) { $discount = 0.0; }
+					if ($amount < $discount) { $discount = $amount; }
 					if ($due_amount == 0) {
 						$payment_status = 'paid';
+						$next_due_date = date('Y-m-d');
 					} else {
 						$payment_status = 'partially_paid';
+						$next_due_date_raw = isset($postData['next_due_date']) ? $postData['next_due_date'] : '';
+						$next_due_date = is_string($next_due_date_raw) ? trim($next_due_date_raw) : '';
+						if ($next_due_date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $next_due_date)) {
+							http_response_code('400');
+							echo json_encode(array('Status' => "Failed", 'msg' => 'invalid next due date'));exit;
+						}
 					}
 					$payment_reciept = array(
 						'receipt_no' => receiptNumber($branchID),
 						'Fees_info' => 'Partially Paid',
-						'fees_discount' => $postData['discount'],
-						'receipt_amount' => $postData['amount'],
-						'total_payable_amount' => $postData['amount'],
+						'fees_discount' => $discount,
+						'receipt_amount' => $amount,
+						'total_payable_amount' => $amount,
 						'next_due_date' => $next_due_date,
 						'due_amount' => $due_amount,
 						'receipt_date' => date('Y-m-d'),
 						'fk_student_id' => $student_id,
 						'fk_branchID' => $branchID,
 						'receipt_type' => 'partially_paid',
-						'payment_mode' => $postData['payment_type'],
+						'payment_mode' => $payment_type,
 						'academy_session_id' => $academy_session_id,
 						'parent_recipt_id' => $recipt_id,
 						'recived_by' => $staffID,
@@ -1251,14 +1285,39 @@ class FessStatement extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+				if ($auth === '') {
+					http_response_code('401');
+					echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+				}
+				$jwtData = $this->objOfJwt->DecodeToken($auth);
 				$isSchool = ($jwtData['role'] == 'school');
-				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+				$branchID = $isSchool ? (isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0) : (isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0);
+				if ($branchID <= 0) {
+					http_response_code('400');
+					echo json_encode(array('Status' => "Failed", 'message' => 'invalid branch id'));exit;
+				}
+				$fine_amount_raw = $this->input->post('fine_amount');
+				$fine_amount = is_numeric($fine_amount_raw) ? floatval($fine_amount_raw) : -1;
+				$fine_type_raw = $this->input->post('fine_type');
+				$fine_type = is_string($fine_type_raw) ? trim($fine_type_raw) : '';
+				if (strlen($fine_type) > 32) { $fine_type = substr($fine_type,0,32); }
+				$start_days_raw = $this->input->post('fine_start_after_nodays');
+				$fine_start_after_nodays = is_numeric($start_days_raw) ? intval($start_days_raw) : -1;
+				$to_days_raw = $this->input->post('to_days');
+				$to_days = is_numeric($to_days_raw) ? intval($to_days_raw) : -1;
+				if ($fine_amount < 0 || $fine_start_after_nodays < 0 || $to_days < 0 || $fine_type === '') {
+					http_response_code('400');
+					echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));exit;
+				}
+				if ($fine_amount > 100000) { $fine_amount = 100000; }
+				if ($fine_start_after_nodays > 365) { $fine_start_after_nodays = 365; }
+				if ($to_days > 365) { $to_days = 365; }
 				$arr = array(
-					'fine_amount' => $this->input->post('fine_amount'),
-					'fine_type' => $this->input->post('fine_type'),
-					'fine_start_after_nodays' => $this->input->post('fine_start_after_nodays'),
-					'to_days' => $this->input->post('to_days'),
+					'fine_amount' => $fine_amount,
+					'fine_type' => $fine_type,
+					'fine_start_after_nodays' => $fine_start_after_nodays,
+					'to_days' => $to_days,
 					'fk_branchID' => $branchID,
 					'created_at' => date('Y-m-d H:i:s'),
 				);
@@ -1287,21 +1346,47 @@ class FessStatement extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+				if ($auth === '') {
+					http_response_code('401');
+					echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+				}
+				$jwtData = $this->objOfJwt->DecodeToken($auth);
 				$isSchool = ($jwtData['role'] == 'school');
-				$branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
+				$branchID = $isSchool ? (isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0) : (isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0);
+				if ($branchID <= 0) {
+					http_response_code('400');
+					echo json_encode(array('Status' => 'failed', 'message' => 'invalid branch id'));exit;
+				}
 
-				$fine_id = $this->input->post('fine_id');
-				if (empty($fine_id)) {
+				$fine_id_raw = $this->input->post('fine_id');
+				$fine_id = is_numeric($fine_id_raw) ? intval($fine_id_raw) : 0;
+				if ($fine_id <= 0) {
 					http_response_code('400');
 					echo json_encode(array('Status' => 'failed', 'message' => 'Fine ID is required'));
 					exit;
 				}
+				$fine_amount_raw = $this->input->post('fine_amount');
+				$fine_amount = is_numeric($fine_amount_raw) ? floatval($fine_amount_raw) : -1;
+				$fine_type_raw = $this->input->post('fine_type');
+				$fine_type = is_string($fine_type_raw) ? trim($fine_type_raw) : '';
+				if (strlen($fine_type) > 32) { $fine_type = substr($fine_type,0,32); }
+				$start_days_raw = $this->input->post('fine_start_after_nodays');
+				$fine_start_after_nodays = is_numeric($start_days_raw) ? intval($start_days_raw) : -1;
+				$to_days_raw = $this->input->post('to_days');
+				$to_days = is_numeric($to_days_raw) ? intval($to_days_raw) : -1;
+				if ($fine_amount < 0 || $fine_start_after_nodays < 0 || $to_days < 0 || $fine_type === '') {
+					http_response_code('400');
+					echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));exit;
+				}
+				if ($fine_amount > 100000) { $fine_amount = 100000; }
+				if ($fine_start_after_nodays > 365) { $fine_start_after_nodays = 365; }
+				if ($to_days > 365) { $to_days = 365; }
 				$arr = array(
-					'fine_amount' => $this->input->post('fine_amount'),
-					'fine_type' => $this->input->post('fine_type'),
-					'fine_start_after_nodays' => $this->input->post('fine_start_after_nodays'),
-					'to_days' => $this->input->post('to_days'),
+					'fine_amount' => $fine_amount,
+					'fine_type' => $fine_type,
+					'fine_start_after_nodays' => $fine_start_after_nodays,
+					'to_days' => $to_days,
 					'updated_at' => date('Y-m-d H:i:s'),
 				);
 				$where = array('id' => $fine_id, 'fk_branchID' => $branchID);

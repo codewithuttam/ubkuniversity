@@ -31,23 +31,31 @@ class Branch extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
-			$email = $params['email'];
-			$password = $params['password'];
-			if (empty($email)) {
+			if (empty($params)) {
+				$params = $this->input->post();
+			}
+			$email = isset($params['email']) ? trim($params['email']) : '';
+			$password = isset($params['password']) ? $params['password'] : '';
+			if ($email === '' || !is_string($email)) {
 				$arr = array('status' => 400, 'message' => 'please enter email');
-			} elseif (empty($password)) {
+			} elseif ($password === '' || !is_string($password)) {
 				$arr = array('status' => 400, 'message' => 'please enter password');
 			} else {
+				if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
+					$arr = array('status' => 400, 'message' => 'invalid email format');
+				} elseif (strlen($password) > 128) {
+					$arr = array('status' => 400, 'message' => 'invalid password format');
+				} else {
 
 				if ($data = $this->Branch_model->BranchLogin($email)) {
 					$storedHashedPassword = $data[0]['password'];
 					$branchID = $data[0]['branch_id'];
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 					$getadminData = $this->Branch_model->getAdminId($branchID);
-					//$data[0]['admin_id'] = $getadminData[0]['fk_admin_id'];
 					$data[0]['admin_type'] = $getadminData[0]['admin_type'];
 					$data[0]['admin_id'] = $getadminData[0]['fk_admin_id'];
 					if (password_verify($password, $storedHashedPassword)) {
+						unset($data[0]['password']);
 						$genral_settings = $this->Branch_model->genral_settings($branchID);
 						@$board_name = $this->Common_model->fetch_all_table_new('affliated_boards', array('id' => $genral_settings[0]['affliated_board_id']));
 						$genral_settings[0]['board_name'] = @$board_name[0]['name'];
@@ -110,6 +118,7 @@ class Branch extends CI_Controller
 						"msg" => "User not found"
 					);
 				}
+				}
 			}
 			echo json_encode($arr);
 		}
@@ -121,29 +130,61 @@ class Branch extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
 			$params   = $this->input->post();
-			//$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
 			//echo json_encode($params);exit;
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$id = $jwtData['ID'];
 				if (!empty($params)) {
-					$new_password2 = password_hash($params['password'], PASSWORD_DEFAULT);
-					if (empty($params['email'])) {
+					$email = isset($params['email']) ? trim($params['email']) : '';
+					$password = isset($params['password']) ? $params['password'] : '';
+					$school_name = isset($params['school_name']) ? trim($params['school_name']) : '';
+					$contactPersonName = isset($params['contactPersonName']) ? trim($params['contactPersonName']) : '';
+					$contact = isset($params['contact']) ? preg_replace('/\s+/', '', $params['contact']) : '';
+					$location = isset($params['location']) ? trim($params['location']) : '';
+					$file = isset($params['file']) ? trim($params['file']) : '';
+					if ($email === '') {
 						$arr = array('status' => 400, 'message' => 'please enter email');
-					} elseif (empty($params['password'])) {
+					} elseif ($password === '') {
 						$arr = array('status' => 400, 'message' => 'please enter password');
-					} elseif (empty($params['school_name']) || empty($params['contactPersonName']) || empty($params['contact']) || empty($params['location'])) {
+					} elseif ($school_name === '' || $contactPersonName === '' || $contact === '' || $location === '') {
 						$arr = array('status' => 400, 'message' => 'please all required field');
 					} else {
+						if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
+							$arr = array('status' => 400, 'message' => 'invalid email format');
+							echo json_encode($arr); return;
+						}
+						if (strlen($password) > 128) {
+							$arr = array('status' => 400, 'message' => 'invalid password format');
+							echo json_encode($arr); return;
+						}
+						if (!preg_match('/^\+?[0-9]{7,15}$/', $contact)) {
+							$arr = array('status' => 400, 'message' => 'invalid contact number');
+							echo json_encode($arr); return;
+						}
+						$new_password2 = password_hash($password, PASSWORD_DEFAULT);
+						$services = array();
+						if (!empty($params['services']) && is_array($params['services'])) {
+							foreach ($params['services'] as $service) {
+								$svc = intval($service);
+								if ($svc > 0) { $services[] = $svc; }
+							}
+						}
+						$permissions = array();
+						if (!empty($params['permission']) && is_array($params['permission'])) {
+							foreach ($params['permission'] as $menu) {
+								$mn = intval($menu);
+								if ($mn > 0) { $permissions[] = $mn; }
+							}
+						}
 						$branchDetails = array(
-							'branch_name' => $params['school_name'],
-							'email' => $params['email'],
+							'branch_name' => $school_name,
+							'email' => $email,
 							'password' => $new_password2,
-							'location_name' => $params['location'],
-							'conatct_person' => $params['contactPersonName'],
-							'conatct_number' => $params['contact'],
-							'branch_logo' => $params['file'],
+							'location_name' => $location,
+							'conatct_person' => $contactPersonName,
+							'conatct_number' => $contact,
+							'branch_logo' => $file,
 							'status' => 'Active',
 							'type_branch' => 'single_branch',
 							//'main_branch'=> '0',
@@ -158,8 +199,8 @@ class Branch extends CI_Controller
 								'currency_symbol' => '₹'
 							);
 							$this->Common_model->data_insert('settings', $general_settings);
-							if (!empty($params['services']) && is_array($params['services'])) {
-								foreach ($params['services'] as $service) {
+							if (!empty($services)) {
+								foreach ($services as $service) {
 									$data = array(
 										'service_id' => $service,
 										'branch_id' => $branch_id,
@@ -173,8 +214,8 @@ class Branch extends CI_Controller
 								http_response_code('400');
 								$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 							}
-							if (!empty($params['permission']) && is_array($params['permission'])) {
-								foreach ($params['permission'] as $menu) {
+							if (!empty($permissions)) {
+								foreach ($permissions as $menu) {
 									$data = array(
 										'menu_id' => $menu,
 										'fk_role_id' => 2,
@@ -191,7 +232,7 @@ class Branch extends CI_Controller
 							}
 							if ($status) {
 								http_response_code('200');
-								$arr = array('Status' => "Success", 'data' => [$params], "msg" => "Branch Added Successfully");
+								$arr = array('Status' => "Success", 'data' => array(array('school_name' => $school_name,'email' => $email,'contactPersonName' => $contactPersonName,'contact' => $contact,'location' => $location,'branch_id' => $branch_id)), "msg" => "Branch Added Successfully");
 							} else {
 								http_response_code('400');
 								$arr = array('Status' => "Failed", 'data' => [], "msg" => "Something went wrong");
@@ -211,157 +252,72 @@ class Branch extends CI_Controller
 			echo json_encode($arr);
 		}
 	}
-	public function BranchLogintest()
-	{
-		// $method = $this->input->server('REQUEST_METHOD');
-		// if ($method != 'POST') {
-		// 	echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-		// } else {
-		// 	$params   = json_decode(file_get_contents('php://input'), true);
-		$email = 'teacher@gmail.com'; //$params['email'];
-		$password = '12345'; //$params['password'];
-		if (empty($email)) {
-			$arr = array('status' => 400, 'message' => 'please enter email');
-		} elseif (empty($password)) {
-			$arr = array('status' => 400, 'message' => 'please enter password');
-		} else {
 
-			if ($data = $this->Branch_model->BranchLogin($email)) {
-				$storedHashedPassword = $data[0]['password'];
-				$branchID = $data[0]['branch_id'];
-				$getadminData = $this->Branch_model->getAdminId($branchID);
-				if (password_verify($password, $storedHashedPassword)) {
-					$genral_settings = $this->Branch_model->genral_settings($branchID);
-					$academy_session = $this->Branch_model->academy_session($branchID);
-					if ($data[0]['type_branch'] == 'single_branch') {
-						$ID = $branchID;
-						$roll = 'school';
-					} else {
-						$ID = $data[0]['ID'];
-						$roll = 'staff';
-					}
-					$tokenData['ID'] = $ID;
-					$tokenData['branchID'] = $branchID;
-					$tokenData['session'] = $branchID;
-					$tokenData['uniqueId'] = $email;
-					$tokenData['role'] = $roll;
-					$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-					$jwtToken = $this->objOfJwt->GenerateToken($tokenData);
-					if ($data[0]['type_branch'] == 'single_branch') {
-						//	echo "IF";
-						$menu_data =  $this->Menu_model->getMenuList($branchID);
-						foreach ($menu_data as $menu_key => $menu) {
-							if ($sub_menu_data = $this->Menu_model->getSubmenulist($menu['menu_id'])) {
-								$menu_data[$menu_key]['sub_menu'] = $sub_menu_data;
-							}
-						}
-					} else {
-						//echo "else";
-						if ($menu_data = $this->Menu_model->getAdminPermissionMenu($getadminData[0]['fk_admin_id'], $data[0]['type_branch'])) {
-							foreach ($menu_data as $menu_key => $menu) {
-								$submenu_data = $this->Admin_model->getSubmenubyMenuidExistingBranch($getadminData[0]['fk_admin_id'], $menu['menu_id'], $data[0]['type_branch']);
-								$menu_data[$menu_key]["submenu"] = $submenu_data;
-							}
-						}
-						// $ID=$data[0]['ID'];
-						// $roll='staff';
-					}
+	// public function BranchLogin_old()
+	// {
+	// 	$method = $this->input->server('REQUEST_METHOD');
+	// 	if ($method != 'POST') {
+	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+	// 	} else {
+	// 		$params   = json_decode(file_get_contents('php://input'), true);
+	// 		$email = $params['email'];
+	// 		$password = $params['password'];
+	// 		if (empty($email)) {
+	// 			$arr = array('status' => 400, 'message' => 'please enter email');
+	// 		} elseif (empty($password)) {
+	// 			$arr = array('status' => 400, 'message' => 'please enter password');
+	// 		} else {
 
+	// 			if ($data = $this->Branch_model->BranchLogin($email)) {
+	// 				$storedHashedPassword = $data[0]['password'];
+	// 				$branchID = $data[0]['branch_id'];
 
+	// 				if (password_verify($password, $storedHashedPassword)) {
+	// 					$genral_settings = $this->Branch_model->genral_settings($branchID);
+	// 					$academy_session = $this->Branch_model->academy_session($branchID);
+	// 					$tokenData['ID'] = $branchID;
+	// 					$tokenData['branchID'] = $branchID;
+	// 					$tokenData['session'] = $branchID;
+	// 					$tokenData['uniqueId'] = $email;
+	// 					$tokenData['role'] = 'school';
+	// 					$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
+	// 					$jwtToken = $this->objOfJwt->GenerateToken($tokenData);
+	// 					$menu_data =  $this->Menu_model->getMenuList();
 
-					$arr = array(
-						'Status' => "Success",
-						'data' => $data,
-						'authToken' => $jwtToken,
-						'menu_permission' => $menu_data,
-						'genrall_settings' => $genral_settings,
-						'academy_session' => $academy_session,
-						"msg" => "Login Successful"
-					);
-				} else {
+	// 					foreach ($menu_data as $menu_key => $menu) {
+	// 						if ($sub_menu_data = $this->Menu_model->getSubmenulist($menu['menu_id'])) {
+	// 							$menu_data[$menu_key]['sub_menu'] = $sub_menu_data;
+	// 						}
+	// 					}
+	// 					$arr = array(
+	// 						'Status' => "Success",
+	// 						'data' => $data,
+	// 						'authToken' => $jwtToken,
+	// 						'menu_permission' => $menu_data,
+	// 						'genrall_settings' => $genral_settings,
+	// 						'academy_session' => $academy_session,
+	// 						"msg" => "Login Successful"
+	// 					);
+	// 				} else {
 
-					$arr = array(
-						'Status' => "Failed",
-						'data' => [],
-						"msg" => "Incorrect password"
-					);
-				}
-			} else {
-				$arr = array(
-					'Status' => "Failed",
-					'data' => [],
-					"msg" => "User not found"
-				);
-			}
-		}
-		echo json_encode($arr);
-		// }
-	}
-	public function BranchLogin_old()
-	{
-		$method = $this->input->server('REQUEST_METHOD');
-		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
-			$email = $params['email'];
-			$password = $params['password'];
-			if (empty($email)) {
-				$arr = array('status' => 400, 'message' => 'please enter email');
-			} elseif (empty($password)) {
-				$arr = array('status' => 400, 'message' => 'please enter password');
-			} else {
+	// 					$arr = array(
+	// 						'Status' => "Failed",
+	// 						'data' => [],
+	// 						"msg" => "Incorrect password"
+	// 					);
+	// 				}
+	// 			} else {
 
-				if ($data = $this->Branch_model->BranchLogin($email)) {
-					$storedHashedPassword = $data[0]['password'];
-					$branchID = $data[0]['branch_id'];
-
-					if (password_verify($password, $storedHashedPassword)) {
-						$genral_settings = $this->Branch_model->genral_settings($branchID);
-						$academy_session = $this->Branch_model->academy_session($branchID);
-						$tokenData['ID'] = $branchID;
-						$tokenData['branchID'] = $branchID;
-						$tokenData['session'] = $branchID;
-						$tokenData['uniqueId'] = $email;
-						$tokenData['role'] = 'school';
-						$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-						$jwtToken = $this->objOfJwt->GenerateToken($tokenData);
-						$menu_data =  $this->Menu_model->getMenuList();
-
-						foreach ($menu_data as $menu_key => $menu) {
-							if ($sub_menu_data = $this->Menu_model->getSubmenulist($menu['menu_id'])) {
-								$menu_data[$menu_key]['sub_menu'] = $sub_menu_data;
-							}
-						}
-						$arr = array(
-							'Status' => "Success",
-							'data' => $data,
-							'authToken' => $jwtToken,
-							'menu_permission' => $menu_data,
-							'genrall_settings' => $genral_settings,
-							'academy_session' => $academy_session,
-							"msg" => "Login Successful"
-						);
-					} else {
-
-						$arr = array(
-							'Status' => "Failed",
-							'data' => [],
-							"msg" => "Incorrect password"
-						);
-					}
-				} else {
-
-					$arr = array(
-						'Status' => "Failed",
-						'data' => [],
-						"msg" => "User not found"
-					);
-				}
-			}
-			echo json_encode($arr);
-		}
-	}
+	// 				$arr = array(
+	// 					'Status' => "Failed",
+	// 					'data' => [],
+	// 					"msg" => "User not found"
+	// 				);
+	// 			}
+	// 		}
+	// 		echo json_encode($arr);
+	// 	}
+	// }
 
 	public function branchdetailsForstudent()
 	{
@@ -370,12 +326,21 @@ class Branch extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
 			$header = $this->input->request_headers();
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+			if ($auth === '') {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => "Authorization header missing"));
+				exit;
+			}
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				$studentID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-				if ($data = $this->Branch_model->branchdetailsStudents($branchID)) {
+				$jwtData = $this->objOfJwt->DecodeToken($auth);
+				$studentID = isset($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+				$branchIDRaw = isset($jwtData['branchID']) ? $jwtData['branchID'] : null;
+				$branchID = is_numeric($branchIDRaw) ? intval($branchIDRaw) : 0;
+				if ($branchID <= 0) {
+					http_response_code('400');
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "invalid branch id");
+				} elseif ($data = $this->Branch_model->branchdetailsStudents($branchID)) {
 					http_response_code('200');
 					$arr = array(
 						'Status' => "Success",
