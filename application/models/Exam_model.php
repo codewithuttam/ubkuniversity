@@ -556,19 +556,6 @@ class Exam_model extends CI_Model
 
 			}
 
-
-
-
-
-
-
-
-
-
-
-
-
-			
 			// $this->db->select('scholastic_category.*');
 			// $this->db->from('scholastic_category');
 			// $this->db->join('co_scholasticarea', 'co_scholasticarea.scholastic_catid = scholastic_category.id');
@@ -589,7 +576,7 @@ class Exam_model extends CI_Model
 			// $this->db->where('scholastic_category.id', $coscholastic_cat['id']);
 			// $query = $this->db->get();
 			// $coscholastic_category[$co_cat_key]['data']=$query->result_array();
-			//}
+			// }
 
 
 
