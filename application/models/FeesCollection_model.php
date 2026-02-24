@@ -48,7 +48,7 @@ class FeesCollection_model extends CI_Model
      {
           // echo 22222; exit;
           $this->db->distinct();
-          $this->db->select('students.id,students.admission_no,students.roll_no,CONCAT(students.firstname," ",students.lastname) AS full_name ,students.father_name,students.guardian_phone,classes.class,sections.section,admission_details.payment_status,admission_details.due_amount_payment_date as emi_date,admission_details.due_amount as amount,classes.id as class_id,sections.id as section_id');
+          $this->db->select('students.id,students.admission_no,students.roll_no,CONCAT(students.firstname," ",students.lastname) AS full_name ,students.father_name,students.guardian_phone,ANY_VALUE(classes.class) as class,ANY_VALUE(sections.section) as section,ANY_VALUE(admission_details.payment_status) as payment_status,ANY_VALUE(admission_details.due_amount_payment_date) as emi_date,ANY_VALUE(admission_details.due_amount) as amount,ANY_VALUE(classes.id) as class_id,ANY_VALUE(sections.id) as section_id', FALSE);
           // $this->db->select('students.id,students.admission_no,students.roll_no,CONCAT(students.firstname," ",students.lastname) AS full_name ,students.father_name,students.guardian_phone,classes.class,sections.section,admission_details.payment_status,count(students.id) as NoPaymentDue,admission_details.due_amount_payment_date as emi_date,admission_details.due_amount as amount,classes.id as class_id,sections.id as section_id');
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
@@ -170,7 +170,7 @@ class FeesCollection_model extends CI_Model
      public function getStudentinformation($branchID, $studentId)
      {
           $this->db->distinct();
-          $this->db->select('students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,classes.id as class_id,sections.section,courses.courses_name,admission_details.course_fees,admission_details.net_fees,admission_details.no_emi,admission_details.discount,students.admission_no,students.roll_no,');
+          $this->db->select('students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,ANY_VALUE(classes.class) as class,ANY_VALUE(classes.id) as class_id,ANY_VALUE(sections.section) as section,ANY_VALUE(courses.courses_name) as courses_name,ANY_VALUE(admission_details.course_fees) as course_fees,ANY_VALUE(admission_details.net_fees) as net_fees,ANY_VALUE(admission_details.no_emi) as no_emi,ANY_VALUE(admission_details.discount) as discount,students.admission_no,students.roll_no', FALSE);
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
@@ -1443,7 +1443,7 @@ class FeesCollection_model extends CI_Model
      public function student_history($student_id, $active_session)
      {
           $this->db->distinct();
-          $this->db->select('student_history.class_id,student_history.section_id,student_history.session_id,academy_years.start_date,academy_years.end_date');
+          $this->db->select('ANY_VALUE(student_history.class_id) as class_id,ANY_VALUE(student_history.section_id) as section_id,student_history.session_id,academy_years.start_date,academy_years.end_date', FALSE);
           $this->db->from('student_history');
           $this->db->join('academy_years', 'academy_years.id = student_history.session_id');
           $this->db->where('student_history.session_id!=', $active_session);

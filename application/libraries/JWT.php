@@ -366,7 +366,7 @@ class JWT
             JSON_ERROR_STATE_MISMATCH => 'Invalid or malformed JSON',
             JSON_ERROR_CTRL_CHAR => 'Unexpected control character found',
             JSON_ERROR_SYNTAX => 'Syntax error, malformed JSON',
-            JSON_ERROR_UTF8 => 'Malformed UTF-8 characters' //PHP >= 5.3.3
+            JSON_ERROR_UTF8 => 'Malformed UTF-8 characters, possibly incorrectly encoded'
         );
         throw new DomainException(
             isset($messages[$errno])
@@ -378,7 +378,7 @@ class JWT
     /**
      * Get the number of bytes in cryptographic strings.
      *
-     * @param string $str
+     * @param string
      *
      * @return int
      */
@@ -510,3 +510,7 @@ class JWT
         return array($pos, $data);
     }
 }
+
+class SignatureInvalidException extends UnexpectedValueException {}
+class BeforeValidException extends UnexpectedValueException {}
+class ExpiredException extends UnexpectedValueException {}

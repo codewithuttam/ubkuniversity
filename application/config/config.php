@@ -40,7 +40,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |
 | If you need to allow multiple domains, remember that this file is still
 | a PHP script and you can easily do that on your own.
-ss
+|
 */
 
 
@@ -102,7 +102,7 @@ $config['language']	= 'english';
 
 /*
 |--------------------------------------------------------------------------
-| Default Character Set
+| Character Set
 |--------------------------------------------------------------------------
 |
 | This determines which character set is used by default in various methods
@@ -118,8 +118,7 @@ $config['charset'] = 'UTF-8';
 | Enable/Disable System Hooks
 |--------------------------------------------------------------------------
 |
-| If you would like to use the 'hooks' feature you must enable it by
-| setting this variable to TRUE (boolean).  See the user guide for details.
+| If you would like to use the 'hooks' feature you must enable it here.
 |
 */
 $config['enable_hooks'] = FALSE;
@@ -133,51 +132,37 @@ $config['enable_hooks'] = FALSE;
 | native libraries.  For more information please see the user guide:
 |
 | https://codeigniter.com/user_guide/general/core_classes.html
-| https://codeigniter.com/user_guide/general/creating_libraries.html
 |
+| SW: Prefix changed from MY_ to nothing to allow standard extension
 */
 $config['subclass_prefix'] = 'MY_';
 
 /*
 |--------------------------------------------------------------------------
-| Composer auto-loading
+| Composer Auto-loading
 |--------------------------------------------------------------------------
 |
 | Enabling this setting will tell CodeIgniter to look for a Composer
 | package auto-loader script in application/vendor/autoload.php.
 |
-|	$config['composer_autoload'] = TRUE;
+|	$config['composer_autoload'] = FCPATH . 'vendor/autoload.php';
 |
-| Or if you have your vendor/ directory located somewhere else, you
-| can opt to set a specific path as well:
+| Or if you have your vendor/ directory in a different location, you can
+| point it to your project's root composer.json file:
 |
-|	$config['composer_autoload'] = '/path/to/vendor/autoload.php';
+|	$config['composer_autoload'] = '/path/to/project/composer.json';
 |
-| For more information about Composer, please visit http://getcomposer.org/
-|
-| Note: This will NOT disable or override the CodeIgniter-specific
-|	autoloading (application/config/autoload.php)
 */
-$config['composer_autoload'] = FALSE;
+$config['composer_autoload'] = FCPATH . 'vendor/autoload.php';
 
 /*
 |--------------------------------------------------------------------------
 | Allowed URL Characters
 |--------------------------------------------------------------------------
 |
-| This lets you specify which characters are permitted within your URLs.
-| When someone tries to submit a URL with disallowed characters they will
-| get a warning message.
+| This describes which characters are permitted within your URLs.
 |
-| As a security measure you are STRONGLY encouraged to restrict URLs to
-| as few characters as possible.  By default only these are allowed: a-z 0-9~%.:_-
-|
-| Leave blank to allow all characters -- but only if you are insane.
-|
-| The configured value is actually a regular expression character group
-| and it will be executed as: ! preg_match('/^[<permitted_uri_chars>]+$/i
-|
-| DO NOT CHANGE THIS UNLESS YOU FULLY UNDERSTAND THE REPERCUSSIONS!!
+| You should place the characters you are permitting within the brackets.
 |
 */
 $config['permitted_uri_chars'] = 'a-z 0-9~%.:_\-';
@@ -189,6 +174,10 @@ $config['permitted_uri_chars'] = 'a-z 0-9~%.:_\-';
 |
 | By default CodeIgniter uses search-engine friendly segment based URLs:
 | example.com/who/what/where/
+|
+| By default CodeIgniter enables access to the $_GET array.  If for some
+| reason you would like to disable it, you can set 'allow_get_array' to
+| FALSE.
 |
 | You can optionally enable standard query string based URLs:
 | example.com?who=me&what=something&where=here
@@ -208,20 +197,6 @@ $config['enable_query_strings'] = FALSE;
 $config['controller_trigger'] = 'c';
 $config['function_trigger'] = 'm';
 $config['directory_trigger'] = 'd';
-
-/*
-|--------------------------------------------------------------------------
-| Allow $_GET array
-|--------------------------------------------------------------------------
-|
-| By default CodeIgniter enables access to the $_GET array.  If for some
-| reason you would like to disable it, set 'allow_get_array' to FALSE.
-|
-| WARNING: This feature is DEPRECATED and currently available only
-|          for backwards compatibility purposes!
-|
-*/
-$config['allow_get_array'] = TRUE;
 
 /*
 |--------------------------------------------------------------------------
@@ -277,9 +252,9 @@ $config['log_file_extension'] = '';
 | Log File Permissions
 |--------------------------------------------------------------------------
 |
-| The file system permissions to be applied on newly created log files.
+| The default file system permissions to be used on newly created log files.
 |
-| IMPORTANT: This MUST be an integer (no quotes) and you MUST use octal
+| IMPORTANT: This must be an integer (no quotes) and you MUST use octal
 |            integer notation (i.e. 0700, 0644, etc.)
 */
 $config['log_file_permissions'] = 0644;
@@ -327,10 +302,10 @@ $config['cache_path'] = '';
 |
 |	FALSE      = Disabled
 |	TRUE       = Enabled, take all query parameters into account.
-|	             Please be aware that this may result in numerous cache
-|	             files generated for the same page over and over again.
+|	Please note that this may result in numerous cache files generated
+|	for the same page over and over again.
 |	array('q') = Enabled, but only take into account the specified list
-|	             of query parameters.
+|	of query parameters.
 |
 */
 $config['cache_query_string'] = FALSE;
@@ -382,9 +357,6 @@ $config['encryption_key'] = '';
 |
 |	Whether to match the user's IP address when reading the session data.
 |
-|	WARNING: If you're using the database driver, don't forget to update
-|	         your session table's PRIMARY KEY when changing this setting.
-|
 | 'sess_time_to_update'
 |
 |	How many seconds between CI regenerating the session ID.
@@ -401,10 +373,10 @@ $config['encryption_key'] = '';
 */
 $config['sess_driver'] = 'files';
 $config['sess_cookie_name'] = 'ci_session';
-$config['sess_expiration'] = 720;
+$config['sess_expiration'] = 7200;
 $config['sess_save_path'] = NULL;
 $config['sess_match_ip'] = FALSE;
-$config['sess_time_to_update'] = 720;
+$config['sess_time_to_update'] = 300;
 $config['sess_regenerate_destroy'] = FALSE;
 
 /*
@@ -430,14 +402,14 @@ $config['cookie_httponly'] 	= FALSE;
 
 /*
 |--------------------------------------------------------------------------
-| Standardize newlines
+| Standardize Newlines
 |--------------------------------------------------------------------------
 |
 | Determines whether to standardize newline characters in input data,
 | meaning to replace \r\n, \r, \n occurrences with the PHP_EOL value.
 |
-| WARNING: This feature is DEPRECATED and currently available only
-|          for backwards compatibility purposes!
+| This is particularly useful for portability between UNIX-based and
+| Windows-based systems.
 |
 */
 $config['standardize_newlines'] = FALSE;
@@ -449,9 +421,6 @@ $config['standardize_newlines'] = FALSE;
 |
 | Determines whether the XSS filter is always active when GET, POST or
 | COOKIE data is encountered
-|
-| WARNING: This feature is DEPRECATED and currently available only
-|          for backwards compatibility purposes!
 |
 */
 $config['global_xss_filtering'] = FALSE;
@@ -492,7 +461,7 @@ $config['csrf_exclude_uris'] = array();
 |
 | VERY IMPORTANT:  If you are getting a blank page when compression is enabled it
 | means you are prematurely outputting something to your browser. It could
-| even be a line of whitespace at the end of one of your scripts.  For
+| be a line of whitespace at the end of one of your scripts.  For
 | compression to work, nothing can be sent before the output buffer is called
 | by the output class.  Do not 'echo' any values with compression enabled.
 |
@@ -504,10 +473,10 @@ $config['compress_output'] = FALSE;
 | Master Time Reference
 |--------------------------------------------------------------------------
 |
-| Options are 'local' or any PHP supported timezone. This preference tells
-| the system whether to use your server's local time as the master 'now'
-| reference, or convert it to the configured one timezone. See the 'date
-| helper' page of the user guide for information regarding date handling.
+| Options are 'local' or 'gmt'.  This pref tells the system whether to use
+| your server's local time as the master 'now' reference, or convert it to
+| GMT.  See the 'date helper' page of the user guide for information
+| regarding date formatting.
 |
 */
 $config['time_reference'] = 'local';
@@ -520,8 +489,6 @@ $config['time_reference'] = 'local';
 | If your PHP installation does not have short tag support enabled CI
 | can rewrite the tags on-the-fly, enabling you to utilize that syntax
 | in your view files.  Options are TRUE or FALSE (boolean)
-|
-| Note: You need to have eval() enabled for this to work.
 |
 */
 $config['rewrite_short_tags'] = FALSE;
@@ -539,7 +506,32 @@ $config['rewrite_short_tags'] = FALSE;
 | You can use both an array or a comma-separated list of proxy addresses,
 | as well as specifying whole subnets. Here are a few examples:
 |
-| Comma-separated:	'10.0.1.200,192.168.5.0/24'
-| Array:		array('10.0.1.200', '192.168.5.0/24')
+| Comma-separated:	'10.0.1.200,192.168.5.50'
+| Array:		array('10.0.1.200', '192.168.5.50')
+| Subnet:		'192.168.1.0/24'
+|
 */
 $config['proxy_ips'] = '';
+
+/*
+|--------------------------------------------------------------------------
+| Redis Configuration
+|--------------------------------------------------------------------------
+|
+| Custom Redis configuration settings for use with RedisLib.
+|
+*/
+$config['redis_host'] = '127.0.0.1';
+$config['redis_port'] = 6379;
+$config['redis_password'] = null; // Set to null if no password is required
+$config['redis_timeout'] = 0; // Timeout in seconds (0 for unlimited)
+
+/*
+|--------------------------------------------------------------------------
+| JWT Configuration
+|--------------------------------------------------------------------------
+|
+| Secret key for JWT token generation and validation.
+|
+*/
+$config['jwt_key'] = '1234567890qwertyuiopmnbvcxzasdfghjkl';

@@ -16,11 +16,12 @@ class Dashboard extends CI_Controller
 		$this->load->model('Dashboard_model');
 		$this->load->helper('Main_helper');
 		$this->load->model('Common_model');
+		$this->load->library('RedisLib');
 	}
 
 	public function index()
 	{
-		$method = $this->input->server('REQUEST_METHOD');
+		 $method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			exit;
@@ -50,25 +51,33 @@ class Dashboard extends CI_Controller
 					echo json_encode(array("status" => false, "message" => "invalid branch id"));
 					exit;
 				}
-				$data['student'] = $this->Dashboard_model->gettotalstudent($branchID, $active_session);
-				$data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
-				$data['teacher'] = $this->Dashboard_model->gettotalteacher($branchID);
-				$data['student_present'] = $this->Dashboard_model->todayattendenceCount($branchID,);
-				$data['teacher_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID, 3);
-				$data['student_absent'] = $this->Dashboard_model->todayabsentCount($branchID);
-				$teacher_absent = $data['teacher'] - $data['teacher_present'];
-				$data['teacher_absent'] = $teacher_absent;
-				$data['perday_income'] = $this->Dashboard_model->gettodayincome($branchID);
-				$data['perday_expense'] = $this->Dashboard_model->gettodayexpense($branchID);
-				$data['monthly_income'] = $this->Dashboard_model->getmonthlyincome($branchID);
-				$data['monthly_expense'] = $this->Dashboard_model->getmonthlyexpense($branchID);
-				$data['staff_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID);
-				$data['branch_notification'] = $this->Dashboard_model->branchNotificationCount($branchID);
-				$staff_absent = $data['staff'] - $data['staff_present'];
-				$data['staff_absent'] = $staff_absent;
-				http_response_code('200');
-				echo json_encode($data);
-				exit;
+		  		     $dashboard_data = $this->redislib->get('dashboard_data_'.$branchID);
+					if ($dashboard_data !== null) {
+						http_response_code('200');
+						echo $dashboard_data;
+					} else {
+						$data['student'] = $this->Dashboard_model->gettotalstudent($branchID, $active_session);
+						$data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
+						$data['teacher'] = $this->Dashboard_model->gettotalteacher($branchID);
+						$data['student_present'] = $this->Dashboard_model->todayattendenceCount($branchID,);
+						$data['teacher_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID, 3);
+						$data['student_absent'] = $this->Dashboard_model->todayabsentCount($branchID);
+						$teacher_absent = $data['teacher'] - $data['teacher_present'];
+						$data['teacher_absent'] = $teacher_absent;
+						$data['perday_income'] = $this->Dashboard_model->gettodayincome($branchID);
+						$data['perday_expense'] = $this->Dashboard_model->gettodayexpense($branchID);
+						$data['monthly_income'] = $this->Dashboard_model->getmonthlyincome($branchID);
+						$data['monthly_expense'] = $this->Dashboard_model->getmonthlyexpense($branchID);
+						$data['staff_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID);
+						$data['branch_notification'] = $this->Dashboard_model->branchNotificationCount($branchID);
+						$staff_absent = $data['staff'] - $data['staff_present'];
+						$data['staff_absent'] = $staff_absent;
+						$this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
+						http_response_code('200');
+						echo json_encode($dashboard_data);
+						// Key not found OR Redis not available
+					}
+				//exit;
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
@@ -146,9 +155,17 @@ class Dashboard extends CI_Controller
 					}
 				}
 				$mergedData = array_values($mergedData);
-				// print_r($mergedData);exit;
 				if ($mergedData) {
-					$graphData = genratevsgraph($mergedData, 'Income', 'Expense');
+					$cacheKey = 'branch:income_vs_expense_graph:' . $branch_id;
+					$cachedGraph = $this->redislib->get($cacheKey);
+					if ($cachedGraph !== null) {
+						$graphData = json_decode($cachedGraph, true);
+					} else {
+						$graphData = genratevsgraph($mergedData, 'Income', 'Expense');
+						if ($graphData) {
+							$this->redislib->set($cacheKey, json_encode($graphData), 600);
+						}
+					}
 					echo json_encode($graphData);
 					exit;
 				} else {
@@ -196,11 +213,18 @@ class Dashboard extends CI_Controller
 						$labels = array_column($admission_report, 'payment_mode');
 						$values = array_column($admission_report, 'total_amount');
 						$data = array_combine($labels, $values);
-						// print_r($data);exit;
 						$colors = ['#8704E4', '#FF7F50', '#36C7BB', '#88FF00', '#7a5a2f', '#2bdeec'];
 
-						$donutChart = genratePieChartforadmin($data, $colors);
-						//$arr = array( "Status" => "Success","data" => $donutChart);
+						$cacheKey = 'branch:payment_receive_pie:' . $branch_id . ':' . $active_session;
+						$cachedDonut = $this->redislib->get($cacheKey);
+						if ($cachedDonut !== null) {
+							$donutChart = json_decode($cachedDonut, true);
+						} else {
+							$donutChart = genratePieChartforadmin($data, $colors);
+							if ($donutChart) {
+								$this->redislib->set($cacheKey, json_encode($donutChart), 600);
+							}
+						}
 						echo json_encode($donutChart);
 						exit;
 					} else {
@@ -264,6 +288,60 @@ class Dashboard extends CI_Controller
 				exit;
 			}
 			echo json_encode($arr);
+		}
+	}
+	public function redisstore()
+	{
+		$this->load->library('RedisLib');
+		$client = $this->redislib->getClient();
+		
+		$key = 'user:profile:101';
+		
+		try {
+			// 1. INSERT (JSON.SET)
+			// Store a complex object at the root path '$'
+			$userData = [
+				'name' => 'Amit Kumar',
+				'role' => 'Admin',
+				'settings' => [
+					'theme' => 'dark',
+					'notifications' => true
+				],
+				'logins' => 0
+			];
+			
+			// Note: JSON.SET key path value
+			// We use executeRaw to send raw commands for RedisJSON
+			$client->executeRaw(['JSON.SET', $key, '$', json_encode($userData)]);
+			echo "Inserted initial data.<br>";
+
+			// 2. UPDATE (JSON.SET or JSON.NUMINCRBY)
+			// Update a specific field (e.g., change theme to light)
+			$client->executeRaw(['JSON.SET', $key, '$.settings.theme', '"light"']);
+			echo "Updated theme to light.<br>";
+			
+			// Increment login count
+			$client->executeRaw(['JSON.NUMINCRBY', $key, '$.logins', 1]);
+			echo "Incremented login count.<br>";
+
+			// 3. GET (JSON.GET)
+			// Retrieve the whole object
+			$jsonResult = $client->executeRaw(['JSON.GET', $key]);
+			
+			// Retrieve specific field
+			$theme = $client->executeRaw(['JSON.GET', $key, '$.settings.theme']);
+			
+			echo "<pre>";
+			echo "Full Object: " . $jsonResult . "<br>";
+			echo "Theme only: " . $theme;
+			echo "</pre>";
+
+		} catch (Exception $e) {
+			// Handle cases where RedisJSON module might not be installed
+			echo "Error: " . $e->getMessage();
+			if (strpos($e->getMessage(), 'ERR unknown command') !== false) {
+				echo "<br><strong>Note: It seems the RedisJSON module is not installed on your Redis server.</strong>";
+			}
 		}
 	}
 }

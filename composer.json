@@ -14,7 +14,8 @@
 		"php": ">=5.3.7",
 		"google/auth": "*",
 		"dompdf/dompdf": "^3.1",
-		"razorpay/razorpay": "^2.9"
+		"razorpay/razorpay": "^2.9",
+		"predis/predis": "2.2"
 	},
 	"suggest": {
 		"paragonie/random_compat": "Provides better randomness in PHP 5.x"
