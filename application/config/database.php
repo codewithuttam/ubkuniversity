@@ -80,13 +80,13 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => '127.0.0.1',
-    'port'=>'3307',
+	'hostname' => 'erp-mysql',
+    'port'=>'3306',
     'username' =>'root',
 	//'password' => 'ubk@12345',
 	//'database' => 'tatadav_exam',
-	 'password' => 'Uklp44wb7pcz@$$**',
-	 'database' => 'liveerp',
+	 'password' => 'kbu@2026!!#',
+	 'database' => 'schoolerp',
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,
