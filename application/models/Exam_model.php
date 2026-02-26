@@ -395,7 +395,7 @@ class Exam_model extends CI_Model
 		} else {
 			$show_room_str = '';
 		}
-		$this->db->select('students.id as student_id,students.firstname,students.lastname,students.image,students.admission_no,students.roll_no,students.roll_no,students.address,students.father_name,students.mother_name,classes.class,classes.id as class_id,sections.id as section_id,sections.section,students.created_by as fk_branchId,' . $show_room_str);
+		$this->db->select('students.id as student_id,students.firstname,students.lastname,students.image,students.admission_no,students.roll_no,students.address,students.father_name,students.mother_name,classes.class,classes.id as class_id,sections.id as section_id,sections.section,students.created_by as fk_branchId,' . $show_room_str);
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
@@ -421,36 +421,46 @@ class Exam_model extends CI_Model
 		$query = $this->db->get();
 		$student_data=$query->result_array();
 		if($subject_show=='Yes'){
-		foreach($student_data as $key=>$value){
-		    $this->db->select('subject_id');
-			$this->db->from('student_subject_not_assigned');
-			$this->db->where('student_subject_not_assigned.fk_student_id', $value['student_id']);
-			$this->db->where('student_subject_not_assigned.active_session_id', $active_session);
-			$query = $this->db->get();
-			 $result = $query->num_rows();
-			if ($result > 0) {
-				$notAssignedSubjectids= array_column($query->result_array(), 'subject_id');
-			} else {
-				$notAssignedSubjectids =[];
+			$studentIds = array_map(function($row){ return (int)$row['student_id']; }, $student_data);
+			$studentIds = array_values(array_unique($studentIds));
+			$notAssignedMap = [];
+			if (!empty($studentIds)) {
+				$this->db->select('fk_student_id,subject_id');
+				$this->db->from('student_subject_not_assigned');
+				$this->db->where_in('student_subject_not_assigned.fk_student_id', $studentIds);
+				$this->db->where('student_subject_not_assigned.active_session_id', $active_session);
+				$query = $this->db->get();
+				$rows = $query->result_array();
+				foreach ($rows as $row) {
+					$sid = (int)$row['fk_student_id'];
+					if (!isset($notAssignedMap[$sid])) {
+						$notAssignedMap[$sid] = [];
+					}
+					$notAssignedMap[$sid][] = (int)$row['subject_id'];
+				}
 			}
 			$this->db->select('exam_schedules.*,classes.class,subjects.name as subject,subjects.is_practical,subjects.is_theory,exam_name.name as exam,exam_name.instruction');
 			$this->db->from('exam_schedules');
 			$this->db->where('exam_schedules.exam_id', $exam_id);
 			$this->db->where('exam_schedules.practical_full_marks', 0);
-			if(count($notAssignedSubjectids)){
-				$this->db->where_not_in('subjects.id', $notAssignedSubjectids);
-			}
 			$this->db->join('subjects', 'exam_schedules.subjects_id = subjects.id');
 			$this->db->join('classes', 'exam_schedules.classes_id = classes.id');
 			$this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id');
 			$this->db->order_by('exam_schedules.sl_no', 'ASC');
 			$query = $this->db->get();
-			$result_exam_schedules=$query->result_array();
-			$student_data[$key]['exam_schedules']=$result_exam_schedules;
-			
-		  }
-	   }
-		//exit;
+			$allSchedules=$query->result_array();
+			foreach($student_data as $key=>$value){
+				$notAssignedSubjectids = isset($notAssignedMap[$value['student_id']]) ? $notAssignedMap[$value['student_id']] : [];
+				if (!empty($notAssignedSubjectids)) {
+					$studentSchedules = array_filter($allSchedules, function($row) use ($notAssignedSubjectids){
+						return !in_array((int)$row['subjects_id'], $notAssignedSubjectids, true);
+					});
+				} else {
+					$studentSchedules = $allSchedules;
+				}
+				$student_data[$key]['exam_schedules']=array_values($studentSchedules);
+			}
+		}
 		return $student_data;
 
 	}
@@ -556,19 +566,6 @@ class Exam_model extends CI_Model
 
 			}
 
-
-
-
-
-
-
-
-
-
-
-
-
-			
 			// $this->db->select('scholastic_category.*');
 			// $this->db->from('scholastic_category');
 			// $this->db->join('co_scholasticarea', 'co_scholasticarea.scholastic_catid = scholastic_category.id');
@@ -589,7 +586,7 @@ class Exam_model extends CI_Model
 			// $this->db->where('scholastic_category.id', $coscholastic_cat['id']);
 			// $query = $this->db->get();
 			// $coscholastic_category[$co_cat_key]['data']=$query->result_array();
-			//}
+			// }
 
 
 

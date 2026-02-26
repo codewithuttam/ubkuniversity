@@ -44,7 +44,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 
 
-$config['base_url'] = 'https://system.ubkerp.com/webservice/';
+$config['base_url'] = 'https://easy.ubkerp.com/webservice/';
 // $config['base_url'] = 'http://192.168.0.109/newschoolERP/api/';
 
 /*
