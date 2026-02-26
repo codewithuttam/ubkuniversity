@@ -56,6 +56,7 @@ class Dashboard extends CI_Controller
 						http_response_code('200');
 						echo $dashboard_data;
 					} else {
+						
 						$data['student'] = $this->Dashboard_model->gettotalstudent($branchID, $active_session);
 						$data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
 						$data['teacher'] = $this->Dashboard_model->gettotalteacher($branchID);
