@@ -523,7 +523,7 @@ $config['proxy_ips'] = '';
 */
 $config['redis_host'] = 'erp-redis';
 $config['redis_port'] = 6379;
-$config['redis_password'] = null;// Set to null if no password is required
+$config['redis_password'] = 'Radis@2026docker';// Set to null if no password is required
 $config['redis_timeout'] = 0; // Timeout in seconds (0 for unlimited)
 
 /*

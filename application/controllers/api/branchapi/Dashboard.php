@@ -53,10 +53,12 @@ class Dashboard extends CI_Controller
 				}
 		  		     $dashboard_data = $this->redislib->get('dashboard_data_'.$branchID);
 					if ($dashboard_data !== null) {
+						
 						http_response_code('200');
+						echo "WELCOME FROM REDIS";
 						echo $dashboard_data;
 					} else {
-						
+						echo "NO DATA FROM REDIS";
 						$data['student'] = $this->Dashboard_model->gettotalstudent($branchID, $active_session);
 						$data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
 						$data['teacher'] = $this->Dashboard_model->gettotalteacher($branchID);
@@ -75,7 +77,7 @@ class Dashboard extends CI_Controller
 						$data['staff_absent'] = $staff_absent;
 						$this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
 						http_response_code('200');
-						echo json_encode($data);
+						echo json_encode($dashboard_data);
 						// Key not found OR Redis not available
 					}
 				//exit;
