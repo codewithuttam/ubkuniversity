@@ -84,7 +84,7 @@ class Transport_model extends CI_Model
 		$this->db->from ('vehicle_routes');
 		$this->db->where('vehicle_routes.fk_branchID',$branchID);
 		$this->db->join('transport_route', 'transport_route.id = vehicle_routes.route_id');
-		$this->db->group_by('vehicle_routes.route_id');
+		$this->db->group_by(array('vehicle_routes.route_id', 'transport_route.route_title', 'vehicle_routes.vehicle_id'));
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if($result>0)
@@ -182,7 +182,24 @@ class Transport_model extends CI_Model
 		}
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->limit($perPage, $offset);
-		$this->db->group_by('students.id');
+		$this->db->group_by(array(
+               'students.id',
+               'student_transport_routes.id',
+               'student_transport_routes.start_date',
+               'student_transport_routes.fk_route_id',
+               'students.admission_no',
+               'students.roll_no',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.dob',
+               'students.gender',
+               'students.mobileno',
+               'transport_route.route_title',
+               'classes.class',
+               'sections.section',
+               'categories.category'
+          ));
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -342,7 +359,17 @@ class Transport_model extends CI_Model
 			$this->db->join('vehicles', 'vehicles.id = vehicle_routes.vehicle_id');
 			$this->db->join('transport_route', 'transport_route.id = vehicle_routes.route_id');
 			$this->db->join('drivers', 'drivers.id = vehicle_routes.driver_id');
-			$this->db->group_by('vehicle_routes.id');
+			$this->db->group_by(array(
+               'vehicle_routes.id',
+               'transport_route.route_title',
+               'transport_route.fare',
+               'vehicle_routes.start_time',
+               'vehicle_routes.drop_time',
+               'vehicle_routes.type',
+               'drivers.name',
+               'vehicles.vehicle_no',
+               'vehicles.vehicle_model'
+          ));
 			$query = $this->db->get();
 			//echo $this->db->last_query(); exit;
 			$result = $query->num_rows();
@@ -417,7 +444,17 @@ class Transport_model extends CI_Model
 		$this->db->join('sections', 'sections.id = student_session.section_id','left');
 		$this->db->join('transaction_transport', 'transaction_transport.student_route_id = student_transport_routes.id','left');
 		$this->db->join('fee_receipt', 'fee_receipt.id = transaction_transport.receipt_id','left');
-		$this->db->group_by('student_transport_routes.fk_student_id');
+		$this->db->group_by(array(
+               'student_transport_routes.fk_student_id',
+               'student_transport_routes.id',
+               'students.firstname',
+               'students.lastname',
+               'classes.class',
+               'sections.section',
+               'transport_route.route_title',
+               'route_stoppage.stop_name',
+               'fee_receipt.payment_status'
+          ));
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -452,8 +489,18 @@ class Transport_model extends CI_Model
 			$this->db->where('student_session.section_id', $section_id);
 		}
 		$this->db->where('students.created_by', $branchID);
-		$this->db->from('students');
-		$this->db->group_by('students.id');
+          $this->db->from('students');
+          $this->db->group_by(array(
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'classes.id',
+               'sections.id'
+          ));
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if($result>0)
@@ -485,7 +532,17 @@ class Transport_model extends CI_Model
 		$this->db->where('students.created_by', $branchID);
 		$this->db->from('students');
 		$this->db->limit($perPage, $offset);
-        $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'classes.id',
+               'sections.id'
+          ));
 		$query = $this->db->get();
 		//echo $this->db->last_query();exit;
 		return $query->result_array();
@@ -679,7 +736,17 @@ class Transport_model extends CI_Model
 		$this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id');
 		//$this->db->where("DATE_FORMAT(student_transport_routes.start_date,'%Y-%m') <=", $yearMonth);
 		$this->db->from('students');
-		$this->db->group_by('students.id');
+		$this->db->group_by(array(
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'classes.class',
+               'classes.id',
+               'sections.section',
+               'sections.id',
+               'student_transport_routes.start_date',
+               'student_transport_routes.rootCost'
+          ));
 		$query = $this->db->get();
 		// echo $this->db->last_query(); exit;
 		return $query->result_array();

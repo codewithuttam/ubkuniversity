@@ -364,6 +364,10 @@ class Staff_model extends CI_Model
 		$this->db->where('staff.fk_branchID', $branchID);
 		$this->db->where('staff.status', 'active');
 		$this->db->where('roles.is_active', 1);
+		// exclude teacher role from list for branch id 37
+		if($branchID== 37){
+			$this->db->where('staff.fk_roleid!=', 18);
+		}
 		$this->db->join('roles', 'roles.id = staff.fk_roleid', 'left');
 		$this->db->join('department', 'department.id = staff.department', 'left');
 		$this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');

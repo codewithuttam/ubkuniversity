@@ -28,6 +28,9 @@ class Dashboard_model extends CI_Model
 	{
 		$this->db->select('staff.id');
 		$this->db->from('staff');
+		if($branchID== 37){
+			$this->db->where('staff.fk_roleid!=', 18);
+		}
 		$this->db->where('fk_branchID', $branchID);
 		$this->db->where('status', 'Active');
 		$query = $this->db->get();

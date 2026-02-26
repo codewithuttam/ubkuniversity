@@ -24,7 +24,22 @@ class FeesCollection_model extends CI_Model
           $this->db->where('students.created_by', $branchID);
           $this->db->where('students.Profile_status', 'Completed');
           $this->db->from('students');
-          $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'students.admission_no',
+               'students.roll_no',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'admission_details.payment_status',
+               'admission_details.due_amount_payment_date',
+               'admission_details.due_amount',
+               'classes.id',
+               'sections.id'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -68,7 +83,15 @@ class FeesCollection_model extends CI_Model
           $this->db->where('students.created_by', $branchID);
           $this->db->where('student_session.session_id', $academy_session_id);
           $this->db->from('students');
-          $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'students.admission_no',
+               'students.roll_no'
+          ));
           $query = $this->db->get();
           return $query->result_array();
           // print_r($data); exit;
@@ -128,7 +151,17 @@ class FeesCollection_model extends CI_Model
           $this->db->where("emi.status", $paymentStatus);
           $this->db->where('students.created_by', $branchID);
           $this->db->from('students');
-          $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'emi.status',
+               'emi.emi_date'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -144,7 +177,14 @@ class FeesCollection_model extends CI_Model
           $this->db->from('students');
           $this->db->where('students.id', $studentId);
           $this->db->where('students.created_by', $branchID);
-          $this->db->group_by('emi.id');
+          $this->db->group_by(array(
+               'emi.id',
+               'emi.status',
+               'emi.emi_date',
+               'emi.amount',
+               'emi.name',
+               'emi.fk_admission_id'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -163,7 +203,13 @@ class FeesCollection_model extends CI_Model
           $this->db->where('students.id', $studentId);
           $this->db->where('students.created_by', $branchID);
           $this->db->where("DATE(emi.emi_date) BETWEEN '$start_date' AND '$end_date'");
-          $this->db->group_by('emi.id');
+          $this->db->group_by(array(
+               'emi.id',
+               'emi.status',
+               'emi.emi_date',
+               'emi.amount',
+               'emi.name'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -180,7 +226,15 @@ class FeesCollection_model extends CI_Model
           $this->db->from('students');
           $this->db->where('students.id', $studentId);
           $this->db->where('students.created_by', $branchID);
-          $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'students.admission_no',
+               'students.roll_no'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -633,7 +687,11 @@ class FeesCollection_model extends CI_Model
           $this->db->where('students.id', $student_id);
           $this->db->where('student_fees_master.fee_session_group_id', $fees_master['id']);
           $this->db->from('students');
-          $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'fee_groups_feetype.duration',
+               'fee_groups_feetype.id'
+          ));
           $query = $this->db->get();
           // echo "<pre>";
           // echo $this->db->last_query();
@@ -700,7 +758,11 @@ class FeesCollection_model extends CI_Model
           $this->db->where('students.id', $student_id);
           $this->db->where('student_fees_master.fee_session_group_id', $fees_master['id']);
           $this->db->from('students');
-          $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'fee_groups_feetype.duration',
+               'fee_groups_feetype.id'
+          ));
           $query = $this->db->get();
           $result = $query->num_rows();
           if ($result > 0) {
@@ -763,7 +825,19 @@ class FeesCollection_model extends CI_Model
           $this->db->where("emi.fk_student_id", $fk_student_id);
           $this->db->where("students.created_by", $branchID);
           $this->db->from('students');
-          $this->db->group_by('students.id');
+          $this->db->group_by(array(
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'emi.emi_date',
+               'emi.amount',
+               'emi.name',
+               'emi.emi_discount'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -1142,7 +1216,24 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_receipt.addmission_id", 0);
           $this->db->where("fee_receipt.fk_branchID", $branchID);
           $this->db->from('fee_receipt');
-          $this->db->group_by('fee_receipt.id');
+          $this->db->group_by(array(
+               'fee_receipt.id',
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'fee_receipt.receipt_no',
+               'fee_receipt.receipt_date',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.receipt_type',
+               'fee_receipt.Fees_info',
+               'fee_receipt.payment_mode',
+               'fee_receipt.TxnId',
+               'students.ec_no'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -1205,7 +1296,24 @@ class FeesCollection_model extends CI_Model
           $this->db->where("DATE(fee_receipt.receipt_date) BETWEEN '$start_date' AND '$end_date'");
           $this->db->where("fee_receipt.addmission_id", "0");
           $this->db->from('fee_receipt');
-          $this->db->group_by('fee_receipt.id');
+          $this->db->group_by(array(
+               'fee_receipt.id',
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'fee_receipt.receipt_no',
+               'fee_receipt.receipt_date',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.receipt_type',
+               'fee_receipt.Fees_info',
+               'fee_receipt.payment_mode',
+               'fee_receipt.TxnId',
+               'students.ec_no'
+          ));
           $query = $this->db->get();
           //echo $this->db->last_query(); exit;
           return $query->result_array();
@@ -1241,7 +1349,23 @@ class FeesCollection_model extends CI_Model
           $this->db->join('student_trasport_fees_master as stfm_parent', 'stfm_parent.fk_receipt_id = fee_receipt.parent_recipt_id', 'left');
           $this->db->where("DATE(fee_receipt.receipt_date) BETWEEN '$start_date' AND '$end_date'");
           $this->db->from('fee_receipt');
-          $this->db->group_by('fee_receipt.id');
+          $this->db->group_by(array(
+               'fee_receipt.id',
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'fee_receipt.receipt_no',
+               'fee_receipt.receipt_date',
+               'fee_receipt.receipt_type',
+               'fee_receipt.Fees_info',
+               'fee_receipt.payment_mode',
+               'fee_receipt.TxnId',
+               'students.ec_no'
+          ));
           $query = $this->db->get();
         //  echo $this->db->last_query(); exit;
           return $query->result_array();
@@ -1278,7 +1402,24 @@ class FeesCollection_model extends CI_Model
           $this->db->join('fee_groups_feetype', 'fee_groups_feetype.id = student_fees_master.fee_session_group_id');
           $this->db->where("DATE(fee_receipt.receipt_date) BETWEEN '$start_date' AND '$end_date'");
           $this->db->from('fee_receipt');
-          $this->db->group_by('fee_receipt.id');
+          $this->db->group_by(array(
+               'fee_receipt.id',
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'fee_receipt.receipt_no',
+               'fee_receipt.receipt_date',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.receipt_type',
+               'fee_receipt.Fees_info',
+               'fee_receipt.payment_mode',
+               'fee_receipt.TxnId',
+               'students.ec_no'
+          ));
           $query = $this->db->get();
           //echo $this->db->last_query(); exit;
           return $query->result_array();
@@ -1315,7 +1456,24 @@ class FeesCollection_model extends CI_Model
           }
           $this->db->where("fee_receipt.fk_branchID", $branchID);
           $this->db->where("DATE(admission_details.created_at) BETWEEN '$start_date' AND '$end_date'");
-          $this->db->group_by('fee_receipt.id');
+          $this->db->group_by(array(
+               'fee_receipt.id',
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'fee_receipt.receipt_no',
+               'fee_receipt.receipt_date',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.receipt_type',
+               'fee_receipt.payment_mode',
+               'fee_receipt.TxnId',
+               'students.ec_no',
+               'fees_name'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -1333,7 +1491,37 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_receipt.id", $receipt_id);
           $this->db->where("students.created_by", $branchID);
           $this->db->from('students');
-          $this->db->group_by('student_fees_master.id');
+          $this->db->group_by(array(
+               'student_fees_master.id',
+               'students.id',
+               'students.roll_no',
+               'students.address',
+               'students.admission_no',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'student_fees_master.fess_collect_date',
+               'student_fees_master.amount',
+               'student_fees_master.late_fine',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.receipt_no',
+               'fee_receipt.receipt_date',
+               'feetype.type',
+               'feetype.fees_duration',
+               'fee_receipt.payment_mode',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.notes',
+               'fee_receipt.fees_discount',
+               'fee_receipt.due_amount',
+               'student_fees_master.fee_collect_for',
+               'fee_receipt.total_payable_amount',
+               'fee_receipt.next_due_date',
+               'fee_receipt.total_fine',
+               'fee_receipt.fine_details'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -1348,7 +1536,27 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_receipt.id", $receipt_id);
           $this->db->where("students.created_by", $branchID);
           $this->db->from('students');
-          $this->db->group_by('fee_receipt.id');
+          $this->db->group_by(array(
+               'fee_receipt.id',
+               'students.id',
+               'students.admission_no',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'fee_receipt.receipt_date',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.receipt_no',
+               'fee_receipt.payment_mode',
+               'fee_receipt.notes',
+               'fee_receipt.fees_discount',
+               'fee_receipt.due_amount',
+               'fee_receipt.total_payable_amount',
+               'fee_receipt.next_due_date',
+               'fee_receipt.Fees_info'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -1365,7 +1573,27 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_receipt.id", $receipt_id);
           $this->db->where("students.created_by", $branchID);
           $this->db->from('students');
-          $this->db->group_by('sell_product.id');
+          $this->db->group_by(array(
+               'sell_product.id',
+               'students.id',
+               'students.firstname',
+               'students.lastname',
+               'students.father_name',
+               'students.guardian_phone',
+               'classes.class',
+               'sections.section',
+               'fee_receipt.receipt_amount',
+               'fee_receipt.receipt_no',
+               'fee_receipt.receipt_date',
+               'fee_receipt.payment_mode',
+               'fee_receipt.notes',
+               'fee_receipt.fees_discount',
+               'product.name',
+               'sell_product.quantity',
+               'sell_product.total_price',
+               'fee_receipt.total_payable_amount',
+               'fee_receipt.due_amount'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -1401,7 +1629,10 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_groups_feetype.class_id", $class_id);
           $this->db->where("categories.is_active", 'yes');
           $this->db->from('categories');
-          $this->db->group_by('categories.id');
+          $this->db->group_by(array(
+               'categories.id',
+               'categories.category'
+          ));
           $query = $this->db->get();
           return $query->result_array();
      }

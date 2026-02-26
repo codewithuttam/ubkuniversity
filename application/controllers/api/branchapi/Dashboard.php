@@ -74,7 +74,7 @@ class Dashboard extends CI_Controller
 						$data['staff_absent'] = $staff_absent;
 						$this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
 						http_response_code('200');
-						echo json_encode($dashboard_data);
+						echo json_encode($data);
 						// Key not found OR Redis not available
 					}
 				//exit;
