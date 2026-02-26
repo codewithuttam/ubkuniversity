@@ -25,8 +25,8 @@ class Dashboard extends CI_Controller
 		// $redis->connect('erp-redis', 6379);
 		// $redis->auth('Radis@2026docker');
 		// echo $redis->ping();
-		$response = $this->redislib->getClient()->ping();
-		echo $response;
+		  $ping = $this->redislib->getClient()->ping();
+		//echo $response;
 
 		 $method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
@@ -62,10 +62,11 @@ class Dashboard extends CI_Controller
 					if ($dashboard_data !== null) {
 						
 						http_response_code('200');
-						echo "WELCOME FROM REDIS";
+						//echo "WELCOME FROM REDIS";
 						echo $dashboard_data;
 					} else {
-						echo "NO DATA FROM REDIS";
+						//echo "NO DATA FROM REDIS";
+						$data=['ping'=>$ping];
 						$data['student'] = $this->Dashboard_model->gettotalstudent($branchID, $active_session);
 						$data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
 						$data['teacher'] = $this->Dashboard_model->gettotalteacher($branchID);
@@ -84,7 +85,7 @@ class Dashboard extends CI_Controller
 						$data['staff_absent'] = $staff_absent;
 						$this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
 						http_response_code('200');
-						echo json_encode($dashboard_data);
+						echo json_encode($data);
 						// Key not found OR Redis not available
 					}
 				//exit;
