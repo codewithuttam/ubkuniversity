@@ -521,9 +521,10 @@ $config['proxy_ips'] = '';
 | Custom Redis configuration settings for use with RedisLib.
 |
 */
-$config['redis_host'] = 'erp-redis';
+$config['redis_host'] = '127.0.0.1';
 $config['redis_port'] = 6379;
 $config['redis_password'] = 'Radis@2026docker';// Set to null if no password is required
+//$config['redis_password'] = null;// Set to null if no password is required
 $config['redis_timeout'] = 0; // Timeout in seconds (0 for unlimited)
 
 /*

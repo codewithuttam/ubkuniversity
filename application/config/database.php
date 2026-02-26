@@ -81,6 +81,7 @@ $query_builder = TRUE;
 $db['default'] = array(
 	'dsn'	=> '',
 	'hostname' => 'erp-mysql',
+	//'hostname' => '127.0.0.1',
     'port'=>'3306',
     'username' =>'root',
 	//'password' => 'ubk@12345',

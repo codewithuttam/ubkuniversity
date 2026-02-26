@@ -21,6 +21,13 @@ class Dashboard extends CI_Controller
 
 	public function index()
 	{
+		// $redis = new Redis();
+		// $redis->connect('erp-redis', 6379);
+		// $redis->auth('Radis@2026docker');
+		// echo $redis->ping();
+		$response = $this->redislib->getClient()->ping();
+		echo $response;
+
 		 $method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
