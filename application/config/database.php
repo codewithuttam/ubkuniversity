@@ -81,11 +81,11 @@ $query_builder = TRUE;
 // Database Settings loaded from .env
 $db['default'] = array(
     'dsn'      => '',
-    'hostname' => isset($_ENV['DB_HOSTNAME']) ? $_ENV['DB_HOSTNAME'] : (isset($_SERVER['DB_HOSTNAME']) ? $_SERVER['DB_HOSTNAME'] : '127.0.0.1'),
-    'port'     => isset($_ENV['DB_PORT']) ? $_ENV['DB_PORT'] : (isset($_SERVER['DB_PORT']) ? $_SERVER['DB_PORT'] : '3307'),
-    'username' => isset($_ENV['DB_USERNAME']) ? $_ENV['DB_USERNAME'] : (isset($_SERVER['DB_USERNAME']) ? $_SERVER['DB_USERNAME'] : 'root'),
-    'password' => isset($_ENV['DB_PASSWORD']) ? $_ENV['DB_PASSWORD'] : (isset($_SERVER['DB_PASSWORD']) ? $_SERVER['DB_PASSWORD'] : 'ubk@12345'),
-    'database' => isset($_ENV['DB_DATABASE']) ? $_ENV['DB_DATABASE'] : (isset($_SERVER['DB_DATABASE']) ? $_SERVER['DB_DATABASE'] : 'tatadav_exam'),
+    'hostname' => getenv('DB_HOSTNAME') ?: (isset($_ENV['DB_HOSTNAME']) ? $_ENV['DB_HOSTNAME'] : (isset($_SERVER['DB_HOSTNAME']) ? $_SERVER['DB_HOSTNAME'] : '127.0.0.1')),
+    'port'     => getenv('DB_PORT') ?: (isset($_ENV['DB_PORT']) ? $_ENV['DB_PORT'] : (isset($_SERVER['DB_PORT']) ? $_SERVER['DB_PORT'] : '3307')),
+    'username' => getenv('DB_USERNAME') ?: (isset($_ENV['DB_USERNAME']) ? $_ENV['DB_USERNAME'] : (isset($_SERVER['DB_USERNAME']) ? $_SERVER['DB_USERNAME'] : 'root')),
+    'password' => getenv('DB_PASSWORD') ?: (isset($_ENV['DB_PASSWORD']) ? $_ENV['DB_PASSWORD'] : (isset($_SERVER['DB_PASSWORD']) ? $_SERVER['DB_PASSWORD'] : 'ubk@12345')),
+    'database' => getenv('DB_DATABASE') ?: (isset($_ENV['DB_DATABASE']) ? $_ENV['DB_DATABASE'] : (isset($_SERVER['DB_DATABASE']) ? $_SERVER['DB_DATABASE'] : 'tatadav_exam')),
     'dbdriver' => 'mysqli',
     'dbprefix' => '',
     'pconnect' => FALSE,
