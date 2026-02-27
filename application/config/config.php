@@ -527,10 +527,17 @@ $config['proxy_ips'] = '';
 | Custom Redis configuration settings for use with RedisLib.
 |
 */
-$config['redis_host'] = isset($_ENV['REDIS_HOST']) ? $_ENV['REDIS_HOST'] : (isset($_SERVER['REDIS_HOST']) ? $_SERVER['REDIS_HOST'] : '127.0.0.1');
-$config['redis_port'] = isset($_ENV['REDIS_PORT']) ? $_ENV['REDIS_PORT'] : (isset($_SERVER['REDIS_PORT']) ? $_SERVER['REDIS_PORT'] : 6379);
-$config['redis_password'] = (isset($_ENV['REDIS_PASSWORD']) && $_ENV['REDIS_PASSWORD'] !== '') ? $_ENV['REDIS_PASSWORD'] : ((isset($_SERVER['REDIS_PASSWORD']) && $_SERVER['REDIS_PASSWORD'] !== '') ? $_SERVER['REDIS_PASSWORD'] : null);
-$config['redis_timeout'] = isset($_ENV['REDIS_TIMEOUT']) ? $_ENV['REDIS_TIMEOUT'] : (isset($_SERVER['REDIS_TIMEOUT']) ? $_SERVER['REDIS_TIMEOUT'] : 0);
+if (ENVIRONMENT == 'production') {
+    $config['redis_host'] =  'erp-redis';
+    $config['redis_port'] = 6379;
+    $config['redis_password'] =  'Radis@2026docker';
+    $config['redis_timeout'] = 0;
+} else {
+    $config['redis_host'] =  '127.0.0.1';
+    $config['redis_port'] = 6379;
+    $config['redis_password'] =  null;
+    $config['redis_timeout'] = 0;
+}
 
 /*
 |--------------------------------------------------------------------------
