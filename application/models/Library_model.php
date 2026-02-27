@@ -98,7 +98,7 @@ class Library_model extends CI_Model
 			$this->db->where('student_session.section_id', $sectionID);
 		}
 		$this->db->limit($perPage, $offset);
-		$this->db->group_by('students.id');
+		$this->db->group_by(array('students.id', 'students.admission_no', 'students.roll_no', 'students.firstname', 'students.lastname', 'classes.class', 'sections.section', 'students.father_name', 'students.dob', 'students.gender', 'students.mobileno', 'categories.category', 'libarary_members.library_card_no', 'libarary_members.id'));
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if($result>0)

@@ -43,8 +43,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |
 */
 
-
-$config['base_url'] = 'https://easy.ubkerp.com/webservice/';
+if (ENVIRONMENT === 'production') {
+    $config['base_url'] = 'https://easy.ubkerp.com/webservice/';
+} else {
+    // Dynamic base_url for development
+    $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
+    $domainName = $_SERVER['HTTP_HOST'];
+    $config['base_url'] = $protocol . $domainName . '/easy_erp/';
+}
 
 
 /*
@@ -521,12 +527,10 @@ $config['proxy_ips'] = '';
 | Custom Redis configuration settings for use with RedisLib.
 |
 */
-//$config['redis_host'] = '127.0.0.1';
-$config['redis_host'] = 'erp-redis';
-$config['redis_port'] = 6379;
-$config['redis_password'] = 'Radis@2026docker';// Set to null if no password is required
-//$config['redis_password'] = null;// Set to null if no password is required
-$config['redis_timeout'] = 0; // Timeout in seconds (0 for unlimited)
+$config['redis_host'] = isset($_ENV['REDIS_HOST']) ? $_ENV['REDIS_HOST'] : (isset($_SERVER['REDIS_HOST']) ? $_SERVER['REDIS_HOST'] : '127.0.0.1');
+$config['redis_port'] = isset($_ENV['REDIS_PORT']) ? $_ENV['REDIS_PORT'] : (isset($_SERVER['REDIS_PORT']) ? $_SERVER['REDIS_PORT'] : 6379);
+$config['redis_password'] = (isset($_ENV['REDIS_PASSWORD']) && $_ENV['REDIS_PASSWORD'] !== '') ? $_ENV['REDIS_PASSWORD'] : ((isset($_SERVER['REDIS_PASSWORD']) && $_SERVER['REDIS_PASSWORD'] !== '') ? $_SERVER['REDIS_PASSWORD'] : null);
+$config['redis_timeout'] = isset($_ENV['REDIS_TIMEOUT']) ? $_ENV['REDIS_TIMEOUT'] : (isset($_SERVER['REDIS_TIMEOUT']) ? $_SERVER['REDIS_TIMEOUT'] : 0);
 
 /*
 |--------------------------------------------------------------------------

@@ -58,9 +58,19 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
  *
  * NOTE: If you change these, also change the error_reporting() code below
  */
+
+	// Load .env file
+	if (file_exists(__DIR__ . '/vendor/autoload.php')) {
+		require_once __DIR__ . '/vendor/autoload.php';
+		if (class_exists('Dotenv\Dotenv')) {
+			$dotenv = Dotenv\Dotenv::createImmutable(__DIR__);
+			$dotenv->safeLoad();
+		}
+	}
+
     date_default_timezone_set("Asia/Kolkata");
    //date_default_timezone_set("Asia/Kathmandu"); /* Nepal Time Zone*/
-	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+	define('ENVIRONMENT', isset($_ENV['CI_ENV']) ? $_ENV['CI_ENV'] : (isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development'));
 
 /*
  *---------------------------------------------------------------

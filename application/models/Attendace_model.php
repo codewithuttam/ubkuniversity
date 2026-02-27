@@ -310,7 +310,7 @@ class Attendace_model extends CI_Model
 		$this->db->where('student_session.id', $student_session_id);
 		$this->db->where('student_session.fk_createdby', $branchID);
 		$this->db->from('student_session');
-		$this->db->group_by('students.id');
+		$this->db->group_by(['students.id', 'student_session.id']);
 		$query = $this->db->get();
 		$result = $query->result_array();
 		return $result;

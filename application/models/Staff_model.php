@@ -791,7 +791,7 @@ class Staff_model extends CI_Model
 		$this->db->where('teacher_subjects.is_active', 'Yes');
 		$this->db->from('teacher_subjects');
 		$this->db->join('subjects', 'subjects.id = teacher_subjects.subject_id');
-		$this->db->group_by('subjects.id');
+		$this->db->group_by(array('subjects.id', 'subjects.name'));
 		//$this->db->join('classes', 'classes.id = teacher_subjects.class_id');
 		$query = $this->db->get();
 		$result = $query->num_rows();

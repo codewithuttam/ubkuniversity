@@ -84,7 +84,7 @@ class Admin_model extends CI_Model
 		$this->db->where('admin_permission.fk_admin_id', $adminID);
 		$this->db->where('menus.status', 'Active');
 		$this->db->order_by('menus.menu_id', 'ASC');
-		$this->db->group_by('menus.menu_id');
+		$this->db->group_by(array('menus.menu_id', 'menus.name'));
 		$query = $this->db->get();;
 		if ($query->num_rows() > 0) {
 			return $query->result_array();
@@ -105,7 +105,7 @@ class Admin_model extends CI_Model
 		$this->db->where('submenu_permission.fk_role_id', $roleID);
 		$this->db->where('menus.menu_id', $menu_id);
 		$this->db->where('submenu.status', 'Active');
-		$this->db->group_by('submenu.submenu_id');
+		$this->db->group_by(array('submenu.submenu_id', 'submenu.name', 'submenu_permission.add_permission', 'submenu_permission.view_permission', 'submenu_permission.update_permission', 'submenu_permission.delete_permission', 'menus.menu_id'));
 		$this->db->order_by('submenu.submenu_id', 'ASC');
 		$query = $this->db->get();
 		if ($query->num_rows() > 0) {

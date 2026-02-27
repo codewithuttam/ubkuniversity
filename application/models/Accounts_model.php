@@ -647,7 +647,7 @@ class Accounts_model extends CI_Model
 		$this->db->join('classes', 'classes.id = courses_subjects.class_id');
 		$this->db->where('courses_subjects.fk_branch_id', $branchID);
 		$this->db->where('courses_subjects.fk_coursesid', $id);
-		$this->db->group_by('courses_subjects.class_id');
+		$this->db->group_by('courses_subjects.class_id, classes.class');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {

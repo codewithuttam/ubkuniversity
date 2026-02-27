@@ -25,8 +25,8 @@ class Dashboard extends CI_Controller
 		// $redis->connect('erp-redis', 6379);
 		// $redis->auth('Radis@2026docker');
 		// echo $redis->ping();
-		  //$ping = $this->redislib->getClient()->ping();
-		//echo $response;
+		//   $response = $this->redislib->getClient()->ping();
+		// echo $response;
 
 		 $method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {

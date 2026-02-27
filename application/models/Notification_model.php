@@ -356,7 +356,7 @@ class Notification_model extends CI_Model
 		$this->db->join('students', 'students.id = student_session.student_id ');
 		$this->db->where('messages.id', $id);
 		$this->db->where('messages.fk_staffID', $staffID);
-		$this->db->group_by('students.id');
+		$this->db->group_by('students.id, students.firstname, students.lastname, students.roll_no');
 		$this->db->order_by('students.roll_no', 'asc');
 		$query = $this->db->get();
 		$result = $query->num_rows();

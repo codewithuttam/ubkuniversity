@@ -218,7 +218,7 @@ class Store_model extends CI_Model
 		if ($student_id != '') {
 			$this->db->where('student_session.student_id', $student_id);
 		}
-		$this->db->group_by('fee_receipt.id');
+		$this->db->group_by('fee_receipt.id, fee_receipt.receipt_no, fee_receipt.Fees_info, fee_receipt.receipt_amount, fee_receipt.fees_discount, fee_receipt.receipt_date, fee_receipt.recived_by, fee_receipt.payment_status, fee_receipt.created_at');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		return $query->result_array();

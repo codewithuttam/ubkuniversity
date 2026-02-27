@@ -22,11 +22,11 @@ class Student_model extends CI_Model
 		if ($result > 0) {
 			$row = $query->row_array();
 			$batchID = $row['fk_batch_id'];
-			$this->db->select('*');
+			$this->db->select('subjects.*');
 			$this->db->where('batch_subjects.fk_batch_id', $batchID);
 			$this->db->from('batch_subjects');
 			$this->db->join('subjects', 'subjects.id = batch_subjects.subject_id');
-			$this->db->group_by("subject_id");
+			$this->db->group_by("subjects.id");
 
 			$query = $this->db->get();
 			return $query->result_array();
@@ -135,6 +135,7 @@ class Student_model extends CI_Model
 	public function getstudentTotalRowsLoginCredentialList($branchID, $classID = NULL, $sectionID = NULL, $activeSession = NULL, $keyword = NULL)
 	{
 		$this->db->distinct();
+		$this->db->select('students.id');
 		$this->db->where('created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		if ($classID != '') {

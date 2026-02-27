@@ -970,7 +970,7 @@ class Academy_model extends CI_Model
 		$this->db->from('class_subjects');
 		$this->db->where('class_subjects.class_id', $class_id);
 		$this->db->where('class_subjects.branchID', $branchID);
-		$this->db->group_by('class_subjects.id');
+		$this->db->group_by(array('class_subjects.id', 'class_subjects.subject_id'));
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -991,7 +991,7 @@ class Academy_model extends CI_Model
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->where('subjects.subject_type!=', 'extra_curricular_activities');
-		$this->db->group_by('subjects.id');
+		$this->db->group_by(array('subjects.id', 'subjects.name'));
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -1015,7 +1015,7 @@ class Academy_model extends CI_Model
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
-		$this->db->group_by('subjects.id');
+		$this->db->group_by(array('subjects.id', 'subjects.name'));
 		$query = $this->db->get();
 		//echo $this->db->last_query();exit;
 		$result = $query->num_rows();
