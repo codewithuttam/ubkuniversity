@@ -78,36 +78,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $active_group = 'default';
 $query_builder = TRUE;
 
-// Default values based on ENVIRONMENT
-if (ENVIRONMENT === 'production') {
-    $db_hostname = 'erp-mysql';
-    $db_username = 'root';
-    $db_password = 'kbu@2026!!#';
-    $db_database = 'schoolerp';
-    $db_port = 3306;
-} else {
-    $db_hostname = '127.0.0.1';
-    $db_username = 'root';
-    $db_password = 'ubk@12345';
-    $db_database = 'tatadav_exam';
-    $db_port = 3307;
-}
-
-// Override with .env variables if available
-$db_hostname = getenv('DB_HOSTNAME') ?: (isset($_ENV['DB_HOSTNAME']) ? $_ENV['DB_HOSTNAME'] : (isset($_SERVER['DB_HOSTNAME']) ? $_SERVER['DB_HOSTNAME'] : $db_hostname));
-$db_username = getenv('DB_USERNAME') ?: (isset($_ENV['DB_USERNAME']) ? $_ENV['DB_USERNAME'] : (isset($_SERVER['DB_USERNAME']) ? $_SERVER['DB_USERNAME'] : $db_username));
-$db_password = getenv('DB_PASSWORD') ?: (isset($_ENV['DB_PASSWORD']) ? $_ENV['DB_PASSWORD'] : (isset($_SERVER['DB_PASSWORD']) ? $_SERVER['DB_PASSWORD'] : $db_password));
-$db_database = getenv('DB_DATABASE') ?: (isset($_ENV['DB_DATABASE']) ? $_ENV['DB_DATABASE'] : (isset($_SERVER['DB_DATABASE']) ? $_SERVER['DB_DATABASE'] : $db_database));
-$db_port     = getenv('DB_PORT')     ?: (isset($_ENV['DB_PORT'])     ? $_ENV['DB_PORT']     : (isset($_SERVER['DB_PORT'])     ? $_SERVER['DB_PORT']     : $db_port));
-
-// Database Settings
+// Database Settings loaded from .env
 $db['default'] = array(
     'dsn'      => '',
-    'hostname' => $db_hostname,
-    'port'     => $db_port,
-    'username' => $db_username,
-    'password' => $db_password,
-    'database' => $db_database,
+    'hostname' => getenv('DB_HOSTNAME') ?: (isset($_ENV['DB_HOSTNAME']) ? $_ENV['DB_HOSTNAME'] : (isset($_SERVER['DB_HOSTNAME']) ? $_SERVER['DB_HOSTNAME'] : '')),
+    'port'     => getenv('DB_PORT') ?: (isset($_ENV['DB_PORT']) ? $_ENV['DB_PORT'] : (isset($_SERVER['DB_PORT']) ? $_SERVER['DB_PORT'] : '3307')),
+    'username' => getenv('DB_USERNAME') ?: (isset($_ENV['DB_USERNAME']) ? $_ENV['DB_USERNAME'] : (isset($_SERVER['DB_USERNAME']) ? $_SERVER['DB_USERNAME'] : '')),
+    'password' => getenv('DB_PASSWORD') ?: (isset($_ENV['DB_PASSWORD']) ? $_ENV['DB_PASSWORD'] : (isset($_SERVER['DB_PASSWORD']) ? $_SERVER['DB_PASSWORD'] : '')),
+    'database' => getenv('DB_DATABASE') ?: (isset($_ENV['DB_DATABASE']) ? $_ENV['DB_DATABASE'] : (isset($_SERVER['DB_DATABASE']) ? $_SERVER['DB_DATABASE'] : '')),
     'dbdriver' => 'mysqli',
     'dbprefix' => '',
     'pconnect' => FALSE,
