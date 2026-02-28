@@ -2458,7 +2458,7 @@ class Exam_model extends CI_Model
 	}
 	public function getstudentdatabyExams($branchID, $studentID)
 	{
-		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,students.roll_no,students.image,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*');
+		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,students.roll_no,students.image,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*,students.aadhaar_number,students.father_name,students.mother_name,students.dob,students.blood_group');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
