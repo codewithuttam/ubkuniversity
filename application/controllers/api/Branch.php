@@ -75,6 +75,8 @@ class Branch extends CI_Controller
 						$tokenData['role'] = $roll;
 						$tokenData['active_session'] = @$active_sessionData[0]['session_id'];
 						$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
+						$data[0]['active_session_title'] = @$academy_session[0]['name'];
+
 
 						$jwtToken = $this->objOfJwt->GenerateToken($tokenData);
 						if ($data[0]['type_branch'] == 'single_branch') {

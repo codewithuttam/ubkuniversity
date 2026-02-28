@@ -132,14 +132,14 @@ class Exam extends CI_Controller
 				}
 				// echo "<pre>";
 				// print_r($params['schedule']); exit;
-				 if($this->Exam_model->editExamSchedule($params))
-				 {		http_response_code('200');
-						$arr = array('Status' => "Success", 'data' =>[]);
-				 }else{
-					    http_response_code('200');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Something went wrong");
-				 }
-				 echo json_encode($arr);
+				if ($this->Exam_model->editExamSchedule($params)) {
+					http_response_code('200');
+					$arr = array('Status' => "Success", 'data' => []);
+				} else {
+					http_response_code('200');
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "Something went wrong");
+				}
+				echo json_encode($arr);
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
@@ -168,7 +168,7 @@ class Exam extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$sessionID = $jwtData['active_session'];
-				$totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID'=>$branchID,'session_id'=>$sessionID));
+				$totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
 				//echo $totalRows; exit;
 				if ($totalRows > $perPage) {
 					$totalPages = ceil($totalRows / $perPage);
@@ -182,7 +182,7 @@ class Exam extends CI_Controller
 						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
 					} else {
 						$offset = ($page - 1) * $perPage;
-						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset,$sessionID)) {
+						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset, $sessionID)) {
 							$i = 1;
 							foreach ($data as $key => $exams) {
 								//print_r($exams);exit;
@@ -841,13 +841,13 @@ class Exam extends CI_Controller
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 					$admitcard_settings = $this->Common_model->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
 					if (count($admitcard_settings) > 0) {
-						$room_no_show=$admitcard_settings[0]['room_no'];
-						$subject_show =$admitcard_settings[0]['subject_show'];
-					}else{
-						$subject_show='Yes';
-						$room_no_show='No';
-		            }
-					$studentDetails = $this->Exam_model->getstudentlistbyclasssection($class_id, $section_id,$examID,$room_no_show,$active_session,$subject_show);
+						$room_no_show = $admitcard_settings[0]['room_no'];
+						$subject_show = $admitcard_settings[0]['subject_show'];
+					} else {
+						$subject_show = 1;
+						$room_no_show = 0;
+					}
+					$studentDetails = $this->Exam_model->getstudentlistbyclasssection($class_id, $section_id, $examID, $room_no_show, $active_session, $subject_show);
 					$general_setting = $this->Branch_model->genral_settings($branchID);
 					http_response_code('200');
 					$arr = array(
@@ -856,7 +856,7 @@ class Exam extends CI_Controller
 						'student_details' => $studentDetails,
 						'general_setting' => $general_setting,
 						'receipt_info' => $receipt_info,
-						'admitcard_settings'=>$admitcard_settings
+						'admitcard_settings' => $admitcard_settings
 					);
 				} else {
 					$arr = array(
@@ -1783,7 +1783,7 @@ class Exam extends CI_Controller
 					$sections = $this->Academy_model->searchsectionoftheClass($params['arg']['class_id'], $branchID);
 					foreach ($sections as $section) {
 						$insert_array = array(
-							'reportCardTitle'=>$params['arg']['reportCardTitle'],
+							'reportCardTitle' => $params['arg']['reportCardTitle'],
 							'class_id' => $params['arg']['class_id'],
 							'section_id' => $section['value'],
 							'class_teacher_sign' => $params['arg']['classteachersign_' . $section['value']],
@@ -1832,7 +1832,7 @@ class Exam extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$sessionID = $jwtData['active_session'];
-				$totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID'=>$branchID,'session_id'=>$sessionID));
+				$totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
 				if ($totalRows > $perPage) {
 					$totalPages = ceil($totalRows / $perPage);
 				} else {
@@ -1845,7 +1845,7 @@ class Exam extends CI_Controller
 						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
 					} else {
 						$offset = ($page - 1) * $perPage;
-						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset,$sessionID)) {
+						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset, $sessionID)) {
 							$i = 1;
 							foreach ($data as $key => $exams) {
 								//print_r($exams);
@@ -2226,7 +2226,7 @@ class Exam extends CI_Controller
 				}
 				$page = $this->input->get('page');
 				$perPage = $this->input->get('per_page');
-                $arr = withpagination('class_room', array("fk_branchID" => $branchID), $page, $perPage);
+				$arr = withpagination('class_room', array("fk_branchID" => $branchID), $page, $perPage);
 				echo json_encode($arr);
 			} catch (Exception $e) {
 				http_response_code(401);
@@ -2315,29 +2315,28 @@ class Exam extends CI_Controller
 				$class_id = $this->input->post('class_id');
 				$exam_id = $this->input->post('exam_id');
 				$data = $this->input->post('data');
-				$room_data=json_decode($data,true);
-				if(isset($class_id) && $class_id!='' && isset($exam_id) && $exam_id!=''  && isset($data) && isset($room_data) && count($room_data) > 0){
-				 if($this->Exam_model->assignClassRoom($room_data,$class_id,$exam_id,$branchID))
-				 {
-					 $arr = array(
-						'Status' => "Success",
-						'data'=>[]
-					 );
-				 }else{
-					 $arr = array(
-						'Status' => "Failed",
-						'message' => '!ohh someting Went Wrong'
-					 );
-				 }
-				}else{
+				$room_data = json_decode($data, true);
+				if (isset($class_id) && $class_id != '' && isset($exam_id) && $exam_id != ''  && isset($data) && isset($room_data) && count($room_data) > 0) {
+					if ($this->Exam_model->assignClassRoom($room_data, $class_id, $exam_id, $branchID)) {
+						$arr = array(
+							'Status' => "Success",
+							'data' => []
+						);
+					} else {
+						$arr = array(
+							'Status' => "Failed",
+							'message' => '!ohh someting Went Wrong'
+						);
+					}
+				} else {
 
 					$arr = array(
 						'Status' => "Failed",
 						'message' => '!ohh Required Fields'
-					 );
+					);
 				}
-				 echo json_encode($arr);
-			}catch (Exception $e) {
+				echo json_encode($arr);
+			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
 				exit;
@@ -2358,12 +2357,12 @@ class Exam extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-			   
-				$class_id =$this->input->get('class_id');
-				$exam_id =$this->input->get('exam_id');
-				$data=$this->Exam_model->getClassRoomdata($branchID,$class_id,$exam_id);
-				echo json_encode(array('Status'=>'Success','data'=>$data));
-			}catch (Exception $e) {
+
+				$class_id = $this->input->get('class_id');
+				$exam_id = $this->input->get('exam_id');
+				$data = $this->Exam_model->getClassRoomdata($branchID, $class_id, $exam_id);
+				echo json_encode(array('Status' => 'Success', 'data' => $data));
+			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
 				exit;
@@ -2384,11 +2383,10 @@ class Exam extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->Common_model->commonDropdown('class_room', array('fk_branchID' => $branchID),'id as value, class_room as label')) {
-					$arr =$data;
+				if ($data = $this->Common_model->commonDropdown('class_room', array('fk_branchID' => $branchID), 'id as value, class_room as label')) {
+					$arr = $data;
 				} else {
-					$arr =[];
-					
+					$arr = [];
 				}
 				echo json_encode($arr);
 			} catch (Exception $e) {
@@ -2413,12 +2411,11 @@ class Exam extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$sessionID = $jwtData['active_session'];
-				$class_id=$this->input->get('class_id');
-				if ($data = $this->Exam_model->getExamdropdown($branchID, $class_id,null,$sessionID)){//$this->Common_model->commonDropdown('exam_name', array('fk_branchID' => $branchID),'id as value, name as label')) {	
-					$arr =$data;
+				$class_id = $this->input->get('class_id');
+				if ($data = $this->Exam_model->getExamdropdown($branchID, $class_id, null, $sessionID)) { //$this->Common_model->commonDropdown('exam_name', array('fk_branchID' => $branchID),'id as value, name as label')) {	
+					$arr = $data;
 				} else {
-					$arr =[];
-					
+					$arr = [];
 				}
 				echo json_encode($arr);
 			} catch (Exception $e) {
@@ -2471,36 +2468,98 @@ class Exam extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				$arr=array(
-					'fk_template_id'=>$this->input->post('fk_template_id'),
-					'fk_branchID'=>$branchID,
-					'assessment_type'=>$this->input->post('assessment_type'),
-					'student_pic'=>$this->input->post('student_pic'),
-					'class_teacher_sign'=>$this->input->post('class_teacher_sign'),
-					'Exam_ic'=>$this->input->post('Exam_ic'),
-					'principal'=>$this->input->post('principal'),
-					'principal_stamp'=>$this->input->post('principal_stamp'),
-					'attendance'=>$this->input->post('attendance'),
-					'parent_meeting'=>$this->input->post('parent_meeting'),
-					'remakrs'=>$this->input->post('remakrs'),
-					'exam_instruction'=>$this->input->post('exam_instruction'),
-					'unit_test'=>$this->input->post('unit_test'),
-					'pass_fail'=>$this->input->post('pass_fail'),
-					'co_scholastic_area'=>$this->input->post('co_scholastic_area'),
-					'minor_sub_marks_type'=>$this->input->post('minor_sub_marks_type'),
-					'water_marks'=>$this->input->post('water_marks'),
-				  );
-
-
-
-				  
-				
-			}catch (Exception $e) {
+				$arr = array(
+					'fk_template_id' => $this->input->post('fk_template_id'),
+					'fk_branchID' => $branchID,
+					'assessment_type' => $this->input->post('assessment_type'),
+					'student_pic' => $this->input->post('student_pic'),
+					'class_teacher_sign' => $this->input->post('class_teacher_sign'),
+					'Exam_ic' => $this->input->post('Exam_ic'),
+					'principal' => $this->input->post('principal'),
+					'principal_stamp' => $this->input->post('principal_stamp'),
+					'attendance' => $this->input->post('attendance'),
+					'parent_meeting' => $this->input->post('parent_meeting'),
+					'remakrs' => $this->input->post('remakrs'),
+					'exam_instruction' => $this->input->post('exam_instruction'),
+					'unit_test' => $this->input->post('unit_test'),
+					'pass_fail' => $this->input->post('pass_fail'),
+					'co_scholastic_area' => $this->input->post('co_scholastic_area'),
+					'minor_sub_marks_type' => $this->input->post('minor_sub_marks_type'),
+					'water_marks' => $this->input->post('water_marks'),
+				);
+			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
 				exit;
 			}
 		}
 	}
-	
+	public function updateAdmitCardSettings()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$branchID = $jwtData['ID'];
+				} else {
+					$branchID = $jwtData['branchID'];
+				}
+				$arr = array(
+					'fk_branchID' => $branchID,
+					'subject_show' => $this->input->post('subject_show'),
+					'room_no' => $this->input->post('room_no'),
+					'roll_no_convert' => $this->input->post('roll_no_convert'),
+					'ic_signature' => $this->input->post('ic_signature'),
+					'invigilator_signature' => $this->input->post('invigilator_signature'),
+					'student_photo' => $this->input->post('student_photo'),
+					'student_address' => $this->input->post('student_address')
+				);
+				if ($this->Common_model->dataupdateInsert('admitcard_settings', $arr, array('fk_BranchId' => $branchID))) {
+					http_response_code('200');
+					$arr = array('Status' => "Success", 'data' => $arr, "msg" => "Product updated Successfully");
+				} else {
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
+	public function getAdmitCardSettings()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			exit;
+		} else {
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$branchID = $jwtData['ID'];
+				} else {
+					$branchID = $jwtData['branchID'];
+				}
+				$admitcard_settings = $this->Common_model->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
+				if ($admitcard_settings) {
+					http_response_code('200');
+					$arr = array('Status' => "Success", 'data' => $admitcard_settings,);
+				} else {
+					$arr = array('Status' => "Success", 'data' => []);
+				}
+				echo json_encode($arr);
+			} catch (Exception $e) {
+				http_response_code('401');
+				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+				exit;
+			}
+		}
+	}
 }

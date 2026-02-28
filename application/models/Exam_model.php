@@ -424,7 +424,7 @@ class Exam_model extends CI_Model
 		$this->db->group_by($group_by_cols);
 		$query = $this->db->get();
 		$student_data=$query->result_array();
-		if($subject_show=='Yes'){
+		if($subject_show==1){
 			$studentIds = array_map(function($row){ return (int)$row['student_id']; }, $student_data);
 			$studentIds = array_values(array_unique($studentIds));
 			$notAssignedMap = [];
