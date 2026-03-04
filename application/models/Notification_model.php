@@ -530,8 +530,9 @@ class Notification_model extends CI_Model
 
 	public function getpushNotificationStudentAndNameById($branchID, $studentID)
 	{
-		$this->db->select('students.device_token,CONCAT(students.firstname," ",students.lastname) as full_name');
+		$this->db->select('students.device_token,CONCAT(students.firstname," ",students.lastname) as full_name,branch.branch_name,students.guardian_phone');
 		$this->db->where('students.Profile_status', 'Completed');
+		$this->db->join('branch', 'branch.branch_id = students.created_by');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.id', $studentID);
 		$this->db->where('students.device_token!=', '');

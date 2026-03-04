@@ -371,13 +371,11 @@ class Common_model extends CI_Model
 		$this->db->where($condition);
 		$q = $this->db->get($table);
 		if ($q->num_rows() > 0) {
-			//echo 1111; exit;
 			$data= $q->result_array();
 			$id= $data[0]['id'];
 			$this->db->where('id', $id);
 			 if($this->db->update($table, $arr))
 			 {
-				// echo $this->db->last_query();exit;
 				  return true;
 			 }
 			 else

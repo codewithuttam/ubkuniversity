@@ -527,14 +527,14 @@
 					);
 
 					if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)) {
-						$branchName = $this->Branch_model->getBranchDetails($branchID);
+						//$branchName = $this->Branch_model->getBranchDetails($branchID);
 						$student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $student_id);
 						// print_r($student_token);exit;
 						if (count($student_token) > 0) {
 							$payment_date = date('Y-m-d');
 							$title = "Payment Successful";
 							$message = "Dear Parent,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$payment_type} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
-							$message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
+							$message .= $student_token[0]['branch_name'] ? $student_token[0]['branch_name'] : "Principal";
 							pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'Fees', $branchID);
 							$notification_data = array(
 								"student_id" => $student_id,
@@ -582,7 +582,7 @@
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['branchID'];
 				$student_id = $jwtData['ID'];
                 $postData   = json_decode(file_get_contents('php://input'), true);

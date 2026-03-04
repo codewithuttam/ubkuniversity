@@ -137,7 +137,7 @@ class FeesDetails extends CI_Controller
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 
 				if ($jwtData['role'] == 'school') {
 					$staffID = '';

@@ -155,10 +155,11 @@ class Fees_helper
                 $searchDate = date('Y-m-d', strtotime($searchDate . "+$upfront_payment_months months"));
                 $next_upcomingDueDate = array();
                 $student_AdmissionDetails = $CI->Student_model->getstudentAdmissionDetails($student_id);
+                //print_r($student_AdmissionDetails);exit;
                 $latedata = $CI->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 //print_r( $latedata);exit;
                 $todayDate =  Date("Y-m-d");
-                $student_Admission_date = $student_AdmissionDetails[0]['admission_date'];
+                $student_Admission_date = @$student_AdmissionDetails[0]['admission_date'];
 
 
                 $category_id = $student_AdmissionDetails[0]['category_id'];

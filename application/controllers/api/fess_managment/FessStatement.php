@@ -379,6 +379,7 @@ class FessStatement extends CI_Controller
 						$index = $monthMap[$monthKey];
 						@$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
 						$monthlySummary_upcoming[$index]['children'][] = $fee;
+						$monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
 						$monthlySummary_upcoming[$index]['count'] += 1;
 						$monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
 						$monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
@@ -1509,13 +1510,7 @@ class FessStatement extends CI_Controller
 			}
 		}
 	}
-	// public function checkfine($fine_type,$due_date,$school_id)
-	// {
-	// 	$paid_date = date('Y-m-d');
-	// 	return $this->FeesCollection_model->calculateFine($fine_type, $due_date, $paid_date, $school_id);
-		
-	// }
-
+	
 
 
 
