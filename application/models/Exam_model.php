@@ -444,7 +444,7 @@ class Exam_model extends CI_Model
 					$notAssignedMap[$sid][] = (int)$row['subject_id'];
 				}
 			}
-			$this->db->select('exam_schedules.*,DATE_FORMAT(exam_schedules.date_of_exam, "%d-%m-%Y") as date_of_exam,classes.class,subjects.name as subject,subjects.is_practical,subjects.is_theory,exam_name.name as exam,exam_name.instruction');
+			$this->db->select('exam_schedules.*,classes.class,subjects.name as subject,subjects.is_practical,subjects.is_theory,exam_name.name as exam,exam_name.instruction');
 			$this->db->from('exam_schedules');
 			$this->db->where('exam_schedules.exam_id', $exam_id);
 			$this->db->where('exam_schedules.practical_full_marks', 0);
