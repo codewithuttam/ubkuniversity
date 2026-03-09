@@ -62,6 +62,15 @@ class Common_model extends CI_Model
 		$this->db->delete($table, $condition);
 		return true;
 	}
+	public function data_remove_where_in($table, $col, $val)
+	{
+		$this->db->where_in($col, $val);
+		if ($this->db->delete($table)) {
+			return true;
+		} else {
+			return false;
+		}
+	}
 	public function user_data_insert($table, $insert_array)
 	{
 		$this->db->insert($table, $insert_array);
@@ -81,7 +90,6 @@ class Common_model extends CI_Model
 		$this->db->where($condition);
 		$this->db->from($table);
 		$query = $this->db->get();
-		//echo $this->db->last_query(); exit;
 		return $query->result_array();
 	}
 

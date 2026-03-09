@@ -565,7 +565,7 @@ class GeneralSettings extends CI_Controller
 						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
-					$insert_array = array('name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Active', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
+					$insert_array = array('name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Deactive', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
 					if ($data = $this->Common_model->data_insert('academy_years', $insert_array)) {
 						$insert_array['id'] = $data;
 						http_response_code('200');
@@ -737,9 +737,11 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			$params = $this->input->post();;
+			
 			$header = $this->input->request_headers();
-			if (empty($params['session'])) {
+
+			$session   = $this->input->post('session');
+			if (empty($session)) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
 			} else {
 				try {
@@ -751,13 +753,10 @@ class GeneralSettings extends CI_Controller
 						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
-					$insert_array = array(
-						'session_id' => $params['session'],
-						'fk_branchID' => $branchID,
-					);
-					if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('settings', $insert_array, $branchID)) {
+					//$arr=array('session'=>$session,'branchID'=>$branchID);
+					if ($data = $this->GeneralSetting_model->updateSession($session, $branchID)) {
 						http_response_code('200');
-						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session set Successfully");
+						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
 					} else {
 						http_response_code('500');
 						$arr = array('failed' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
@@ -791,42 +790,14 @@ class GeneralSettings extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$totalRows = $this->Common_model->getTotalRows('academy_years', $branchID);
-				if ($totalRows > $perPage) {
-					$totalPages = ceil($totalRows / $perPage);
-				} else {
-					$totalPages = 1;
-				}
-				if ($totalRows == 0) {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
-				} else {
-					if ($page <= 0 || $page > $totalPages) {
-						$arr = array(
-							'Status' => "Failed",
-							'data' => [],
-							'msg' => "Invalid page number."
-						);
-					} else {
-						$offset = ($page - 1) * $perPage;
-						$header = $this->input->request_headers();
-						if ($data = $this->Common_model->fetchfrontofficetable($table, $branchID, $offset, $perPage)) {
-							http_response_code('200');
-							$arr = array(
-								'Status' => "Success",
-								'data' => $data,
-								'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-							);
-						} else {
-							$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
-						}
-					}
-				}
+					$data = $this->Common_model->fetch_all_table_new('academy_years',array('fk_branchID'=>$branchID));
+					echo json_encode($data);	
 			} catch (Exception $e) {
 				http_response_code(401);
 				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
 				exit;
 			}
-			echo json_encode($arr);
+			
 		}
 	}
 	public function currentsession()

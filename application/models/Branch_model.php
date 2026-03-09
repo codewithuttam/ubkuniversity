@@ -77,6 +77,7 @@ class Branch_model extends CI_Model
 		$this->db->where('settings.fk_branchId', $branchID);
 		$this->db->where('academy_years.status', 'Active');
 		$query = $this->db->get();
+		//echo $this->db->last_query();exit;
 		return $query->result_array();
 	}
 	public function academy_session($branchID)

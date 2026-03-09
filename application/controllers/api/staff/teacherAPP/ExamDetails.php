@@ -84,23 +84,23 @@ class ExamDetails extends CI_Controller
 				$exam_type = $this->Exam_model->getExamType();
 				$exam_menu = array();
 				$index = 0;
-				foreach ($exam_type as $key => $val) {
-					$exam_menu[$index]['label'] = $val['type_name'];
-					$exam_menu[$index]['value'] = $val['exam_type_id'] . 'exam';
-					$exam_menu[$index]['disabled'] = true;
-					$exam_menu[$index]['labelStyle'] = array('color' => 'gray');
-					$index++;
+				// foreach ($exam_type as $key => $val) {
+				// 	$exam_menu[$index]['label'] = $val['type_name'];
+				// 	$exam_menu[$index]['value'] = $val['exam_type_id'] . 'exam';
+				// 	$exam_menu[$index]['disabled'] = true;
+				// 	$exam_menu[$index]['labelStyle'] = array('color' => 'gray');
+				// 	$index++;
 
-					$options = $this->Exam_model->getExamdropdown($branchID, $class, $val['exam_type_id'], $sessionID);
-					foreach ($options as $option) {
-						$exam_menu[$index]['label'] = $option['label'];
-						$exam_menu[$index]['value'] = $option['value'];
-						$exam_menu[$index]['parent'] = $val['exam_type_id'] . 'exam';
-						$index++;
-					}
-				}
+					$options = $this->Exam_model->getExamdropdown($branchID, $class, null, $sessionID);
+					// foreach ($options as $option) {
+					// 	$exam_menu[$index]['label'] = $option['label'];
+					// 	$exam_menu[$index]['value'] = $option['value'];
+					// 	$exam_menu[$index]['parent'] = $val['exam_type_id'] . 'exam';
+					// 	$index++;
+					// }
+				//}
 				http_response_code('200');
-				echo json_encode($exam_menu);
+				echo json_encode($options);
 				exit;
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -620,6 +620,7 @@ public function getstudentlistforExamAssesment()
 				$examID = $this->input->get('exam_id');
 				$classID = $this->input->get('class_id');
 				$section_id = $this->input->get('section_id');
+				//print_r($this->input->get());exit;
 				$staffID = $jwtData['ID'];
 				$branchID = $jwtData['branchID'];
 				if ($subject_data = $this->Exam_model->getTeacherSubjectsAccordingtoExamid($examID, $classID, $staffID,$section_id)) {

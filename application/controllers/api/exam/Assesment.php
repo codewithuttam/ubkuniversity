@@ -170,6 +170,11 @@ class Assesment extends CI_Controller
 							'description' => $params['description'],
 							'fk_branchId' => $branchID,
 						);
+						$delete_id=$this->input->post('delete_id');
+						if(!empty($delete_id)){
+							$arr_delete_id=explode(',',$delete_id);
+							$this->Common_model->data_remove_where_in('assesment_type', 'id', $arr_delete_id);
+						}
 						$this->Common_model->data_update('assesment', $insert_array, array('id' => $id));
 						if (isset($params['assessment'])) {
 							foreach ($params['assessment'] as $assesments) {

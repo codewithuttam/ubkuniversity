@@ -625,7 +625,7 @@ class Mark extends CI_Controller
 		} else {
 			$studentID = $this->input->get('student_id');
 			$exam_id = $this->input->get('exam_id');
-			$session_id = $this->input->get('session_id');
+			//$session_id = $this->input->get('session_id');
 			$class_id = 690;//$this->input->get('class_id');
 			$section_id = 180;//$this->input->get('section_id');
 			$header = $this->input->request_headers();
@@ -640,6 +640,7 @@ class Mark extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
+				$session_id = $jwtData['active_session'];
 				// echo $exam_id; exit;
 				$data = $this->getstudentExammarks($branchID, $studentID, $exam_id, $session_id,$class_id,$section_id);
 				//print_r($data);exit;
@@ -997,9 +998,9 @@ class Mark extends CI_Controller
 					); 
 
 
-					$exam_settings = $this->Common_model->fetch_all_table_new('exam_settings', array('fk_branchID' => $branchID, 'exam_name_id' => $exam, 'class_id' => $student_data[0]['class_id'], 'section_id' => $student_data[0]['section_id']));
+					//$exam_settings = $this->Common_model->fetch_all_table_new('exam_settings', array('fk_branchID' => $branchID, 'exam_name_id' => $exam, 'class_id' => $student_data[0]['class_id'], 'section_id' => $student_data[0]['section_id']));
 					// Noo Need to call for Every Student
-					
+					$exam_settings = $this->Exam_model->exam_settings( $branchID, $exam, $student_data[0]['class_id'], $student_data[0]['section_id']);
 					if ($remarksData =  $this->Common_model->getdatabyID('student_exam_remarks', array("fk_student_id" => $studentID, "fk_exam_id" => $exam))) {
 						$remarks = $remarksData[0]['exam_remarks'];
 						$others = $remarksData;

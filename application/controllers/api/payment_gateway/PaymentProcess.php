@@ -6,7 +6,7 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 	® ALL RIGHT RESERVED  
 */
 require APPPATH . '/libraries/CreatorJwt.php';
-class PaymentSettings extends CI_Controller
+class PaymentProcess extends CI_Controller
 {
 	public function __construct()
 	{
@@ -33,16 +33,13 @@ class PaymentSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
+				$params   = json_decode(file_get_contents('php://input'), true);
+				
 				$arr = array(
 					'fk_branchID' => $branchID,
-					'service_provider' => $this->input->post('service_provider'),
-					'client_code' => $this->input->post('client_code'),
-					'username' => $this->input->post('username'),
-					'password' => $this->input->post('gatway_password'),
-					'key' => $this->input->post('key'),
-					'secret' => $this->input->post('secret'),
+					'data' => json_encode($params['data']),
 				);
-				if ($this->Common_model->dataupdateInsert('manage_payment_gateway', $arr, array('fk_branchID' => $branchID))) {
+				if ($this->Common_model->dataupdateInsert('payment_gateway', $arr, array('fk_branchID' => $branchID))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'message' => 'Payment Gateway Details Updated Successfully');
 				} else {
@@ -73,7 +70,7 @@ class PaymentSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data=$this->Common_model->fetch_all_table_new('manage_payment_gateway',array('fk_branchID' => $branchID))) {
+				if ($data=$this->Common_model->fetch_all_table_new('payment_gateway',array('fk_branchID' => $branchID))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success",'data'=>$data);
 				} else {
@@ -89,6 +86,7 @@ class PaymentSettings extends CI_Controller
 			}
 		}
 	}
+	
 
 	public function switchPaymentGateway()
 	{
@@ -142,13 +140,13 @@ class PaymentSettings extends CI_Controller
 						'fk_emi_id' => 0
 					);
 				switch ($service_provider) {
-					case 'Sabpaisa':
+					case 'SabPaisa':
 						 //$this->load->helper('sabpaisa_helper');
 						 $TxnId = $postData['sabpaisaTxnId'];
 						 $clientTxnId = $postData['clientTxnId'];
 						 $payment_reciept['TxnId'] = $TxnId;
 						 if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)) {
-							 feesReciptalert('notification','Success',$student_id,$postData['amount'],$receipt_no,$branchID);
+							 //feesReciptalert('notification','Success',$student_id,$postData['amount'],$receipt_no,$branchID);
 							 $arr = array(
 								'Status' => "Success",
 								"msg" => "Fees Recipt Generated Successfully",
@@ -156,7 +154,7 @@ class PaymentSettings extends CI_Controller
 							);
 							
 						  }else{
-							 feesReciptalert('notification','Failed',$student_id,$postData['amount'],$receipt_no,$branchID);
+							 //feesReciptalert('notification','Failed',$student_id,$postData['amount'],$receipt_no,$branchID);
 							 http_response_code('400');
 							 $arr = array(
 								'Status' => "Failed",

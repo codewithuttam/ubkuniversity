@@ -48,6 +48,7 @@ class Branch extends CI_Controller
 				} else {
 
 				if ($data = $this->Branch_model->BranchLogin($email)) {
+					//print_r($data); exit;
 					$storedHashedPassword = $data[0]['password'];
 					$branchID = $data[0]['branch_id'];
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));

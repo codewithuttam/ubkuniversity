@@ -699,7 +699,38 @@ class GeneralSetting_model extends CI_Model
 		} else {
 			return false;
 		}
-
+	}
+	public function updateSession( $session_id, $branchID)
+	{
+		$this->db->trans_begin();
+		$this->db->set(array('status'=>'Deactive'));
+		$this->db->where('fk_branchID', $branchID);
+		if (!$this->db->update('academy_years')) {
+			$this->db->trans_rollback();
+			return false;
+		}
+		$this->db->set(array('status'=>'Active'));
+		$this->db->where('id', $session_id);
+		if (!$this->db->update('academy_years')) {
+			$this->db->trans_rollback();
+			return false;
+		}
+		$this->db->set(array('session_id'=>$session_id));
+		$this->db->where('fk_branchId', $branchID);
+		if (!$this->db->update('settings')) {
+			$this->db->trans_rollback();
+			return false;
+		}
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			return false;
+		}
+		$this->db->trans_commit();
+		$this->db->select('*');
+		$this->db->from ('academy_years');
+	    $this->db->where('academy_years.id', $session_id);
+		$query = $this->db->get();
+		return $query->result_array();
 	}
 }
 ?>
