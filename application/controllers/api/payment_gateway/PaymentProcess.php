@@ -196,7 +196,6 @@ class PaymentProcess extends CI_Controller
 	}
 	public function storebeforepaymentGateway()
 	{
-		//echo 11111111111111; exit;
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));

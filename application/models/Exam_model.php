@@ -375,7 +375,7 @@ class Exam_model extends CI_Model
 	}
 	public function getexamDetail($examID)
 	{
-		$this->db->select('exam_name.*');
+		$this->db->select('exam_name.id,exam_name.instruction,exam_name.name,DATE_FORMAT(exam_name.start_date, "%d-%m-%Y") as start_date,DATE_FORMAT(exam_name.end_date, "%d-%m-%Y") as end_date');
 		$this->db->from('exam_name');
 		$this->db->where('exam_name.id', $examID);
 		$query = $this->db->get();
@@ -603,7 +603,7 @@ class Exam_model extends CI_Model
 
 		return $result;
 	}
-	public function getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $teacher_id)
+	public function getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $teacher_id, $session_id)
 	{
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ,exam_type_marks.status,exam_type_marks.practical_attendance');
 		$this->db->from('students');
@@ -612,6 +612,9 @@ class Exam_model extends CI_Model
 		//$this->db->join('exam_schedules', 'exam_schedules.id = exam_type_marks.exam_schedule_id');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.is_active', 'yes');
+		if ($session_id != '') {
+			$this->db->where('student_session.session_id', $session_id);
+		}
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->order_by('students.firstname', 'ASC');;
 		$query = $this->db->get();
@@ -620,13 +623,16 @@ class Exam_model extends CI_Model
 	}
 
 
-	public function getstudentlistCoscholastic($branchID, $section_id, $class_id)
+	public function getstudentlistCoscholastic($branchID, $section_id, $class_id, $session_id)
 	{
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
 		//$this->db->join('coscholastic_marks', 'coscholastic_marks.fk_student_id = students.id and coscholastic_marks.fk_class_id = ' . $class_id . ' and coscholastic_marks.fk_session_id = ' . $section_id, 'left');	
 		$this->db->where('students.created_by', $branchID);
+		if ($session_id != '') {
+			$this->db->where('student_session.session_id', $session_id);
+		}
 		$this->db->where('students.is_active', 'yes');
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->group_by('students.id');
@@ -814,13 +820,16 @@ class Exam_model extends CI_Model
 
 		return $query->result_array();
 	}
-	public function getstudent($section_id, $class_id, $branchID)
+	public function getstudent($section_id, $class_id, $branchID, $session_id)
 	{
 		$this->db->select('students.id');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->where('student_session.fk_createdby', $branchID);
 		$this->db->where('student_session.section_id', $section_id);
+		if ($session_id != '') {
+			$this->db->where('student_session.session_id', $session_id);
+		}
 		$this->db->where('student_session.class_id', $class_id);
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->where('students.is_active', 'yes');
@@ -1319,17 +1328,16 @@ class Exam_model extends CI_Model
 	}
 	public function getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $class, $section, $notAssignedSubjectids)
 	{
-
-		$this->db->select("exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,subjects.code as subject_code");
+		$this->db->query("SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''));");
+		$this->db->select("exam_schedules.*,COALESCE(exam_schedules.full_marks, 0)  as full_marks,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,subjects.code as subject_code");
 		$this->db->from('exam_schedules');
 		$this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
 		$this->db->where_not_in('subjects.id', $notAssignedSubjectids);
 		$this->db->where('exam_schedules.exam_id', $exam);
 		$this->db->where('exam_schedules.classes_id', $class);
-		$this->db->group_by(array('exam_schedules.id', 'subjects.name', 'subjects.subject_type', 'subjects.is_practical', 'subjects.is_theory', 'subjects.code'));
+		$this->db->group_by(array('exam_schedules.subjects_id', 'subjects.name', 'subjects.subject_type', 'subjects.is_practical', 'subjects.is_theory', 'subjects.code'));
 		$this->db->order_by('exam_schedules.sl_no', 'ASC');
 		$query = $this->db->get();
-		//echo $this->db->last_query();exit;
 		$result = $query->result_array();
 		return $result;
 	}
@@ -1527,6 +1535,7 @@ class Exam_model extends CI_Model
 		//$this->db->where('section_id', $section_id);
 		$this->db->where('staff_id', $staffID);
 		$query = $this->db->get();
+		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
 		if ($result > 0) {
 			$specific_subject = false;
@@ -1547,6 +1556,7 @@ class Exam_model extends CI_Model
 		$this->db->where('teacher_subjects.class_id', $classID);
 		$this->db->group_by('exam_schedules.subjects_id');
 		$query = $this->db->get();
+		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
 		$array = [];
 		if ($result > 0) {
@@ -2961,7 +2971,7 @@ class Exam_model extends CI_Model
 	}
 	public function getSubjectAssement($assesments_id)
 	{
-		$this->db->select("subject_assessment.id as fk_subject_assessment_id,subjects.name as subject_name,subjects.code as subject_code,subjects.subject_type,'subject_wise' AS type");
+		$this->db->select("subject_assessment.id as fk_subject_assessment_id,subjects.name as subject_name,subjects.code as subject_code,subjects.subject_type,'subject_wise' AS type, subjects.id as subject_id");
 		$this->db->from('subject_assessment');
 		$this->db->join('subjects', 'subjects.id=subject_assessment.subject_id');
 		$this->db->where('subject_assessment.fk_assesment_id', $assesments_id);
@@ -2970,7 +2980,7 @@ class Exam_model extends CI_Model
 		if ($rows > 0) {
 			$subject_assessment = $query->result_array();
 			foreach ($subject_assessment as $key => $value) {
-				$this->db->select("subject_assessment_skill.skill,subject_assessment_skill.full_marks,subject_assessment_skill.type");
+				$this->db->select("subject_assessment_skill.skill,subject_assessment_skill.full_marks,subject_assessment_skill.type,subject_assessment_skill.id");
 				$this->db->from('subject_assessment_skill');
 				$this->db->where('subject_assessment_skill.fk_subject_assessment_id', $value['fk_subject_assessment_id']);
 				$query = $this->db->get();
@@ -3079,5 +3089,47 @@ class Exam_model extends CI_Model
 		$query = $this->db->get();
 		$result = $query->result_array();
 		return $result;
+	}
+
+	public function updatesubjectWiseSkill($skills_updated, $assesments_skill_addnew,$skills_deleted)
+	{
+		$this->db->trans_start();
+		$this->db->trans_strict(FALSE);
+		if (count($skills_updated) > 0) {
+			foreach ($skills_updated as $assesments) {
+				$data = array(
+					'skill' => $assesments['skill'],
+					'type' => $assesments['type'],
+					'full_marks' => $assesments['full_marks'],
+				);
+				if (($assesments['sub_id']) != NULL) {
+					$this->db->update('subject_assessment_skill', $data, array('id' => $assesments['id']));
+				}
+			}
+		}
+		if (count($assesments_skill_addnew) > 0) {
+			foreach ($assesments_skill_addnew as $assesments) {
+				$data = array(
+					'fk_subject_assessment_id' => $assesments['fk_subject_assessment_id'],
+					'fk_subject_id' => $assesments['sub_id'],
+					'skill' => $assesments['skill'],
+					'full_marks' => $assesments['full_marks'],
+					'type' => $assesments['type'],
+				);
+				$this->db->insert('subject_assessment_skill', $data);
+			}
+		}
+		if (count($skills_deleted) > 0) {
+			foreach ($skills_deleted as $assesments) {
+				$this->db->delete('subject_assessment_skill', array('id' => $assesments['id']));
+			}
+		}
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			return false;
+		} else {
+			$this->db->trans_commit();
+			return true;
+		}
 	}
 }

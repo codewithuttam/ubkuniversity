@@ -560,6 +560,7 @@ class Exam extends CI_Controller
 		} else {
 			$class_id = $this->input->get('class_id');
 			$section_id = $this->input->get('section_id');
+			$session_id = $this->input->get('session_id');
 			$examID = $this->input->get('exam_id');
 			$subjectID = $this->input->get('subject_id');
 			$header = $this->input->request_headers();
@@ -621,7 +622,7 @@ class Exam extends CI_Controller
 							}
 						}
 					}
-					if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID)) {
+					if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
 						//print_r($studentdata);exit;
 
 						foreach ($studentdata as $key => $val) {
@@ -786,6 +787,7 @@ class Exam extends CI_Controller
 			$class_id = $this->input->get('class_id');
 			$section_id = $this->input->get('section_id');
 			$examID = $this->input->get('exam_id');
+			$session_id = $this->input->get('session_id');
 			$CoScholastic_category_id = $this->input->get('CoScholastic_category_id');
 			$header = $this->input->request_headers();
 			try {
@@ -797,7 +799,7 @@ class Exam extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$studentdata = $this->Exam_model->getstudentlistCoscholastic($branchID, $section_id, $class_id);
+				$studentdata = $this->Exam_model->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
 				foreach ($studentdata as $key => $student) {
 					$marks = $this->Exam_model->getCoscholasticMarks($branchID, $section_id, $class_id, $student['id'], $examID);
 					$studentdata[$key]['marks_data'] = $marks;

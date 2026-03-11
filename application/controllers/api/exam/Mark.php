@@ -45,8 +45,9 @@ class Mark extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$totalRows = $this->Attendace_model->getTotalRowsofstudent($branchID, $section_id, $class_id);
-				if ($ID = $this->Exam_model->getstudent($section_id, $class_id, $branchID)) {
+				$session_id = $this->input->get('session_id');
+				$totalRows = $this->Attendace_model->getTotalRowsofstudent($branchID, $section_id, $class_id,$session_id);
+				if ($ID = $this->Exam_model->getstudent($section_id, $class_id, $branchID,$session_id)) {
 					$studentID = array();
 					foreach ($ID as $key => $val) {
 						array_push($studentID, $val['id']);
@@ -124,6 +125,7 @@ class Mark extends CI_Controller
 			$perPage = $this->input->get('per_page');
 			$class_id = $this->input->get('class_id');
 			$section_id = $this->input->get('section_id');
+			$session_id = $this->input->get('session_id');
 			$exam = $this->input->get('exam_id');
 			$header = $this->input->request_headers();
 			try {
@@ -137,9 +139,10 @@ class Mark extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$active_session = $jwtData['active_session'];
-				$totalRows = $this->Attendace_model->getTotalRowsofstudent($branchID, $section_id, $class_id);
+				//$totalRows = $this->Attendace_model->getTotalRowsofstudent($branchID, $section_id, $class_id);
+				$totalRows = $this->Attendace_model->getTotalRowsofstudent($branchID, $section_id, $class_id,$session_id);
 				//echo $totalRows; exit;
-				if ($studentID = $this->Exam_model->getstudent($section_id, $class_id, $branchID)) {
+				if ($studentID = $this->Exam_model->getstudent($section_id, $class_id, $branchID,$session_id)) {
 				} else {
 					$arr = array('Status' => "Failed", 'data' => [], "msg" => "No student present");
 				}
@@ -225,6 +228,7 @@ class Mark extends CI_Controller
 
 			$class_id = $this->input->get('class_id');
 			$section_id = $this->input->get('section_id');
+			$session_id = $this->input->get('session_id');
 			$exam = $this->input->get('exam_id');
 			$header = $this->input->request_headers();
 			try {
@@ -237,7 +241,7 @@ class Mark extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				if ($studentID = $this->Exam_model->getstudent($section_id, $class_id, $branchID)) {
+				if ($studentID = $this->Exam_model->getstudent($section_id, $class_id, $branchID,$session_id)) {
 				} else {
 					$arr = array('Status' => "Failed", 'data' => [], "msg" => "No student present");
 				}
@@ -384,6 +388,7 @@ class Mark extends CI_Controller
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$examID = $this->input->get('exam_id');
 				$classID = $this->input->get('class_id');
+				$session_id = $this->input->get('session_id');
 				if ($jwtData['role'] == 'school') {
 					$staffID = '';
 					$branchID = $jwtData['ID'];
@@ -824,6 +829,7 @@ class Mark extends CI_Controller
 					} else {
 						$grade = [];
 					}
+					//print_r($schedule);exit;
 					foreach ($schedule as $key => $examSchedule) {
 						//print_r($examSchedule);
 						// ***********Check the Student Attendance*********

@@ -8,6 +8,7 @@
      /*************This function generate token private key**************/ 
  
      PRIVATE $key = "1234567890qwertyuiopmnbvcxzasdfghjkl"; 
+     //PRIVATE $key = "1234567890qwertyuiopmnbvcxzasdfghjkl333333333333"; 
      public function GenerateToken($data)
      {          
          $jwt = JWT::encode($data, $this->key);

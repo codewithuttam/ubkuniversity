@@ -121,6 +121,7 @@ public function getstudentlistforExamAssesment()
 			$section_id = $this->input->get('section_id');
 			$examID = $this->input->get('exam_id');
 			$subjectID = $this->input->get('subject_id');
+			$session_id = $this->input->get('session_id');
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
@@ -185,7 +186,7 @@ public function getstudentlistforExamAssesment()
 							}
 						}
 					}
-					if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID)) {
+					if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
 						//print_r($studentdata);
 						  foreach ($studentdata as $key => $val) {
 							// if ($attendance_data = $this->Attendace_model->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
@@ -276,6 +277,7 @@ public function getstudentlistforExamAssesment()
 			$class_id = $this->input->get('class_id');
 			$examID = $this->input->get('exam_id');
 			$subjectID = $this->input->get('subject_id');
+			$session_id = $this->input->get('session_id');
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
@@ -319,7 +321,7 @@ public function getstudentlistforExamAssesment()
 						}
 					}
 
-					if ($studentdata = $this->Exam_model->getstudentlistV2($branchID, $class_id, $subjectID, $examID, $staffID)) {
+					if ($studentdata = $this->Exam_model->getstudentlistV2($branchID, $class_id, $subjectID, $examID, $staffID,$session_id)) {
 						foreach ($studentdata as $key => $val) {
 							if ($attendance_data = $this->Attendace_model->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
 								$studentdata[$key]['attendance'] = $attendance_data[0]['type'];
@@ -609,6 +611,7 @@ public function getstudentlistforExamAssesment()
 
 	public function getSubjectofTeacherAccordingtoExam()
 	{
+		
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
@@ -683,6 +686,7 @@ public function getstudentlistforExamAssesment()
 		} else {
 			$class_id = $this->input->get('class_id');
 			$section_id = $this->input->get('section_id');
+			$session_id = $this->input->get('session_id');
 			$examID = $this->input->get('exam_id');
 			$CoScholastic_category_id = $this->input->get('CoScholastic_category_id');
 			$header = $this->input->request_headers();
@@ -695,7 +699,7 @@ public function getstudentlistforExamAssesment()
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$studentdata = $this->Exam_model->getstudentlistCoscholastic($branchID, $section_id, $class_id);
+				$studentdata = $this->Exam_model->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
 				foreach($studentdata as $key=>$student)
 				{
 					$marks = $this->Exam_model->getCoscholasticMarks($branchID, $section_id, $class_id,$student['id'],$examID);

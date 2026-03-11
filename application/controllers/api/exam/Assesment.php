@@ -102,13 +102,13 @@ class Assesment extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-                $assesment_full_marks=$this->input->post('full_marks');
+				$assesment_full_marks = $this->input->post('full_marks');
 				$insert_array = array(
 					'name' => $this->input->post('name'),
 					'fk_branchId' => $branchID,
 					'assessment_type' => $assessment_type,
 					'fk_exam_id' => $final_exam_id,
-					'full_marks'=>30//$assesment_full_marks
+					'full_marks' => 30 //$assesment_full_marks
 				);
 				$this->Common_model->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $final_exam_id));
 				if ($assessment_type == 'Exam_wise') {
@@ -145,6 +145,7 @@ class Assesment extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
 			$params = $this->input->post();
+			$assessment_type = $this->input->post('assessment_type');
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -167,39 +168,52 @@ class Assesment extends CI_Controller
 						$result = '';
 						$insert_array = array(
 							'name' => $params['name'],
-							'description' => $params['description'],
+							//'description' => $params['description'],
 							'fk_branchId' => $branchID,
 						);
-						$delete_id=$this->input->post('delete_id');
-						if(!empty($delete_id)){
-							$arr_delete_id=explode(',',$delete_id);
-							$this->Common_model->data_remove_where_in('assesment_type', 'id', $arr_delete_id);
-						}
+
 						$this->Common_model->data_update('assesment', $insert_array, array('id' => $id));
-						if (isset($params['assessment'])) {
-							foreach ($params['assessment'] as $assesments) {
-								$data = array(
-									'title' => $assesments['type'],
-									'max_marks' => $assesments['marks'],
-									//'assesment_date' => $assesments['assesment_date']
-								);
-								if (($assesments['id']) != NULL) {
-									$this->Common_model->data_update('assesment_type', $data, array('id' => $assesments['id']));
-									$result = true;
-								} else {
-									$data['fk_assesment_id'] = $id;
-									$subjectID = $this->Common_model->data_insert('assesment_type', $data);
-									$result = true;
+
+						if ($assessment_type == 'Exam_wise') {
+							$delete_id = $this->input->post('delete_id');
+							if (!empty($delete_id)) {
+								$arr_delete_id = explode(',', $delete_id);
+								$this->Common_model->data_remove_where_in('assesment_type', 'id', $arr_delete_id);
+							}
+							if (isset($params['assessment'])) {
+								foreach ($params['assessment'] as $assesments) {
+									$data = array(
+										'title' => $assesments['type'],
+										'max_marks' => $assesments['marks'],
+										//'assesment_date' => $assesments['assesment_date']
+									);
+									if (($assesments['id']) != NULL) {
+										$this->Common_model->data_update('assesment_type', $data, array('id' => $assesments['id']));
+										$result = true;
+									} else {
+										$data['fk_assesment_id'] = $id;
+										$subjectID = $this->Common_model->data_insert('assesment_type', $data);
+										$result = true;
+									}
 								}
+							} else {
+								$result = true;
 							}
 						} else {
-							$result = true;
+							$skills_updated = json_decode($this->input->post('skills_updated'), true);
+							$skills_addnew = json_decode($this->input->post('skills_addnew'), true);
+							$skills_deleted = json_decode($this->input->post('skills_deleted'), true);
+							if ($this->Exam_model->updatesubjectWiseSkill($skills_updated, $skills_addnew,$skills_deleted)) {
+								$result = true;
+							} else {
+								$result = false;
+							}
 						}
 						if ($result) {
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => $params, "msg" => "Assesment Added Succesfully");
 						} else {
-							http_response_code('400');
+							http_response_code('200');
 							$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
 						}
 					}
@@ -237,16 +251,13 @@ class Assesment extends CI_Controller
 					//print_r($assesment);exit;
 					foreach ($assesment as $key => $assesments) {
 						$assesments[$key]['index'] = $i;
-						if($assesments['assessment_type']=='Exam_wise')
-						{
+						if ($assesments['assessment_type'] == 'Exam_wise') {
 							$assment_data = $this->Exam_model->getAssesmenttypelist($assesments['id']);
-							
-							
-						}else{
-								$assment_data=$this->Exam_model->getSubjectAssement($assesments['id']);
-								//$assment_data['type']='subject_wise';
-						    }
-						
+						} else {
+							$assment_data = $this->Exam_model->getSubjectAssement($assesments['id']);
+							//$assment_data['type']='subject_wise';
+						}
+
 						$assesment[$key]['children'] = $assment_data;
 						$i++;
 					}
@@ -283,20 +294,17 @@ class Assesment extends CI_Controller
 				}
 				$id = $this->input->get('id');
 				if ($data = $this->Exam_model->getAssesmentbyID($id, $branchID)) {
-					
 					foreach ($data as &$assesment) {
-						//echo $assesment['assessment_type']; exit;
 						$assesment['assessment'] = array();
-						if($assesment['assessment_type']=='Exam_wise')
-						{
+						if ($assesment['assessment_type'] == 'Exam_wise') {
 							if ($assment_data = $this->Exam_model->getAssesmenttypelist($id)) {
 								foreach ($assment_data as $assesment_val) {
 
 									$assesment['assessment'][] = $assesment_val;
 								}
 							}
-						}else{
-							if ($assment_data=$this->Exam_model->getSubjectAssement($id)) {
+						} else {
+							if ($assment_data = $this->Exam_model->getSubjectAssement($id)) {
 								foreach ($assment_data as $assesment_val) {
 
 									$assesment['assessment'][] = $assesment_val;
@@ -412,8 +420,4 @@ class Assesment extends CI_Controller
 			}
 		}
 	}
-	
-
-
-
 }
