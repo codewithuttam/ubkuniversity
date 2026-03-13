@@ -605,7 +605,7 @@ class Exam_model extends CI_Model
 	}
 	public function getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $teacher_id, $session_id)
 	{
-		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ,exam_type_marks.status,exam_type_marks.practical_attendance');
+		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,students.admission_no,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ,exam_type_marks.status,exam_type_marks.practical_attendance');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . ' and exam_type_marks.fk_exam_id = ' . $examID, 'left');
@@ -2139,7 +2139,8 @@ class Exam_model extends CI_Model
 				'fk_exam_id' => $marksData['exam_id'],
 				'exam_marks' => isset($exam_mark['main_marks']) ? ($exam_mark['main_marks'] == 'AB' ? 0 : $exam_mark['main_marks']) : '',
 				'status' => isset($exam_mark['main_marks']) && $exam_mark['main_marks'] == 'AB' ? 'Absent' : 'Present',
-				'practical_marks' => (isset($exam_mark['practical_marks'])) ? $exam_mark['practical_marks'] : '',
+			    'practical_marks' => isset($exam_mark['practical_marks']) ? ($exam_mark['practical_marks'] == 'AB' ? 0 : $exam_mark['practical_marks']) : '',
+				'practical_attendance' => isset($exam_mark['practical_marks']) && $exam_mark['practical_marks'] == 'AB' ? 'Absent' : 'Present',
 				'fk_assesment_id' => $fk_assesment_id,
 			);
 			// 	echo "<pre>";

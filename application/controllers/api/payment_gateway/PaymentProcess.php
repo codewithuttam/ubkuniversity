@@ -203,16 +203,17 @@ class PaymentProcess extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['branchID'];
 				
 				$postData   = json_decode(file_get_contents('php://input'), true);
 				$order_id = $postData['order_id'];
 				$udf3 = $postData['udf3'];
+				//echo $postData['udf5']; exit;
 				$udf5 = json_decode($postData['udf5'], true);
 				$total_fine = $postData['udf6'];
 				$fine_details = $postData['udf7'];
-				$student_id = $postData['student_id'];
+				$student_id = $udf3;
 
 				if ((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
 					http_response_code('400');
