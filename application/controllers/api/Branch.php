@@ -24,6 +24,46 @@ class Branch extends CI_Controller
 		//header('Access-Control-Max-Age: 1000');
 		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
+
+
+	
+	public function DemoLogin()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'POST') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$params   = json_decode(file_get_contents('php://input'), true);
+			if (empty($params)) {
+				$params = $this->input->post();
+			}
+			$email = isset($params['email']) ? trim($params['email']) : '';
+			
+			if ($email === '' || !is_string($email)) {
+				$arr = array('status' => 400, 'message' => 'please enter email');
+			} else {
+				if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
+					$arr = array('status' => 400, 'message' => 'invalid email format');
+				} else {
+
+					// Try to switch database based on master_table schema
+					$isSwitched = $this->Branch_model->BranchLoginSwichDb($email);
+					echo $isSwitched; 
+					if ($isSwitched) {
+					$data = $this->Branch_model->BranchLogin($email);
+					print_r($data); exit;
+					}
+					if (!$isSwitched) {
+						echo json_encode(array('status' => 400, 'message' => 'Branch not found.'));
+						return; exit;
+					}
+
+				}
+			}
+			//echo json_encode($arr);
+		}
+	}
+
 	public function BranchLogin()
 	{
 		$method = $this->input->server('REQUEST_METHOD');

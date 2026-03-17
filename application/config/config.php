@@ -127,7 +127,7 @@ $config['charset'] = 'UTF-8';
 | If you would like to use the 'hooks' feature you must enable it here.
 |
 */
-$config['enable_hooks'] = FALSE;
+$config['enable_hooks'] = TRUE;
 
 /*
 |--------------------------------------------------------------------------

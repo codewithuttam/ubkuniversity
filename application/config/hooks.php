@@ -1,11 +1,5 @@
 <?php
-/*
-Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
-© CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
-*/
 defined('BASEPATH') OR exit('No direct script access allowed');
-
 
 /*
 | -------------------------------------------------------------------------
@@ -17,3 +11,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |	https://codeigniter.com/user_guide/general/hooks.html
 |
 */
+
+$hook['post_controller_constructor'] = array(
+    'class'    => 'Db_switcher',
+    'function' => 'initialize',
+    'filename' => 'Db_switcher.php',
+    'filepath' => 'hooks'
+);

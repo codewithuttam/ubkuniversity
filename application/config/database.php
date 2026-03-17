@@ -89,7 +89,7 @@ if (ENVIRONMENT === 'production') {
     $db_hostname = '127.0.0.1';
     $db_username = 'root';
     $db_password = 'ubk@12345';
-    $db_database = 'exam_test';
+    $db_database = 'multi_database';
     $db_port = 3307;
 }
 
@@ -123,3 +123,7 @@ $db['default'] = array(
     'failover' => array(),
     'save_queries' => TRUE
 );
+
+// Master Database Configuration (Clone of default for now, but used explicitly)
+$db['master'] = $db['default'];
+
