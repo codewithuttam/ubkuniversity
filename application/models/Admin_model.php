@@ -122,8 +122,8 @@ class Admin_model extends CI_Model
 		$this->db->join('submenu_permission', 'submenu_permission.sub_menu_id = submenu.submenu_id');
 		$this->db->join('menus', 'menus.menu_id = submenu.parent_id');
 		$this->db->join('menu_permission', 'menus.menu_id = menu_permission.menu_id');
-		$this->db->where('menu_permission.fk_admin_id', $admin_id);
-		$this->db->where('submenu_permission.fk_admin_id', $admin_id);
+	//	$this->db->where('menu_permission.fk_admin_id', $admin_id);
+	//	$this->db->where('submenu_permission.fk_admin_id', $admin_id);
 		$this->db->where('submenu_permission.fk_role_id', $roleID);
 		$this->db->where('menus.menu_id', $menu_id);
 		$this->db->where('submenu.status', 'Active');

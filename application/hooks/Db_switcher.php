@@ -18,6 +18,9 @@ class Db_switcher {
             }
         }
 
+        $cookieSchema = isset($_COOKIE['tenant_schema']) ? $_COOKIE['tenant_schema'] : null;
+        $cookieBranchID = isset($_COOKIE['tenant_branch_id']) ? $_COOKIE['tenant_branch_id'] : null;
+
         if ($token) {
             // Remove 'Bearer ' if present
             if (strpos($token, 'Bearer ') === 0) {
@@ -45,8 +48,8 @@ class Db_switcher {
                     // We assume 'master_table' contains the schema_name as per requirements
                     
                     $query = $CI->db->select('schema_name')
-                                    ->from('master_table')
-                                    ->where('branch_id', $branchID)
+                                    ->from('schools')
+                                    ->where('id', $branchID)
                                     ->get();
 
                     if ($query && $query->num_rows() > 0) {
@@ -69,12 +72,69 @@ class Db_switcher {
                             if (!defined('TENANT_DB_ACTIVE')) {
                                 define('TENANT_DB_ACTIVE', true);
                             }
+                            setcookie('tenant_schema', $schemaName, time() + 86400 * 30, '/');
+                            setcookie('tenant_branch_id', (string) $branchID, time() + 86400 * 30, '/');
                         }
                     }
                 }
             } catch (Exception $e) {
                 // Token invalid, ignore and stay on default DB
                 log_message('error', 'Db_switcher error: ' . $e->getMessage());
+            }
+        } else {
+            $schemaName = null;
+            $branchID = null;
+
+            if (is_string($cookieSchema) && $cookieSchema !== '') {
+                $schemaName = $cookieSchema;
+            }
+
+            if ($schemaName === null) {
+                if (is_numeric($cookieBranchID)) {
+                    $branchID = (int) $cookieBranchID;
+                }
+            }
+
+            if ($schemaName !== null && preg_match('/^[a-zA-Z0-9_\\-]+$/', $schemaName)) {
+                if (!isset($CI->db)) {
+                    $CI->load->database();
+                }
+
+                $CI->db->close();
+                include(APPPATH . 'config/database.php');
+                $config = $db['default'];
+                $config['database'] = $schemaName;
+                $CI->db = $CI->load->database($config, TRUE);
+                if (!defined('TENANT_DB_ACTIVE')) {
+                    define('TENANT_DB_ACTIVE', true);
+                }
+            } elseif ($branchID !== null && $branchID > 0) {
+                if (!isset($CI->db)) {
+                    $CI->load->database();
+                }
+
+                $query = $CI->db->select('schema_name')
+                                ->from('schools')
+                                ->where('id', $branchID)
+                                ->get();
+
+                if ($query && $query->num_rows() > 0) {
+                    $row = $query->row();
+                    $schemaName = $row->schema_name;
+                    if (is_string($schemaName) && $schemaName !== '' && preg_match('/^[a-zA-Z0-9_\\-]+$/', $schemaName)) {
+                        $CI->db->close();
+                        include(APPPATH . 'config/database.php');
+                        $config = $db['default'];
+                        $config['database'] = $schemaName;
+                        $CI->db = $CI->load->database($config, TRUE);
+                        if (!defined('TENANT_DB_ACTIVE')) {
+                            define('TENANT_DB_ACTIVE', true);
+                        }
+
+                        setcookie('tenant_schema', $schemaName, time() + 86400 * 30, '/');
+                        setcookie('tenant_branch_id', (string) $branchID, time() + 86400 * 30, '/');
+                    }
+                }
             }
         }
     }

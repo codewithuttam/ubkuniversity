@@ -27,7 +27,7 @@ class Branch extends CI_Controller
 
 
 	
-	public function DemoLogin()
+	public function BranchLogin()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
@@ -38,20 +38,32 @@ class Branch extends CI_Controller
 				$params = $this->input->post();
 			}
 			$email = isset($params['email']) ? trim($params['email']) : '';
+			$password = isset($params['password']) ? $params['password'] : '';
 			
 			if ($email === '' || !is_string($email)) {
 				$arr = array('status' => 400, 'message' => 'please enter email');
-			} else {
+			} 
+			else if ($password === '' || !is_string($password)) {
+				$arr = array('status' => 400, 'message' => 'please enter password');
+			} 
+		
+			else {
 				if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
 					$arr = array('status' => 400, 'message' => 'invalid email format');
-				} else {
-
+				} 
+				 elseif (strlen($password) > 128) {
+					$arr = array('status' => 400, 'message' => 'invalid password format');
+				}
+				
+				
+				else {
+					
 					// Try to switch database based on master_table schema
-					$isSwitched = $this->Branch_model->BranchLoginSwichDb($email);
-					echo $isSwitched; 
+					$isSwitched = $this->Branch_model->BranchLoginSwichDb($email,$password);
+					//echo $isSwitched; exit;
 					if ($isSwitched) {
-					$data = $this->Branch_model->BranchLogin($email);
-					print_r($data); exit;
+						$arr = $this->loginnow($email);
+						echo json_encode($arr);exit;
 					}
 					if (!$isSwitched) {
 						echo json_encode(array('status' => 400, 'message' => 'Branch not found.'));
@@ -63,8 +75,85 @@ class Branch extends CI_Controller
 			//echo json_encode($arr);
 		}
 	}
+  private  function loginnow($email)
+  {
+	if ($data = $this->Branch_model->BranchLogin($email)) {
+					//print_r($data); exit;
+					//$storedHashedPassword = $data[0]['password'];
+					$branchID = $data[0]['branch_id'];
+					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+					// $getadminData = $this->Branch_model->getAdminId($branchID);
+					// $data[0]['admin_type'] = $getadminData[0]['admin_type'];
+					// $data[0]['admin_id'] = $getadminData[0]['fk_admin_id'];
+				//	if (password_verify($password, $storedHashedPassword)) {
+						unset($data[0]['password']);
+						$genral_settings = $this->Branch_model->genral_settings($branchID);
+						@$board_name = $this->Common_model->fetch_all_table_new('affliated_boards', array('id' => $genral_settings[0]['affliated_board_id']));
+						$genral_settings[0]['board_name'] = @$board_name[0]['name'];
+						$active_sessionData = $this->Branch_model->active_session($branchID);
+						$academy_session = $this->Branch_model->active_academy_session($branchID);
+						if ($data[0]['type_branch'] == 'single_branch') {
+							$ID = $branchID;
+							$roll = 'school';
+						} else {
+							$ID = $data[0]['ID'];
+							$roll = 'staff';
+						}
+						$tokenData['ID'] = $ID;
+						$tokenData['branchID'] = $branchID;
+						$tokenData['session'] = $branchID;
+						$tokenData['uniqueId'] = $email;
+						$tokenData['role'] = $roll;
+						$tokenData['active_session'] = @$active_sessionData[0]['session_id'];
+						$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
+						$data[0]['active_session_title'] = @$academy_session[0]['name'];
 
-	public function BranchLogin()
+
+						$jwtToken = $this->objOfJwt->GenerateToken($tokenData);
+						if ($data[0]['type_branch'] == 'single_branch') {
+							$menu_data =  $this->Menu_model->getMenuList($branchID);
+							foreach ($menu_data as $menu_key => $menu) {
+								if ($sub_menu_data = $this->Menu_model->getSubmenulist($menu['menu_id'])) {
+									$menu_data[$menu_key]['sub_menu'] = $sub_menu_data;
+								}
+							}
+						} else {
+							if ($menu_data = $this->Menu_model->getAdminPermissionMenu($branchID, $data[0]['type_branch'])) {
+								foreach ($menu_data as $menu_key => $menu) {
+									if ($submenu_data = $this->Admin_model->getSubmenubyMenuidExistingBranch($menu['menu_id'], $data[0]['type_branch'])) {
+										$menu_data[$menu_key]["sub_menu"] = $submenu_data;
+									}
+								};
+							}
+						}
+							$arr = array(
+								'Status' => "Success",
+								'data' => $data,
+								'authToken' => $jwtToken,
+								'menu_permission' => $menu_data,
+								'genrall_settings' => $genral_settings,
+								'receipt_info' => $receipt_info,
+								'academy_session' => $academy_session,
+								"msg" => "Login Successful"
+							);
+						// } else {
+
+						// 	$arr = array(
+						// 		'Status' => "Failed",
+						// 		'data' => [],
+						// 		"msg" => "Incorrect password"
+						// 	);
+						// }
+					} else {
+						$arr = array(
+							'Status' => "Failed",
+							'data' => [],
+							"msg" => "User not found"
+						);
+					}
+					return $arr;
+  }
+	public function BranchLogin_old()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {

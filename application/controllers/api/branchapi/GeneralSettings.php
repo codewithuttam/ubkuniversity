@@ -274,8 +274,8 @@ class GeneralSettings extends CI_Controller
 						'fk_state_id' => isset($params['state_id']) ? $params['state_id'] : '',
 						//'website' => $params['website'],
 					);
-					//echo "<pre>";
-					//print_r($insert_array); exit;
+					// echo "<pre>";
+					// print_r($insert_array); exit;
 					$fees_recipt_settings = array(
 						'fk_branchId' => $branchID,
 					);
@@ -319,12 +319,15 @@ class GeneralSettings extends CI_Controller
 						}
 					}
 					if ($data = $this->GeneralSetting_model->addFeesInfo($insert_array, $fees_recipt_settings, $branchID)) {
-
+						//echo 111111; exit;
 						if ($data = $this->GeneralSetting_model->fees_recipt_settings($fees_recipt_settings, $branchID)) {
 
 							//$manage_fine = $this->GeneralSetting_model->manage_fine($manage_fine, $branchID);
 							$updatedata = $this->Common_model->data_update('branch', array('genrall_settings' => 'Complete'), array("branch_id" => $branchID));
-							$get_branch_data = $this->Branch_model->getbranchDataFirstTime($branchID);
+							// echo $branchID;exit;
+							
+							$get_branch_data = $this->Branch_model->getbranchDataFirstTimemulti($branchID);
+							//print_r($get_branch_data); exit;
 							$genrall_settings = $this->Branch_model->genral_settings($branchID);
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => $get_branch_data, 'genrall_settings' => $genrall_settings, "msg" => "Organization settings added Successfully");

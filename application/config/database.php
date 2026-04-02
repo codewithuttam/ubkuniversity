@@ -83,7 +83,7 @@ if (ENVIRONMENT === 'production') {
     $db_hostname = 'erp-mysql';
     $db_username = 'root';
     $db_password = 'kbu@2026!!#';
-    $db_database = 'schoolerp';
+    $db_database = 'ubk_admin_db';
     $db_port = 3306;
 } else {
     $db_hostname = '127.0.0.1';
