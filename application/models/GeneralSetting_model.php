@@ -693,6 +693,7 @@ class GeneralSetting_model extends CI_Model
 	    $this->db->where('classes.fk_branchID', $branchID);
 	    $this->db->where('assign_templete.class_id', $class_id);
 		$query = $this->db->get();
+		//echo $this->db->last_query();exit;
 		$result = $query->num_rows();
 		if ($result > 0) {
 			return $query->row();

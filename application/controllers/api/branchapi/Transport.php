@@ -863,10 +863,12 @@ class Transport extends CI_Controller
 						$assign_vehicle_routes = array(
 							'fk_branchID' => $branchID,
 							'route_id' => $this->input->post('route_id'),
-							'vehicle_id' => $vehicle_id,
+							'vehicle_id' => $vehicle_id
 						);
+					//	print_r($assign_vehicle_routes);
 						if ($this->Common_model->data_insert('vehicle_routes', $assign_vehicle_routes)) {
 							$all_assign = true;
+							//exit;
 						} else {
 							$all_assign = false;
 						}

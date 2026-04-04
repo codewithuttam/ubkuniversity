@@ -1275,9 +1275,9 @@ class HumanResource extends CI_Controller
 				$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 				if($payslip_data= $this->HumanResource_model->payslip($payslipId))
 				{   
-					$payslip_data[0]['allowances']=$this->Common_model->commoneAllFetch('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Allowances'));
+					$payslip_data[0]['allowances']=$this->Common_model->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Allowances'));
 				
-					$payslip_data[0]['Dedection']=$this->Common_model->commoneAllFetch('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Dedection'))  ;
+					$payslip_data[0]['Dedection']=$this->Common_model->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Dedection'))  ;
 				}
 
 				http_response_code('200');

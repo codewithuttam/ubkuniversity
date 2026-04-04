@@ -19,6 +19,7 @@ class Common_model extends CI_Model
 	public function data_insert($table, $insert_array)
 	{
 		$this->db->insert($table, $insert_array);
+		//echo $this->db->last_query(); exit;
 		return $this->db->insert_id();
 	}
 	public function data_update($table, $set_array, $condition)

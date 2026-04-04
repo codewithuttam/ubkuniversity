@@ -1769,6 +1769,7 @@ class FeesCollection_model extends CI_Model
           $this->db->where('fine_type', $fine_type);
           $query = $this->db->get();
           $fine_settings = $query->result_array();
+          //print_r($fine_settings);exit;
 
           $total_fine = 0;
 

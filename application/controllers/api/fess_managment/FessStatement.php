@@ -382,7 +382,10 @@ class FessStatement extends CI_Controller
 						$monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
 						$monthlySummary_upcoming[$index]['count'] += 1;
 						$monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
-						$monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
+						if(count($latedata) > 0)
+						{
+						  $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
+						}
 					}
 					//print_r($monthlySummary_upcoming); exit;
 					if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
