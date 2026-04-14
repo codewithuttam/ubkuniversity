@@ -889,6 +889,7 @@ class Student extends CI_Controller
 					'mother_email' => $this->input->post('mother_EMail'),
 					'mother_qualification' => $this->input->post('mother_Educational_Qualification'),
 					'father_qualifaction' => $this->input->post('father_Educational_Qualification'),
+					
 				);
 
 				if ($data = $this->Common_model->data_update('students', $student_data, array('id' => $params['id']))) {

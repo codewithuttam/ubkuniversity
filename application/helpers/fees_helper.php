@@ -403,10 +403,10 @@ class Fees_helper
                 $latedata = $CI->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 //print_r( $latedata);exit;
                 $todayDate =  Date("Y-m-d");
-                $student_Admission_date = $student_AdmissionDetails[0]['admission_date'];
+                $student_Admission_date = @$student_AdmissionDetails[0]['admission_date'];
 
 
-                $category_id = $student_AdmissionDetails[0]['category_id'];
+                $category_id = @$student_AdmissionDetails[0]['category_id'];
                 if ($searchDate < $student_Admission_date) {
                         $searchDate = $student_Admission_date;
                         // echo 11111; exit;

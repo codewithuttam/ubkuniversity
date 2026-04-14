@@ -674,7 +674,7 @@ class Student_model extends CI_Model
 		if ($class != '') {
 			$this->db->where('student_session.class_id', $class);
 		}
-		$this->db->where('students.Profile_status', 'Completed');
+		//$this->db->where('students.Profile_status', 'Completed');
 		if ($section != '') {
 			$this->db->where('student_session.section_id', $section);
 		}

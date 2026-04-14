@@ -142,7 +142,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					$session_start =$duration[0];
 					$session_end =$duration[1];
 					$student_data=$this->Student_model->studentDetailsByClassSection($class,$section,$student_id,$branchID,$academy_session_id);
-					$batch=$this->input->get("batch");
+					//$batch=$this->input->get("batch");
 					foreach($student_data as $key=>$students)
 					{	
 						$total_emi_paid=0;
