@@ -556,7 +556,6 @@ class Student extends CI_Controller
 			echo json_encode($arr);
 		}
 	}
-
 	public function studentsearchbyKeywords()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
@@ -1117,6 +1116,7 @@ class Student extends CI_Controller
 					} else {
 						$branchID = $jwtData['branchID'];
 					}
+					$active_session =$jwtData['active_session'];
 						$params = json_decode(file_get_contents('php://input'), true);
 						$session_id = $params['session_id'];
 						$class_id = $params['class_id'];
@@ -1127,7 +1127,7 @@ class Student extends CI_Controller
 							echo json_encode($arr);
 							exit;
 						}else{
-								if($this->Student_model->promotestudent($session_id, $class_id, $students,$branchID)){
+								if($this->Student_model->promotestudent($active_session,$session_id, $class_id, $students,$branchID)){
 									http_response_code('200');
 									$arr = array('Status' => "success",'success'=>true, 'data' => [], "msg" => "Student Promoted Successfully.");
 									echo json_encode($arr);
@@ -2100,4 +2100,67 @@ class Student extends CI_Controller
 	  }
 
    }
+
+
+   	public function currentSessionStudentlist()
+	{
+		$method = $this->input->server('REQUEST_METHOD');
+		if ($method != 'GET') {
+			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+		} else {
+			$page = $this->input->get('page');
+			$perPage = $this->input->get('per_page');
+			$classID = $this->input->get('cID');
+			$sectionID = $this->input->get('sID');
+			$header = $this->input->request_headers();
+			try {
+				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				if ($jwtData['role'] == 'school') {
+					$staffID = '';
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
+				$active_session = $jwtData['active_session'];
+
+				
+				$totalRows = $this->Student_model->getstudentTotalActiveSession($classID, $sectionID, $active_session);
+				//echo $totalRows; exit;
+				$totalPages = ceil($totalRows / $perPage);
+				if ($totalRows == 0) {
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+				} else {
+					if ($page <= 0 || $page > $totalPages) {
+						$arr = array(
+							'Status' => "Failed",
+							'data' => [],
+							'msg' => "Invalid page number."
+						);
+					} else {
+						$offset = ($page - 1) * $perPage;
+						if ($data = $this->Student_model->cureentSessionStudentList($offset, $perPage, $classID, $sectionID, $active_session)) {
+							http_response_code('200');
+							$arr = array(
+								'Status' => "Success",
+								'data' => $data,
+								'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+							);
+						} else {
+							$arr = array(
+								'Status' => "Failed",
+								'data' => [],
+								'msg' => "No data found."
+							);
+						}
+					}
+				}
+			} catch (Exception $e) {
+				http_response_code(401);
+				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				exit;
+			}
+			echo json_encode($arr);
+		}
+	}
 }

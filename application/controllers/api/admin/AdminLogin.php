@@ -25,6 +25,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         }
         public function index()
 		{ 
+			
 			$method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'POST') {
 				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
