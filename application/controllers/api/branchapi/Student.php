@@ -122,7 +122,7 @@ class Student extends CI_Controller
 						);
 						$student_session = array(
 							'fk_createdby' => $branchID,
-							'fk_batch_id' => $this->input->post('batch_id'),
+							//'fk_batch_id' => $this->input->post('batch_id'),
 							'session_id' => $this->input->post('session_id'),
 							'ec_no' => $this->input->post('ec_no'),
 							'mc_no' => 1,
@@ -767,7 +767,7 @@ class Student extends CI_Controller
 						}
 					}
 					$student_session = array(
-						'fk_batch_id' => $this->input->post('batch_id'),
+						//'fk_batch_id' => $this->input->post('batch_id'),
 						'ec_no' => $this->input->post('ec_no'),
 						'class_id' => $this->input->post('class_id'),
 						'section_id' => $this->input->post('section_id'),

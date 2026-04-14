@@ -1455,7 +1455,7 @@ class Transport extends CI_Controller
 					$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
 				} else {
 					$all_assign = false;
-					$this->Transport_model->deleteaddedStopage($route_id);
+					//$this->Transport_model->deleteaddedStopage($route_id);
 					foreach ($params['stoppage'] as $key => $stoppage) {
 						$assign_route_stoppage = array(
 							'fk_route_id' => $route_id,

@@ -167,7 +167,7 @@ class Frontoffice extends CI_Controller
 					);
 					if($data = $this->Frontoffice_model->update_frontoffice('enquiry',$cat_arr,array('id'=>$id,'fk_branchID'=>$branchID))){
 						http_response_code('200');
-						$arr= array('Status'=>"Success",'data'=>array('id'=>$id),"msg"=>"Addmission enquiry updated Successfully");
+						$arr= array('Status'=>"Success",'data'=>[$cat_arr],"msg"=>"Addmission enquiry updated Successfully");
 					}else{
 						http_response_code('400');
 						$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
@@ -942,7 +942,7 @@ class Frontoffice extends CI_Controller
 
 					if ($data = $this->Frontoffice_model->common_insert_frontoffice('dispatch_receive', $dispatch)) {
 						http_response_code('200');
-						$arr = array('Status' => "Success",'data' => array('id'=>$data),"msg" => "Postal dispatch data added Successfully");
+						$arr = array('Status' => "Success",'data' => [$dispatch],"msg" => "Postal dispatch data added Successfully");
 					} else {
 						$arr = array('Status' => "Failed",'data' => [],"msg" => "Sorry, please try again");
 					}
@@ -1190,7 +1190,7 @@ class Frontoffice extends CI_Controller
 					);
 					if ($data = $this->Frontoffice_model->common_insert_frontoffice('dispatch_receive', $dispatch)) {
 						http_response_code('200');
-						$arr = array('Status' => "Success",'data' => array('id'=>$data),"msg" => "postal recive added successfully");
+						$arr = array('Status' => "Success",'data' => $dispatch,"msg" => "postal recive added successfully");
 					} else {
 						$arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
 					}

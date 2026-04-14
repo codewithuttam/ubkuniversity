@@ -5,137 +5,103 @@ class Db_switcher {
 
     public function initialize() {
         $CI =& get_instance();
+        $CI->load->helper('jwt_auth');
 
-        // Check for Authorization header
-        $headers = $CI->input->request_headers();
-        $token = null;
-
-        // Case-insensitive header check
-        foreach ($headers as $key => $value) {
-            if (strtolower($key) === 'authorization') {
-                $token = $value;
-                break;
-            }
+        $authorizationHeader = jwt_get_authorization_header();
+        if ($authorizationHeader === null) {
+            return;
         }
 
-        $cookieSchema = isset($_COOKIE['tenant_schema']) ? $_COOKIE['tenant_schema'] : null;
-        $cookieBranchID = isset($_COOKIE['tenant_branch_id']) ? $_COOKIE['tenant_branch_id'] : null;
+        try {
+            $decoded = jwt_validate_token($authorizationHeader, array('branchID'));
+            $branchID = $this->normalizeBranchId($decoded['branchID']);
+            $schemaName = isset($decoded['schema_name']) ? trim((string) $decoded['schema_name']) : '';
 
-        if ($token) {
-            // Remove 'Bearer ' if present
-            if (strpos($token, 'Bearer ') === 0) {
-                $token = substr($token, 7);
+            if ($branchID === null) {
+                throw new UnexpectedValueException('Invalid branch identifier in token');
             }
 
-            // Load CreatorJwt library if not loaded
-            if (!class_exists('CreatorJwt')) {
-                require_once APPPATH . 'libraries/CreatorJwt.php';
+            if ($schemaName === '' || !$this->isValidSchemaName($schemaName)) {
+                throw new UnexpectedValueException('Tenant schema missing from token');
             }
 
-            try {
-                $jwtLib = new CreatorJwt();
-                $decoded = $jwtLib->DecodeToken($token);
-
-                if (isset($decoded['branchID'])) {
-                    $branchID = $decoded['branchID'];
-
-                    // Ensure database library is loaded
-                    if (!isset($CI->db)) {
-                        $CI->load->database();
-                    }
-
-                    // Use the existing connection (Master) to find schema
-                    // We assume 'master_table' contains the schema_name as per requirements
-                    
-                    $query = $CI->db->select('schema_name')
-                                    ->from('schools')
-                                    ->where('id', $branchID)
-                                    ->get();
-
-                    if ($query && $query->num_rows() > 0) {
-                        $row = $query->row();
-                        $schemaName = $row->schema_name;
-
-                        if (!empty($schemaName)) {
-                            // Switch to Tenant DB
-                            $CI->db->close();
-                            
-                            // Load database config
-                            include(APPPATH . 'config/database.php');
-                            $config = $db['default'];
-                            $config['database'] = $schemaName;
-                            
-                            // Reconnect to Tenant DB
-                            $CI->db = $CI->load->database($config, TRUE);
-                            
-                            // Define constant for reference
-                            if (!defined('TENANT_DB_ACTIVE')) {
-                                define('TENANT_DB_ACTIVE', true);
-                            }
-                            setcookie('tenant_schema', $schemaName, time() + 86400 * 30, '/');
-                            setcookie('tenant_branch_id', (string) $branchID, time() + 86400 * 30, '/');
-                        }
-                    }
-                }
-            } catch (Exception $e) {
-                // Token invalid, ignore and stay on default DB
-                log_message('error', 'Db_switcher error: ' . $e->getMessage());
-            }
-        } else {
-            $schemaName = null;
-            $branchID = null;
-
-            if (is_string($cookieSchema) && $cookieSchema !== '') {
-                $schemaName = $cookieSchema;
-            }
-
-            if ($schemaName === null) {
-                if (is_numeric($cookieBranchID)) {
-                    $branchID = (int) $cookieBranchID;
-                }
-            }
-
-            if ($schemaName !== null && preg_match('/^[a-zA-Z0-9_\\-]+$/', $schemaName)) {
-                if (!isset($CI->db)) {
-                    $CI->load->database();
-                }
-
-                $CI->db->close();
-                include(APPPATH . 'config/database.php');
-                $config = $db['default'];
-                $config['database'] = $schemaName;
-                $CI->db = $CI->load->database($config, TRUE);
-                if (!defined('TENANT_DB_ACTIVE')) {
-                    define('TENANT_DB_ACTIVE', true);
-                }
-            } elseif ($branchID !== null && $branchID > 0) {
-                if (!isset($CI->db)) {
-                    $CI->load->database();
-                }
-
-                $query = $CI->db->select('schema_name')
-                                ->from('schools')
-                                ->where('id', $branchID)
-                                ->get();
-
-                if ($query && $query->num_rows() > 0) {
-                    $row = $query->row();
-                    $schemaName = $row->schema_name;
-                    if (is_string($schemaName) && $schemaName !== '' && preg_match('/^[a-zA-Z0-9_\\-]+$/', $schemaName)) {
-                        $CI->db->close();
-                        include(APPPATH . 'config/database.php');
-                        $config = $db['default'];
-                        $config['database'] = $schemaName;
-                        $CI->db = $CI->load->database($config, TRUE);
-                        if (!defined('TENANT_DB_ACTIVE')) {
-                            define('TENANT_DB_ACTIVE', true);
-                        }
-
-                        setcookie('tenant_schema', $schemaName, time() + 86400 * 30, '/');
-                        setcookie('tenant_branch_id', (string) $branchID, time() + 86400 * 30, '/');
-                    }
-                }
-            }
+            $this->activateTenantDatabase($CI, $schemaName);
+        } catch (Exception $e) {
+            log_message('error', 'Db_switcher error: ' . $e->getMessage());
+            $this->respondUnauthorized($CI, $e->getMessage());
         }
+    }
+
+    private function normalizeBranchId($branchID)
+    {
+        if (!is_numeric($branchID)) {
+            return null;
+        }
+
+        $branchID = (int) $branchID;
+        return $branchID > 0 ? $branchID : null;
+    }
+
+    private function isValidSchemaName($schemaName)
+    {
+        return is_string($schemaName) && $schemaName !== '' && preg_match('/^[a-zA-Z0-9_\-]+$/', $schemaName);
+    }
+
+    private function activateTenantDatabase($CI, $schemaName)
+    {
+        if (!isset($CI->db) || !is_object($CI->db)) {
+            $CI->load->database();
+        }
+
+        if (isset($CI->db->database) && $CI->db->database === $schemaName) {
+            $this->markTenantConnectionActive();
+            return;
+        }
+
+        if (isset($CI->db) && is_object($CI->db)) {
+            $CI->db->close();
+        }
+
+        include(APPPATH . 'config/database.php');
+        $config = $db['default'];
+        $config['database'] = $schemaName;
+        $CI->db = $CI->load->database($config, TRUE);
+
+        if (!isset($CI->db) || !is_object($CI->db)) {
+            throw new RuntimeException('Unable to connect to tenant database');
+        }
+
+        $this->markTenantConnectionActive();
+    }
+
+    private function markTenantConnectionActive()
+    {
+        if (!defined('TENANT_DB_ACTIVE')) {
+            define('TENANT_DB_ACTIVE', true);
+        }
+    }
+
+    private function respondUnauthorized($CI, $message)
+    {
+        if (!$this->isApiRequest($CI)) {
+            show_error('Unauthorized: ' . $message, 401);
+        }
+
+        $CI->output
+            ->set_status_header(401)
+            ->set_content_type('application/json')
+            ->set_output(json_encode(array(
+                'status' => 401,
+                'message' => 'Unauthorized',
+                'error' => $message
+            )));
+
+        exit;
+    }
+
+    private function isApiRequest($CI)
+    {
+        $segment = method_exists($CI->uri, 'segment') ? $CI->uri->segment(1) : '';
+        return strtolower((string) $segment) === 'api';
     }
 }

@@ -34,9 +34,10 @@ class Notification_model extends CI_Model
 	}
 	public function studentDropdown($branchID, $section_id, $class_id)
 	{
-		 $this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('students.id as id, CONCAT(students.roll_no, " ", classes.class,"(", sections.section,")") as value, CONCAT(students.firstname, " ", students.lastname) as label ');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('student_session.class_id', $class_id);
@@ -52,9 +53,10 @@ class Notification_model extends CI_Model
 
 	public function studentlistwithCount($branchID, $section_id, $class_id)
 	{
-		 $this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('students.id as id,students.roll_no, CONCAT(students.firstname, " ", students.lastname) as full_name ');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('student_session.class_id', $class_id);
 		$this->db->where('student_session.section_id', $section_id);
 		$this->db->where('students.Profile_status', 'Completed');
@@ -133,6 +135,7 @@ class Notification_model extends CI_Model
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('categories', 'categories.id = students.category_id', 'left');
@@ -371,6 +374,7 @@ class Notification_model extends CI_Model
 	{
 		$this->db->select('students.id,students.device_token');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('student_session.class_id', $class_id);
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->where('student_session.section_id', $section_id);
@@ -429,9 +433,10 @@ class Notification_model extends CI_Model
 	}
 	public function getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids)
 	{
-		 $this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('students.device_token');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where_in('student_session.section_id', $section_ids);
@@ -444,9 +449,10 @@ class Notification_model extends CI_Model
 	}
 	public function getPhoneNoClassSection($branchID, $class_id, $section_ids)
 	{
-		 $this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('students.guardian_phone');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where_in('student_session.section_id', $section_ids);

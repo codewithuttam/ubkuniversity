@@ -291,6 +291,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.*,classes.class,sections.section');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('student_session.section_id', $section_id);
@@ -305,6 +306,7 @@ class Exam_model extends CI_Model
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.id as exam_type_marks_id ');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . ' and exam_type_marks.fk_exam_id = ' . $examID, 'left');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.Profile_status', 'Completed');
@@ -323,6 +325,7 @@ class Exam_model extends CI_Model
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.id as exam_type_marks_id ');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . ' and exam_type_marks.fk_exam_id = ' . $examID, 'left');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.Profile_status', 'Completed');
@@ -340,6 +343,7 @@ class Exam_model extends CI_Model
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		//$this->db->join('coscholastic_marks', 'coscholastic_marks.fk_student_id = students.id and coscholastic_marks.fk_class_id = ' . $class_id . ' and coscholastic_marks.fk_session_id = ' . $section_id, 'left');	
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.Profile_status', 'Completed');
@@ -352,6 +356,7 @@ class Exam_model extends CI_Model
 		$this->db->select('coscholastic_marks.*');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('coscholastic_marks', 'coscholastic_marks.fk_student_id = students.id and coscholastic_marks.fk_class_id = ' . $class_id . ' and coscholastic_marks.fk_session_id = ' . $section_id, 'left');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('coscholastic_marks.fk_exam_id', $examID);
@@ -382,6 +387,7 @@ class Exam_model extends CI_Model
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . '', 'left');
 		$this->db->join('exam_name', 'exam_name.exam_type_id = exam_type_marks.fk_exam_type_id and exam_name.id = ' . $examID, 'left');
 		$this->db->where('students.created_by', $branchID);
@@ -515,6 +521,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('student_session.fk_createdby', $branchID);
 		$this->db->where('student_session.section_id', $section_id);
 		$this->db->where('student_session.class_id', $class_id);
@@ -936,6 +943,7 @@ class Exam_model extends CI_Model
 		$this->db->join('subjects', 'subjects.id = exam_type_marks.subject_id', 'left');
 		$this->db->join('students', 'students.id = exam_type_marks.student_id', 'left');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('exam_schedules', 'exam_schedules.id = exam_type_marks.exam_schedule_id', 'left');
@@ -1707,6 +1715,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,student_session.class_id,student_session.section_id,student_session.id as student_session_id');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('students.id', $studentID);

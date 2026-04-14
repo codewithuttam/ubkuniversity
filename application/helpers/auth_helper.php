@@ -10,16 +10,14 @@ if (!function_exists('checkAuthBranchStaff')) {
     function checkAuthBranchStaff()
     {
         $CI =& get_instance();
-        $CI->load->library('objOfJwt');
+        $CI->load->helper('jwt_auth');
 
-        $headers = $CI->input->request_headers();
-
-        if (!isset($headers['Authorization'])) {
+        if (jwt_get_authorization_header() === null) {
             show_error('Authorization header missing', 401);
         }
 
         try {
-            $jwtData = $CI->objOfJwt->DecodeToken($headers['Authorization']);
+            $jwtData = jwt_validate_token(null, array('branchID', 'role'));
 
             if ($jwtData['role'] == 'school') {
                 return [

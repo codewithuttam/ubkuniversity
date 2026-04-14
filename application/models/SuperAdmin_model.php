@@ -335,6 +335,7 @@ class SuperAdmin_model extends CI_Model
 		$this->db->select('COUNT(*) as total');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('student_session.session_id', $active_session);
 		$this->db->where('students.is_active', 'yes');

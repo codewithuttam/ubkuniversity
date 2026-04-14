@@ -99,15 +99,15 @@ class Report_model extends CI_Model
 		if ($duration == 'yearly') {
 			$this->db->where("staff_payslip.payment_date BETWEEN '$start_date' AND '$end_date'");
 		}
-		if ($duration == 'monthly') {
-			$this->db->where("DATE_FORMAT(staff_payslip.payment_date,'%Y-%m')", $years_months);
-		}
-		if ($duration == 'quarterly') {
-			$this->db->where('DATE(staff_payslip.payment_date) >= DATE("' . $currentDate . '" - INTERVAL 3 MONTH)');
-		}
-		if ($duration == 'half_yearly') {
-			$this->db->where('DATE(staff_payslip.payment_date) >= DATE("' . $currentDate . '" - INTERVAL 6 MONTH)');
-		}
+		// if ($duration == 'monthly') {
+		// 	$this->db->where("DATE_FORMAT(staff_payslip.payment_date,'%Y-%m')", $years_months);
+		// }
+		// if ($duration == 'quarterly') {
+		// 	$this->db->where('DATE(staff_payslip.payment_date) >= DATE("' . $currentDate . '" - INTERVAL 3 MONTH)');
+		// }
+		// if ($duration == 'half_yearly') {
+		// 	$this->db->where('DATE(staff_payslip.payment_date) >= DATE("' . $currentDate . '" - INTERVAL 6 MONTH)');
+		// }
 		if ($duration == 'this_week') {
 			$this->db->where('YEARWEEK(staff_payslip.payment_date) = YEARWEEK(NOW())');
 		}
@@ -256,6 +256,7 @@ class Report_model extends CI_Model
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id', 'left');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');

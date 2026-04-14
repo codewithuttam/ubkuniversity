@@ -19,20 +19,31 @@
         }
 		public function StudentLogin()
 		{ 
+			//echo 11111;exit;
 			$method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'POST') {
 				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			} else {
 				$params   = json_decode(file_get_contents('php://input'), true);
-				$user_id = $params['user_id'];
-				$password = $params['password'];
+				if (empty($params)) {
+					$params = $this->input->post();
+				}
+				$user_id = isset($params['user_id']) ? trim($params['user_id']) : '';
+				$password = isset($params['password']) ? $params['password'] : '';
+				$sub_domain = isset($params['school_code']) ? trim($params['school_code']) : '';
+
 				if (empty($user_id)) {
 					$arr = array('status' => 400, 'message' => 'please enter user id');
 				}elseif(empty($password)){
 					$arr = array('status' => 400, 'message' => 'please enter password');
+				}elseif(empty($sub_domain)){
+					$arr = array('status' => 400, 'message' => 'please enter School code');
 				}else{ 
-					if ($data = $this->StudentApp_model->studentLogin($user_id,$password)) {
-						//print_r($data);exit;
+                 if($schema_name = $this->StudentApp_model->getSchema($sub_domain)){
+					//echo $schema_name;exit;
+					if (!$this->StudentApp_model->connectTenantDatabase($schema_name)) {
+						$arr = array('Status' => "Failed",'data' => [],"msg" => "Unable to connect school database");
+					} elseif ($data = $this->StudentApp_model->studentLogin($user_id,$password,$sub_domain)) {
 						if($data == 'nouser'){
 							$arr = array('Status' => "Failed",'data' => [],"msg" => "User not found");
 						}else{
@@ -41,6 +52,7 @@
 							$tokenData['uniqueId'] = $user_id;
 							$tokenData['ID'] = $studentID;
 							$tokenData['branchID'] = $branchID;
+							$tokenData['schema_name'] = $schema_name;
 							$tokenData['role'] = 'student';
 							$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
 							$jwtToken = $this->objOfJwt->GenerateToken($tokenData);
@@ -54,7 +66,10 @@
 					} else {
 						$arr = array('Status' => "Failed",'data' => [],"msg" => "Password is incorrect");
 					}
+				} else {
+					$arr = array('Status' => "Failed",'data' => [],"msg" => "School not found");
 				}
+			}
 				echo json_encode($arr);
 			}
 	    }
@@ -64,7 +79,7 @@
 		{
 			$method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'POST') {
-				json_output(400, array('status' => 400, 'message' => 'Bad request.'));
+				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			} else {
 				$params = json_decode(file_get_contents('php://input'), true);
 				$userNAME = $params['user_name'];
@@ -98,7 +113,7 @@
 		{
 			$method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'POST') {
-				json_output(400, array('status' => 400, 'message' => 'Bad request.'));
+				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			} else {
 				$params   = json_decode(file_get_contents('php://input'), true);
 				$userID = isset($params['id']) ? $params['id'] : '';

@@ -57,10 +57,29 @@ class Branch_model extends CI_Model
 			return false;
 		}
 
+		if (!$this->connectTenantDatabase($schemaName)) {
+			return false;
+		}
+
+		return array(
+			'branch_id' => (int) $branchID,
+			'schema_name' => $schemaName
+		);
+	}
+
+	public function connectTenantDatabase($schemaName)
+	{
+		if (!is_string($schemaName) || $schemaName === '') {
+			return false;
+		}
+
+		if (!preg_match('/^[a-zA-Z0-9_\\-]+$/', $schemaName)) {
+			return false;
+		}
+
 		$CI =& get_instance();
-		setcookie('tenant_schema', $schemaName, time() + 86400 * 30, '/');
-		if ($branchID !== null) {
-			setcookie('tenant_branch_id', (string) $branchID, time() + 86400 * 30, '/');
+		if (isset($CI->db) && is_object($CI->db) && isset($CI->db->database) && $CI->db->database === $schemaName) {
+			return true;
 		}
 
 		if (isset($CI->db) && is_object($CI->db)) {
@@ -73,7 +92,7 @@ class Branch_model extends CI_Model
 
 		$CI->db = $this->load->database($config, TRUE);
 
-		return true;
+		return isset($CI->db) && is_object($CI->db);
 	}
 	public function BranchLogin($email)
 	{

@@ -1,35 +1,23 @@
 <?php
-// Mock CI environment to load libraries
 define('BASEPATH', 'system/');
 define('APPPATH', 'application/');
 define('ENVIRONMENT', 'development');
 
-// Mock get_instance if needed by library (though JWT usually doesn't need it if static)
-// But CreatorJwt might depend on CI
-// Let's check CreatorJwt.php content again.
-// It requires APPPATH . '/libraries/JWT.php';
-// And it uses JWT::encode. It doesn't seem to use CI instance.
+require_once 'application/libraries/CreatorJwt.php';
 
-require_once 'application/libraries/JWT.php';
+try {
+    $jwt = new CreatorJwt();
+    $tokenData = array(
+        'branchID' => 1,
+        'role' => 'school',
+        'uniqueId' => 'test@branch.com',
+        'timeStamp' => date('Y-m-d H:i:s')
+    );
 
-class CreatorJwt
-{
-    private $key = "1234567890qwertyuiopmnbvcxzasdfghjkl"; 
-    public function GenerateToken($data)
-    {          
-        $jwt = JWT::encode($data, $this->key);
-        return $jwt;
-    }
+    $token = $jwt->GenerateToken($tokenData);
+    echo 'Bearer ' . $token;
+} catch (Exception $e) {
+    fwrite(STDERR, $e->getMessage() . PHP_EOL);
+    fwrite(STDERR, 'Set JWT_KEY (or JWT_KEY_FILE) in your environment, then run again.' . PHP_EOL);
+    exit(1);
 }
-
-$jwt = new CreatorJwt();
-$tokenData = [
-    'branchID' => 1,
-    'role' => 'school',
-    'uniqueId' => 'test@branch.com',
-    'timeStamp' => date('Y-m-d H:i:s')
-];
-
-$token = $jwt->GenerateToken($tokenData);
-echo "Bearer " . $token;
-?>

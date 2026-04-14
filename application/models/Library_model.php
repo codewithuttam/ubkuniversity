@@ -85,6 +85,7 @@ class Library_model extends CI_Model
 		$this->db->where('students.created_by',$branchID);
 		$this->db->where('students.Profile_status','Completed');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('libarary_members', 'libarary_members.member_id = students.id','left');
 		$this->db->join('classes', 'classes.id = student_session.class_id','left');
 		$this->db->join('sections', 'sections.id = student_session.section_id','left');
@@ -530,6 +531,7 @@ class Library_model extends CI_Model
 		$this->db->from('book_issues');
 		$this->db->join('students', 'students.id = book_issues.member_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('libarary_members', ' libarary_members.member_id = students.id');

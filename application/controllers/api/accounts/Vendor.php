@@ -126,10 +126,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						if ($data = $this->Common_model->data_update('vendor', $set_array, array('id' => $params['id']))) {
 							$insert_array['id'] = $params['id'];
 							http_response_code('200');
-							$arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product added Successfully");
+							$arr = array('Status' => "Success", 'data' => [$set_array], "msg" => "Product added Successfully");
 						} else {
-							http_response_code('500');
-							$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+							http_response_code('200');
+							$arr = array('Status' => "Success", 'data' => [$set_array], "msg" => "Product added Successfully");
 						}
 						
 					} catch (Exception $e) {

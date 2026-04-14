@@ -341,14 +341,14 @@ class Academy_model extends CI_Model
 
 	public function searchsectionoftheClassTeacher($teacherID, $classID, $branchID)
 	{
-		//$this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('sections.section as label,sections.id as value');
 		$this->db->from('teacher_subjects');
 		$this->db->where('teacher_subjects.class_id', $classID);
 		$this->db->where('teacher_subjects.fk_staff_id', $teacherID);
 		$this->db->join('sections', 'sections.id = teacher_subjects.section_id');
 		$this->db->where('sections.fk_branchID', $branchID);
-		$this->db->group_by('teacher_subjects.section_id');
+
 		$query = $this->db->get();
 		// echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -360,7 +360,7 @@ class Academy_model extends CI_Model
 	}
 	public function gettechersSubject($branchID, $subject_id, $class_id, $section_id)
 	{
-		// $this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('staff.id as value,CONCAT(staff.name," ",staff.surname) as label');
 		$this->db->from('staff');
 		$this->db->where('staff.fk_branchID', $branchID);
@@ -368,7 +368,7 @@ class Academy_model extends CI_Model
 		$this->db->where('teacher_subjects.subject_id', $subject_id);
 		$this->db->where('teacher_subjects.class_id', $class_id);
 		$this->db->where('teacher_subjects.section_id', $section_id);
-		$this->db->group_by('staff.id');
+
 		$query = $this->db->get();
 		//echo $this->db->last_query();exit;
 		$result = $query->num_rows();
@@ -988,6 +988,7 @@ class Academy_model extends CI_Model
 		$this->db->where('students.id', $student_id);
 		$this->db->where('students.created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->where('subjects.subject_type!=', 'extra_curricular_activities');
@@ -1013,6 +1014,7 @@ class Academy_model extends CI_Model
 		}
 		
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->group_by(array('subjects.id', 'subjects.name'));
@@ -1143,13 +1145,12 @@ class Academy_model extends CI_Model
 
 	public function classDropdownaccordingTeacher($branchID, $staffID)
 	{
-		// $this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('classes.id as value,classes.class as label');
 		$this->db->from('teacher_subjects');
 		$this->db->where('teacher_subjects.fk_staff_id', $staffID);
 		$this->db->where('teacher_subjects.is_active', 'Yes');
 		$this->db->join('classes', 'classes.id = teacher_subjects.class_id', 'left');
-		$this->db->group_by('teacher_subjects.class_id');
 
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
@@ -1170,7 +1171,6 @@ class Academy_model extends CI_Model
 		$this->db->join('classes', 'classes.id = teacher_subjects.class_id');
 		$this->db->join('staff', 'staff.fk_branchID = classes.fk_branchID');
 		$this->db->where('staff.fk_branchID', $branchID);
-		$this->db->group_by('teacher_subjects.class_id');
 
 		$query = $this->db->get();
 		$result = $query->num_rows();
@@ -1223,7 +1223,6 @@ class Academy_model extends CI_Model
 		$this->db->where('teacher_subjects.fk_staff_id', $id);
 		$this->db->where('teacher_subjects.is_active', 'Yes');
 		$this->db->join('classes', 'classes.id = teacher_subjects.class_id');
-		$this->db->group_by('teacher_subjects.class_id');
 
 		$query = $this->db->get();
 		$result = $query->num_rows();
@@ -1242,7 +1241,6 @@ class Academy_model extends CI_Model
 		$this->db->where('teacher_subjects.class_id', $class);
 		$this->db->where('teacher_subjects.is_active', 'Yes');
 		$this->db->join('subjects', 'subjects.id = teacher_subjects.subject_id');
-		$this->db->group_by('teacher_subjects.subject_id');
 
 		$query = $this->db->get();
 		$result = $query->num_rows();
@@ -1262,8 +1260,8 @@ class Academy_model extends CI_Model
 		$this->db->where('teacher_subjects.section_id', $section_id);
 		$this->db->where('teacher_subjects.is_active', 'Yes');
 		$this->db->join('staff', 'staff.id = teacher_subjects.fk_staff_id');
-		$this->db->group_by('teacher_subjects.fk_staff_id');
 		$this->db->where('staff.fk_branchID', $branchID);
+
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -1275,7 +1273,7 @@ class Academy_model extends CI_Model
 
 	public function getTeacherDetailssubjectbyClassID($branchID, $id, $class, $section_id)
 	{
-		//$this->db->distinct();
+		$this->db->distinct();
 		$this->db->select('teacher_subjects.id as id,subjects.id as subject_id,subjects.name as subject,subjects.code');
 		$this->db->from('teacher_subjects');
 		$this->db->where('teacher_subjects.fk_staff_id', $id);
@@ -1288,8 +1286,8 @@ class Academy_model extends CI_Model
 		$this->db->where('teacher_subjects.is_active', 'Yes');
 		$this->db->join('subjects', 'subjects.id = teacher_subjects.subject_id');
 		$this->db->join('staff', 'staff.id = teacher_subjects.fk_staff_id');
-		$this->db->group_by('teacher_subjects.subject_id');
 		$this->db->where('staff.fk_branchID', $branchID);
+
 		$query = $this->db->get();
 		// echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -1307,6 +1305,7 @@ class Academy_model extends CI_Model
 		$this->db->where('transfer_certificate.student_id', $studentID);
 		$this->db->join('students', 'students.id = transfer_certificate.student_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('settings', 'settings.fk_branchId = students.created_by');
 		$this->db->join('fee_receipt_info', 'fee_receipt_info.fk_branchID = students.created_by');
@@ -1883,12 +1882,12 @@ class Academy_model extends CI_Model
 	}
 	public function getscholasticCategoryByClassId($branchID,$class_id){
 
+		$this->db->distinct();
 	    $this->db->select('scholastic_category.title as label,scholastic_category.id as value');
 		$this->db->from('scholastic_category');
 		$this->db->join('co_scholasticarea', 'co_scholasticarea.scholastic_catid = scholastic_category.id');
 		$this->db->where('co_scholasticarea.fk_class_id', $class_id);
 		$this->db->where('co_scholasticarea.fk_branchID', $branchID);
-		$this->db->group_by("scholastic_category.id");
 		$query = $this->db->get();
 		return $query->result_array();
 		
@@ -1896,12 +1895,12 @@ class Academy_model extends CI_Model
 	}
 	public function getscholasticCategoryByClassIdExam($branchID,$class_id){
 
+		$this->db->distinct();
 	    $this->db->select('scholastic_category.*');
 		$this->db->from('scholastic_category');
 		$this->db->join('co_scholasticarea', 'co_scholasticarea.scholastic_catid = scholastic_category.id');
 		$this->db->where('co_scholasticarea.fk_class_id', $class_id);
 		$this->db->where('co_scholasticarea.fk_branchID', $branchID);
-		$this->db->group_by("scholastic_category.id");
 		$query = $this->db->get();
 		return $query->result_array();
 		

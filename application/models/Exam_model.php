@@ -397,6 +397,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id as student_id,students.firstname,students.lastname,students.image,students.admission_no,students.roll_no,students.address,students.father_name,students.mother_name,classes.class,classes.id as class_id,sections.id as section_id,sections.section,students.created_by as fk_branchId,' . $show_room_str);
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		if ($room_no_show == 'Yes') {
@@ -476,6 +477,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.id as class_db_id,classes.class');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('students.id', $studentID);
@@ -608,6 +610,7 @@ class Exam_model extends CI_Model
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname,students.admission_no,exam_type_marks.exam_marks as main_subject_marks,exam_type_marks.practical_marks as practical_subject_marks,exam_type_marks.id as exam_type_marks_id ,exam_type_marks.status,exam_type_marks.practical_attendance');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . ' and exam_type_marks.fk_exam_id = ' . $examID, 'left');
 		//$this->db->join('exam_schedules', 'exam_schedules.id = exam_type_marks.exam_schedule_id');
 		$this->db->where('students.created_by', $branchID);
@@ -628,6 +631,7 @@ class Exam_model extends CI_Model
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		//$this->db->join('coscholastic_marks', 'coscholastic_marks.fk_student_id = students.id and coscholastic_marks.fk_class_id = ' . $class_id . ' and coscholastic_marks.fk_session_id = ' . $section_id, 'left');	
 		$this->db->where('students.created_by', $branchID);
 		if ($session_id != '') {
@@ -645,6 +649,7 @@ class Exam_model extends CI_Model
 		$this->db->select('coscholastic_marks.*');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('coscholastic_marks', 'coscholastic_marks.fk_student_id = students.id and coscholastic_marks.fk_class_id = ' . $class_id . ' and coscholastic_marks.fk_session_id = ' . $section_id, 'left');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('coscholastic_marks.fk_exam_id', $examID);
@@ -675,6 +680,7 @@ class Exam_model extends CI_Model
 		$this->db->select('student_session.id as student_session_id,students.id, students.roll_no, students.firstname, students.lastname');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id and student_session.class_id = ' . $class_id . ' and student_session.section_id = ' . $section_id, 'inner');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('exam_type_marks', 'exam_type_marks.student_id = student_session.student_id and exam_type_marks.subject_id = ' . $subjectID . '', 'left');
 		$this->db->join('exam_name', 'exam_name.exam_type_id = exam_type_marks.fk_exam_type_id and exam_name.id = ' . $examID, 'left');
 		$this->db->where('students.created_by', $branchID);
@@ -762,6 +768,7 @@ class Exam_model extends CI_Model
 	}
 	public function getExamdropdown($branchID, $class, $exam_type_id, $sessionID)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_name.id as value,exam_name.name as label, exam_name.exam_type_id');
 		$this->db->from('exam_name');
 		$this->db->where('exam_name.fk_branchID', $branchID);
@@ -771,12 +778,12 @@ class Exam_model extends CI_Model
 		if ($exam_type_id != '') {
 			$this->db->where('exam_name.exam_type_id', $exam_type_id);
 		}
-		$this->db->group_by('exam_name.id');
 		$query = $this->db->get();
 		return $query->result_array();
 	}
 	public function examGroupdropdown($branchID, $exam_id, $exam_type_id, $class_id)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_name.id as value,exam_name.name as label, exam_name.exam_type_id,exam_name.id as key');
 		$this->db->from('exam_name');
 		$this->db->where('exam_name.fk_branchID', $branchID);
@@ -784,29 +791,30 @@ class Exam_model extends CI_Model
 		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id');
 		$this->db->where('exam_schedules.classes_id', $class_id);
 		$this->db->where('exam_name.exam_type_id', $exam_type_id);
-		$this->db->group_by('exam_name.id ');
 		$query = $this->db->get();
 		//echo $this->db->last_query();exit;
 		return $query->result_array();
 	}
 	public function getExamdropdownsuperadmin($branchID)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_name.id as value, CONCAT(exam_name.name, " - ", classes.class) as label');
 		$this->db->from('exam_name');
 		$this->db->where('exam_name.fk_branchID', $branchID);
-		$this->db->group_by('exam_name.name ');
+		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id', 'left');
+		$this->db->join('classes', 'classes.id = exam_schedules.classes_id', 'left');
 		$query = $this->db->get();
 		return $query->result_array();
 	}
 	public function examdropdownInstraction($branchID, $exam_type_id)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_name.id as value, CONCAT(exam_name.name, " - ", classes.class) as label');
 		$this->db->from('exam_name');
 		$this->db->where('exam_name.fk_branchID', $branchID);
 		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id', 'left');
 		$this->db->join('classes', 'classes.id = exam_schedules.classes_id');
 		$this->db->where('exam_name.exam_type_id', $exam_type_id);
-		$this->db->group_by('exam_name.id');
 		$query = $this->db->get();
 		return $query->result_array();
 	}
@@ -825,6 +833,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('student_session.fk_createdby', $branchID);
 		$this->db->where('student_session.section_id', $section_id);
 		if ($session_id != '') {
@@ -1033,6 +1042,7 @@ class Exam_model extends CI_Model
 	public function examtableList($branchID, $perPage, $offset, $sessionID)
 	{
 		//echo 133333; exit;
+		$this->db->distinct();
 		$this->db->select('exam_name.*,classes.class,classes.id as class_id,academy_years.name as session,exam_type.type_name as exam_type');
 		$this->db->from('exam_name');
 		$this->db->where('exam_name.fk_branchID', $branchID);
@@ -1042,11 +1052,10 @@ class Exam_model extends CI_Model
 		$this->db->join('classes', 'classes.id = exam_schedules.classes_id');
 		$this->db->join('academy_years', 'academy_years.id = exam_schedules.session_id', 'left');
 		$this->db->limit($perPage, $offset);
-		$this->db->group_by(array('exam_name.id', 'classes.class', 'classes.id', 'academy_years.name', 'exam_type.type_name'));
 		$query = $this->db->get();
-		$result = $query->row_array();
+		$result = $query->result_array();
 		if (!empty($result)) {
-			return $query->result_array();
+			return $result;
 		} else {
 			return false;
 		}
@@ -1054,19 +1063,20 @@ class Exam_model extends CI_Model
 
 	public function getSectionByExamId($exam_id)
 	{
+		$this->db->distinct();
 		$this->db->select('sections.section');
 		$this->db->from('exam_schedules');
 		$this->db->where('exam_schedules.exam_id', $exam_id);
 		$this->db->join('classes', 'classes.id = exam_schedules.classes_id');
 		$this->db->join('sections', 'sections.id = exam_schedules.fk_section_id');
 		$this->db->join('academy_years', 'academy_years.id = exam_schedules.session_id');
-		$this->db->group_by(array('exam_schedules.fk_section_id', 'sections.section'));
 		$query = $this->db->get();
 		return array_column($query->result_array(), 'section');
 	}
 
 	public function getSectionByExamIdNew($exam_id, $branchID)
 	{
+		$this->db->distinct();
 		$this->db->select('sections.section');
 		$this->db->from('exam_schedules');
 		$this->db->join('classes', 'classes.id = exam_schedules.classes_id');
@@ -1075,23 +1085,22 @@ class Exam_model extends CI_Model
 		$this->db->join('sections', 'FIND_IN_SET(sections.id, exam_schedules.fk_section_id)', 'inner');
 		$this->db->where('exam_schedules.exam_id', $exam_id);
 		$this->db->where('classes.fk_branchID', $branchID);
-		$this->db->group_by(array('sections.id', 'sections.section'));
 		$query = $this->db->get();
 		return array_column($query->result_array(), 'section');
 	}
 	public function getExamSchedule($exam_id)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_schedules.*,classes.class,academy_years.name as session,subjects.name as subject');
 		$this->db->from('exam_schedules');
 		$this->db->where('exam_schedules.exam_id', $exam_id);
 		$this->db->join('classes', 'classes.id = exam_schedules.classes_id');
 		$this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
 		$this->db->join('academy_years', 'academy_years.id = exam_schedules.session_id');
-		$this->db->group_by(array('exam_schedules.id', 'classes.class', 'academy_years.name', 'subjects.name'));
 		$query = $this->db->get();
-		$result = $query->row_array();
+		$result = $query->result_array();
 		if (!empty($result)) {
-			return $query->result_array();
+			return $result;
 		} else {
 			return false;
 		}
@@ -1099,6 +1108,7 @@ class Exam_model extends CI_Model
 
 	public function getExamScheduleNew($exam_id, $number = NULL)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_schedules.*,classes.class,academy_years.name as session,subjects.name as subject,subjects.is_practical,subjects.is_theory,subjects.subject_type');
 		$this->db->from('exam_schedules');
 		$this->db->where('exam_schedules.exam_id', $exam_id);
@@ -1106,12 +1116,11 @@ class Exam_model extends CI_Model
 		$this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
 		$this->db->join('academy_years', 'academy_years.id = exam_schedules.session_id');
 		//$this->db->order_by('exam_schedules.room_no','ASC');
-		$this->db->group_by(array('exam_schedules.id', 'classes.class', 'academy_years.name', 'subjects.name', 'subjects.is_practical', 'subjects.is_theory', 'subjects.subject_type'));
 		$query = $this->db->get();
-		$result = $query->row_array();
+		$result = $query->result_array();
 		//print_r($result);exit;
 		if (!empty($result)) {
-			$schedule =  $query->result_array();
+			$schedule =  $result;
 			if ($number == null) {
 				foreach ($schedule as $key => &$dt) {
 					if (isset($schedule[$key + 1])) {
@@ -1300,6 +1309,7 @@ class Exam_model extends CI_Model
 		$this->db->join('subjects', 'subjects.id = exam_type_marks.subject_id', 'left');
 		$this->db->join('students', 'students.id = exam_type_marks.student_id', 'left');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('exam_schedules', 'exam_schedules.id = exam_type_marks.exam_schedule_id', 'left');
@@ -1544,6 +1554,7 @@ class Exam_model extends CI_Model
 		}
 		//}
 
+		$this->db->distinct();
 		$this->db->select('subjects.id as value,subjects.name as label');
 		$this->db->from('exam_schedules');
 		$this->db->where('exam_schedules.classes_id', $classID);
@@ -1554,7 +1565,6 @@ class Exam_model extends CI_Model
 			$this->db->where('teacher_subjects.fk_staff_id', $staffID);
 		}
 		$this->db->where('teacher_subjects.class_id', $classID);
-		$this->db->group_by('exam_schedules.subjects_id');
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -1644,12 +1654,12 @@ class Exam_model extends CI_Model
 	}
 	public function getExamTypeExamgroup($exam_id, $fk_branchID)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_type.type_name, exam_type.id as exam_type_id');
 		$this->db->from('exam_name');
 		$this->db->join('exam_type', 'exam_type.id = exam_name.exam_type_id');
 		$this->db->where('exam_name.fk_branchID', $fk_branchID);
 		$this->db->where('exam_type.id!=', 'exam_name.exam_type_id');
-		$this->db->group_by('exam_name.exam_type_id');
 		$query = $this->db->get();
 		//echo $this->db->last_query();exit;
 		return $result = $query->result_array();
@@ -1658,6 +1668,7 @@ class Exam_model extends CI_Model
 	public function getStudentExam($student_id, $sessionID, $branchID)
 	{
 		$today = date('Y-m-d');
+		$this->db->distinct();
 		$this->db->select("exam_name.*,exam_type.type_name as exam_type");
 		$this->db->from('exam_name');
 		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id');
@@ -1668,7 +1679,6 @@ class Exam_model extends CI_Model
 		$this->db->where('exam_name.fk_branchID =', $branchID);
 		$this->db->where('exam_schedules.session_id', $sessionID);
 		$this->db->where('exam_schedules.is_active', 'yes');
-		$this->db->group_by('exam_schedules.exam_id');
 
 		$query = $this->db->get();
 		$result = $query->num_rows();
@@ -1677,6 +1687,7 @@ class Exam_model extends CI_Model
 	public function getPastStudentExam($student_id, $sessionID, $branchID)
 	{
 		$today = date('Y-m-d');
+		$this->db->distinct();
 		$this->db->select("exam_name.*,exam_type.type_name as exam_type");
 		$this->db->from('exam_name');
 		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id');
@@ -1687,7 +1698,6 @@ class Exam_model extends CI_Model
 		$this->db->where('exam_name.fk_branchID =', $branchID);
 		$this->db->where('exam_schedules.session_id', $sessionID);
 		$this->db->where('exam_schedules.is_active', 'yes');
-		$this->db->group_by('exam_schedules.exam_id');
 		$this->db->order_by('exam_schedules.exam_id', 'DESC');
 
 		$query = $this->db->get();
@@ -1738,6 +1748,7 @@ class Exam_model extends CI_Model
 
 	public function getexamStudentMarks($branchID, $exam_id, $class_id, $subject_id, $section_id, $student_id)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_type_marks.exam_marks,exam_type_marks.practical_marks,exam_type_marks.student_id,exam_practical.fk_assement_type_id,exam_type_marks.id,exam_type_marks.status,exam_type_marks.practical_attendance');
 		$this->db->from('exam_type_marks');
 		$this->db->join('exam_practical', 'exam_practical.fk_exam_type_marks_id = exam_type_marks.id', 'left');
@@ -1745,7 +1756,6 @@ class Exam_model extends CI_Model
 		$this->db->where('exam_type_marks.fk_exam_id', $exam_id);
 		$this->db->where('exam_type_marks.subject_id', $subject_id);
 		$this->db->where('exam_type_marks.student_id', $student_id);
-		$this->db->group_by('exam_type_marks.student_id');
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->result_array();
@@ -1768,7 +1778,8 @@ class Exam_model extends CI_Model
 	}
 	public function getmainadinationmarks($branchID, $exam_id, $student_id, $subject_type)
 	{
-		$this->db->select('exam_type_marks.exam_marks as totaltheory,exam_type_marks.id as exam_type_marks_id,exam_type_marks.practical_marks');
+		$this->db->distinct();
+		$this->db->select('exam_type_marks.exam_marks as totaltheory,exam_type_marks.id as exam_type_marks_id,exam_type_marks.practical_marks,exam_type_marks.subject_id');
 		$this->db->from('exam_type_marks');
 		$this->db->join('subjects', 'subjects.id = exam_type_marks.subject_id');
 		$this->db->join('exam_practical', 'exam_practical.fk_exam_type_marks_id = exam_type_marks.id', 'left');
@@ -1776,7 +1787,6 @@ class Exam_model extends CI_Model
 		$this->db->where('subjects.subject_type', $subject_type);
 		//$this->db->where('exam_type_marks.subject_id', $subject_id);
 		$this->db->where('exam_type_marks.student_id', $student_id);
-		$this->db->group_by('exam_type_marks.subject_id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -1824,7 +1834,7 @@ class Exam_model extends CI_Model
 		$this->db->from('assign_marksheet_class');
 		$this->db->where('assign_marksheet_class.fk_branch_id', $branchID);
 		$this->db->join('classes', 'classes.id = assign_marksheet_class.fk_class_id');
-		$this->db->group_by('assign_marksheet_class.id');
+		$this->db->group_by(array('classes.id', 'assign_marksheet_class.marksheet_name', 'assign_marksheet_class.id'));
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -2445,6 +2455,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,student_session.class_id,student_session.section_id,student_session.id as student_session_id');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('students.id', $studentID);
@@ -2458,6 +2469,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,students.*,sections.*,student_session.*');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('students.id', $studentID);
@@ -2470,6 +2482,7 @@ class Exam_model extends CI_Model
 		$this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,students.roll_no,students.image,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*,students.aadhaar_number,students.father_name,students.mother_name,students.dob,students.blood_group');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('students.id', $studentID);
@@ -2506,6 +2519,7 @@ class Exam_model extends CI_Model
 	}
 	public function getSubjectAssessment($student_id, $subjects_id, $exam_id)
 	{
+		$this->db->distinct();
 		$this->db->select('subject_assessment.id ,subject_assessment.language_title,subject_assessment_skill.skill,subject_assessment_skill.full_marks,subject_assessment_skill.fk_subject_id,subject_assessment_skill.type as skill_type,COALESCE(subject_assessment_marks.marks,0) as marks,subjects.name as subject_name,assesment.full_marks as assessment_full_marks');
 		$this->db->from('subject_assessment');
 		$this->db->join('subject_assessment_skill', 'subject_assessment_skill.fk_subject_assessment_id =subject_assessment.id');
@@ -2516,7 +2530,6 @@ class Exam_model extends CI_Model
 		$this->db->where('assesment.fk_exam_id', $exam_id);
 		$this->db->where('exam_type_marks.student_id', $student_id);
 		$this->db->where('subject_assessment_skill.fk_subject_id', $subjects_id);
-		$this->db->group_by('subject_assessment_skill.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -2553,6 +2566,7 @@ class Exam_model extends CI_Model
 	}
 	public function getpreviousExamid($exam_id, $session_id, $branchID, $studentID)
 	{
+		$this->db->distinct();
 		$this->db->select('exam_name.id as exam_id,exam_name.name');
 		$this->db->from('exam_name');
 		$this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id');
@@ -2562,7 +2576,6 @@ class Exam_model extends CI_Model
 		$this->db->where('exam_name.fk_branchID', $branchID);
 		$this->db->where('exam_name.exam_type_id', 1);
 		$this->db->where('exam_name.session_id', $session_id);
-		$this->db->group_by('exam_name.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -2618,6 +2631,7 @@ class Exam_model extends CI_Model
 		$this->db->where('students.id', $studentID);
 		$this->db->where('co_scholasticarea.scholastic_catid', $CoScholastic_category_id);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('co_scholasticarea', 'co_scholasticarea.fk_class_id = student_session.class_id');
 		$this->db->group_by('co_scholasticarea.id');
 		$query = $this->db->get();
@@ -2632,13 +2646,14 @@ class Exam_model extends CI_Model
 	}
 	public function templeteDetails($studentId)
 	{
+		$this->db->distinct();
 		$this->db->select('template_details.*,assign_templete.*');
 		$this->db->from('students');
 		$this->db->where('students.id', $studentId);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('assign_templete', 'assign_templete.class_id = student_session.class_id');
 		$this->db->join('template_details', 'template_details.fk_template_id = assign_templete.fk_template_id');
-		$this->db->group_by('template_details.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -2669,6 +2684,7 @@ class Exam_model extends CI_Model
 
 	public function templeteDetailsby_classid($class_id)
 	{
+		$this->db->distinct();
 		$this->db->select('template_details.*');
 		$this->db->from('template_details');
 		$this->db->where('assign_templete.class_id', $class_id);
@@ -2676,7 +2692,6 @@ class Exam_model extends CI_Model
 		//$this->db->join('assign_templete', 'assign_templete.fk_template_id = student_session.class_id');
 		$this->db->join('template_details', 'template_details.fk_template_id = assign_templete.fk_template_id');
 
-		$this->db->group_by('template_details.id');
 		$query = $this->db->get();
 		//	echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -2688,12 +2703,12 @@ class Exam_model extends CI_Model
 	}
 	public function templeteDetails_branch($class_id)
 	{
+		$this->db->distinct();
 		$this->db->select('template_details.*');
 		$this->db->from('template_details');
 		$this->db->join('marksheet_template', 'marksheet_template.id = template_details.fk_template_id');
 		$this->db->join('assign_templete', 'assign_templete.fk_template_id = template_details.fk_template_id');
 		$this->db->where('assign_templete.class_id', $class_id);
-		$this->db->group_by('template_details.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -2777,19 +2792,20 @@ class Exam_model extends CI_Model
 	}
 	public function getClassTeacherClassList($staffID, $branchID)
 	{
+		$this->db->distinct();
 		$this->db->select('classes.id as value, classes.class as label');
 		$this->db->from('classes');
 		$this->db->join('class_teacher', 'class_teacher.class_id=classes.id');
 		$this->db->where('class_teacher.staff_id', $staffID);
 		$this->db->where('classes.fk_branchID', $branchID);
-		$this->db->group_by('classes.id');
 		$query = $this->db->get();
 		//	echo $this->db->last_query(); exit;
 		return $query->result_array();
 	}
 	public function getstudentListRemarks($section_id, $class_id, $exam_id, $branchID)
 	{
-		$this->db->select('students.firstname,students.lastname,students.roll_no,students.roll_no,,students.id as student_id, student_exam_remarks.*');
+		$this->db->distinct();
+		$this->db->select('students.firstname,students.lastname,students.roll_no,students.roll_no,students.id as student_id, student_exam_remarks.*');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id=students.id');
 		$this->db->join('student_exam_remarks', 'student_exam_remarks.fk_student_id=students.id AND student_exam_remarks.fk_exam_id = ' . $exam_id, 'left');
@@ -2799,7 +2815,6 @@ class Exam_model extends CI_Model
 		$this->db->where('students.is_active', 'yes');
 
 		$this->db->order_by('students.firstname', 'asc');
-		$this->db->group_by('students.id');
 		$query = $this->db->get();
 		return $query->result_array();
 	}
@@ -2929,7 +2944,8 @@ class Exam_model extends CI_Model
 	}
 	public function getClassRoomdata($branchID, $class_id, $exam_id)
 	{
-		$this->db->select('exam_class_room.id as exam_class_room_id,exam_class_room.section_id as id,exam_class_room.class_id,exam_class_room.section_id,classes.class,sections.section,exam_class_room.exam_id,exam_name.name as exam_name,exam_name.start_date,exam_name.end_date');
+		$this->db->distinct();
+		$this->db->select('exam_class_room.section_id as id,exam_class_room.class_id,exam_class_room.section_id,classes.class,sections.section,exam_class_room.exam_id,exam_name.name as exam_name,exam_name.start_date,exam_name.end_date');
 		$this->db->from('exam_class_room');
 		$this->db->join('classes', 'classes.id=exam_class_room.class_id');
 		$this->db->join('sections', 'sections.id=exam_class_room.section_id');
@@ -2941,7 +2957,6 @@ class Exam_model extends CI_Model
 		if ($exam_id != '') {
 			$this->db->where('exam_class_room.exam_id', $exam_id);
 		}
-		$this->db->group_by('exam_class_room.class_id,exam_class_room.section_id');
 		$query = $this->db->get();
 		$data = $query->result_array();
 		foreach ($data as $key => $value) {

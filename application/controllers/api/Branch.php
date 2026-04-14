@@ -59,13 +59,12 @@ class Branch extends CI_Controller
 				else {
 					
 					// Try to switch database based on master_table schema
-					$isSwitched = $this->Branch_model->BranchLoginSwichDb($email,$password);
-					//echo $isSwitched; exit;
-					if ($isSwitched) {
-						$arr = $this->loginnow($email);
+					$tenantContext = $this->Branch_model->BranchLoginSwichDb($email,$password);
+					if ($tenantContext) {
+						$arr = $this->loginnow($email, $tenantContext['schema_name']);
 						echo json_encode($arr);exit;
 					}
-					if (!$isSwitched) {
+					if (!$tenantContext) {
 						echo json_encode(array('status' => 400, 'message' => 'Branch not found.'));
 						return; exit;
 					}
@@ -75,7 +74,7 @@ class Branch extends CI_Controller
 			//echo json_encode($arr);
 		}
 	}
-  private  function loginnow($email)
+  private  function loginnow($email, $schemaName = null)
   {
 	if ($data = $this->Branch_model->BranchLogin($email)) {
 					//print_r($data); exit;
@@ -106,6 +105,7 @@ class Branch extends CI_Controller
 						$tokenData['role'] = $roll;
 						$tokenData['active_session'] = @$active_sessionData[0]['session_id'];
 						$tokenData['timeStamp'] = Date('Y-m-d h:i:s');
+						$tokenData['schema_name'] = $schemaName;
 						$data[0]['active_session_title'] = @$academy_session[0]['name'];
 
 

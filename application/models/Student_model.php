@@ -22,11 +22,11 @@ class Student_model extends CI_Model
 		if ($result > 0) {
 			$row = $query->row_array();
 			$batchID = $row['fk_batch_id'];
+			$this->db->distinct();
 			$this->db->select('subjects.*');
 			$this->db->where('batch_subjects.fk_batch_id', $batchID);
 			$this->db->from('batch_subjects');
 			$this->db->join('subjects', 'subjects.id = batch_subjects.subject_id');
-			$this->db->group_by("subjects.id");
 
 			$query = $this->db->get();
 			return $query->result_array();
@@ -51,12 +51,12 @@ class Student_model extends CI_Model
 	}
 	public function getstudentsubjectlist($studentID)
 	{
+		$this->db->distinct();
 		$this->db->select('subjects.*');
 		$this->db->where('student_session.student_id', $studentID);
 		$this->db->from('class_subjects');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->join('student_session', 'student_session.class_id = class_subjects.class_id');
-		$this->db->group_by("class_subjects.subject_id");
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -67,6 +67,7 @@ class Student_model extends CI_Model
 	}
 	public function getStudentTeacherlist($student_id, $sessionID)
 	{
+		$this->db->distinct();
 		$this->db->select("CONCAT(staff.name, ' ', staff.surname) as full_name, staff.id as staff_id,staff.image,staff.qualification");
 		$this->db->where('student_session.student_id', $student_id);
 		$this->db->where('teacher_subjects.session_id', $sessionID);
@@ -74,7 +75,6 @@ class Student_model extends CI_Model
 		$this->db->from('teacher_subjects');
 		$this->db->join('student_session', 'student_session.class_id = teacher_subjects.class_id');
 		$this->db->join('staff', 'staff.id = teacher_subjects.fk_staff_id');
-		$this->db->group_by("teacher_subjects.fk_staff_id");
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -104,6 +104,7 @@ class Student_model extends CI_Model
 	{
 		$this->db->where('created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		if ($classID !== null) {
 			$this->db->where('student_session.class_id', $classID);
 		}
@@ -138,6 +139,7 @@ class Student_model extends CI_Model
 		$this->db->select('students.id');
 		$this->db->where('created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		if ($classID != '') {
 			$this->db->where('student_session.class_id', $classID);
 		}
@@ -158,7 +160,6 @@ class Student_model extends CI_Model
 		}
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->from('students');
-		$this->db->group_by('students.id');
 		$this->db->order_by('students.id', 'ASC');
 		$query = $this->db->get();
 		$result = $query->num_rows();
@@ -172,6 +173,7 @@ class Student_model extends CI_Model
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.is_active','yes');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('categories', 'categories.id = students.category_id', 'left');
@@ -215,6 +217,7 @@ class Student_model extends CI_Model
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('categories', 'categories.id = students.category_id', 'left');
@@ -258,6 +261,7 @@ class Student_model extends CI_Model
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.is_active', 'yes');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('admission_details', 'admission_details.student_id = students.id', 'left');
@@ -315,6 +319,7 @@ class Student_model extends CI_Model
 		$this->db->select('*');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('student_session.section_id', $section_id);
 		$this->db->where('student_session.class_id', $class_id);
 		$query = $this->db->get();
@@ -328,11 +333,12 @@ class Student_model extends CI_Model
 
 	public function studentdata($id, $branchID)
 	{
-		$this->db->select('students.UDISE,students.signature,students.caste,students.aadhaar_number,students.admission_no,students.image,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.id as class_id,sections.id as section_id,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.father_name,students.admission_date,students.email,students.religion,categories.id as categoryID,students.blood_group,students.height,students.weight,student_session.fk_batch_id as batch_id,students.image,students.pan_no,students.last_school_address,students.certificate_issue_date,students.specially_abled,students.EWS,students.transfer_certificate_no,students.last_school_board,students.last_attend_class,students.last_school_name,students.single_girl');
+		$this->db->select('students.UDISE,students.signature,students.caste,students.aadhaar_number,students.admission_no,students.image,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.id as class_id,sections.id as section_id,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.father_name,students.admission_date,students.email,students.religion,categories.id as categoryID,students.blood_group,students.height,students.weight,students.image,students.pan_no,students.last_school_address,students.certificate_issue_date,students.specially_abled,students.EWS,students.transfer_certificate_no,students.last_school_board,students.last_attend_class,students.last_school_name,students.single_girl');
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.id', $id);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('categories', 'categories.id = students.category_id', 'left');
@@ -478,7 +484,7 @@ class Student_model extends CI_Model
 		$this->db->select('students.admission_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,users.username,users.username,users.password,users.id as edit_id');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
-
+        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('users', 'users.user_id = students.id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 
@@ -509,7 +515,6 @@ class Student_model extends CI_Model
 			$this->db->group_end();
 		}
 		$this->db->limit($perPage, $offset);
-		$this->db->group_by('students.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -525,6 +530,7 @@ class Student_model extends CI_Model
 		$this->db->select('students.id as student_id,students.admission_date,students.category_id');
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		if (is_array($studentsIds)) {
 			if (count($studentsIds) > 0) {
 				$this->db->where_not_in('students.id', $studentsIds);
@@ -534,9 +540,9 @@ class Student_model extends CI_Model
 		// {
 		// 	$this->db->where_not_in('students.id', $studentsIds);
 		// }
-		if ($batch_id != '') {
-			$this->db->where('student_session.fk_batch_id', $batch_id);
-		}
+		// if ($batch_id != '') {
+		// 	$this->db->where('student_session.fk_batch_id', $batch_id);
+		// }
 		if ($class != '') {
 			$this->db->where('student_session.class_id', $class);
 		}
@@ -582,6 +588,7 @@ class Student_model extends CI_Model
 		$this->db->from('student_history');
 		$this->db->join('students', 'students.id = student_history.student_id', 'left');
 		$this->db->join('student_session', 'student_session.student_id = students.id', 'left');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->where('students.created_by', $branchID);
@@ -603,10 +610,11 @@ class Student_model extends CI_Model
 	{
 		$this->db->select('classes.class as Class_name,classes.id as Class_id,sections.section,categories.category as student_cat,students.*');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('categories', 'categories.id = students.category_id', 'left');
-		$this->db->join('batch', 'batch.id = student_session.fk_batch_id', 'left');
+		//$this->db->join('batch', 'batch.id = student_session.fk_batch_id', 'left');
 		$this->db->where('students.id', $student_id);
 		$this->db->from('students');
 		$query = $this->db->get();
@@ -614,12 +622,13 @@ class Student_model extends CI_Model
 	}
 	public function studentDetailsMarksheet($student_id)
 	{
-		$this->db->select('classes.class as Class_name,classes.id as Class_id,sections.section,batch.batch_name,categories.category as student_cat,students.firstname,students.lastname,students.image,students.gender,students.father_name,students.mother_name,students.mother_name,students.signature,students.height,students.weight,students.dob,students.admission_no,students.roll_no,students.religion');
+		$this->db->select('classes.class as Class_name,classes.id as Class_id,sections.section,categories.category as student_cat,students.firstname,students.lastname,students.image,students.gender,students.father_name,students.mother_name,students.mother_name,students.signature,students.height,students.weight,students.dob,students.admission_no,students.roll_no,students.religion');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('categories', 'categories.id = students.category_id', 'left');
-		$this->db->join('batch', 'batch.id = student_session.fk_batch_id', 'left');
+		//$this->db->join('batch', 'batch.id = student_session.fk_batch_id', 'left');
 		//$this->db->where("DATE(students.admission_date) BETWEEN '$start_date' AND '$end_date'");
 		$this->db->where('students.id', $student_id);
 		$this->db->from('students');
@@ -641,6 +650,7 @@ class Student_model extends CI_Model
 		$this->db->distinct();
 		$this->db->select('students.id as value, CONCAT(students.firstname, " ", students.lastname) as label ');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->where('student_session.class_id', $class_id);
@@ -658,6 +668,7 @@ class Student_model extends CI_Model
 		$this->db->distinct();
 		$this->db->select('students.id as student_id, CONCAT(students.firstname, " ", students.lastname) as student_full_name,students.roll_no,students.admission_no,classes.class,classes.id as class_id,sections.section,sections.id as session_id ');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		if ($class != '') {
@@ -714,6 +725,7 @@ class Student_model extends CI_Model
 	{
 		$this->db->select('classes.class as Class_name,sections.section,students.*,student_session.id as student_session_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->where('students.id', $student_id);
@@ -732,6 +744,7 @@ class Student_model extends CI_Model
 	{
 		$this->db->select('classes.class as Class_name,sections.section,students.firstname,students.firstname,students.lastname,student_session.id as student_session_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->where('students.id', $student_id);
@@ -806,6 +819,7 @@ class Student_model extends CI_Model
 		$this->db->select("students.*,student_session.class_id,student_session.session_id");
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('students.created_by', $branchID);
 		$this->db->where('students.id', $studentID);
 		$this->db->where('students.admission_no', $admission_number);
@@ -884,6 +898,7 @@ class Student_model extends CI_Model
 
 		$this->db->join('transfer_certificate', 'transfer_certificate.student_id = students.id', 'left');
 		$this->db->join('student_session', 'student_session.student_id = students.id', 'left');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
 		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
 		$this->db->join('settings', 'settings.fk_branchId = students.created_by');
@@ -987,11 +1002,11 @@ class Student_model extends CI_Model
 		$this->db->select("students.id as student_id,students.firstname,students.lastname,students.image,students.admission_no,students.father_name,students.ec_no,students.admission_date,classes.class,sections.section,classes.id as class_id,students.category_id");
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id',);
 		$this->db->where('students.created_by',$branchID);
 		$this->db->where('students.id',$studentId);
-		$this->db->group_by('students.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {
@@ -1066,21 +1081,20 @@ class Student_model extends CI_Model
 		$this->db->where('fk_branchId', $branchID);
 		$query = $this->db->get();
 		$readmision_chrges=$query->result_array()[0]['readmission_charges'];
-
-
 		foreach ($students as $value) {
 			$student_session = array(
 				'session_id' => $session_id,
 				'class_id' => $class_id,
+				'student_id' => $value['student_id'],
 				//'is_active' => $value['next_session_status'] == 'Continue' ? 'yes' : 'no',
 			);
-
-
 			if($value['next_session_status'] == 'Continue')
 			{
 				$student_session['section_id'] = $value['section_id'];
 				$student_session['is_active'] = 'yes';
 				$student_status['is_active'] = 'yes';
+
+
 			}
 			else{
 				$student_session['is_active'] = 'no';
@@ -1088,6 +1102,8 @@ class Student_model extends CI_Model
 			}
 			
 			//'section_id' => $value['section_id'],
+
+			
 			
 			if($value['next_session_status'] == 'Continue')
 			{
@@ -1112,8 +1128,13 @@ class Student_model extends CI_Model
 			{
 				$student_history['section_id'] = $value['section_id'];
 				$this->db->insert('student_history', $student_history);
+				$this->db->insert('student_session', $student_session);
 			}
-			$this->db->update('student_session', $student_session,array('student_id'=>$value['student_id'],'fk_createdby'=>$branchID));
+			else{
+				$this->db->update('student_session', $student_session,array('student_id'=>$value['student_id'],'fk_createdby'=>$branchID));
+			}
+
+
 			$this->db->update('students', $student_status,array('id'=>$value['student_id'],'created_by'=>$branchID));
 			
 		}
@@ -1162,6 +1183,7 @@ class Student_model extends CI_Model
 		$this->db->from('student_gatepass');
 		$this->db->join('students', 'students.id = student_gatepass.fk_student_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('student_authorized_persons', 'student_authorized_persons.id = student_gatepass.requested_by_id');
@@ -1190,6 +1212,7 @@ class Student_model extends CI_Model
 		$this->db->from('student_gatepass');
 		$this->db->join('students', 'students.id = student_gatepass.fk_student_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('student_authorized_persons', 'student_authorized_persons.id = student_gatepass.requested_by_id');

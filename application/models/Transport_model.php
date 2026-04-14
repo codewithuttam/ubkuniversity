@@ -46,6 +46,7 @@ class Transport_model extends CI_Model
 
 	public function getVehicleDropdown($branchID,$route_id = NULL)
 	{
+		$this->db->distinct();
 		$this->db->select('vehicles.id as value, CONCAT(vehicles.vehicle_no, "-", vehicles.vehicle_model)  as label');
 		$this->db->from('vehicles');
 		$this->db->join('vehicle_routes', 'vehicle_routes.vehicle_id = vehicles.id','left');
@@ -54,7 +55,6 @@ class Transport_model extends CI_Model
 		{
 			$this->db->where('vehicle_routes.route_id', $route_id);
 		}
-		$this->db->group_by('vehicles.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if($result>0){
@@ -80,11 +80,11 @@ class Transport_model extends CI_Model
 	}
 	public function getvehicle_list_routes ($branchID)
 	{
+		$this->db->distinct();
 		$this->db->select('vehicle_routes.route_id, transport_route.route_title,vehicle_routes.vehicle_id,');
 		$this->db->from ('vehicle_routes');
 		$this->db->where('vehicle_routes.fk_branchID',$branchID);
 		$this->db->join('transport_route', 'transport_route.id = vehicle_routes.route_id');
-		$this->db->group_by('vehicle_routes.route_id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if($result>0)
@@ -117,6 +117,7 @@ class Transport_model extends CI_Model
 		$this->db->from ('student_transport_routes');
 		$this->db->join('students', 'students.id = student_transport_routes.fk_student_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('transport_route', 'transport_route.id = student_transport_routes.fk_route_id');
@@ -168,6 +169,7 @@ class Transport_model extends CI_Model
 		$this->db->from ('students');
 		$this->db->where('students.created_by',$branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id','left');
 		$this->db->join('transport_route', 'transport_route.id = student_transport_routes.fk_route_id','left');
 		$this->db->join('classes', 'classes.id = student_session.class_id','left');
@@ -182,7 +184,6 @@ class Transport_model extends CI_Model
 		}
 		$this->db->where('students.Profile_status', 'Completed');
 		$this->db->limit($perPage, $offset);
-		$this->db->group_by('students.id');
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -291,7 +292,7 @@ class Transport_model extends CI_Model
 		$this->db->where('vehicle_routes.fk_branchID', $branchID);
 		$this->db->join('vehicles', 'vehicles.id = vehicle_routes.vehicle_id');
 		$this->db->join('student_transport_routes', 'student_transport_routes.vehicle_id = vehicle_routes.vehicle_id', 'left');
-		$this->db->group_by('vehicles.id');
+		$this->db->group_by(array('vehicles.id', 'vehicles.vehicle_no', 'vehicles.vehicle_model'));
 		$query = $this->db->get();
 		$result = $query->num_rows();
 	
@@ -336,13 +337,13 @@ class Transport_model extends CI_Model
 	}
 	public function assignRouteTimeList($branchID)
 	{
+			$this->db->distinct();
 			$this->db->select('vehicle_routes.id as routeId,transport_route.route_title,transport_route.fare,vehicle_routes.start_time, CONCAT(vehicles.vehicle_no, "-", vehicles.vehicle_model) as vehicle_name, vehicle_routes.drop_time,vehicle_routes.drop_time,vehicle_routes.type,drivers.name as driver_name');
 			$this->db->from ('vehicle_routes');
 			$this->db->where('vehicle_routes.fk_branchID',$branchID);
 			$this->db->join('vehicles', 'vehicles.id = vehicle_routes.vehicle_id');
 			$this->db->join('transport_route', 'transport_route.id = vehicle_routes.route_id');
 			$this->db->join('drivers', 'drivers.id = vehicle_routes.driver_id');
-			$this->db->group_by('vehicle_routes.id');
 			$query = $this->db->get();
 			//echo $this->db->last_query(); exit;
 			$result = $query->num_rows();
@@ -360,7 +361,6 @@ class Transport_model extends CI_Model
 		$this->db->select('route_stoppage.*');
 		$this->db->from ('route_stoppage');
 		$this->db->where('route_stoppage.fk_route_id',$route_id);
-		$this->db->group_by('route_stoppage.fk_route_id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if($result>0)
@@ -406,6 +406,7 @@ class Transport_model extends CI_Model
 
 	public function getstudentListbyvehicleID($id)
 	{
+		$this->db->distinct();
 		$this->db->select('student_transport_routes.id as id,CONCAT(students.firstname, " ", students.lastname) as full_name,classes.class as Class_name,sections.section,transport_route.route_title,route_stoppage.stop_name,fee_receipt.payment_status');
 		$this->db->from ('student_transport_routes');
 		$this->db->where('student_transport_routes.vehicle_id',$id);
@@ -413,11 +414,11 @@ class Transport_model extends CI_Model
 		$this->db->join('route_stoppage', 'route_stoppage.id = student_transport_routes.stop_id');
 		$this->db->join('students', 'students.id = student_transport_routes.fk_student_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id','left');
 		$this->db->join('transaction_transport', 'transaction_transport.student_route_id = student_transport_routes.id','left');
 		$this->db->join('fee_receipt', 'fee_receipt.id = transaction_transport.receipt_id','left');
-		$this->db->group_by('student_transport_routes.fk_student_id');
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -432,8 +433,10 @@ class Transport_model extends CI_Model
 
 	public function searchTransportfeesByClassDueDaterow($branchID, $years_months_days, $class, $section_id)
 	{
+		$this->db->distinct();
 		$this->db->select('students.id, students.firstname, students.lastname, students.father_name, students.guardian_phone, classes.class, sections.section, classes.id as class_id, sections.id as section_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id');
@@ -453,7 +456,6 @@ class Transport_model extends CI_Model
 		}
 		$this->db->where('students.created_by', $branchID);
 		$this->db->from('students');
-		$this->db->group_by('students.id');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if($result>0)
@@ -465,11 +467,12 @@ class Transport_model extends CI_Model
 		}
 	}
 
-	public function searchTransportfeesByClassDueDate($branchID, $years_months_days, $class, $section_id,$offset,$perPage)
+	public function getTransportCollection($branchID, $offset, $perPage, $years_months_days, $class, $section_id)
 	{
 		 $this->db->distinct();
 		$this->db->select('students.id, students.firstname, students.lastname, students.father_name, students.guardian_phone, classes.class, sections.section, classes.id as class_id, sections.id as section_id');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id');
@@ -485,7 +488,6 @@ class Transport_model extends CI_Model
 		$this->db->where('students.created_by', $branchID);
 		$this->db->from('students');
 		$this->db->limit($perPage, $offset);
-        $this->db->group_by('students.id');
 		$query = $this->db->get();
 		//echo $this->db->last_query();exit;
 		return $query->result_array();
@@ -658,6 +660,7 @@ class Transport_model extends CI_Model
 		 $this->db->distinct();
         $this->db->select('students.id as student_id, CONCAT(students.firstname, " ", students.lastname) as student_full_name,classes.class,classes.id as class_id,sections.section,sections.id as section_id,student_transport_routes.start_date,student_transport_routes.rootCost');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		if($class!='')
@@ -679,7 +682,6 @@ class Transport_model extends CI_Model
 		$this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id');
 		//$this->db->where("DATE_FORMAT(student_transport_routes.start_date,'%Y-%m') <=", $yearMonth);
 		$this->db->from('students');
-		$this->db->group_by('students.id');
 		$query = $this->db->get();
 		// echo $this->db->last_query(); exit;
 		return $query->result_array();
@@ -705,6 +707,7 @@ class Transport_model extends CI_Model
 
 	public function getStudentrouteDetails($student_id,$branchID)
 	{
+		$this->db->distinct();
 		$this->db->select("route_stoppage.stop_name,route_stoppage.pickup_time,route_stoppage.drop_time,drivers.image as driver_image,drivers.name as driver,drivers.contact_number,vehicles.vehicle_no,vehicles.vehicle_model,vehicles.gps_url,transport_route.route_title");
 		$this->db->from ('student_transport_routes');
 		$this->db->where('student_transport_routes.fk_student_id', $student_id);
@@ -715,7 +718,6 @@ class Transport_model extends CI_Model
 		$this->db->join('vehicle_routes', 'vehicle_routes.vehicle_id = student_transport_routes.vehicle_id');
 		$this->db->join('drivers', 'drivers.id = vehicle_routes.driver_id','left');
 		$this->db->where('vehicles.fk_branchID', $branchID);
-		$this->db->group_by('student_transport_routes.fk_student_id');
 
 		$query = $this->db->get();
 		//echo $this->db->last_query();exit;

@@ -288,9 +288,10 @@
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			exit;
 		 }else{
-			$header = $this->input->request_headers();
+
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+				$authorization = $this->input->request_headers('authorization');
+				$jwtData = $this->objOfJwt->DecodeToken($authorization);
 				if ($jwtData['role'] == 'school') {
 					$staffID = '';
 					$branchID = $jwtData['ID'];

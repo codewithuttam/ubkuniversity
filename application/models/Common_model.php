@@ -6,10 +6,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 class Common_model extends CI_Model
 {
+	protected $master_db;
 	function __construct()
 	{
 		$this->load->database();
 		parent::__construct();
+		$this->master_db = $this->load->database('master', TRUE);
 	}
 	public function index()
 	{
@@ -401,6 +403,59 @@ class Common_model extends CI_Model
 				return false;
 			 }
 		}
+	}
+	public function getSchema($sub_domain)
+	{
+		$this->master_db->select('schema_name');
+		$this->master_db->where('subdomain', $sub_domain);
+		$this->master_db->from('schools');
+		$query = $this->master_db->get();
+		$result = $query->num_rows();
+		if($result>0)
+		{
+			$row = $query->row();
+			return $row->schema_name;
+		}
+		else{ 
+			return false;
+		}
+	}
+
+	public function connectTenantDatabase($schemaName)
+	{
+		if (!is_string($schemaName) || $schemaName === '') {
+			return false;
+		}
+
+		if (!preg_match('/^[a-zA-Z0-9_\\-]+$/', $schemaName)) {
+			return false;
+		}
+
+		$CI =& get_instance();
+		if (isset($CI->db) && is_object($CI->db) && isset($CI->db->database) && $CI->db->database === $schemaName) {
+			return true;
+		}
+
+		if (isset($CI->db) && is_object($CI->db)) {
+			$CI->db->close();
+		}
+
+		$db = array();
+		include(APPPATH . 'config/database.php');
+		if (!isset($db['default']) || !is_array($db['default'])) {
+			return false;
+		}
+
+		$config = $db['default'];
+		$config['database'] = $schemaName;
+		$tenantDb = $CI->load->database($config, TRUE);
+		if (!is_object($tenantDb)) {
+			return false;
+		}
+
+		$CI->db = $tenantDb;
+
+		return true;
 	}
 	
 }

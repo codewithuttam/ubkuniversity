@@ -23,6 +23,7 @@ class AdmissionReport_model extends CI_Model
 		 $this->db->from('admission_details');
 		 $this->db->join('students', 'students.id = admission_details.student_id');
 		 $this->db->join('student_session', 'student_session.student_id = students.id');
+		 $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		 $this->db->join('classes', 'classes.id = student_session.class_id');
 		 $this->db->join('sections', 'sections.id = student_session.section_id');
 		 if($class!=''){
@@ -55,6 +56,7 @@ class AdmissionReport_model extends CI_Model
 		$end_date =$dateRange[1];
 		$this->db->select('CONCAT(students.firstname," ", students.lastname) as name,students.father_name,students.roll_no,students.roll_no,student_health_report.medicine,student_health_report.date_time,student_health_report.notes,classes.class,sections.section');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('student_health_report', 'student_health_report.fk_student_id = student_session.student_id');
@@ -88,6 +90,7 @@ class AdmissionReport_model extends CI_Model
 		$end_date =$duration[1];
 		$this->db->select('sum(admission_details.course_fees) as total_course_amount');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
+		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
 		$this->db->join('admission_details', 'admission_details.student_id = students.id');
@@ -100,10 +103,10 @@ class AdmissionReport_model extends CI_Model
 			$this->db->where('student_session.section_id',$section);	
 		}	
 		
-		if($batch!='')
-		{
-			$this->db->where('student_session.fk_batch_id',$batch);	
-		}	
+		// if($batch!='')
+		// {
+		// 	$this->db->where('student_session.fk_batch_id',$batch);	
+		// }	
 		
 		$this->db->where("students.created_by" , $branchID);
 		$this->db->where("DATE(students.admission_date) BETWEEN '$start_date' AND '$end_date'" );

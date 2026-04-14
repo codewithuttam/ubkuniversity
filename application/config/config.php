@@ -547,4 +547,24 @@ if (ENVIRONMENT == 'production') {
 | Secret key for JWT token generation and validation.
 |
 */
-$config['jwt_key'] = '1234567890qwertyuiopmnbvcxzasdfghjkl';
+$jwtKey = getenv('JWT_KEY');
+if (!$jwtKey && isset($_ENV['JWT_KEY'])) {
+    $jwtKey = $_ENV['JWT_KEY'];
+}
+if (!$jwtKey && isset($_SERVER['JWT_KEY'])) {
+    $jwtKey = $_SERVER['JWT_KEY'];
+}
+
+$jwtKeyFile = getenv('JWT_KEY_FILE');
+if (!$jwtKeyFile && isset($_ENV['JWT_KEY_FILE'])) {
+    $jwtKeyFile = $_ENV['JWT_KEY_FILE'];
+}
+if (!$jwtKeyFile && isset($_SERVER['JWT_KEY_FILE'])) {
+    $jwtKeyFile = $_SERVER['JWT_KEY_FILE'];
+}
+if (!$jwtKey && is_string($jwtKeyFile) && $jwtKeyFile !== '' && is_readable($jwtKeyFile)) {
+    $jwtKey = trim((string) file_get_contents($jwtKeyFile));
+}
+
+$config['jwt_key'] = is_string($jwtKey) ? trim($jwtKey) : '';
+$config['jwt_token_ttl'] = 86400;
