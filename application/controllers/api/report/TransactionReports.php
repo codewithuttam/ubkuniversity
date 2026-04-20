@@ -93,9 +93,10 @@ class TransactionReports extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
+				$academy_session_id = $this->input->get("session_id");
 				$duration = $this->input->get("duration");
 				$type = $this->input->get("type");
-				$data = $this->FeesCollection_model->getTransRepoort($branchID,$duration,$type);
+				$data = $this->FeesCollection_model->getTransRepoort($branchID,$duration,$type,$academy_session_id);
 				echo json_encode($data);
 			} catch (Exception $e) {
 				http_response_code('401');

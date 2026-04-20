@@ -161,7 +161,7 @@ class StudentAttendace extends CI_Controller
 						$token = $student_session[0]['device_token'];
 						//echo $token;
 						if ($token != '') {
-							//$notification = pushnotification($title, $message_body, $token, $path, $branchID);
+							$notification = pushnotification($title, $message_body, $token, $path, $branchID);
 						}
 						$notification_data = array(
 							"student_id" => $student_session[0]['student_id'],

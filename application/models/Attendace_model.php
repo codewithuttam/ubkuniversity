@@ -43,9 +43,7 @@ class Attendace_model extends CI_Model
 		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->where('student_session.fk_createdby', $branchID);
 		$this->db->where('student_session.section_id', $section_id);
-		if($session_id != ''){
-			$this->db->where('student_session.session_id', $session_id);
-		}
+		$this->db->where('student_session.session_id', $session_id);
 		$this->db->where('student_session.class_id', $class_id);
 		$this->db->where('students.Profile_status', 'Completed');
 		$query = $this->db->get();

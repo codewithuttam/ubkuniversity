@@ -58,7 +58,7 @@
 						}
 					}
 					$getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
-					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID);
+					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID,$academy_session_id);
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 					$getStudentFeesDetails = array();
 					foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
@@ -185,7 +185,7 @@
                     */
 					/*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
 					$getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
-					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID);
+					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID,$academy_session_id);
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 					$getStudentFeesDetails = array();
 					foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {

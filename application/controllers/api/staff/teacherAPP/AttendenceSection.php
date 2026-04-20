@@ -373,7 +373,7 @@ class AttendenceSection extends CI_Controller
 				  $active_session= $jwtData['active_session'];
 			      $student_id = $this->input->get('id');
 				  $subject_ids = $this->Academy_model->removeAssignStudentSubject($branchID, $student_id,$active_session);
-			      if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids))
+			      if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
 				  {
 					http_response_code('200');
 				  }	else{
@@ -404,9 +404,10 @@ class AttendenceSection extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
+				  $active_session= $jwtData['active_session'];
 				  $student_id = $this->input->get('id');
 				  $studentBasicDetails=$this->Student_model->studentBasicDetails($student_id,$branchID);
-				if ($subject_data = $this->Academy_model->getstudentClasssubjectByStudentId($branchID, $student_id)) {
+				if ($subject_data = $this->Academy_model->getstudentClasssubjectByStudentId($branchID, $student_id,$active_session)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $subject_data,"studentBasicDetails" => $studentBasicDetails);
 				} else {
@@ -443,7 +444,7 @@ class AttendenceSection extends CI_Controller
 				$student_id = $params['student_id'];
 				$subject_arr = $params['subject'];
 				$subject_ids = array_column($subject_arr, 'value');
-				if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids))
+				if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
 				  {
 						if($this->Academy_model->updateUnassignedSubject($arr,$student_id,$active_session))
 						{

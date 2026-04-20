@@ -218,7 +218,7 @@ class AttendenceReport extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-
+				
 				$session = $this->input->get('session');
 				$year = $this->input->get('year');
 				$month = $this->input->get('month');
@@ -656,92 +656,92 @@ class AttendenceReport extends CI_Controller
 			}
 		}
 	}
-	public function studentAttndencebyID()
-	{
-		$method = $this->input->server('REQUEST_METHOD');
-		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-		} else {
-			$header = $this->input->request_headers();
-			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branchID = $jwtData['ID'];
-				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
-				}
-				$data[] = array();
-				// print_r($data);exit;
-				$studentID = $this->input->get('student_id');
-				$session_id = $this->input->get('session_id');
-				$data['classValue'] = $this->Attendace_model->fetch_by_id($class, 'id', 'classes', $branchID);
-				$data['sectionValue'] = $this->Attendace_model->fetch_by_id($section, 'id', 'sections', $branchID);
+	// public function studentAttndencebyID()
+	// {
+	// 	$method = $this->input->server('REQUEST_METHOD');
+	// 	if ($method != 'GET') {
+	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+	// 	} else {
+	// 		$header = $this->input->request_headers();
+	// 		try {
+	// 			$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+	// 			if ($jwtData['role'] == 'school') {
+	// 				$staffID = '';
+	// 				$branchID = $jwtData['ID'];
+	// 			} else {
+	// 				$staffID = $jwtData['ID'];
+	// 				$branchID = $jwtData['branchID'];
+	// 			}
+	// 			$data[] = array();
+	// 			// print_r($data);exit;
+	// 			$studentID = $this->input->get('student_id');
+	// 			$session_id = $this->input->get('session_id');
+	// 			$data['classValue'] = $this->Attendace_model->fetch_by_id($class, 'id', 'classes', $branchID);
+	// 			$data['sectionValue'] = $this->Attendace_model->fetch_by_id($section, 'id', 'sections', $branchID);
 
-				if ($session = $this->Common_model->showalldata('academy_years', $session_id, $branchID)) {
-					$end_date = $session[0]['end_date'];
-					$start_date = $session[0]['start_date'];
-				} else {
-					$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-					echo json_encode($arr);
-					exit;
-				}
+	// 			if ($session = $this->Common_model->showalldata('academy_years', $session_id, $branchID)) {
+	// 				$end_date = $session[0]['end_date'];
+	// 				$start_date = $session[0]['start_date'];
+	// 			} else {
+	// 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+	// 				echo json_encode($arr);
+	// 				exit;
+	// 			}
 
-				$holidays = $this->Attendace_model->fetch_all_table($branchID, $session_id);
-				$totalHoliday = array();
-				foreach ($holidays as $key => $holidayVal) {
-					$holidayId = $holidayVal['id'];
-					$holidayCount = $this->Attendace_model->fetchHoliday($session_id, $holidayId, 'id', 'holidays', $branchID);
-					foreach ($holidayCount as $key => $totHoliday) {
-						$totalHolidayDays = $totHoliday['totaldays'];
-						if ($totalHolidayDays == 0) {
-							$totalHolidayDays = 1;
-							array_push($totalHoliday, $totalHolidayDays);
-						} else {
-							array_push($totalHoliday, $totalHolidayDays);
-						}
-					}
-				}
-				$data['totalSchoolHoliday'] = array_sum($totalHoliday);
-				$allStudentAttendance = $this->Attendace_model->allStudentData($class, $section, $branchID, $session_id);
+	// 			$holidays = $this->Attendace_model->fetch_all_table($branchID, $session_id);
+	// 			$totalHoliday = array();
+	// 			foreach ($holidays as $key => $holidayVal) {
+	// 				$holidayId = $holidayVal['id'];
+	// 				$holidayCount = $this->Attendace_model->fetchHoliday($session_id, $holidayId, 'id', 'holidays', $branchID);
+	// 				foreach ($holidayCount as $key => $totHoliday) {
+	// 					$totalHolidayDays = $totHoliday['totaldays'];
+	// 					if ($totalHolidayDays == 0) {
+	// 						$totalHolidayDays = 1;
+	// 						array_push($totalHoliday, $totalHolidayDays);
+	// 					} else {
+	// 						array_push($totalHoliday, $totalHolidayDays);
+	// 					}
+	// 				}
+	// 			}
+	// 			$data['totalSchoolHoliday'] = array_sum($totalHoliday);
+	// 			$allStudentAttendance = $this->Attendace_model->allStudentData($class, $section, $branchID, $session_id);
 
-				foreach ($allStudentAttendance as $key => $student) {
-					$studentId = $student['studentId'];
-					$array = array();
-					$array['studentId'] = $student['studentId'];
-					$array['roll_no'] = $student['roll_no'];
-					$array['firstname'] = $student['firstname'];
-					$array['lastname'] = $student['lastname'];
+	// 			foreach ($allStudentAttendance as $key => $student) {
+	// 				$studentId = $student['studentId'];
+	// 				$array = array();
+	// 				$array['studentId'] = $student['studentId'];
+	// 				$array['roll_no'] = $student['roll_no'];
+	// 				$array['firstname'] = $student['firstname'];
+	// 				$array['lastname'] = $student['lastname'];
 
-					$singleStudentPresentData = $this->Attendace_model->totalPresentData($studentId, $branchID);
-					$singleStudentAbsentData = $this->Attendace_model->totalAbsentData($studentId, $branchID);
-					$array['singleStudentPresentData'] = $singleStudentPresentData;
-					$array['singleStudentAbsentData'] = $singleStudentAbsentData;
-					$new_array[] = $array;
-				}
-				$resultlist = $new_array;
+	// 				$singleStudentPresentData = $this->Attendace_model->totalPresentData($studentId, $branchID);
+	// 				$singleStudentAbsentData = $this->Attendace_model->totalAbsentData($studentId, $branchID);
+	// 				$array['singleStudentPresentData'] = $singleStudentPresentData;
+	// 				$array['singleStudentAbsentData'] = $singleStudentAbsentData;
+	// 				$new_array[] = $array;
+	// 			}
+	// 			$resultlist = $new_array;
 
-				$data['resultlist'] = $resultlist;
-				http_response_code('200');
-				$arr = array(
-					'Status' => "Success",
-					'data' => $data,
-					'pagination' => array(
-						"current_page" => "1",
-						"total_pages" => "1",
-						"total_rows" => "1"
-					)
-				);
-				echo json_encode($arr);
-				exit;
-			} catch (Exception $e) {
-				http_response_code('401');
-				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
-			}
-		}
-	}
+	// 			$data['resultlist'] = $resultlist;
+	// 			http_response_code('200');
+	// 			$arr = array(
+	// 				'Status' => "Success",
+	// 				'data' => $data,
+	// 				'pagination' => array(
+	// 					"current_page" => "1",
+	// 					"total_pages" => "1",
+	// 					"total_rows" => "1"
+	// 				)
+	// 			);
+	// 			echo json_encode($arr);
+	// 			exit;
+	// 		} catch (Exception $e) {
+	// 			http_response_code('401');
+	// 			echo json_encode(array("status" => false, "message" => $e->getMessage()));
+	// 			exit;
+	// 		}
+	// 	}
+	// }
 	public function getStaffMonthlyById()
 	{
 		$method = $this->input->server('REQUEST_METHOD');

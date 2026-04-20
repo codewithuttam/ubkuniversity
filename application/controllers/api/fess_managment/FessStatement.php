@@ -282,25 +282,25 @@ class FessStatement extends CI_Controller
 					/*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
 
 
-					$previousFeesArray = array();
-					if ($student_history = $this->FeesCollection_model->student_history($student_id, $academy_session_id)) {
-						foreach ($student_history as $key => $previous_session) {
-							$previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
-							if (count($previous_due) > 0) {
-								foreach ($previous_due as $key => $pre_val) {
-									array_push($previousFeesArray, $pre_val);
-								}
-							}
-						}
-					}
-					foreach ($previousFeesArray as $key => $previous_fees_due) {
-						array_push($upcoming_fees, $previous_fees_due);
-					}
+					// $previousFeesArray = array();
+					// if ($student_history = $this->FeesCollection_model->student_history($student_id, $academy_session_id)) {
+					// 	foreach ($student_history as $key => $previous_session) {
+					// 		$previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
+					// 		if (count($previous_due) > 0) {
+					// 			foreach ($previous_due as $key => $pre_val) {
+					// 				array_push($previousFeesArray, $pre_val);
+					// 			}
+					// 		}
+					// 	}
+					// }
+					// foreach ($previousFeesArray as $key => $previous_fees_due) {
+					// 	array_push($upcoming_fees, $previous_fees_due);
+					// }
 
 
 					/*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
 					$getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
-					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID);
+					$payment_recipt_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetails($student_id, $branchID,$academy_session_id);
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 					$getStudentFeesDetails = array();
 					foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
@@ -350,6 +350,7 @@ class FessStatement extends CI_Controller
 							}
 						}
 					}
+					//exit;
 					usort($upcoming_fees, function ($a, $b) {
 						return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
 					});
@@ -1007,7 +1008,7 @@ class FessStatement extends CI_Controller
 						$arr = array('Status' => "Success", "data" => $admission_fees, "total_fees" => $total_fees);
 					} else {
 						http_response_code('400');
-						$arr = array();
+						$arr = array('Status' => "failed", "data" => []);
 					}
 				}
 				echo json_encode($arr);
@@ -1034,6 +1035,7 @@ class FessStatement extends CI_Controller
 			$student_id = $postData['student_id'];
 			$receipt_type = $postData['receipt_type'];
 			$next_due_date = $postData['next_due_date'];
+			$receipt_date = $postData['receipt_date'];
 			$recipt_id = $postData['recipt_id'];
 			$due_amount = $postData['dueamount'];
 			$academy_session_id = $postData['session_id'];
@@ -1069,7 +1071,7 @@ class FessStatement extends CI_Controller
 						'fees_discount' => $postData['discount'],
 						'receipt_amount' => $postData['amount'],
 						'due_amount' => $due_amount,
-						'receipt_date' => date('Y-m-d'),
+						'receipt_date' => $receipt_date,
 						'next_due_date' => $next_due_date,
 						'fk_student_id' => $student_id,
 						'fk_branchID' => $branchID,
@@ -1128,6 +1130,8 @@ class FessStatement extends CI_Controller
 			$academy_session_id = is_numeric($academy_session_raw) ? intval($academy_session_raw) : 0;
 			$due_amount_raw = isset($postData['dueamount']) ? $postData['dueamount'] : 0;
 			$due_amount = is_numeric($due_amount_raw) ? floatval($due_amount_raw) : 0.0;
+			$receipt_date=$postData['receipt_date'];
+
 			if ($due_amount < 0) { $due_amount = 0.0; }
 			
 			try {
@@ -1185,7 +1189,7 @@ class FessStatement extends CI_Controller
 						'total_payable_amount' => $amount,
 						'next_due_date' => $next_due_date,
 						'due_amount' => $due_amount,
-						'receipt_date' => date('Y-m-d'),
+						'receipt_date' => $receipt_date,
 						'fk_student_id' => $student_id,
 						'fk_branchID' => $branchID,
 						'receipt_type' => 'partially_paid',
@@ -1197,6 +1201,7 @@ class FessStatement extends CI_Controller
 						'payment_status' => $payment_status,
 						'fk_emi_id' => 0
 					);
+
 
 					if ($fees_recipt_id = $this->FeesCollection_model->PartiallyPaidFeesMaster($student_id, $payment_reciept, $parent_recipt_id)) {
 						http_response_code('200');

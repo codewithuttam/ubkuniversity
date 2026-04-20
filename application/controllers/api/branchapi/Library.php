@@ -615,7 +615,8 @@ class Library extends CI_Controller
 						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
-				$totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID, $sectionID);
+				$academy_session_id = $this->input->get('session_id');
+				$totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID, $sectionID, $academy_session_id);
 				if ($totalRows > $perPage) {
 					$totalPages = ceil($totalRows / $perPage);
 				} else {
@@ -936,7 +937,8 @@ class Library extends CI_Controller
 						$branchID = $jwtData['branchID'];
 						$role_type = 'Employee';
 					}
-					$studentID = $params['member_id'];
+					$active_session= $jwtData['active_session'];
+					$studentID = $params['member_id']; 
 					$fees_recipt_id = '';
 					if ($params['fine']) {
 						$payment_reciept = array(
@@ -948,6 +950,7 @@ class Library extends CI_Controller
 							'recived_by' => $staffID,
 							'role_type' => $role_type,
 							'fk_student_id' => $studentID,
+							'academy_session_id' => $active_session,
 							'fk_branchID' => $branchID,
 							'receipt_type' => 'book_late_fine',
 							'payment_status' => 'paid',

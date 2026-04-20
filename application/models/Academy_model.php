@@ -980,7 +980,7 @@ class Academy_model extends CI_Model
 			return false;
 		}
 	}
-	public function getstudentClasssubjectByStudentId($branchID, $student_id)
+	public function getstudentClasssubjectByStudentId($branchID, $student_id,$active_session)
 	{
 		$this->db->distinct();
 		$this->db->select('subjects.id as value,subjects.name as label');
@@ -988,10 +988,11 @@ class Academy_model extends CI_Model
 		$this->db->where('students.id', $student_id);
 		$this->db->where('students.created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
-		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
+		//$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->where('subjects.subject_type!=', 'extra_curricular_activities');
+		$this->db->where('student_session.active_session_id', $active_session);
 		$this->db->group_by(array('subjects.id', 'subjects.name'));
 		$query = $this->db->get();
 		$result = $query->num_rows();
@@ -1001,7 +1002,7 @@ class Academy_model extends CI_Model
 			return false;
 		}
 	}
-	public function getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids)
+	public function getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session)
 	{
 		//$this->db->distinct();
 		$this->db->select('subjects.id as value,subjects.name as label');
@@ -1014,7 +1015,8 @@ class Academy_model extends CI_Model
 		}
 		
 		$this->db->join('student_session', 'student_session.student_id = students.id');
-		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
+		$this->db->where('student_session.active_session_id', $active_session);
+		//$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->group_by(array('subjects.id', 'subjects.name'));
@@ -1309,7 +1311,7 @@ class Academy_model extends CI_Model
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('settings', 'settings.fk_branchId = students.created_by');
 		$this->db->join('fee_receipt_info', 'fee_receipt_info.fk_branchID = students.created_by');
-
+		$this->db->where('academy_years.status', 'Active');
 		$query = $this->db->get();
 		$result = $query->num_rows();
 		if ($result > 0) {

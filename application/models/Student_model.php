@@ -199,9 +199,9 @@ class Student_model extends CI_Model
 		}
 		$this->db->where('students.is_active', 'yes');
 		$this->db->limit($perPage, $offset);
-		if ($active_session !== NULL) {
+		//if ($active_session !== NULL) {
 			$this->db->where('student_session.session_id', $active_session);
-		}
+		//}
 		$query = $this->db->get();
 		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
@@ -332,11 +332,12 @@ class Student_model extends CI_Model
 		}
 	}
 
-	public function studentdata($id, $branchID)
+	public function studentdata($id, $branchID, $academy_session_id)
 	{
 		$this->db->select('students.UDISE,students.signature,students.caste,students.aadhaar_number,students.admission_no,students.image,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.id as class_id,sections.id as section_id,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.father_name,students.admission_date,students.email,students.religion,categories.id as categoryID,students.blood_group,students.height,students.weight,students.image,students.pan_no,students.last_school_address,students.certificate_issue_date,students.specially_abled,students.EWS,students.transfer_certificate_no,students.last_school_board,students.last_attend_class,students.last_school_name,students.single_girl');
 		$this->db->from('students');
 		$this->db->where('students.created_by', $branchID);
+		$this->db->where('student_session.session_id', $academy_session_id);
 		$this->db->where('students.id', $id);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
@@ -665,29 +666,87 @@ class Student_model extends CI_Model
 	}
 	public function studentDetailsByClassSection($class, $section, $student_id, $branchID, $academy_session_id)
 	{
+		// $this->db->distinct();
+		// $this->db->select('students.id as student_id, CONCAT(students.firstname, " ", students.lastname) as student_full_name,students.roll_no,students.admission_no,classes.class,classes.id as class_id,sections.section,sections.id as session_id,student_session.current_status ');
+		// $this->db->join('student_session', 'student_session.student_id = students.id');
+		// $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
+		// $this->db->join('classes', 'classes.id = student_session.class_id');
+		// $this->db->join('sections', 'sections.id = student_session.section_id');
+		// if ($class != '') {
+		// 	$this->db->where('student_session.class_id', $class);
+		// }
+
+		// // i want to check if current_status  = 'promoted'  than this    $this->db->where('students.Profile_status', 'Completed'); should skip 
+
+		// $this->db->where('students.Profile_status', 'Completed');
+		// if ($section != '') {
+		// 	$this->db->where('student_session.section_id', $section);
+		// }
+		// if ($student_id != '') {
+		// 	$this->db->where('students.id', $student_id);
+		// }
+		// $this->db->where('student_session.session_id', $academy_session_id);
+		// $this->db->where('student_session.fk_createdby', $branchID);
+		// //$this->db->where('students.is_active', 'yes');
+		// $this->db->from('students');
+		// //	$this->db->group_by('students.id');
+		// $query = $this->db->get();
+		// // echo $this->db->last_query(); exit;
+		// return $query->result_array();
+
 		$this->db->distinct();
-		$this->db->select('students.id as student_id, CONCAT(students.firstname, " ", students.lastname) as student_full_name,students.roll_no,students.admission_no,classes.class,classes.id as class_id,sections.section,sections.id as session_id ');
+		$this->db->select('
+			students.id as student_id,
+			CONCAT(students.firstname, " ", students.lastname) as student_full_name,
+			students.roll_no,
+			students.admission_no,
+			classes.class,
+			classes.id as class_id,
+			sections.section,
+			sections.id as session_id,
+			student_session.current_status
+		');
+
+		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('classes', 'classes.id = student_session.class_id');
 		$this->db->join('sections', 'sections.id = student_session.section_id');
+
+		// Class filter
 		if ($class != '') {
 			$this->db->where('student_session.class_id', $class);
 		}
-		//$this->db->where('students.Profile_status', 'Completed');
+
+		// ✅ Conditional logic (IMPORTANT PART)
+		    $this->db->group_start();
+			$this->db->where('student_session.current_status', 'promoted');
+			$this->db->or_where('students.Profile_status', 'Completed');
+		    $this->db->group_end();
+
+		// Section filter
 		if ($section != '') {
 			$this->db->where('student_session.section_id', $section);
 		}
+
+		// Student filter
 		if ($student_id != '') {
 			$this->db->where('students.id', $student_id);
 		}
+
+		// Other conditions
 		$this->db->where('student_session.session_id', $academy_session_id);
-		$this->db->where('student_session.fk_createdby', $branchID);
-		//$this->db->where('students.is_active', 'yes');
-		$this->db->from('students');
-		//	$this->db->group_by('students.id');
+	//	$this->db->where('student_session.fk_createdby', $branchID);
+
+		// Optional
+		// $this->db->where('students.is_active', 'yes');
+
+		// Execute query
 		$query = $this->db->get();
+
+		// Debug (optional)
 		// echo $this->db->last_query(); exit;
+
 		return $query->result_array();
 	}
 	public function getLaststudentRollnumber($branchID)
@@ -1092,22 +1151,20 @@ class Student_model extends CI_Model
 				$student_data= $query->result_array();
                 $student_session_id =$student_data[0]['id'];
 			//	echo  $student_session_id; exit;
-
-
-
-
-
 				$student_session = array(
-					'session_id' => $session_id,
-					'class_id' => $class_id,
 					'student_id' => $value['student_id'],
-					//'is_active' => $value['next_session_status'] == 'Continue' ? 'yes' : 'no',
 				);
 				if ($value['next_session_status'] == 'Continue') {
 					$student_session['section_id'] = $value['section_id'];
 					$student_session['is_active'] = 'yes';
 					$student_session['current_status'] = 'Active';
+					$student_session['session_id'] = $session_id;
+					$student_session['class_id'] = $class_id;
+                    $student_session['fk_createdby'] = $branchID;
+
 					$student_status['is_active'] = 'yes';
+					
+
 				} else {
 					$student_session['is_active'] = 'no';
 					$student_status['is_active'] = 'no';
@@ -1122,8 +1179,8 @@ class Student_model extends CI_Model
 				}
 
 				if ($readmision_chrges == 'Yes') {
-					//$student_status['is_active']='yes';
-					//$student_status['Profile_status'] = 'Pending';
+					$student_status['is_active']='yes';
+					$student_status['Profile_status'] = 'Pending';
 					$student_status['steps'] = 2;
 				}
 				$student_history = array(
@@ -1134,6 +1191,8 @@ class Student_model extends CI_Model
 					'yearly_result' => $value['current_result'],
 					'next_session_status' => $value['next_session_status'],
 				);
+
+				//print_r($student_session); exit;
 				if ($value['next_session_status'] == 'Continue') {
 					$status_arr = ['current_status' => 'Promoted'];
 					$student_history['section_id'] = $value['section_id'];
@@ -1144,8 +1203,6 @@ class Student_model extends CI_Model
 
 					$this->db->update('student_session', $student_session, array('student_id' => $value['student_id'], 'fk_createdby' => $branchID));
 				}
-
-
 				$this->db->update('students', $student_status, array('id' => $value['student_id'], 'created_by' => $branchID));
 			}
 		}
@@ -1274,9 +1331,9 @@ class Student_model extends CI_Model
 		$this->db->from('students');
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
-		$this->db->join('classes', 'classes.id = student_session.class_id', 'left');
-		$this->db->join('sections', 'sections.id = student_session.section_id', 'left');
-		$this->db->join('categories', 'categories.id = students.category_id', 'left');
+		$this->db->join('classes', 'classes.id = student_session.class_id');
+		$this->db->join('sections', 'sections.id = student_session.section_id');
+		$this->db->join('categories', 'categories.id = students.category_id');
 		if ($classID !== null) {
 			$this->db->where('student_session.class_id', $classID);
 		}
@@ -1289,6 +1346,7 @@ class Student_model extends CI_Model
 		$this->db->limit($perPage, $offset);
 		$this->db->order_by('students.firstname', 'ASC');
 		$query = $this->db->get();
+		//echo $this->db->last_query();exit;
 		$result = $query->num_rows();
 		if ($result > 0) {
 			return $query->result_array();

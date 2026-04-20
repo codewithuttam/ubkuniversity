@@ -337,6 +337,7 @@ class Student extends CI_Controller
 							'receipt_type' => 'Course_fees',
 							'payment_status' => $payment_status,
 							'fk_emi_id' => $admission_insert_data['emi_ID'],
+							'academy_session_id' => $active_session,
 							'addmission_id' => $admission_insert_data['addmissionID']
 						);
 						//print_r($payment_reciept);exit;
@@ -953,9 +954,10 @@ class Student extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
+				$active_session=$jwtData['active_session'];
 
 				$id = $params['id'];
-				if ($data = $this->Student_model->studentdata($id, $branchID)) {
+				if ($data = $this->Student_model->studentdata($id, $branchID, $active_session)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Student data for step 1");
 				} else {
@@ -989,8 +991,9 @@ class Student extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
+				$active_session=$jwtData['active_session'];
 				$id = $params['id'];
-				if ($data = $this->Student_model->studentdatastep2($id, $branchID)) {
+				if ($data = $this->Student_model->studentdatastep2($id, $branchID, $active_session)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Student data for step 1");
 				} else {
@@ -2113,6 +2116,7 @@ class Student extends CI_Controller
 			$perPage = $this->input->get('per_page');
 			$classID = $this->input->get('cID');
 			$sectionID = $this->input->get('sID');
+			$active_session=$this->input->get('session_id');
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -2123,7 +2127,7 @@ class Student extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$active_session = $jwtData['active_session'];
+				//$active_session = $jwtData['active_session'];
 
 				
 				$totalRows = $this->Student_model->getstudentTotalActiveSession($classID, $sectionID, $active_session);
