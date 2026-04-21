@@ -951,7 +951,7 @@ class FeesCollection_model extends CI_Model
      public function getstudentLeadgerAdmissionDetails($student_id, $branchID)
      {
           $this->db->distinct();
-          $this->db->select('fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_amount,fee_receipt.due_amount,admission_details.discount as emi_discount,admission_details.course_fees as total_payable_amount,admission_details.due_amount_payment_date,students.admission_no,fee_receipt.payment_status,admission_details.id as admission_id,fee_receipt.receipt_date as filiter_date,"paid" AS payment_type,"Admission Fees" AS fees_name');
+          $this->db->select('fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_amount,fee_receipt.receipt_amount as paid_amount,fee_receipt.due_amount,admission_details.discount as emi_discount,admission_details.course_fees as total_payable_amount,admission_details.due_amount_payment_date,students.admission_no,fee_receipt.payment_status,admission_details.id as admission_id,fee_receipt.receipt_date as filiter_date,"paid" AS payment_type,"Admission Fees" AS fees_name');
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
@@ -1783,6 +1783,8 @@ class FeesCollection_model extends CI_Model
 
      public function calculateFine($fine_type, $due_date, $paid_date, $school_id)
      {
+          // echo $due_date;exit;
+          // echo $paid_date;exit;
           // Convert dates to DateTime objects for comparison
           $dueDateTime = new DateTime($due_date);
           $paidDateTime = new DateTime($paid_date);
@@ -1801,7 +1803,7 @@ class FeesCollection_model extends CI_Model
           $this->db->where('fine_type', $fine_type);
           $query = $this->db->get();
           $fine_settings = $query->result_array();
-          //print_r($fine_settings);exit;
+        //  print_r($fine_settings);exit;
 
           $total_fine = 0;
 
@@ -1811,9 +1813,9 @@ class FeesCollection_model extends CI_Model
           }
 
           // Apply fine based on days and fine type
-          //print_r($fine_settings);exit;
+         //print_r($fine_settings);exit;
           foreach ($fine_settings as $setting) {
-
+                  //  print_r($setting);
                // Check if days difference falls within the range
                if ($days_difference >= $setting['fine_start_after_nodays']) {
                     if ($fine_type == 'one_time') {
@@ -1821,7 +1823,7 @@ class FeesCollection_model extends CI_Model
                          $total_fine = $setting['fine_amount'];
                          break; // Take only the highest applicable fine
                     } else if ($fine_type == 'per_month') {
-                         //print_r($setting);
+                         
                          // $applicable_days = $days_difference - $setting['fine_start_after_nodays'] + 1;
                          if ($setting['to_days'] != 0 || $setting['to_days'] != 'NULL') {
                               if ($setting['fine_start_after_nodays'] >= $days_difference && $days_difference <= $setting['to_days']) {
@@ -1847,6 +1849,7 @@ class FeesCollection_model extends CI_Model
                     }
                }
           }
+         //  exit;
           return $total_fine;
      }
      public function getTransRepoort($branchID,$duration,$type,$academy_session_id){

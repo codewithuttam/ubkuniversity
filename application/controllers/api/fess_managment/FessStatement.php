@@ -357,6 +357,9 @@ class FessStatement extends CI_Controller
 					$monthlySummary_upcoming = [];
 					$monthMap = [];
 					// Sort the array by next_due_date short by monthly merge all the fees in same month
+
+						//print_r($upcoming_fees);	
+
 					foreach ($upcoming_fees as $fee) {
 						$monthKey = date('Y-m', strtotime($fee['next_due_date']));
 
@@ -425,9 +428,6 @@ class FessStatement extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				//	$branchID=40;
-				//print_r($jwtData);exit;
-				//$latedata = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
 				$student_id = $this->input->get('student_id');
 				$searchDate = date('Y-m-d');
 				$academy_session_id = $this->input->get('session_id');
@@ -438,6 +438,7 @@ class FessStatement extends CI_Controller
 					$getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
 					$class =	$getStudentinformation[0]['class_id'];
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+					$latedata = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
 					$session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
 					$session_end = $session_details[0]['end_date'];
 					///$session_end = date('Y-m-d');
@@ -488,17 +489,38 @@ class FessStatement extends CI_Controller
 								array_push($paid_reciept, $paid);
 							}
 						}
-						if (count($getFeesTrasportPaid) > 0 && count($get_paid) > 0) {
+						if (count($getFeesTrasportPaid) > 0) {
 							$traportFess = true;
 							foreach ($getFeesTrasportPaid as $transportfess) {
 								array_push($paid_reciept, $transportfess);
 							}
 						}
-
-						if (count($getFeesTrasportPaid) > 0) {
-							$traportFess = true;
-							foreach ($getFeesTrasportPaid as $transportfess) {
-								array_push($paid_reciept, $transportfess);
+					}
+					$receiptDueApplied = [];
+					foreach ($paid_reciept as $paidKey => $paidRow) {
+						if (!isset($paidRow['receipt_id']) || !isset($paidRow['filiter_date'])) {
+							continue;
+						}
+						$receiptKey = (string)$paidRow['receipt_id'] . '|' . (string)$paidRow['filiter_date'];
+						$dueAmount = isset($paidRow['due_amount']) ? (float)$paidRow['due_amount'] : 0.0;
+						$lateFine = isset($paidRow['late_fine']) ? (float)$paidRow['late_fine'] : 0.0;
+						if ($dueAmount <= 0 && $lateFine <= 0) {
+							continue;
+						}
+						if (isset($receiptDueApplied[$receiptKey])) {
+							if ($dueAmount > 0) {
+								$paid_reciept[$paidKey]['due_amount'] = '0.00';
+							}
+							if ($lateFine > 0) {
+								$paid_reciept[$paidKey]['late_fine'] = '0.00';
+							}
+						} else {
+							$receiptDueApplied[$receiptKey] = true;
+							if ($dueAmount > 0) {
+								$paid_reciept[$paidKey]['due_amount'] = number_format($dueAmount, 2, '.', '');
+							}
+							if ($lateFine > 0) {
+								$paid_reciept[$paidKey]['late_fine'] = number_format($lateFine, 2, '.', '');
 							}
 						}
 					}
@@ -511,7 +533,10 @@ class FessStatement extends CI_Controller
 						$monthKey = date('Y-m-d', strtotime($fee['next_due_date']));
 
 						if (!isset($monthMap[$monthKey])) {
-							$monthMap[$monthKey] = count($monthlySummary_upcoming); // index in summary arra
+							$monthMap[$monthKey] = count($monthlySummary_upcoming); // index in summary array
+								
+
+
 							$monthlySummary_upcoming[] = [
 								'titel' => '',
 								'group_name' => '',
@@ -531,7 +556,11 @@ class FessStatement extends CI_Controller
 						$monthlySummary_upcoming[$index]['count'] += 1;
 						$monthlySummary_upcoming[$index]['due_amount'] += $fee['due_amount'];
 						$monthlySummary_upcoming[$index]['amount'] += $fee['due_amount'];
-						$monthlySummary_upcoming[$index]['total_late_fine'] = $fee['late_fine'];
+						//$monthlySummary_upcoming[$index]['total_late_fine'] = $fee['late_fine'];
+						if(count($latedata) > 0)
+						{
+							$monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
+						}	
 					}
 					$getPaidRecipt_total = array_merge($payment_recipt_data, $paid_reciept);
 					usort($getPaidRecipt_total, function ($a, $b) {
@@ -558,16 +587,61 @@ class FessStatement extends CI_Controller
 						$grouped[$monthKey]['items'][] = $item;
 					}
 					ksort($grouped);
+					$final = [];
 					foreach ($grouped as $monthKey => $group) {
+						$monthDueAmount = 0.0;
+						$monthLateFine = 0.0;
+						$monthPayableAmount = 0.0;
+						foreach ($group['items'] as $groupItem) {
+							if (isset($groupItem['payment_type']) && $groupItem['payment_type'] === 'due') {
+								$monthDueAmount += isset($groupItem['due_amount']) ? (float)$groupItem['due_amount'] : 0.0;
+								$monthLateFine += isset($groupItem['total_late_fine']) ? (float)$groupItem['total_late_fine'] : (isset($groupItem['late_fine']) ? (float)$groupItem['late_fine'] : 0.0);
+							} else {
+								$monthDueAmount += isset($groupItem['due_amount']) ? (float)$groupItem['due_amount'] : 0.0;
+								$monthLateFine += isset($groupItem['late_fine']) ? (float)$groupItem['late_fine'] : 0.0;
+							}
+							if (isset($groupItem['paid_amount'])) {
+								$monthPayableAmount += (float)$groupItem['paid_amount'];
+							} elseif (isset($groupItem['payment_status']) && ($groupItem['payment_status'] === 'paid' || $groupItem['payment_status'] === 'partially_paid') && isset($groupItem['amount'])) {
+								$monthPayableAmount += (float)$groupItem['amount'];
+							}
+						}
+						$monthTotalPaid = $monthPayableAmount;
+						if ($monthTotalPaid < 0) {
+							$monthTotalPaid = 0.0;
+						}
 						$final[] = [
 							'month' => $group['month'],  // keep "April 2025"
+							'due_amount' => number_format($monthDueAmount, 2, '.', ''),
+							'late_fine' => number_format($monthLateFine, 2, '.', ''),
+							'total_paid' => number_format($monthTotalPaid, 2, '.', ''),
 							'items' => $group['items']   // keep items inside
 						];
 					}
 
 					if (count($final) > 0) {
+						$grandTotalFine = 0.0;
+						$grandTotalDue = 0.0;
+						$grandTotalPaid = 0.0;
+						foreach ($final as $monthRow) {
+							$grandTotalFine += isset($monthRow['late_fine']) ? (float)$monthRow['late_fine'] : 0.0;
+							$grandTotalDue += isset($monthRow['due_amount']) ? (float)$monthRow['due_amount'] : 0.0;
+							$grandTotalPaid += isset($monthRow['total_paid']) ? (float)$monthRow['total_paid'] : 0.0;
+						}
 						http_response_code('200');
-						$arr = array('Status' => "Success", 'total_report' => $final, 'receipt_info' => $receipt_info, "data" => $getStudentinformation);
+						$arr = array(
+							'Status' => "Success",
+							'grand_total' => array(
+								array(
+									'grand_total_fine' => number_format($grandTotalFine, 2, '.', ''),
+									'grand_total_due' => number_format($grandTotalDue, 2, '.', ''),
+									'grand_total_paid' => number_format($grandTotalPaid, 2, '.', '')
+								)
+							),
+							'total_report' => $final,
+							'receipt_info' => $receipt_info,
+							"data" => $getStudentinformation
+						);
 					} else {
 						http_response_code('400');
 						$arr = array('Status' => "failed", 'message' => "No Data Found");
@@ -725,6 +799,8 @@ class FessStatement extends CI_Controller
 					$payment_reciept = array(
 						'receipt_no' => receiptNumber($branchID),
 						'Fees_info' => 'fess master payment',
+						'total_fine' => $postData['total_fine'],
+						'fine_details' => $postData['fine_details'],
 						'fees_discount' => $postData['emi_discount'],
 						'due_amount' => $due_amount,
 						'receipt_amount' => $postData['amount'],

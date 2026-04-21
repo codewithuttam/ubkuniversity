@@ -192,7 +192,9 @@ class Fees_helper
                           if($feestartfrom_studentadmission==1)
                           {
                                 if ($fees_master['fees_start_date'] < $student_Admission_date) {
-                                        $start    = (new DateTime($student_Admission_date));
+                                        $start_admission    = (new DateTime($student_Admission_date));
+                                        $start_admission->modify('first day of this month');
+                                        $start = $start_admission;
                                 } else {
                                         $start    = (new DateTime($fees_master['fees_start_date']));
                                 }
@@ -1225,7 +1227,7 @@ class Fees_helper
                                 $start    = (new DateTime($fees_master['fees_start_date'])); 
                           }
                         /*=================OPTION TO SET THE FESS DURARTION START FROM ADMISSION DATE / FROM SESSION============================================*/
-                        $end      = (new DateTime($dynamic_search_date))->modify('+30 day');
+                        $end      = (new DateTime($dynamic_search_date));
                         /*---------------------------CALCULATE THE DATE MONTHS BETWEEN FEES START DATE AND SEARCH DATE START HERE--------------------------------------------------------*/
                         $interval = DateInterval::createFromDateString('1 month');
                         $period_month   = new DatePeriod($start, $interval, $end);
