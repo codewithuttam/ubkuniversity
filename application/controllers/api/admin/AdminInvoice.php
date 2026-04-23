@@ -16,13 +16,7 @@ class AdminInvoice extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('Admin_invoice_model');
         $this->load->model('Common_model');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
     }
-
-
     public function invoice()
     {
        
@@ -33,35 +27,18 @@ class AdminInvoice extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             $receipt_id = $this->input->get('receipt_id');
-           
-
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                  $branch_id = $this->input->get('branch_id');
                     if ($invoiceDataRecord = $this->Admin_invoice_model->fetchPayingMonthlyPayments($adminID, $receipt_id)) {
-                        //print_r();
                         $invoiceData['order_details'] = $invoiceDataRecord;
                         if(isset($branch_id) && $branch_id!='')
                         {
-                          
                             $buyer_details = $this->Admin_invoice_model->getbuyerDetails($branch_id);
-                           // print_r($buyer_details);exit;
-
-                           /*
-                           fee_receipt_info
-                           
-                           
-                           
-                           
-                           */
                         }else{
                             $buyer_details = $this->Admin_invoice_model->fetchAdminTable($invoiceDataRecord[0]['fk_admin_id']);
                         }
-                      
-                       
-                        // echo "<pre>";
-                        // print_r($invoiceDataRecord);exit;
                         $invoiceData['buyer_details'] = $buyer_details[0];
                         $monthly_payments = $this->Admin_invoice_model->fetchMonthlyPaymentsInvoiceTable($receipt_id);
                         $invoiceData['order_details'][0]['monthly_payments'] = $monthly_payments;

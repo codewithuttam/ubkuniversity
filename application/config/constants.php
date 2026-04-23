@@ -104,25 +104,3 @@ defined('EXIT_USER_INPUT')     OR define('EXIT_USER_INPUT', 7); // invalid user 
 defined('EXIT_DATABASE')       OR define('EXIT_DATABASE', 8); // database error
 defined('EXIT__AUTO_MIN')      OR define('EXIT__AUTO_MIN', 9); // lowest automatically-assigned error code
 defined('EXIT__AUTO_MAX')      OR define('EXIT__AUTO_MAX', 125); // highest automatically-assigned error code
-
-
-
-/*
-
- const GOOGLE_WEB_CLIENT_ID = '769589364341-l1ohbjmoape871ng26b9u953olpn18mk.apps.googleusercontent.com';
-
-    const GOOGLE_WEB_CLIENT_SECRET = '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';
-
-    const GOOGLE_ACCESS_SCOPE = 'https://www.googleapis.com/auth/drive';
-
-    const AUTHORIZED_REDIRECT_URI = 'http://localhost/google_drive/callback.php';
-
-    const GOOGLE_OAUTH2_TOKEN_URI = 'https://oauth2.googleapis.com/token';
-
-    const GOOGLE_DRIVE_FILE_UPLOAD_URI = 'https://www.googleapis.com/upload/drive/v3/files';
-
-    const GOOGLE_DRIVE_FILE_META_URI = 'https://www.googleapis.com/drive/v3/files/';
-
-
-
-*/
