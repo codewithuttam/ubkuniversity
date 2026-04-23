@@ -2,7 +2,7 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 require APPPATH . '/libraries/CreatorJwt.php';
 class Exam extends CI_Controller
@@ -18,16 +18,12 @@ class Exam extends CI_Controller
 		$this->load->model('Student_model');
 		$this->load->model('Academy_model');
 		$this->load->helper('data_fetch_helper');
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
 	public function addExamSchedule()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -62,15 +58,6 @@ class Exam extends CI_Controller
 						}
 					}
 					if ($validationPassed && $validationPassedPractical) {
-						/*-----------------ONLY ALLOW ONE  HALF Yearly And ANNUAL EXAM in A CUREENT SESSION  START HERE-------------------------------------------------------------*/
-						// if($params['exam_type']==1 || $params['exam_type']==2)
-						// {
-						// 	if($this->Exam_model->checkExistingExam($params['exam_type'],$branchID,$active_session, $params['class_id']))
-						// 	{
-						// 		echo json_encode(array("status" => false, "message" =>'Same Exam Type Is Already Creadted'));die;
-						// 	}
-						// }
-						/*-----------------ONLY ALLOW ONE  HALF Yearly And ANNUAL EXAM in A CUREENT SESSION  END HERE-------------------------------------------------------------*/
 						$exam_data = array(
 							'exam_type_id' => $params['exam_type'],
 							'name' => $params['exam_name'],
@@ -117,7 +104,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = json_decode(file_get_contents('php://input'), true);
@@ -130,8 +117,6 @@ class Exam extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				// echo "<pre>";
-				// print_r($params['schedule']); exit;
 				if ($this->Exam_model->editExamSchedule($params)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => []);
@@ -146,14 +131,12 @@ class Exam extends CI_Controller
 				exit;
 			}
 		}
-		//echo json_encode($arr);
 	}
 	public function examlist()
 	{
-		//echo 1111; exit;
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$page = $this->input->get('page');
 			$perPage = $this->input->get('per_page');
@@ -169,14 +152,13 @@ class Exam extends CI_Controller
 				}
 				$sessionID = $jwtData['active_session'];
 				$totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
-				//echo $totalRows; exit;
 				if ($totalRows > $perPage) {
 					$totalPages = ceil($totalRows / $perPage);
 				} else {
 					$totalPages = 1;
 				}
 				if ($totalRows == 0) {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				} else {
 					if ($page <= 0 || $page > $totalPages) {
 						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
@@ -185,7 +167,6 @@ class Exam extends CI_Controller
 						if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset, $sessionID)) {
 							$i = 1;
 							foreach ($data as $key => $exams) {
-								//print_r($exams);exit;
 								$data[$key]['index'] = $i;
 								$data[$key]['section'] = $this->Exam_model->getSectionByExamIdNew($exams['id'], $branchID);
 								if ($Schedule = $this->Exam_model->getExamScheduleNew($exams['id'])) {
@@ -216,7 +197,7 @@ class Exam extends CI_Controller
 				}
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
 				exit;
 			}
 			echo json_encode($arr);
@@ -226,7 +207,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -245,7 +226,7 @@ class Exam extends CI_Controller
 					echo json_encode($arr);
 					exit;
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -259,7 +240,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -267,9 +248,9 @@ class Exam extends CI_Controller
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($data = $this->Exam_model->deleteexamdata($id)) {
 					http_response_code('200');
-					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+					$arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -283,7 +264,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = $params = $this->input->post();
 			$header = $this->input->request_headers();
@@ -322,7 +303,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$class = $this->input->get('class_id');
@@ -336,7 +317,6 @@ class Exam extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$sessionID = $jwtData['active_session'];
-				//$branchID=1;
 				$exam_type = $data = $this->Exam_model->getExamType();
 				$exam_menu = array();
 				foreach ($exam_type as $key => $val) {
@@ -358,7 +338,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$exam_id = $this->input->get('exam_id');
@@ -372,10 +352,7 @@ class Exam extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				//$branchID=1;
 				$exam_type  = $this->Exam_model->getExamTypeExamgroup($exam_id, $branchID);
-				// echo "<pre>";
-				// print_r($exam_type);exit;
 				$exam_menu = array();
 				foreach ($exam_type as $key => $val) {
 					$exam_menu[$key]['title'] = $val['type_name'];
@@ -399,7 +376,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -432,7 +409,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$params = $this->input->post();
@@ -442,7 +419,6 @@ class Exam extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
 					$staffID = $jwtData['ID'];
@@ -453,7 +429,7 @@ class Exam extends CI_Controller
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} else {
 					if ($assessment_type == 'Exam_wise') {
@@ -466,7 +442,7 @@ class Exam extends CI_Controller
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				}
 				echo json_encode($arr);
@@ -482,23 +458,20 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$data = $this->input->post('fk_co_scholasticarea_id');
 				$examdetails = $this->input->post('examdetails');
 				$exam_data = json_decode($examdetails, true);
-				//print_r($exam_data);exit;
 				if (empty($exam_data['class_id']) || empty($exam_data['exam_id'])) {
 					$arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
 					echo json_encode($arr);
@@ -509,7 +482,7 @@ class Exam extends CI_Controller
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 					echo json_encode($arr);
 					exit;
@@ -526,7 +499,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -546,7 +519,7 @@ class Exam extends CI_Controller
 				exit;
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
 				exit;
 			}
 		}
@@ -555,7 +528,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$class_id = $this->input->get('class_id');
@@ -574,7 +547,6 @@ class Exam extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->Exam_model->getexambyIDsubject($subjectID, $examID, $class_id)) {
-					//print_r($data);exit;
 					if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
 
 						if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
@@ -585,7 +557,6 @@ class Exam extends CI_Controller
 							$data[0]["assesment"] = $Assesment;
 						}
 					} else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
-						//echo json_encode($data); exit;
 						if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
 							$Assesment_type = $this->Exam_model->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
 							if ($Assesment_type) {
@@ -602,14 +573,12 @@ class Exam extends CI_Controller
 							$data[0]["assesment"] = $Assesment;
 						}
 					} else {
-						$data[0]["assesment"] = NULL;
+						$data[0]["assesment"] = null;
 					}
 
 
 
 					$template_details = $this->Exam_model->templeteDetails_branch($class_id);
-					//  echo "<pre>";
-					//  print_r( $data);exit;
 					$data[0]["template_details"] = $template_details;
 
 					if (count($data) > 1) {
@@ -623,20 +592,19 @@ class Exam extends CI_Controller
 						}
 					}
 					if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
-						//print_r($studentdata);exit;
 
 						foreach ($studentdata as $key => $val) {
 							if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
 								$practical_marks = $this->Exam_model->getpractical_marks($val['exam_type_marks_id']);
 								$studentdata[$key]['assement_marks'] = $practical_marks;
-							} else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
+							} elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
 								$subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
 								$studentdata[$key]['assement_marks'] = $subject_assessment_marks;
-							} else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'only_assessment') {
+							} elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'only_assessment') {
 								$subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
 								$studentdata[$key]['assement_marks'] = $subject_assessment_marks;
 							} else {
-								$studentdata[$key]['assement_marks'] = NULL;
+								$studentdata[$key]['assement_marks'] = null;
 							}
 						}
 
@@ -658,13 +626,13 @@ class Exam extends CI_Controller
 					$arr = array(
 						'Status' => "Failed",
 						'data' => [],
-						'msg' => "No Exam found."
+						'msg' => EXAM_NOT_FOUND
 					);
 				}
 				echo json_encode($arr);
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
 				exit;
 			}
 		}
@@ -673,7 +641,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$class_id = $this->input->get('class_id');
@@ -693,7 +661,6 @@ class Exam extends CI_Controller
 				$exam_schedules = $this->Exam_model->exam_schedulesNew($branchID, $section_id, $class_id, $subjectID, $examID, $staffID);
 				if ($data = $this->Exam_model->getexambyIDsubject($subjectID, $examID, $class_id)) {
 					if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
-						//echo 111;exit;
 						if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
 							$Assesment_type = $this->Exam_model->getExamAssesmenttype($Assesment[0]['assesment_id']);
 							if ($Assesment_type) {
@@ -701,7 +668,7 @@ class Exam extends CI_Controller
 							}
 							$data[0]["assesment"] = $Assesment;
 						}
-					} else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
+					} elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
 						if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
 							$Assesment_type = $this->Exam_model->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
 							if ($Assesment_type) {
@@ -710,7 +677,7 @@ class Exam extends CI_Controller
 							$data[0]["assesment"] = $Assesment;
 						}
 					} else {
-						$data[0]["assesment"] = NULL;
+						$data[0]["assesment"] = null;
 					}
 					if (count($data) > 1) {
 						foreach ($data as $key => $dt) {
@@ -723,7 +690,6 @@ class Exam extends CI_Controller
 						}
 					}
 					if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID)) {
-						//print_r($studentdata);
 						foreach ($studentdata as $key => $val) {
 							if ($attendance_data = $this->Attendace_model->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
 								$studentdata[$key]['attendance'] = $attendance_data[0]['type'];
@@ -732,16 +698,13 @@ class Exam extends CI_Controller
 							}
 							$student_marks = $this->Exam_model->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $section_id, $val['id']);
 
-							if (count($student_marks) > 0) {
-
-
+							if (!empty($student_marks)) {
 								if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
 									$practical_marks = $this->Exam_model->getpractical_marks($student_marks[0]['id']);
 									$studentdata[$key]['assement_marks'] = $practical_marks;
-								} else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
+								} elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
 									$subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($student_marks[0]['id']);
 									$studentdata[$key]['assement_marks'] = $subject_assessment_marks;
-								} else {
 								}
 								$studentdata[$key]['main_subject_marks'] = $student_marks[0]['exam_marks'];
 								$studentdata[$key]['practical_subject_marks'] = $student_marks[0]['practical_marks'];
@@ -772,7 +735,7 @@ class Exam extends CI_Controller
 				echo json_encode($arr);
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => $e->getMessage()));
 				exit;
 			}
 		}
@@ -781,22 +744,20 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$class_id = $this->input->get('class_id');
 			$section_id = $this->input->get('section_id');
 			$examID = $this->input->get('exam_id');
 			$session_id = $this->input->get('session_id');
-			$CoScholastic_category_id = $this->input->get('CoScholastic_category_id');
+			$coScholastic_category_id = $this->input->get('CoScholastic_category_id');
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$studentdata = $this->Exam_model->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
@@ -804,7 +765,7 @@ class Exam extends CI_Controller
 					$marks = $this->Exam_model->getCoscholasticMarks($branchID, $section_id, $class_id, $student['id'], $examID);
 					$studentdata[$key]['marks_data'] = $marks;
 				}
-				$exam_details = $this->Exam_model->getcoscholasticListByCategoryId($CoScholastic_category_id, $class_id, $branchID);
+				$exam_details = $this->Exam_model->getcoscholasticListByCategoryId($coScholastic_category_id, $class_id, $branchID);
 				$arr = array(
 					'Status' => "Success",
 					'exam_details' => $exam_details,
@@ -813,7 +774,7 @@ class Exam extends CI_Controller
 				echo json_encode($arr);
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => $e->getMessage()));
 				exit;
 			}
 		}
@@ -822,17 +783,15 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$active_session = $jwtData['active_session'];
@@ -842,7 +801,7 @@ class Exam extends CI_Controller
 				if ($data = $this->Exam_model->getexamDetail($examID)) {
 					$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 					$admitcard_settings = $this->Common_model->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
-					if (count($admitcard_settings) > 0) {
+					if (!empty($admitcard_settings)) {
 						$room_no_show = $admitcard_settings[0]['room_no'];
 						$subject_show = $admitcard_settings[0]['subject_show'];
 					} else {
@@ -869,7 +828,7 @@ class Exam extends CI_Controller
 				}
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => $e->getMessage()));
 				exit;
 			}
 			echo json_encode($arr);
@@ -880,20 +839,18 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
 			if (empty($params['grade']) || empty($params['marktoo'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if ($jwtData['role'] == 'school') {
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					} else {
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$insert_array = array(
@@ -903,14 +860,13 @@ class Exam extends CI_Controller
 						'mark_to' => $params['marktoo'],
 						'remark' => $params['remark']
 					);
-					// print_r($insert_array);exit;
 					if ($data = $this->Common_model->data_insert('exam_grade', $insert_array)) {
 						$insert_array['id'] = $data;
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -925,20 +881,18 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
 			if (empty($params['grade'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if ($jwtData['role'] == 'school') {
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					} else {
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$insert_array = array(
@@ -946,14 +900,13 @@ class Exam extends CI_Controller
 						'grade_title' => $params['grade'],
 						'remark' => $params['remark']
 					);
-					// print_r($insert_array);exit;
 					if ($data = $this->Common_model->data_insert('gradecoscholastic', $insert_array)) {
 						$insert_array['id'] = $data;
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -969,12 +922,12 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
 			if (empty($params['grade']) || empty($params['markfrom']) || empty($params['marktoo'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -997,7 +950,7 @@ class Exam extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -1012,12 +965,12 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
 			if (empty($params['grade'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1039,7 +992,7 @@ class Exam extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -1055,7 +1008,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$id   = $this->input->get('id');
@@ -1073,7 +1026,7 @@ class Exam extends CI_Controller
 					echo json_encode($data);
 					exit;
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -1087,7 +1040,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$id   = $this->input->get('id');
@@ -1120,17 +1073,17 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($data = $this->Common_model->data_remove('exam_grade', array("id" => $id))) {
 					http_response_code('200');
-					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+					$arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
 				} else {
 					http_response_code('500');
-					$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -1144,7 +1097,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1169,7 +1122,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1200,7 +1153,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1232,7 +1185,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$page = $this->input->get('page');
 			$perPage = $this->input->get('per_page');
@@ -1247,7 +1200,7 @@ class Exam extends CI_Controller
 				$arr = withpagination('exam_grade', array("fk_branchID" => $branchID), $page, $perPage);
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => $e->getMessage()));
 				exit;
 			}
 			echo json_encode($arr);
@@ -1257,7 +1210,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$page = $this->input->get('page');
 			$perPage = $this->input->get('per_page');
@@ -1274,7 +1227,7 @@ class Exam extends CI_Controller
 				$arr = withpagination('gradecoscholastic', array("fk_branchID" => $branchID), $page, $perPage);
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => $e->getMessage()));
 				exit;
 			}
 			echo json_encode($arr);
@@ -1288,7 +1241,7 @@ class Exam extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params = $this->input->post();
@@ -1315,7 +1268,7 @@ class Exam extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Exam Type added Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');

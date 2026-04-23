@@ -55,6 +55,18 @@ defined('FOPEN_READ_WRITE_CREATE_STRICT')       OR define('FOPEN_READ_WRITE_CREA
 define('BAD_REQUEST','Bad request');
 define('REQUIRED_FIELD','please entered all required field');
 define('PLEASE_TRY_AGAIN','Sorry, please try again');
+define('NO_DATA_FOUND','No data found.');
+define('INVALID_PAGE_NUMBER','Invalid page number');
+define('INVALID_TOKEN','Invalid or expired token.');
+define('ASSESMENT_ADD_SUCCESSFULL','Assesment Added Succesfully');
+define('PRODUCT_ADDED_SUCCESSFULL','Product Added Succesfully');
+define('UPDATE_SUCCESSFULL','Updated successfully');
+define('DELETE_SUCCESSFULL','Data deleted Successfully');
+define('PAYMENT_SUCCESSFULL','Payment successfull');
+define('TRY_TO_UNAUTHORIZED_ACCESS','Try To unauthorized Access');
+define('INCORRECT_PASSWORD','Incorrect password');
+define('USER_NOT_FOUND','User not found');
+define('EXAM_NOT_FOUND','No Exam found');
 
 
 /*

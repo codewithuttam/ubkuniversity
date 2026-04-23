@@ -337,8 +337,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					$arr = array('Status' => "Success",'data' => $data,"msg" => "please entered all required field");
 				}else{
 					try
-					{	
-						$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					{
+						$this->objOfJwt->DecodeToken($header['Authorization']);
 						$holidaysData = array(
 							'session' => $params['session'],
 							'holiday_title' => $params['title'],
