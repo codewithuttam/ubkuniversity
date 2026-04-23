@@ -1,6 +1,6 @@
 <?php
-if(!defined('BASEPATH')) {
-    exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+	exit('No direct script access allowed');
 }
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
@@ -11,8 +11,8 @@ require_once APPPATH . '/libraries/CreatorJwt.php';
 class Admin extends CI_Controller
 {
 	protected $razorpay;
-	protected $razorpayKeyId = '';
-	protected $razorpayKeySecret = '';
+	protected $razorpayKeyId = "rzp_live_Rc2Fhtqtj05cmO";
+	protected $razorpayKeySecret = "YjxNn64ug2mt2nD1cD58wigI";
 	public function __construct()
 	{
 		parent::__construct();
@@ -25,19 +25,16 @@ class Admin extends CI_Controller
 		$this->load->model('FeesCollection_model');
 		$this->load->model('Notification_model');
 		$this->load->helper('main_helper');
-		// Ensure Composer autoload is loaded so Razorpay classes are available
 		if (!class_exists('\Razorpay\Api\Api')) {
 			require_once FCPATH . 'vendor/autoload.php';
 		}
-		$this->razorpayKeyId = getenv('RAZORPAY_KEY_ID') ?: (isset($_ENV['RAZORPAY_KEY_ID']) ? $_ENV['RAZORPAY_KEY_ID'] : '');
-		$this->razorpayKeySecret = getenv('RAZORPAY_KEY_SECRET') ?: (isset($_ENV['RAZORPAY_KEY_SECRET']) ? $_ENV['RAZORPAY_KEY_SECRET'] : '');
-		$this->razorpay = ($this->razorpayKeyId !== '' && $this->razorpayKeySecret !== '') ? new \Razorpay\Api\Api($this->razorpayKeyId, $this->razorpayKeySecret) : null;
+		$this->razorpay = new \Razorpay\Api\Api($this->razorpayKeyId, $this->razorpayKeySecret);
 	}
 	public function add_branch()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = $this->input->post();
 			$header = $this->input->request_headers();
@@ -87,7 +84,7 @@ class Admin extends CI_Controller
 								}
 							} else {
 								http_response_code('400');
-								$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+								$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 							}
 							if (!empty($params['permission']) && is_array($params['permission'])) {
 								foreach ($params['permission'] as $menu) {
@@ -103,7 +100,7 @@ class Admin extends CI_Controller
 								}
 							} else {
 								http_response_code('400');
-								$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+								$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 							}
 							if ($status) {
 								http_response_code('200');
@@ -132,7 +129,7 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = $this->input->post();
 			$header = $this->input->request_headers();
@@ -143,7 +140,7 @@ class Admin extends CI_Controller
 					if (empty($params['email'])) {
 						$arr = array('status' => 400, 'message' => 'please enter email');
 					} elseif (empty($params['school_name']) || empty($params['services']) || empty($params['permission']) || empty($params['contactPersonName']) || empty($params['contact']) || empty($params['location'])) {
-						$arr = array('status' => 400, 'message' => 'please enter all required field');
+						$arr = array('status' => 400, 'message' => REQUIRED_FIELD);
 					} else {
 						$branchDetails = array(
 							'branch_name' => $params['school_name'],
@@ -154,12 +151,9 @@ class Admin extends CI_Controller
 							'branch_logo' => $params['file'],
 							'status' => $params['status']
 						);
-						//print_r($branchDetails);exit;
 						$status = false;
-						if ($branch_id = $this->Branch_model->editbranch($branchDetails, $params['id'])) {
-							// echo $branch_id;exit;
+						if ($this->Branch_model->editbranch($branchDetails, $params['id'])) {
 							if (!empty($params['services']) && is_array($params['services'])) {
-								//echo 1;exit;
 								foreach ($params['services'] as $service) {
 									$data = array(
 										'service_id' => $service,
@@ -211,17 +205,15 @@ class Admin extends CI_Controller
 			echo json_encode($arr);
 		}
 	}
-
-	public function branchlist() {}
 	public function removebranch($id)
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($data = $this->Common_model->data_remove('branch', array('branch_id' => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
@@ -240,7 +232,7 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			try {
@@ -268,7 +260,7 @@ class Admin extends CI_Controller
 					$arr = array('Status' => "Success", 'data' => $data, 'msg' => "Here is your branch data");
 				} else {
 					http_response_code('400');
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -282,25 +274,24 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
 			if (empty($params['status'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$this->objOfJwt->DecodeToken($header['Authorization']);
 					$id = $params['branch_id'];
 					$set_array = array(
 						'status' => $params['status'],
 					);
-					if ($data = $this->Common_model->data_update('branch', $set_array, array('branch_id' => $id))) {
-						// $insert_array['id'] =$params['id'];
+					if ($this->Common_model->data_update('branch', $set_array, array('branch_id' => $id))) {
 						http_response_code('200');
-						$arr = array('Status' => "Success", 'data' => $set_array, "msg" => "Status updated successfully");
+						$arr = array('Status' => "Success", 'data' => $set_array, "msg" => UPDATE_SUCCESSFULL);
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -315,11 +306,11 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($data = $this->Admin_model->servicedropdown()) {
 					http_response_code('200');
 					$arr = array(
@@ -330,7 +321,7 @@ class Admin extends CI_Controller
 					$arr = array(
 						'Status' => "Failed",
 						'data' => [],
-						'msg' => "No data found."
+						'msg' => NO_DATA_FOUND,
 					);
 				}
 			} catch (Exception $e) {
@@ -346,7 +337,7 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -357,7 +348,7 @@ class Admin extends CI_Controller
 					$arr = array('Status' => "Success", 'data' => $data,);
 				} else {
 					http_response_code('400');
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -372,7 +363,7 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params = $this->input->post();
 			$header = $this->input->request_headers();
@@ -391,20 +382,19 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$adminID = $jwtData['ID'];
-				$next_upcomingDueDate = array();
 				if ($menu = $this->Admin_model->getAdminMenu($adminID)) {
 					http_response_code('200');
 					$arr = $menu;
 				} else {
 					http_response_code('400');
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -419,7 +409,7 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -432,13 +422,13 @@ class Admin extends CI_Controller
 					foreach ($menu as $key => $menus) {
 						$sub_menu_id = array();
 						if ($submenu_data = $this->Admin_model->getSubmenubyMenuidExisting($adminID, $menus['menu_id'], $roleID)) {
-							foreach ($submenu_data as $sub_menu => $sub_data) {
+							foreach ($submenu_data as $sub_data) {
 								array_push($sub_menu_id, $sub_data['submenu_id']);
 							}
 							$submenu_not_assigned = $this->Admin_model->getSubmenubyId($menus['menu_id'], $sub_menu_id);
 							if (is_array($submenu_not_assigned)) {
 								if (count($submenu_not_assigned) > 0) {
-									foreach ($submenu_not_assigned as $subkey => $subval) {
+									foreach ($submenu_not_assigned as  $subval) {
 										$subval['add_permission'] = 0;
 										$subval['view_permission'] = 0;
 										$subval['update_permission'] = 0;
@@ -455,9 +445,6 @@ class Admin extends CI_Controller
 							$index++;
 						}
 					}
-					//  echo "<pre>";
-					//  print_r($menu);
-					// exit;
 					if (count($menu)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $menu);
@@ -465,11 +452,11 @@ class Admin extends CI_Controller
 						exit;
 					} else {
 						http_response_code('400');
-						$arr = array('Status' => "failed", 'message' => "No Data Found");
+						$arr = array('Status' => "failed", 'message' => NO_DATA_FOUND);
 					}
 				} else {
 					http_response_code('400');
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -484,7 +471,7 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$page = $this->input->get('page');
 			$perPage = $this->input->get('per_page');
@@ -503,7 +490,7 @@ class Admin extends CI_Controller
 						$totalPages = 1;
 					}
 					if ($page <= 0 || $page > $totalPages) {
-						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+						$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 					} else {
 						$offset = ($page - 1) * $perPage;
 						$header = $this->input->request_headers();
@@ -535,13 +522,13 @@ class Admin extends CI_Controller
 								)
 							);
 						} else {
-							$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+							$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 						}
 					}
 				}
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => $e->getMessage()));
 				exit;
 			}
 			echo json_encode($arr);
@@ -552,14 +539,13 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$adminID = $jwtData['ID'];
-				//echo $adminID; exit;
 				if ($jwtData['role'] == 'admin') {
 					$total_schools = $this->SuperAdmin_model->totalCount('branch', ['fk_admin_id' => $adminID]);
 					$income = $this->SuperAdmin_model->sumColumn('paying_monthly_payments', 'payment_amount', ['fk_admin_id' => $adminID]);
@@ -569,7 +555,6 @@ class Admin extends CI_Controller
 					} else {
 						$total_active_students = 0;
 					}
-
 					$expenditure = 0;
 					$total_attendence = 0;
 					$pending = 0;
@@ -583,7 +568,6 @@ class Admin extends CI_Controller
 						"pending_due"   			=> $pending,
 
 					];
-					// print_r(count($total_schools));exit;
 					http_response_code('200');
 					$arr = array('Status' => "Success", "data" => $dashboardData);
 				} else {
@@ -602,18 +586,12 @@ class Admin extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
-			if (!$this->razorpay) {
-				http_response_code('500');
-				echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
-				exit;
-			}
 			try {
 				$header = $this->input->request_headers();
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				$adminID = $jwtData['ID'];
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				$p = json_decode(file_get_contents('php://input'), true);
 				$params = $p['arg'];
 				$data = json_decode($params['data'], true);
@@ -664,25 +642,6 @@ class Admin extends CI_Controller
 			}
 		}
 	}
-	// public function payonlinetest()
-	// {
-	// 	        $total_due=10;
-	// 				$client_transaction_id = time();
-	// 				$orderData = [
-	// 					'amount'          => (int) round($total_due * 100),
-	// 					'currency'        => 'INR',
-	// 					'receipt'         => 'rcpt_' . uniqid(),
-	// 					'payment_capture' => 1,
-	// 					'notes'           => [
-	// 						'admin_id' => 1,
-	// 						'fk_branchID' => 1,
-	// 						'data' => [],
-	// 						'client_transaction_id' => $client_transaction_id,
-	// 					],
-	// 				];
-	// 				$razorpayOrder = $this->razorpay->order->create($orderData);
-	// 				echo  json_encode(['id' => $razorpayOrder['id'], 'amount' => $total_due]);	
-	// }
 	public function paymentLink()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
@@ -690,15 +649,9 @@ class Admin extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			exit;
 		} else {
-			if (!$this->razorpay) {
-				http_response_code('500');
-				echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
-				exit;
-			}
 			try {
 				$header = $this->input->request_headers();
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				$adminID = $jwtData['ID'];
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				$p = json_decode(file_get_contents('php://input'), true);
 				$params = $p['arg'];
 				$data = json_decode($params['data'], true);
@@ -717,7 +670,6 @@ class Admin extends CI_Controller
 						exit;
 					}
 				}
-				//$api->paymentLink->create();
 				$total_due = array_sum(array_column($orderencpData, 'amount'));
 				if ($total_due == $amount) {
 					$client_transaction_id = time();
@@ -765,15 +717,9 @@ class Admin extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			exit;
 		} else {
-			if (!$this->razorpay) {
-				http_response_code('500');
-				echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
-				exit;
-			}
 			try {
 				$header = $this->input->request_headers();
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				$adminID = $jwtData['ID'];
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				$p = json_decode(file_get_contents('php://input'), true);
 				$params = $p['arg'];
 				$razorpay_order_id =	$params['razorpay_order_id'];
@@ -795,13 +741,11 @@ class Admin extends CI_Controller
 				}
 				if ($success) {
 					$payment = $this->razorpay->payment->fetch($razorpay_payment_id);
-					//print_r($payment);exit;
 					$paymentArray = $payment->toArray();
 					$notes = $paymentArray['notes'];
 					$amount = $paymentArray['amount'] / 100;
 					$data = $notes['data'];
-					// echo "<pre>";
-					// print_r($data);exit;
+
 					$main_amount = $notes['main_amount'];
 					$client_transaction_id = $notes['client_transaction_id'];
 					$params = array(
@@ -817,12 +761,11 @@ class Admin extends CI_Controller
 					);
 
 					$adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
-					//print_r($adminData);exit;
 					if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $data)) {
 						$arr = array(
 							'Status' => "Success",
 							'data' => $data,
-							'msg' => "Payment successfully Done!"
+							'msg' => PAYMENT_SUCCESSFULL
 						);
 					} else {
 						$arr = array(
@@ -832,11 +775,10 @@ class Admin extends CI_Controller
 						);
 					}
 				} else {
-					// Payment failed, handle accordingly
 					$arr = array(
 						'Status' => "Failed",
 						'data' => [],
-						"msg" => "Receipt add failed"
+						"msg" => $error
 					);
 				}
 			} catch (Exception $e) {
@@ -854,27 +796,23 @@ class Admin extends CI_Controller
 		$event = json_decode($webhookBody, true);
 		file_put_contents('hdfcwebhook.log', print_r($event, true) . PHP_EOL, FILE_APPEND);
 		$header = $this->input->request_headers();
-		$Authorization =	$header['Authorization'];
-		file_put_contents('hdfcwebhookAuthorization.log', print_r($Authorization, true) . PHP_EOL, FILE_APPEND);
+		$authorization =	$header['Authorization'];
+		file_put_contents('hdfcwebhookAuthorization.log', print_r($authorization, true) . PHP_EOL, FILE_APPEND);
 
-		$arr = explode(" ", $Authorization);
+		$arr = explode(" ", $authorization);
 		$signature = $arr[1];
 		$data = base64_decode($signature);
 		$user_password = explode(":", $data);
 		$user_name = $user_password[0];
 		$password = $user_password[1];
 		if ($user_name == 'Techno_sodepur' && $password == 'Technoindia@54321#') {
-			//$user_name_password= base64_decode($Authorization);
-			//	file_put_contents('hdfcwebhook_username_password.log', print_r($user_name_password, true) . PHP_EOL, FILE_APPEND);
 			$order_id = $event['content']['order']['txn_detail']['order_id'];
 			$status = $event['content']['order']['txn_detail']['status'];
 			$net_amount = $event['content']['order']['txn_detail']['net_amount'];
-			$TxnId = $event['content']['order']['txn_detail']['txn_id'];
+			$txn_id = $event['content']['order']['txn_detail']['txn_id'];
 			$udf3 = $event['content']['order']['udf3'];
 			$event_name = $event['event_name'];
-			//$udf1 = $event['content']['order']['metadata']['udf1'];
-
-			file_put_contents('hdfc_fetch.log', print_r(array('order_id' => $order_id, 'status' => $status, 'net_amount' => $net_amount, 'udf3' => $udf3, 'TxnId' => $TxnId, 'event_name' => $event_name), true) . PHP_EOL, FILE_APPEND);
+			file_put_contents('hdfc_fetch.log', print_r(array('order_id' => $order_id, 'status' => $status, 'net_amount' => $net_amount, 'udf3' => $udf3, 'TxnId' => $txn_id, 'event_name' => $event_name), true) . PHP_EOL, FILE_APPEND);
 
 			$before_payment_data = $this->Common_model->fetch_all_table_new('before_paymentgateway', array('order_id' => $order_id, 'recipt_genrated' => 'NO'));
 			if (count($before_payment_data) > 0 && $status == 'CHARGED' && $udf3 == $before_payment_data[0]['student_id'] && $event_name == 'ORDER_SUCCEEDED') {
@@ -901,15 +839,14 @@ class Admin extends CI_Controller
 					'role_type' => 'Parent',
 					'payment_status' => 'paid',
 					'academy_session_id' => $academy_session_id,
-					'TxnId' => $TxnId,
+					'TxnId' => $txn_id,
 					'fk_emi_id' => 0,
 					'notes' => 'Online Payment Receipt'
 				);
 				if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPaymentOnline($student_id, $payment_reciept, $order_id)) {
 					$branchName = $this->Branch_model->getBranchDetails($branchID);
 					$student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $student_id);
-					// print_r($student_token);exit;
-					if (count($student_token) > 0) {
+					if (!empty($student_token)) {
 						$payment_date = date('Y-m-d');
 						$title = "Payment Successful";
 						$message = "Dear Parent,\n\nThis is to inform you that a payment of {$net_amount} has been successfully received for {$student_token[0]['full_name']}. The payment was made using Online on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
@@ -922,7 +859,7 @@ class Admin extends CI_Controller
 							"message" => $message,
 							"title" => $title
 						);
-						$notificationID = $this->Common_model->data_insert('notification_table', $notification_data);
+						$this->Common_model->data_insert('notification_table', $notification_data);
 					}
 					http_response_code('200');
 					$arr = array('Status' => "Success", "data" => $fees_recipt_id);
@@ -933,21 +870,15 @@ class Admin extends CI_Controller
 	}
 	public function webhookforpayementErp()
 	{
-		if (!$this->razorpay) {
-			http_response_code('500');
-			echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
-			exit;
-		}
 		$webhookBody = @file_get_contents("php://input");
 		$event = json_decode($webhookBody, true);
 		file_put_contents('razorpay.log', print_r($event, true) . PHP_EOL, FILE_APPEND);
 		if (isset($event['event']) === true && (empty($event['event']) === false)) {
 			$webhook_signature = $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'];
 			if (isset($webhook_signature)) {
-				$webhookSecret = getenv('RAZORPAY_WEBHOOK_SECRET') ?: (isset($_ENV['RAZORPAY_WEBHOOK_SECRET']) ? $_ENV['RAZORPAY_WEBHOOK_SECRET'] : '');
+				$webhookSecret = '$a7c9e1b2f0*@#9654098654rdefrf';
 
 				try {
-					// Verify the payment
 					$this->razorpay->utility->verifyWebhookSignature($webhookBody, $webhook_signature, $webhookSecret);
 					file_put_contents('razorpay.log', print_r($event, true) . PHP_EOL, FILE_APPEND);
 					switch ($event['event']) {
@@ -1023,11 +954,11 @@ class Admin extends CI_Controller
 								);
 								file_put_contents('razorpay.log', print_r($arr, true) . PHP_EOL, FILE_APPEND);
 							}
+							break;
 						default:
 							//code block
 					}
 				} catch (\Razorpay\Api\Errors\SignatureVerificationError $e) {
-					//$success = false;
 					file_put_contents('razorpay_catch.log', "Webhook signature is invalid. Event rejected." . PHP_EOL, FILE_APPEND);
 				}
 			}
@@ -1035,17 +966,10 @@ class Admin extends CI_Controller
 	}
 	public function fetchPaymentLinkData()
 	{
-		if (!$this->razorpay) {
-			http_response_code('500');
-			echo 'Razorpay is not configured';
-			exit;
-		}
 		try {
 			$plinkId = $this->input->get('razorpay_payment_link_id');
 			$plinkData = $this->razorpay->paymentLink->fetch($plinkId);
 			$event = $plinkData->toArray();
-			// echo "<pre>";
-			// print_r($event);
 			$payments_status = $event['payments'][0]['status'];
 			$status = $event['status'];
 			$amount = $event['amount'] / 100;
@@ -1056,7 +980,6 @@ class Admin extends CI_Controller
 			preg_match_all('/map\[([^\]]+)\]/', $data, $matches);
 			$result = [];
 			foreach ($matches[1] as $item) {
-				// Split by space and ignore empty parts
 				$parts = preg_split('/\s+/', trim($item));
 				$row = [];
 				foreach ($parts as $part) {
@@ -1160,7 +1083,6 @@ class Admin extends CI_Controller
 					        </script>';
 			}
 		} catch (\Razorpay\Api\Errors\SignatureVerificationError $e) {
-			//$success = false;
 			file_put_contents('razorpay_catch.log', "Webhook signature is invalid. Event rejected." . PHP_EOL, FILE_APPEND);
 		}
 	}

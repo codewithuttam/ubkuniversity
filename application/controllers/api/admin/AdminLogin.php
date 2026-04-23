@@ -1,4 +1,4 @@
-<?php 
+<?php
 if(!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
@@ -7,10 +7,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
 ® ALL RIGHT RESERVED
 */
-    require_once APPPATH . '/libraries/CreatorJwt.php';
- 
-    class AdminLogin extends CI_Controller
-    {
+require_once APPPATH . '/libraries/CreatorJwt.php';
+class AdminLogin extends CI_Controller
+{
         public function __construct()
         {
             parent::__construct();
@@ -25,7 +24,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			
 			$method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'POST') {
-				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+				echo json_encode(array('status' => 400, 'message' =>BAD_REQUEST));
 			} else {
 				$params = json_decode(file_get_contents('php://input'), true);
 				$email = $params['email'];
@@ -53,30 +52,22 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 								"message" => "LoginSuccessful"
 							);
 						} else {
-							$arr = array('Status' => "Failed",'data' => [],'authToken' => '',"message" => "Incorrect password");
+							$arr = array('Status' => "Failed",'data' => [],'authToken' => '',"message" => INCORRECT_PASSWORD);
 						}
 					} else {
 						$arr = array(
 							'Status' => "Failed",
 							'data' => [],
 							'authToken' => '',
-							"message" => "User not found"
+							"message" => USER_NOT_FOUND
 						);
 					}
 				}
 				echo json_encode($arr);
 			}
 	    }
-		public function jsonEncode()
-		{
-			$params = $this->input->post();//
-
-			//json_decode(file_get_contents('php://input'), true);
-			echo json_encode($params);
-		}
 		public function adminpasslogin()
 		{ 
-			//echo 111111111; exit;
 			$method = $this->input->server('REQUEST_METHOD');
 			if ($method != 'POST') {
 				echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
@@ -191,7 +182,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 							"msg" => "Login Successful"
 						);
 					} else {
-
 						$arr = array(
 							'Status' => "Failed",
 							'data' => [],
@@ -209,4 +199,4 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			echo json_encode($arr);
 		}
 	}
-    }
+}
