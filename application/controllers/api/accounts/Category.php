@@ -3,9 +3,9 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-    require APPPATH . '/libraries/CreatorJwt.php';
+    require_once APPPATH . '/libraries/CreatorJwt.php';
  
     class Category extends CI_Controller
     {
@@ -39,15 +39,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 						$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 						if($jwtData['role'] == 'school')
 						{
-							$staffID = '';
 							$branchID = $jwtData['ID'];
 						}else{
-							$staffID = $jwtData['ID'];
 							$branchID = $jwtData['branchID'];
 						}
 						$insert_array = array(
 							'name' => $params['name'],
-							// 'img' => $params['img'],
 							'description' => $params['description'],
 							'fk_branchID' => $branchID
 						);

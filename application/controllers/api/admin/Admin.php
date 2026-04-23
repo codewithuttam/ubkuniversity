@@ -1,21 +1,18 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
-
-// :small_blue_diamond: Replace with your Secret Key
-
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class Admin extends CI_Controller
 {
 	protected $razorpay;
-	//protected $razorpayKeyId = "rzp_test_RbDBmf9YGnyNHx";
-	protected $razorpayKeyId = "rzp_live_Rc2Fhtqtj05cmO";
-	//protected $razorpayKeySecret = "4d1HBftbwTv10Ri81SMdWLMq";
-	protected $razorpayKeySecret = "YjxNn64ug2mt2nD1cD58wigI";
+	protected $razorpayKeyId = '';
+	protected $razorpayKeySecret = '';
 	public function __construct()
 	{
 		parent::__construct();
@@ -32,12 +29,9 @@ class Admin extends CI_Controller
 		if (!class_exists('\Razorpay\Api\Api')) {
 			require_once FCPATH . 'vendor/autoload.php';
 		}
-		$this->razorpay = new \Razorpay\Api\Api($this->razorpayKeyId, $this->razorpayKeySecret);
-
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+		$this->razorpayKeyId = getenv('RAZORPAY_KEY_ID') ?: (isset($_ENV['RAZORPAY_KEY_ID']) ? $_ENV['RAZORPAY_KEY_ID'] : '');
+		$this->razorpayKeySecret = getenv('RAZORPAY_KEY_SECRET') ?: (isset($_ENV['RAZORPAY_KEY_SECRET']) ? $_ENV['RAZORPAY_KEY_SECRET'] : '');
+		$this->razorpay = ($this->razorpayKeyId !== '' && $this->razorpayKeySecret !== '') ? new \Razorpay\Api\Api($this->razorpayKeyId, $this->razorpayKeySecret) : null;
 	}
 	public function add_branch()
 	{
@@ -46,9 +40,7 @@ class Admin extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
 			$params   = $this->input->post();
-			//$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
-			//echo json_encode($params);exit;
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$id = $jwtData['ID'];
@@ -74,7 +66,6 @@ class Admin extends CI_Controller
 							//'main_branch'=> '0',
 							'fk_admin_id' => $id,
 						);
-						//print_r($branchDetails);exit;
 						$status = false;
 						if ($branch_id = $this->Branch_model->addbranch($branchDetails)) {
 							$general_settings = array(
@@ -614,6 +605,11 @@ class Admin extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			exit;
 		} else {
+			if (!$this->razorpay) {
+				http_response_code('500');
+				echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
+				exit;
+			}
 			try {
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -694,6 +690,11 @@ class Admin extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			exit;
 		} else {
+			if (!$this->razorpay) {
+				http_response_code('500');
+				echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
+				exit;
+			}
 			try {
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -764,6 +765,11 @@ class Admin extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 			exit;
 		} else {
+			if (!$this->razorpay) {
+				http_response_code('500');
+				echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
+				exit;
+			}
 			try {
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -927,13 +933,18 @@ class Admin extends CI_Controller
 	}
 	public function webhookforpayementErp()
 	{
+		if (!$this->razorpay) {
+			http_response_code('500');
+			echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
+			exit;
+		}
 		$webhookBody = @file_get_contents("php://input");
 		$event = json_decode($webhookBody, true);
 		file_put_contents('razorpay.log', print_r($event, true) . PHP_EOL, FILE_APPEND);
 		if (isset($event['event']) === true && (empty($event['event']) === false)) {
 			$webhook_signature = $_SERVER['HTTP_X_RAZORPAY_SIGNATURE'];
 			if (isset($webhook_signature)) {
-				$webhookSecret = '$a7c9e1b2f0*@#9654098654rdefrf';
+				$webhookSecret = getenv('RAZORPAY_WEBHOOK_SECRET') ?: (isset($_ENV['RAZORPAY_WEBHOOK_SECRET']) ? $_ENV['RAZORPAY_WEBHOOK_SECRET'] : '');
 
 				try {
 					// Verify the payment
@@ -1024,6 +1035,11 @@ class Admin extends CI_Controller
 	}
 	public function fetchPaymentLinkData()
 	{
+		if (!$this->razorpay) {
+			http_response_code('500');
+			echo 'Razorpay is not configured';
+			exit;
+		}
 		try {
 			$plinkId = $this->input->get('razorpay_payment_link_id');
 			$plinkData = $this->razorpay->paymentLink->fetch($plinkId);

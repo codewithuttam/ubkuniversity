@@ -2,9 +2,12 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Transport extends CI_Controller
 {
@@ -20,11 +23,6 @@ class Transport extends CI_Controller
 		$this->load->model('Branch_model');
 		$this->load->helper('notification_helper');
 		$this->load->helper('Main_helper');
-
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
 
 	public function addroute()
@@ -39,7 +37,7 @@ class Transport extends CI_Controller
 				$arr = array(
 					'Status' => "Success",
 					'data' => [],
-					"msg" => "please entered all required field"
+					"msg" => REQUIRED_FIELD
 				);
 			} else {
 				try {
