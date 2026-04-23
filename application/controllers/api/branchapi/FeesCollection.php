@@ -1,11 +1,13 @@
 <?php 
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-    require APPPATH . '/libraries/CreatorJwt.php';
+    require_once APPPATH . '/libraries/CreatorJwt.php';
     class FeesCollection extends CI_Controller
     {
         public function __construct()
@@ -16,10 +18,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $this->load->model('FeesCollection_model');
             $this->load->model('Academy_model');
             $this->load->model('Common_model');
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
         }
 	//----------------------------------------FeesType-------------------------------------------//
 	public function addfeestype()
@@ -1091,9 +1089,5 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			echo json_encode($arr);
 		}
 	}
-
-
-
-
 }
-?>
+

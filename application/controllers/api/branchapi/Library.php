@@ -1,10 +1,13 @@
 <?php
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Library extends CI_Controller
 {
@@ -20,10 +23,6 @@ class Library extends CI_Controller
 		$this->load->model('Notification_model');
 		$this->load->model('Branch_model');
 		$this->load->helper('notification_helper');
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
 	/*------------------------------------------TESTED OK---------------------------------------------**/
 	public function addBook()
@@ -40,10 +39,8 @@ class Library extends CI_Controller
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if ($jwtData['role'] == 'school') {
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					} else {
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$barcode = $params['barcode'];

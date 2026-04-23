@@ -2,9 +2,9 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Staff extends CI_Controller
 {
@@ -15,10 +15,6 @@ class Staff extends CI_Controller
 		$this->load->model('Staff_model');
 		$this->load->model('Common_model');
 		$this->load->helper('main_helper');
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
 
 	public function addstaffbasicdetails()
@@ -106,7 +102,6 @@ class Staff extends CI_Controller
 				} else {
 					try {
 						$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-						//$branchID = $jwtData['ID'];
 						if ($jwtData['role'] == 'school') {
 							$staffID = '';
 							$branchID = $jwtData['ID'];
@@ -124,7 +119,6 @@ class Staff extends CI_Controller
 								'to_date' => $value['to'],
 								'image' => $value['image'],
 							);
-							// print_r($data);exit;
 							if ($subjectID = $this->Staff_model->addexperiance($data, $staffID)) {
 								http_response_code('200');
 								$arr = array(

@@ -1,11 +1,14 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+	exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class Notification extends CI_Controller
 {
 	public function __construct()
@@ -44,7 +47,6 @@ class Notification extends CI_Controller
 				$student_notify = [];
 				$staff_notify = [];
 				if ($params !== null) {
-					//echo $params['publish_date'];exit;
 					if (empty($params['title']) || empty($params['message']) || empty($params['publish_date'])) {
 						$arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
 					} else {
@@ -105,7 +107,7 @@ class Notification extends CI_Controller
 							}
 							if ($status) {
 								http_response_code('200');
-								$arr = array('Status' => "Success", 'data' => [$params], "msg" => "Notification send successfully" , 'staff_notify' => $staff_notify, 'student_notify' => $student_notify);
+								$arr = array('Status' => "Success", 'data' => [$params], "msg" => "Notification send successfully", 'staff_notify' => $staff_notify, 'student_notify' => $student_notify);
 								echo json_encode($arr);
 								exit;
 							} else {
@@ -193,9 +195,6 @@ class Notification extends CI_Controller
 			exit;
 		} else {
 			$params   = $this->input->post();
-			// $params = json_decode(file_get_contents('php://input'), true);
-			// print_r($params);exit;
-
 			if (empty($params['class_id']) || empty($params['section_id']) || empty($params['title']) || empty($params['start_time']) || empty($params['date'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
 				echo json_encode($arr);
@@ -206,10 +205,8 @@ class Notification extends CI_Controller
 
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if ($jwtData['role'] == 'school') {
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					} else {
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$insert_array = array(
@@ -255,15 +252,7 @@ class Notification extends CI_Controller
 				$arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
 			} else {
 				try {
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-					if ($jwtData['role'] == 'school') {
-						$staffID = '';
-						$branchID = $jwtData['ID'];
-					} else {
-						$staffID = $jwtData['ID'];
-						$branchID = $jwtData['branchID'];
-					}
+					$this->objOfJwt->DecodeToken($header['Authorization']);
 					$insert_array = array(
 						'class_id' => $params['class_id'],
 						'section_id' => $params['section_id'],
@@ -273,7 +262,7 @@ class Notification extends CI_Controller
 						'start_time' => $params['start_time'],
 						'end_time' => $params['end_time']
 					);
-					if ($data = $this->Common_model->data_update('meetings', $insert_array, array('id' => $params['id']))) {
+					if ($this->Common_model->data_update('meetings', $insert_array, array('id' => $params['id']))) {
 						$insert_array['id'] = $params['id'];
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Meeting Schedule updated Successfully");
@@ -301,14 +290,7 @@ class Notification extends CI_Controller
 			$header = $this->input->request_headers();
 			$id   = $this->input->get('id');
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branchID = $jwtData['ID'];
-				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
-				}
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($data = $this->Common_model->getdatabyID('meetings', array('id' => $id))) {
 					http_response_code('200');
 					echo json_encode($data);
@@ -337,10 +319,8 @@ class Notification extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$totalRows = $this->Common_model->fetch_all_table_RowCount('meetings', array("created_by" => $branchID));
@@ -390,7 +370,7 @@ class Notification extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($data = $this->Common_model->data_remove('meetings', array("id" => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -415,21 +395,11 @@ class Notification extends CI_Controller
 			exit;
 		} else {
 			$header = $this->input->request_headers();
-			$class_id   = $this->input->get('class_id');
-			$section_id   = $this->input->get('section_id');
 			$meeting_id   = $this->input->get('meeting_id');
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branchID = $jwtData['ID'];
-				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
-				}
-				if ($data['meeting_data'] = $this->Common_model->getdatabyID('meetings', array('id' => $meeting_id))) {
-					
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 
+				if ($data['meeting_data'] = $this->Common_model->getdatabyID('meetings', array('id' => $meeting_id))) {
 					http_response_code('200');
 					echo json_encode($data);
 					exit;

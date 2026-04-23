@@ -1,10 +1,13 @@
 <?php
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class ReportGraph extends CI_Controller
 {
@@ -12,13 +15,8 @@ class ReportGraph extends CI_Controller
 	{
 		parent::__construct();
 		$this->objOfJwt = new CreatorJwt();
-		//date_default_timezone_set("Asia/Kolkata");
 		$this->load->model('ReportGraph_model');
 		$this->load->helper('Main_helper');
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
 	public function frontOfficeEnquiryReport()
 	{
@@ -30,13 +28,9 @@ class ReportGraph extends CI_Controller
 			try {
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				//$params   = $_POST;
-				$params   = json_decode(file_get_contents('php://input'), true);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->frontOfficeEnquiryReport($branch_id)) {
@@ -63,13 +57,9 @@ class ReportGraph extends CI_Controller
 			try {
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				//$params   = $_POST;
-				$params   = json_decode(file_get_contents('php://input'), true);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->frontOfficeVisitorReport($branch_id)) {
@@ -98,14 +88,11 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->feesCollectionReport($branch_id)) {
-					//echo json_encode($data);exit;
 					$graphData = genrateGraphDataforfeescollection($data, 'Feescollection');
 					$arr = $graphData;
 				} else {
@@ -195,10 +182,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->incomeexpenseweeklyReport($branch_id, 'Credit')) {
@@ -227,10 +212,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->incomeexpensemonthlyReport($branch_id, 'Debit')) {
@@ -259,10 +242,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->incomeexpenseweeklyReport($branch_id, 'Debit')) {
@@ -291,14 +272,11 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->studentadmissionReport($branch_id, 'Completed')) {
-					// print_r($data);exit;
 					$graphData = genrateGraphDataforfeescollection($data, 'Student');
 					$arr = $graphData;
 				} else {
@@ -324,14 +302,11 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->studentadmissionReport($branch_id, 'Pending')) {
-					// print_r($data);exit;
 					$graphData = genrateGraphDataforfeescollection($data, 'Student');
 					$arr = $graphData;
 				} else {
@@ -357,14 +332,11 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->staffmonthlypayroleReport($branch_id)) {
-					// print_r($data);exit;
 					$graphData = genrateGraphDataforfeescollection($data, 'Payrole');
 					$arr = $graphData;
 				} else {
@@ -390,10 +362,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 
@@ -427,9 +397,7 @@ class ReportGraph extends CI_Controller
 						'return_books' => $return_books_permanent + $return_books_nonpermanent,
 					);
 				}
-				//print_r($mergedData);exit;
 				if ($mergedData) {
-					//print_r($data);exit;
 					$graphData = genratevsgraph($mergedData, 'Present', 'Absent');
 					$arr = $graphData;
 				} else {
@@ -455,16 +423,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->issuebookmonthlyReport($branch_id)) {
-					//print_r($data);exit;
 					$graphData = genratevsgraph($data, 'Issue', 'Return');
-					// echo json_encode($graphData);exit;
 					$arr = $graphData;
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
@@ -489,16 +453,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->issuebookweeklyReport($branch_id)) {
-					//print_r($data);exit;
 					$graphData = genratevsgraphweelky($data, 'Issue', 'Return');
-					// echo json_encode($graphData);exit;
 					$arr = $graphData;
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
@@ -523,10 +483,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				$given = $this->ReportGraph_model->homeworkgivenMonthlyReportGraph($branch_id);
@@ -548,7 +506,6 @@ class ReportGraph extends CI_Controller
 						}
 					}
 					$mergedData = array_values($mergedData);
-					//print_r($mergedData);exit;
 					if ($mergedData) {
 						$graphData = genratevsgraph($mergedData, 'Homework Given', 'Homework Submitted');
 						$arr = $graphData; //array('Status' => "Success",'data' => $graphData);
@@ -578,10 +535,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				$given = $this->ReportGraph_model->homeworkgivenWeeklyReportGraph($branch_id);
@@ -604,7 +559,6 @@ class ReportGraph extends CI_Controller
 					}
 
 					$mergedData = array_values($mergedData);
-					//print_r($mergedData);exit;
 					if ($mergedData) {
 						$graphData = genratevsgraphweelky($mergedData, 'Homework Given', 'Homework Submitted');
 						$arr = $graphData;
@@ -634,17 +588,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->studentpresentabsentMonthlyGraph($branch_id)) {
-					//print_r($data);exit;
-					$graphData = genratevsgraph($data, 'Present', 'Absent');
-					// echo json_encode($graphData);exit;
-					$arr = $graphData;
+					$arr = genratevsgraph($data, 'Present', 'Absent');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -668,17 +617,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->studentpresentabsentWeeklyGraph($branch_id)) {
-					//print_r($data);exit;
-					$graphData = genratevsgraphweelky($data, 'Present', 'Absent');
-					// echo json_encode($graphData);exit;
-					$arr = $graphData;
+					$arr = genratevsgraphweelky($data, 'Present', 'Absent');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -702,17 +646,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->getnoticeMonthlyReport($branch_id)) {
-					//print_r($data);exit;
-					$graphData = genratevsgraph($data, 'Student', 'Staff');
-					// echo json_encode($graphData);exit;
-					$arr = $graphData;
+					$arr = genratevsgraph($data, 'Student', 'Staff');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -736,17 +675,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->getnoticeWeeklyReport($branch_id)) {
-					//print_r($data);exit;
-					$graphData = genratevsgraphweelky($data, 'Student', 'Staff');
-					// echo json_encode($graphData);exit;
-					$arr = $graphData;
+					$arr = genratevsgraphweelky($data, 'Student', 'Staff');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -770,15 +704,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->transportmonthlyreport($branch_id)) {
-					$graphData = genrateGraphDataforfeescollection($data, 'Transport');
-					$arr = $graphData;
+					$arr = genrateGraphDataforfeescollection($data, 'Transport');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -802,15 +733,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->transportweeklyReport($branch_id)) {
-					$graphData = genrateGraphData($data, 'Transport');
-					$arr = $graphData;
+					$arr = genrateGraphData($data, 'Transport');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -834,16 +762,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->studentadmissionReport($branch_id, 'Completed')) {
-					// print_r($data);exit;
-					$graphData = genrateGraphDataforfeescollection($data, 'Student');
-					$arr = $graphData;
+					$arr = genrateGraphDataforfeescollection($data, 'Student');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -867,16 +791,12 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				if ($data = $this->ReportGraph_model->exammonthlyreport($branch_id)) {
-
-					$graphData = genrateGraphDataforfeescollection($data, 'Transport');
-					$arr = $graphData;
+					$arr = genrateGraphDataforfeescollection($data, 'Transport');
 				} else {
 					$arr = array("labels" => [], "datasets" => []);
 				}
@@ -933,10 +853,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				$totalIncome = $this->ReportGraph_model->getproductsellMonthlyreport($branch_id);
@@ -991,10 +909,8 @@ class ReportGraph extends CI_Controller
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branch_id = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branch_id = $jwtData['branchID'];
 				}
 				$totalIncome = $this->ReportGraph_model->getproductsellWeeklyreport($branch_id);
@@ -1021,7 +937,6 @@ class ReportGraph extends CI_Controller
 					}
 				}
 				$mergedData = array_values($mergedData);
-				// print_r($mergedData);exit;
 				if ($mergedData) {
 					$graphData = genratevsgraphweelky($mergedData, 'Sell', 'Buy');
 					echo json_encode($graphData);

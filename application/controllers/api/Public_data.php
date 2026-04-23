@@ -1,11 +1,13 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED 
 */
-require APPPATH . 'libraries/CreatorJwt.php';
+require_once APPPATH . 'libraries/CreatorJwt.php';
 
 class Public_data extends CI_Controller
 {
@@ -20,7 +22,7 @@ class Public_data extends CI_Controller
 		$this->load->model('Student_model');
 		$this->load->model('FeesCollection_model');
 		$this->load->model('Library_model');
-		$this->load->model('Branch_model');
+	
 		$this->load->model('Attendace_model');
 		$this->load->helper('main_helper');
 		$this->load->helper('fees_helper');
@@ -34,14 +36,13 @@ class Public_data extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true); //$this->input->post();
+			$params   = json_decode(file_get_contents('php://input'), true);
 			if (empty($params['name']) || empty($params['phone']) || empty($params['source'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
 			} else {
 				try {
 					if (empty($params['token'])) {
 						http_response_code('401');
-						//echo json_encode(array("status" => false, "message" => $e->getMessage()));
 						$arr = array('Status' => "Unauthorized", 'data' => [], "msg" => "You are unauthorized");
 						echo json_encode($arr);
 						exit;
@@ -255,7 +256,6 @@ class Public_data extends CI_Controller
 
 	public function getAdmissionNumber()
 	{
-		//$main_helper = new Main_helper();
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
@@ -298,14 +298,12 @@ class Public_data extends CI_Controller
 				if ($jwtData['role'] == 'school') {
 					$branchId = $jwtData['ID'];
 					$params = $this->input->post();
-					//echo $params['ec_no'];exit;
-					//$check_uniqueEc = array('ec_no' => $params['ec_no'], 'created_by' => $branchId);
 					$check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchId);
 					$check_aadhaar_no = array('aadhaar_number' => $params['aadhaar_number'], 'created_by' => $branchId);
 					if ($this->Common_model->checkIsExist('students', $check_uniqueadmission_no)) {
 						echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
 						exit;
-					} else if ($this->Common_model->checkIsExist('students', $check_aadhaar_no)) {
+					} elseif ($this->Common_model->checkIsExist('students', $check_aadhaar_no)) {
 						echo json_encode(array('status' => 'failed', 'msg' => 'Aadhaar Number should be Unique'));
 						exit;
 					} else {
@@ -334,7 +332,6 @@ class Public_data extends CI_Controller
 							'is_active' => 'yes',
 							'created_by' => $branchId
 						);
-						//print_r($student_data);exit;
 						if ($inserted_id = $this->Common_model->data_insert('students', $student_data)) {
 							$student_login = array(
 								'created_byadmin' => $branchId,
@@ -364,14 +361,16 @@ class Public_data extends CI_Controller
 							);
 							if ($this->Common_model->data_insert('student_session', $student_session)) {
 								if ($this->Common_model->data_insert('student_history', $student_history)) {
-									if ($this->Common_model->data_insert('users', $student_login)) {
+									if($this->Common_model->data_insert('users', $student_login)) {
 										http_response_code('200');
 										$arr = array('Status' => "Success", 'data' => array('student_id' => $inserted_id), "msg" => "Student Admission Step 1 Basic Information Is Completed");
+									}else{
+										$arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
 									}
 								}
 							} else {
 								http_response_code('200');
-								$arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+								
 							}
 						}
 						echo json_encode($arr);
@@ -398,7 +397,6 @@ class Public_data extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header);
 				if ($jwtData['role'] == 'school') {
-					$branchId = $jwtData['ID'];
 					$params   = $this->input->post();
 					$student_data = array(
 						'father_name' => $params['father_name'],
@@ -484,99 +482,6 @@ class Public_data extends CI_Controller
 			exit;
 		}
 	}
-
-	// public function getStudentFeesDetails($branchID,)
-	// {
-	// 	$fees_helper = new Fees_helper();
-
-	// 	$todayDate =  Date("Y-m-d");
-	// 	$method = $this->input->server('REQUEST_METHOD');
-	// 	if ($method != 'POST') {
-	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-	// 		exit;
-	// 	} else {
-	// 		$params   = json_decode(file_get_contents('php://input'), true);
-	// 		$header = $this->input->request_headers();
-	// 		try {
-	// 			$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-	// 			if ($jwtData['role'] == 'school') {
-	// 				$staffID = '';
-	// 				$branchID = $jwtData['ID'];
-	// 			} else {
-	// 				$staffID = $jwtData['ID'];
-	// 				$branchID = $jwtData['branchID'];
-	// 			}
-	// 			$latedata = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
-	// 			$student_id = $params['student_id'];
-	// 			$searchDate = $params['search_date'];
-	// 			$class = $params['class_id'];
-	// 			$academy_session_id = $params['session_id'];
-	// 			if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
-	// 				$arr = array('Status' => "Success", "msg" => "please entered all required field");
-	// 			} else {
-	// 				$session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
-	// 				$session_end = $session_details[0]['end_date'];
-	// 				$upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
-
-	// 				$getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
-	// 				$getStudentFeesDetails = array();
-	// 				foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
-	// 					//print_r($emidata);
-	// 					if ($emidata['status'] == 'due') {
-	// 						if ($todayDate > $emidata['emi_date']) {
-	// 							$datetime1 = new DateTime($todayDate);
-	// 							$datetime2 = new DateTime($emidata['emi_date']);
-
-	// 							$difference = $datetime1->diff($datetime2);
-	// 							$nodays = $difference->days;
-	// 							if ($latedata > 0) {
-	// 								$late_fine = $latedata[0]['fine_type'];
-	// 								$fine_amount = $latedata[0]['fine_amount'];
-	// 								$emidata['late_fine'] = $nodays * $fine_amount;
-	// 								// $fees_master['fess_amount']=$fees_master['due_amount'];
-
-	// 							}
-	// 						} else {
-
-	// 							$emidata['late_fine'] = 0;
-	// 						}
-	// 					} else {
-	// 						$emidata['late_fine'] = 0;
-	// 					}
-	// 					array_push($getStudentFeesDetails, $emidata);
-	// 				}
-	// 				//print_r($getStudentFeesDetails); 
-
-	// 				//	exit;
-
-	// 				$getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
-	// 				$getPaidRecipt = $this->FeesCollection_model->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
-	// 				// echo json_encode($getPaidRecipt);exit;
-	// 				foreach ($getPaidRecipt as $key => $receipt) {
-	// 					$get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-
-	// 					$getPaidRecipt[$key]["children"] = $get_paid;
-	// 				}
-	// 				usort($upcoming_fees, function ($a, $b) {
-	// 					return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
-	// 				});
-	// 				if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
-	// 					http_response_code('200');
-	// 					$arr = array('Status' => "Success", "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $upcoming_fees, "Paid_fees" => $getPaidRecipt);
-	// 				} else {
-	// 					http_response_code('400');
-	// 					$arr = array('Status' => "failed", 'message' => "No Data Found");
-	// 				}
-	// 			}
-	// 			echo json_encode($arr);
-	// 		} catch (Exception $e) {
-	// 			http_response_code('401');
-	// 			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-	// 			exit;
-	// 		}
-	// 	}
-	// }
 	public function getStudentFeesDetails($branchID, $student_id, $class, $academy_session_id)
 	{
 		$fees_helper = new Fees_helper();
@@ -779,97 +684,6 @@ class Public_data extends CI_Controller
 	    	        
 	    	    }
 	    	}
-	    }  
-
-    public function sendwhatsappalertstudent()
-	{
-			$method = $this->input->server('REQUEST_METHOD');
-			if($method=='POST')
-			{
-					$params  = json_decode(file_get_contents('php://input'), true);
-					if(isset($params['sendwhatsappalert']) && $params['sendwhatsappalert']==1)
-					{
-						$enroll_id = $params['enroll_id'];
-						$dtNov = $params['dtNov'];
-						$branchid = $params['branchid'];
-							$whatsappString= md5(42);
-						$dateObj = new DateTime($dtNov);
-						$attendance_date= $dateObj->format('Y-m-d');
-						$attentdanceDateTime = date('d-m-Y H:i:s', strtotime($dtNov));
-						if (empty($enroll_id) || empty($dtNov) || empty($branchid)) {
-						$arr = array('Status' => "Failed", "msg" => "Please enter all required field");
-						echo json_encode($arr);
-						exit;
-						}else{
-							if($data=$this->Attendace_model->getstudentByEcNo($enroll_id,$branchid))
-							{
-								$student_session_id = $data[0]['student_session_id'];
-								$student_id = $data[0]['student_id'];
-								$guardian_phone = $data[0]['guardian_phone'];
-								$student_name = $data[0]['firstname'].' '.$data[0]['lastname'];
-								$standard = $data[0]['class'].' '.$data[0]['section'];
-								$getstdentData = $this->Common_model->fetch_all_table_new('student_attendences',array('student_session_id'=>$student_session_id,'date'=>$attendance_date,'fk_branchID'=> $branchid,'status'=>'IN'));
-								//print_r($data);exit;
-								if(count($getstdentData)==1)
-								{
-									$inout = "Left the Class";
-									$attendance_id =$getstdentData[0]['id'];
-									$updateData= array(
-										'outtime'=>$attentdanceDateTime,
-										'status'=>'OUT'
-									);
-									$this->Common_model->data_update('student_attendences',$updateData,array('id'=>$attendance_id));
-								}else{
-									//$message = "Dear Parents your ward $student_name has reached at $attentdanceDateTime Regards Wings Institute ";
-									$inout = "Reached the Class";
-									
-									$insertData= array(
-										'intime'=>$attentdanceDateTime,
-										'status'=>'IN',
-										'student_session_id'=>$student_session_id,
-										'fk_branchID'=>$branchid,
-										'date'=>$attendance_date,
-										'attendence_type_id'=>1,
-										'remark'=>'biometeric'
-									);
-									$this->Common_model->data_insert('student_attendences',$insertData);
-
-									}	
-									$branchId= md5(42);
-									//$phone_no = '6200938310';
-									$whatsphonestring ="91$guardian_phone@c.us";
-									
-									$headers = array(
-										"Content-Type: application/json"
-									);
-									$message = " Student: $student_name \n Standard: *$standard*\n\n Punched on: *$attentdanceDateTime* \n $inout \n\n Class/School :*Wings institute*";
-									$data= array(
-										'chatId'=>$whatsphonestring,
-										'contentType'=>'string',
-										'content'=>$message
-									);
-									$url = "https://automessage.in:3000/client/sendMessage/$whatsappString";
-									//echo $url; exit;
-									$ch = curl_init();
-									curl_setopt($ch, CURLOPT_URL, $url);
-									curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-									curl_setopt($ch, CURLOPT_POST, true);
-									curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
-									curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, FALSE);
-									curl_setopt($ch, CURLOPT_SSL_VERIFYHOST,  2);
-									curl_setopt($ch, CURLOPT_HTTPHEADER, array(
-										'Content-Type: application/x-www-form-urlencoded'
-									));
-									header("Access-Control-Allow-Origin: *");
-									$response = curl_exec($ch); 
-									//echo json_encode($data);
-									echo $response;
-							}
-
-						}
-
-					}
-			}
 	    }
 		public function sendwhatsappapi()
 	    {
@@ -879,21 +693,15 @@ class Public_data extends CI_Controller
 	    	      $guardian_phone=$_GET['mobile_no'];
                    $message=$_GET['mobile_no'];
                    $message=urlencode($_GET['message']);
-                   $InstanceID=$_GET['InstanceID'];
-                   $AccessToken=$_GET['AccessToken'];
-                   //&InstanceID=66D02DDD963D6&AccessToken=66d02aa22b9d7  66D02DDD963D6
-                   $url="https://app.smartwhatsappapi.co.in/api/send?number=$guardian_phone&type=text&message=$message&instance_id=$InstanceID&access_token=$AccessToken";
-                  // file_put_contents('razorpay_event.log', print_r($url, true) . PHP_EOL, FILE_APPEND);
-                   // $url = "https://wapp.smartwhatsappapi.co.in/api/send?number=$guardian_phone&type=text&message=$message&instance_id=$InstanceID&access_token=$AccessToken";
-                   $curl = curl_init($url);
+                   $instanceid=$_GET['InstanceID'];
+                   $accesstoken=$_GET['AccessToken'];
+                   $url="https://app.smartwhatsappapi.co.in/api/send?number=$guardian_phone&type=text&message=$message&instance_id=$instanceid&access_token=$accesstoken";
+                   $curl = curl_init();
                    curl_setopt($curl, CURLOPT_URL, $url);
                    curl_setopt($curl, CURLOPT_HEADER, false);
-                   curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);    
+                   curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
                    $response = curl_exec($curl);
-                   curl_close($curl); 
-
-
-				    	//pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                   curl_close($curl);
 	    	}
 	    	
 	        
@@ -925,16 +733,12 @@ class Public_data extends CI_Controller
 			$method = $this->input->server('REQUEST_METHOD');
 	    	if($method=='GET')
 	    	{
-	    	    //print_r($_GET);
 					$student_session_id= $this->input->get('student_session_id');
 					$branchID =$this->input->get('branchID');
-					$attandance_date =$this->input->get('attandance_date');
 					$dtNow =$this->input->get('dtNow');
 					$type =$this->input->get('type');
 					$student_session = $this->Attendace_model->studentsessiondetails($student_session_id, $branchID);
 					$student_name = $student_session[0]['firstname'] . ' ' . $student_session[0]['lastname'];
-					$section_id = $student_session[0]['section_id'];
-					$class_id = $student_session[0]['class_id'];
                      if($type=='IN')
 					 {
 						$status='reached';
@@ -950,132 +754,7 @@ class Public_data extends CI_Controller
 		       
 		    }
 		}
-
-	// public function collectFessmasterPayment_urgent()
-	// {
-	// 	$method = $this->input->server('REQUEST_METHOD');
-	// 	if ($method != 'POST') {
-	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-	// 		exit;
-	// 	} else {
-	// 		$postData   = $this->input->post();
-	// 		//print_r($postData);	exit;
-	// 		//$postData = $params['arg'];
-	// 		$TxnId = $postData['sabpaisaTxnId'];
-	// 		$clientTxnId = $postData['clientTxnId'];
-	// 		// $header = $this->input->request_headers();
-	// 		// try {
-	// 			//$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-	// 			$branchID = $postData['branchID'];
-	// 			$student_id = $postData['student_id'];
-	// 			$payment_type = 'online';
-	// 		    $academy_session_id = $postData['session_id'];;
-	// 			if ((empty($payment_type) || empty($student_id) || empty($academy_session_id) || $postData['amount']==0)) {
-	// 				http_response_code('400');
-	// 				$arr = array(
-	// 					'Status' => "Failed",
-	// 					"msg" => "please entered all required field"
-	// 				);
-	// 				echo json_encode($arr);
-	// 				exit;
-	// 			} else {
-	// 				$payment_reciept = array(
-	// 					'receipt_no' => receiptNumber($branchID),
-	// 					'Fees_info' => 'fess master payment',
-	// 					'fees_discount' => 0,
-	// 					'receipt_amount' => $postData['amount'],
-	// 					'total_payable_amount' => $postData['amount'],
-	// 					'receipt_date' => $postData['receipt_date'],
-	// 					'fk_student_id' => $student_id,
-	// 					'fk_branchID' => $branchID,
-	// 					'receipt_type' => 'Fees_master',
-	// 					'payment_mode' => $payment_type,
-	// 					'recived_by' => $branchID,
-	// 					'role_type' => 'Parent',
-	// 					'payment_status' => 'paid',
-	// 					'academy_session_id' => $academy_session_id,
-	// 					'TxnId' => $TxnId,
-	// 					'fk_emi_id' => 0
-	// 				);
-
-	// 				if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)) {
-	// 					$branchName = $this->Branch_model->getBranchDetails($branchID);
-	// 					$student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $student_id);
-	// 					// print_r($student_token);exit;
-	// 					// if (count($student_token) > 0) {
-	// 					// 	$payment_date = date('Y-m-d');
-	// 					// 	$title = "Payment Successful";
-	// 					// 	$message = "Dear Parent,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$payment_type} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
-	// 					// 	$message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
-	// 					// 	pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'Fees', $branchID);
-	// 					// 	$notification_data = array(
-	// 					// 		"student_id" => $student_id,
-	// 					// 		"fk_branchID" => $branchID,
-	// 					// 		"type" => 'student',
-	// 					// 		"message" => $message,
-	// 					// 		"title" => $title
-	// 					// 	);
-	// 					// 	$notificationID = $this->Common_model->data_insert('notification_table', $notification_data);
-	// 					// }
-	// 					http_response_code('200');
-	// 					$arr = array('Status' => "Success", "data" => $fees_recipt_id);
-	// 				} else {
-	// 					http_response_code('400');
-	// 					$arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
-	// 				}
-
-	// 				echo json_encode($arr);
-	// 				exit;
-	// 			}
-	// 		// } catch (Exception $e) {
-	// 		// 	http_response_code('401');
-	// 		// 	echo json_encode(array("status" => false, "message" => $e->getMessage()));
-	// 		// 	exit;
-	// 		// }
-	// 	}
-	// }
-
-	public function updateStudentExamAttendance()
-	{
-		$method = $this->input->server('REQUEST_METHOD');
-		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-			exit;
-		} else {
-
-        $branchID=40;
-		$examData =[
-			[ "exam_id" => "198", "subject_id" => "284", "exam_date" => "2025-09-02", "subject" => "ENGLISH I" ],
-			[ "exam_id" => "198", "subject_id" => "282", "exam_date" => "2025-09-04", "subject" => "NUMBER I" ],
-			[ "exam_id" => "198", "subject_id" => "285", "exam_date" => "2025-09-09", "subject" => "ENGLISH II" ],
-			[ "exam_id" => "198", "subject_id" => "283", "exam_date" => "2025-09-13", "subject" => "NUMBER II" ]
-		];
-			foreach($examData as $key => $exam_value){
-				$getStudentData = $this->Exam_model->getStudentListExamMarks($exam_value['exam_id'], $exam_value['subject_id'], $exam_value['exam_date']);
-			//echo 
-			foreach($getStudentData as $key => $value){		
-				$exam_type_marks_id = $value['exam_type_marks_id'];	
-				$student_id = $value['student_id'];	
-				$student_session_ID = $value['student_session_id'];	
-
-				if($attendance_status = $this->Attendace_model->student_attendances_check($exam_value['exam_date'], $student_session_ID, $branchID))
-				{
-					echo $attendance_status[0]['type'].'=========>'.$student_id."<br>";
-				  if($attendance_status[0]['type']=='Absent')
-					 {
-						echo "exam_type_marks_id---->".$exam_type_marks_id."<br>";
-						 //$this->Common_model->data_update('exam_type_marks',array('status'=>'AB'),array('id'=>$exam_type_marks_id));
-
-						 $this->Exam_model->UpdateStudentExamParesent($exam_type_marks_id);
-					 }
-				}
-			}
-			}
-
-			
-	}
-  } 
-  
+ 
     public function getAbsentIStudentList()
 	{
 		$branchID=40;

@@ -1,21 +1,19 @@
-<?php 
-if (!defined('BASEPATH')) exit('No direct script access allowed');
-require APPPATH . '/libraries/CreatorJwt.php';
+<?php
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class Homeworks extends CI_Controller
 {
 	public function __construct()
 	{
 		parent::__construct();
 		$this->objOfJwt = new CreatorJwt();
-		//date_default_timezone_set("Asia/Kolkata");
 		$this->load->model('Homework_model');
 		$this->load->model('Common_model');
 		$this->load->model('Notification_model');
 		$this->load->helper('notification_helper');
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
 	public function addHomework()
 	{
@@ -478,4 +476,4 @@ class Homeworks extends CI_Controller
 		}
 	}
 }
-?>
+

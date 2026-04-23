@@ -1,26 +1,24 @@
 <?php
-require APPPATH . '/libraries/CreatorJwt.php';
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+/*
+Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
+© CODE COPY RIGHT: UBK INFOTCH PVT LTD
+® ALL RIGHT RESERVED
+*/
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class Student extends CI_Controller
 {
 	public function __construct()
 	{
 		parent::__construct();
 		$this->objOfJwt = new CreatorJwt();
-		// header('Content-Type: application/json'); 
-		//date_default_timezone_set("Asia/Kolkata");
 		$this->load->model('Student_model');
 		$this->load->helper('main_helper');
 		$this->load->model('Common_model');
 		$this->load->model('FeesCollection_model');
 		$this->load->library('PHPExcel');
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
-	}
-	public function index()
-	{
-		//echo $stringDate = \PHPExcel_Style_NumberFormat::toFormattedString('40088', 'YYYY-MM-DD');
 	}
 	public function addstudent()
 	{
@@ -33,33 +31,20 @@ class Student extends CI_Controller
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == "school") {
 					$branchID = $jwtData['ID'];
-					$staff_id = $jwtData['ID'];
-					$role_type = 'Branch_manager';
 				} else {
 					$branchID = $jwtData['branchID'];
-					$staff_id = $jwtData['ID'];
-					$role_type = 'Employee';
 				}
 				$params = $this->input->post();
-				//echo $params['image'];exit;
 				$check_uniqueEc = array('ec_no' => $params['ec_no'], 'created_by' => $branchID);
 				$check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchID);
-				$check_aadhaar_no = array('aadhaar_number' => $params['aadhaar_number'], 'created_by' => $branchID);
-				if ($data = $this->Common_model->checkIsExist('students', $check_uniqueEc)) {
+				if ($this->Common_model->checkIsExist('students', $check_uniqueEc)) {
 					echo json_encode(array('status' => 'failed', 'msg' => 'EC No is Already Exist'));
 					exit;
 				} else if ($this->Common_model->checkIsExist('students', $check_uniqueadmission_no)) {
 					echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
 					exit;
 				}
-				
-				// else if ($this->Common_model->checkIsExist('students', $check_aadhaar_no)) {
-				// 	echo json_encode(array('status' => 'failed', 'msg' => 'Aadhaar Number should be Unique'));
-				// 	exit;
-				// } 
-				
 				else {
-					// if(!isset($this->input->post('singleGirl')) || ){}
 					$singlegirl = $this->input->post('singleGirl');
 					if (!isset($singlegirl) || empty($singlegirl)) {
 						$singlegirl = 'No';
@@ -68,9 +53,9 @@ class Student extends CI_Controller
 					if (!isset($abled) || empty($abled)) {
 						$abled = 'No';
 					}
-					$EWS = $this->input->post('BelongingtotheEWS');
-					if (!isset($EWS) || empty($EWS)) {
-						$EWS = 'No';
+					$esw = $this->input->post('BelongingtotheEWS');
+					if(!isset($esw) || empty($esw)) {
+						$esw = 'No';
 					}
 					$student_data = array(
 						'admission_no' => $this->input->post('admission_no'),
@@ -103,15 +88,12 @@ class Student extends CI_Controller
 						'certificate_issue_date' => $this->input->post('Date_of_Issue'),
 						'single_girl' => $singlegirl,
 						'specially_abled' => $abled,
-						'EWS' => $EWS,
+						'EWS' => $esw,
 						'steps' => 1,
 						'is_active' => 'yes',
 						'created_by' => $branchID
 					);
-					// print_r($student_data);exit;  
-
 					if ($inserted_id = $this->Common_model->data_insert('students', $student_data)) {
-						// print_r($inserted_id);exit;  
 						$student_login = array(
 							'created_byadmin' => $branchID,
 							'user_id' => $inserted_id,
@@ -122,7 +104,6 @@ class Student extends CI_Controller
 						);
 						$student_session = array(
 							'fk_createdby' => $branchID,
-							//'fk_batch_id' => $this->input->post('batch_id'),
 							'session_id' => $this->input->post('session_id'),
 							'ec_no' => $this->input->post('ec_no'),
 							'mc_no' => 1,
@@ -171,14 +152,11 @@ class Student extends CI_Controller
 			try {
 				$header = $this->input->request_headers();
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				// $params = json_decode(file_get_contents('php://input'), true);
 				$class_id = $this->input->get('class_id');
 				$section_id = $this->input->get('section_id');
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 
@@ -210,17 +188,7 @@ class Student extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				//$branchId = $jwtData['ID'];
-				if ($jwtData['role'] == "school") {
-					$branchId = $jwtData['ID'];
-					$staff_id = $jwtData['ID'];
-					$role_type = 'Branch_manager';
-				} else {
-					$branchId = $jwtData['branchID'];
-					$staff_id = $jwtData['ID'];
-					$role_type = 'Employee';
-				}
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				$params = $this->input->post();
 				$student_data = array(
 					'father_name' => $params['father_name'],
@@ -321,7 +289,6 @@ class Student extends CI_Controller
 						'payment_date' => $receipt_date// date('Y-m-d H:i:s'),
 					);
 					if ($admission_insert_data = $this->Student_model->student_Admission_emi($insert_array, $params['emi'], $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description,$active_session)) {
-						//$payment_recipt_data= $this->FeesCollection_model->getEmiDetails($admission_insert_data['emi_ID'],$branchID,$params['student_id']);
 						$payment_reciept = array(
 							'receipt_no' => receiptNumber($branchID),
 							'Fees_info' => 'Admission Fees',
@@ -340,7 +307,6 @@ class Student extends CI_Controller
 							'academy_session_id' => $active_session,
 							'addmission_id' => $admission_insert_data['addmissionID']
 						);
-						//print_r($payment_reciept);exit;
 						if ($this->FeesCollection_model->add_receipt_transction($payment_reciept)) {
 							http_response_code('200');
 							$arr = array('Status' => "Success", "data" => $admission_insert_data['addmissionID']);
@@ -457,14 +423,11 @@ class Student extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$active_session = $jwtData['active_session'];
-				// $branchID = 1;
 				$page = $this->input->get('page');
 				$perPage = $this->input->get('per_page');
 				$totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID = NULL, $sectionID = NULL, $keyword = NULL, $active_session);

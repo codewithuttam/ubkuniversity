@@ -815,24 +815,6 @@ class Accounts_model extends CI_Model
 			return false;
 		}
 	}
-	public function fetchbatchClassSubject($id, $branchID)
-	{
-		$this->db->select('batch_subjects.*,subjects.name as subject,subjects.id as subject_id,classes.class,classes.id as class_id,');
-		$this->db->from('batch_subjects');
-		$this->db->join('subjects', 'subjects.id = batch_subjects.subject_id');
-		$this->db->join('classes', 'classes.id = batch_subjects.class_id');
-		//	$this->db->where('batch_subjects.fk_branchId', $branchID);
-		$this->db->where('batch_subjects.fk_batch_id', $id);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
-
 	public function showclassdata($id, $branchID)
 	{
 		$this->db->select('classes.id,classes.class,sections.section,sections.id as section_id');

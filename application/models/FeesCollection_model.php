@@ -1317,7 +1317,7 @@ class FeesCollection_model extends CI_Model
      }
      public function getfeesMasterfees($branchID, $student_id, $academy_session_id, $session_start, $session_end)
      {
-          $this->db->select('fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_paid_amount,fee_receipt.Fees_info as fees_name,fee_receipt.fees_discount');
+          $this->db->select('fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_paid_amount,fee_receipt.Fees_info as fees_name,fee_receipt.fees_discount ,fee_receipt.payment_status,fee_receipt.due_amount');
           if ($student_id != '') {
                $this->db->where("fee_receipt.fk_student_id ", $student_id);
           }
@@ -1803,7 +1803,6 @@ class FeesCollection_model extends CI_Model
           $this->db->where('fine_type', $fine_type);
           $query = $this->db->get();
           $fine_settings = $query->result_array();
-        //  print_r($fine_settings);exit;
 
           $total_fine = 0;
 

@@ -1,11 +1,13 @@
-<?php 
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+<?php
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-    require APPPATH . '/libraries/CreatorJwt.php';
+    require_once APPPATH . '/libraries/CreatorJwt.php';
  
     class Gallery extends CI_Controller
     {
@@ -16,11 +18,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $this->load->model('GeneralSetting_model');
             $this->load->model('Branch_model');
 			$this->load->model('Common_model');
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
-
         }
 
 		public function addgallery()
@@ -34,10 +31,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if($jwtData['role'] == 'school')
 					{
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					}else{
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$params   = $this->input->post();
@@ -153,10 +148,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if($jwtData['role'] == 'school')
 					{
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					}else{
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$catID = $this->input->get('cat_id');
@@ -269,9 +262,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 							} 
 						}	
 					}
-					if($data = $this->Common_model->data_remove('gallery',array("id" => $id))){
+					if($this->Common_model->data_remove('gallery',array("id" => $id))){
 						http_response_code('200');
-						//$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
 						$arr= new stdClass;
 					}else{
 						http_response_code('500');
@@ -632,4 +624,4 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			}
 		}
 	}
-?>
+

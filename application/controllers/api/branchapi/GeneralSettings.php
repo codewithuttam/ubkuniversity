@@ -1,11 +1,13 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+	exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class GeneralSettings extends CI_Controller
 {
@@ -16,10 +18,6 @@ class GeneralSettings extends CI_Controller
 		$this->load->model('GeneralSetting_model');
 		$this->load->model('Branch_model');
 		$this->load->model('Common_model');
-		//header('Access-Control-Allow-Origin: *');
-		//header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-		//header('Access-Control-Max-Age: 1000');
-		//header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 	}
 
 	public function addfeesreceipt()
@@ -128,7 +126,6 @@ class GeneralSettings extends CI_Controller
 						'readmission_charges' => $this->input->post('readmission_charges'),
 						'json_file' => $this->input->post('json_file'),
 					);
-					//print_r($insert_array);exit;
 					$inOutSetting = array(
 						'in_from' => $this->input->post('in_time_start'),
 						'in_to' => $this->input->post('in_time_end'),
@@ -148,7 +145,6 @@ class GeneralSettings extends CI_Controller
 							}
 						}
 					}
-
 					$logo = $this->input->post('logo');
 					if ($image = $this->Common_model->getimagebyID('logo', 'settings', array('fk_branchId' => $branchID))) {
 						if ($image[0]['logo'] != " " || $image[0]['logo'] != NULL || !empty($image[0]['logo'])) {
@@ -182,48 +178,48 @@ class GeneralSettings extends CI_Controller
 		}
 	}
 
-	 public function firebaseJsonUpload()
+	public function firebaseJsonUpload()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			if($_FILES['file']['name']!=''){
-				if(!is_dir('uploads/firebase-token/')) {
+			if ($_FILES['file']['name'] != '') {
+				if (!is_dir('uploads/firebase-token/')) {
 					umask(0);
-					mkdir('uploads/firebase-token/',0777);
+					mkdir('uploads/firebase-token/', 0777);
 				}
-				$time=time();
+				$time = time();
 				$config['upload_path'] = 'uploads/firebase-token/';
-				$config['file_name'] = $time.$_FILES['file']['name'];
-				$UploadFile=$config['file_name'];
+				$config['file_name'] = $time . $_FILES['file']['name'];
+				$UploadFile = $config['file_name'];
 				$config['allowed_types'] = 'json|JSON';
 				$config['image_library'] = 'gd2';
 				$config['overwrite'] = TRUE;
 				$config['encrypt_name'] = FALSE;
 				$config['remove_spaces'] = FALSE;
-				$this->load->library('upload',$config);
-				if ( ! is_dir($config['upload_path']) ) die("THE UPLOAD DIRECTORY DOES NOT EXIST"); 
-				if ( ! $this->upload->do_upload('file'))
-				{
-						echo 'Not Uploaded'; exit;
+				$this->load->library('upload', $config);
+				if (! is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+				if (! $this->upload->do_upload('file')) {
+					echo 'Not Uploaded';
+					exit;
 				} else {
 					$this->upload->initialize($config);
-					$source_image=realpath('uploads/firebase-token/'.$UploadFile);
+					$source_image = realpath('uploads/firebase-token/' . $UploadFile);
 					$config['image_library']   = 'gd2';
 					$config['source_image']    = $source_image;
 					$config['create_thumb']    = TRUE;
 					$config['maintain_ratio']  = FALSE;
-					$config['new_image']       =    'uploads/firebase-token/'.$time.$_FILES['file']['name'];
+					$config['new_image']       =    'uploads/firebase-token/' . $time . $_FILES['file']['name'];
 					$config['thumb_marker']    = '';
 					//$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
-					}
-					$arr = array(
-						'Status' => "Success",
-						'data' => $UploadFile,
-						"msg" => "photo added successfully"
-					);
-			}else{
+				}
+				$arr = array(
+					'Status' => "Success",
+					'data' => $UploadFile,
+					"msg" => "photo added successfully"
+				);
+			} else {
 				$arr = array(
 					'Status' => "Success",
 					'data' => [],
@@ -325,7 +321,7 @@ class GeneralSettings extends CI_Controller
 							//$manage_fine = $this->GeneralSetting_model->manage_fine($manage_fine, $branchID);
 							$updatedata = $this->Common_model->data_update('branch', array('genrall_settings' => 'Complete'), array("branch_id" => $branchID));
 							// echo $branchID;exit;
-							
+
 							$get_branch_data = $this->Branch_model->getbranchDataFirstTimemulti($branchID);
 							//print_r($get_branch_data); exit;
 							$genrall_settings = $this->Branch_model->genral_settings($branchID);
@@ -663,7 +659,9 @@ class GeneralSettings extends CI_Controller
 						$insert_array['id'] = $params['id'];
 						http_response_code('200');
 						$arr = array(
-							'Status' => "Success", 'data' => [$insert_array], "msg" => "Session updated Successfully"
+							'Status' => "Success",
+							'data' => [$insert_array],
+							"msg" => "Session updated Successfully"
 						);
 					} else {
 						http_response_code('500');
@@ -713,12 +711,12 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-						$staffID = $jwtData['ID'];
-						$branchID = $jwtData['ID'];
-					} else {
-						$staffID = $jwtData['ID'];
-						$branchID = $jwtData['branchID'];
-					}
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['ID'];
+				} else {
+					$staffID = $jwtData['ID'];
+					$branchID = $jwtData['branchID'];
+				}
 				if ($data = $this->Common_model->getdropdown('academy_years', $branchID, 'id', 'name')) {
 					http_response_code('200');
 					echo json_encode($data);
@@ -740,7 +738,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			
+
 			$header = $this->input->request_headers();
 
 			$session   = $this->input->post('session');
@@ -793,14 +791,13 @@ class GeneralSettings extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-					$data = $this->Common_model->fetch_all_table_new('academy_years',array('fk_branchID'=>$branchID));
-					echo json_encode($data);	
+				$data = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID));
+				echo json_encode($data);
 			} catch (Exception $e) {
 				http_response_code(401);
 				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
 				exit;
 			}
-			
 		}
 	}
 	public function currentsession()
@@ -1964,7 +1961,6 @@ class GeneralSettings extends CI_Controller
 				exit;
 			}
 		}
-
 	}
 	public function assign_templete()
 	{
@@ -1976,22 +1972,13 @@ class GeneralSettings extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branchID = $jwtData['ID'];
-				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
-				}
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				$class_ids = $this->input->post('class_id');
 				$temp_id = $this->input->post('temp_id');
 				$ui_id = $this->input->post('ui_id');
-				if($this->GeneralSetting_model->assign_templete($class_ids,$temp_id,$ui_id))
-				{
+				if ($this->GeneralSetting_model->assign_templete($class_ids, $temp_id, $ui_id)) {
 					$arr = array('Status' => "Success");
-
-				}else{
+				} else {
 					$arr = array('Status' => "failed");
 				}
 				http_response_code('200');
@@ -2003,7 +1990,6 @@ class GeneralSettings extends CI_Controller
 				exit;
 			}
 		}
-
 	}
 	public function getassign_templete()
 	{
@@ -2016,18 +2002,14 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				if($data = $this->GeneralSetting_model->getassign_templete($branchID))
-				{
-					$arr = array('Status' => "Success",'data'=>$data);
-
-				}else{
-					$arr = array('Status' => "failed",'data'=>[]);
+				if ($data = $this->GeneralSetting_model->getassign_templete($branchID)) {
+					$arr = array('Status' => "Success", 'data' => $data);
+				} else {
+					$arr = array('Status' => "failed", 'data' => []);
 				}
 				http_response_code('200');
 				echo json_encode($arr);
@@ -2057,12 +2039,10 @@ class GeneralSettings extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$class_id = $this->input->get('class_id');
-				if($data = $this->GeneralSetting_model->gettemplateDetailsByClassId($branchID,$class_id))
-				{
-					$arr = array('Status' => "Success",'data'=>$data);
-
-				}else{
-					$arr = array('Status' => "failed",'data'=>[],'message'=>'Please Assign the Marksheet template the  Selected Class First');
+				if ($data = $this->GeneralSetting_model->gettemplateDetailsByClassId($branchID, $class_id)) {
+					$arr = array('Status' => "Success", 'data' => $data);
+				} else {
+					$arr = array('Status' => "failed", 'data' => [], 'message' => 'Please Assign the Marksheet template the  Selected Class First');
 				}
 				http_response_code('200');
 				echo json_encode($arr);
@@ -2073,17 +2053,16 @@ class GeneralSettings extends CI_Controller
 				exit;
 			}
 		}
-
 	}
-	public function deleteTemplate($id){
+	public function deleteTemplate($id)
+	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+				$this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($data = $this->Common_model->data_remove('assign_templete', array("id" => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -2097,7 +2076,6 @@ class GeneralSettings extends CI_Controller
 			}
 			echo json_encode($arr);
 		}
-
 	}
 	public function deletePayrollAllowncesDedection($id)
 	{
@@ -2105,13 +2083,10 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'DELETE') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
-			$header = $this->input->request_headers();
 			try {
-				if($this->Common_model->data_remove('setting_payroll_allowances_dedection',array('id'=>$id)))
-				{
+				if ($this->Common_model->data_remove('setting_payroll_allowances_dedection', array('id' => $id))) {
 					$arr = array('Status' => "Success",  "msg" => "Data deleted Successfully");
-				}else{
+				} else {
 					$arr = array('Status' => "Failed",  "msg" => "sorry please try again");
 				}
 			} catch (Exception $e) {
@@ -2119,9 +2094,7 @@ class GeneralSettings extends CI_Controller
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
 				exit;
 			}
-	       echo json_encode($arr);
-
-
-	    }
-    }
+			echo json_encode($arr);
+		}
+	}
 }

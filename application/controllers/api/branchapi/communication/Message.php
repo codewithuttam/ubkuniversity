@@ -1,15 +1,13 @@
 <?php
-
-use Razorpay\Api\FundAccount;
-
-if (!defined('BASEPATH')) exit('No direct script access allowed');
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-if (!defined('BASEPATH')) exit('No direct script access allowed');
-require APPPATH . '/libraries/CreatorJwt.php';
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Message extends CI_Controller
 {
@@ -29,9 +27,7 @@ class Message extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			// $params   = json_decode(file_get_contents('php://input'), true);
 			$params = $this->input->post();
-			// echo json_encode($params);exit;
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -43,7 +39,6 @@ class Message extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				if ($params !== null) {
-					//print_r($params);exit;
 					if (empty($params['message'])) {
 						$arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
 					} else {
@@ -60,7 +55,6 @@ class Message extends CI_Controller
 						if ($notificationID = $this->Common_model->data_insert('messages', $notficationData)) {
 							$status = true;
 							if ($params['is_individual'] == "1" && array_key_exists('student_ids', $params)) {
-								//print_r($params['student_ids']);exit;
 								$student_token = $this->Notification_model->getpushNotificationByStudentIds($branchID, $params['student_ids']);
 
 								if (count($student_token) > 0) {
@@ -76,7 +70,7 @@ class Message extends CI_Controller
 										$status = true;
 									}
 								}
-							} else if ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
+							} elseif ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
 								///print_r($params['staff_ids']);
 								if (count($params['staff_ids']) > 0) {
 									$staff_token = $this->Notification_model->pushNotificationByStaffIds($branchID, $params['staff_ids']);
@@ -93,7 +87,7 @@ class Message extends CI_Controller
 										$status = true;
 									}
 								}
-							} else if ($params['is_class'] == "1" &&  count($params['classArr']) > 0) {
+							} elseif ($params['is_class'] == "1" &&  count($params['classArr']) > 0) {
 
 								$class_id = $params['classArr'][0]['class_id'];
 								$section_ids = $params['classArr'][0]['section_ids'];
@@ -162,7 +156,6 @@ class Message extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				if ($params !== null) {
-					//print_r($params);exit;
 					if (empty($params['message'])) {
 						$arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
 					} else {
@@ -179,7 +172,6 @@ class Message extends CI_Controller
 						if ($notificationID = $this->Common_model->data_insert('messages', $notficationData)) {
 							$status = true;
 							if ($params['is_individual'] == "1" && array_key_exists('student_ids', $params)) {
-								//print_r($params['student_ids']);exit;
 								$guardian_phones = $this->Notification_model->getStudentPhoneNo($branchID, $params['student_ids']);
 								if (count($guardian_phones) > 0) {
 									foreach ($guardian_phones as $key => $phone) {
@@ -195,8 +187,7 @@ class Message extends CI_Controller
 										$status = true;
 									}
 								}
-							} else if ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
-								///print_r($params['staff_ids']);
+							} elseif ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
 								if (count($params['staff_ids']) > 0) {
 									$phones_nos = $this->Notification_model->phoneNoStaffIds($branchID, $params['staff_ids']);
 									if (count($phones_nos) > 0) {
@@ -214,7 +205,7 @@ class Message extends CI_Controller
 										$status = true;
 									}
 								}
-							} else if ($params['is_class'] == "1" &&  count($params['classArr']) > 0) {
+							} elseif ($params['is_class'] == "1" &&  count($params['classArr']) > 0) {
 
 								$class_id = $params['classArr'][0]['class_id'];
 								$section_ids = $params['classArr'][0]['section_ids'];
@@ -278,10 +269,8 @@ class Message extends CI_Controller
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$key = $this->input->get('name');
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->Notification_model->getStudentname($branchID, $key)) {
@@ -300,7 +289,6 @@ class Message extends CI_Controller
 	}
 	public function studentDropdownbyClass()
 	{
-		//echo 1111; exit;
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
@@ -310,15 +298,12 @@ class Message extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$class_id = $this->input->get("class");
 				$section_id = $this->input->get("section");
-				//print_r($_GET);exit;
 				if ($student_data = $this->Notification_model->studentDropdown($branchID, $section_id, $class_id)) {
 					http_response_code('200');
 					echo json_encode($student_data);
@@ -326,8 +311,10 @@ class Message extends CI_Controller
 				} else {
 					http_response_code('200');
 					$arr = array('Status' => "Failed", "data" => []);
+					http_response_code('200');
+					echo json_encode($arr);
+					exit;
 				}
-				// echo json_encode($arr);
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
@@ -348,10 +335,8 @@ class Message extends CI_Controller
 				$key = $this->input->get('name');
 				$role = $this->input->get('role');
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->Notification_model->fetchstafftable($branchID, $key, $role)) {
@@ -374,10 +359,7 @@ class Message extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
 		} else {
-			$params = $this->input->post();
 			$file_path = 'uploads/communication/whatsapp/';
-			//echo $file_path ;exit;
-			//print_r($_FILES);exit;
 			if ($_FILES['file']['name'] != '') {
 				if (!is_dir($file_path)) {
 					umask(0);
@@ -389,33 +371,34 @@ class Message extends CI_Controller
                 $originalName = isset($_FILES['file']['name']) ? $_FILES['file']['name'] : '';
                 $sanitizedName = preg_replace('/\s+/', '_', $originalName);
                 $config['file_name'] = $time . $sanitizedName;
-				$UploadFile = $config['file_name'];
+				$uploadfile = $config['file_name'];
 				$config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC|';
 				$config['image_library'] = 'gd2';
-				$config['overwrite'] = TRUE;
-				$config['encrypt_name'] = FALSE;
-				$config['remove_spaces'] = FALSE;
+				$config['overwrite'] = true;
+				$config['encrypt_name'] = false;
+				$config['remove_spaces'] = false;
 
 				$this->load->library('upload', $config);
 
-				if (!is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+				if(!is_dir($config['upload_path'])) {
+					die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+				}
 				if (!$this->upload->do_upload('file')) {
 					echo "error";
 					die;
 				} else {
 					$this->upload->initialize($config);
-					$source_image = realpath($file_path . $UploadFile);
+					$source_image = realpath($file_path . $uploadfile);
 					$config['image_library']   = 'gd2';
 					$config['source_image']    = $source_image;
-					$config['create_thumb']    = TRUE;
-					$config['maintain_ratio']  = FALSE;
+					$config['create_thumb']    = true;
+					$config['maintain_ratio']  =false;
 					$config['new_image']       =    $file_path . $config['file_name'];
 					$config['thumb_marker']    = '';
-					//$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
 				}
 				$arr = array(
 					'Status' => "Success",
-					'data' => $UploadFile,
+					'data' => $uploadfile,
 					"msg" => "profile photo"
 				);
 			} else {
@@ -453,9 +436,8 @@ class Message extends CI_Controller
 					$member_data=$this->Notification_model->getmemberforWhatsappStudent($branchID,$class_id,$section_id);
 					$group_type='Student';
 				}
-				//echo json_encode($member_data);exit;
 			     $response=createWhatappGroup($name,$chatId,$member_data);
-				 if($response['success']){			
+				 if($response['success']){
 					$group_data=array(
 						'group_name'=>$name,
 						'whatsapp_group_id'=>$response['group_id'],
@@ -478,7 +460,7 @@ class Message extends CI_Controller
 				exit;
 			}
 		}
-	}	
+	}
 	public function whatappgroupList()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
@@ -507,5 +489,5 @@ class Message extends CI_Controller
 				exit;
 			}
 		}
-	}	
+	}
 }

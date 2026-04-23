@@ -3,9 +3,9 @@ if (!defined('BASEPATH')) exit('No direct script access allowed');
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Settings extends CI_Controller
 {
@@ -14,28 +14,6 @@ class Settings extends CI_Controller
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('Settings_model');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
-    }
-    public function index()
-    {
-
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            http_response_code('400');
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-        } else {
-            try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
-            }
-        }
     }
     public function getTargetExamList()
     {
@@ -48,7 +26,7 @@ class Settings extends CI_Controller
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
-                if ($data = $this->common_model->fetch_all_table_new('aget_exam', array('branch_id' => $branchID))) {
+                if ($data = $this->Settings_model->fetch_all_table_new('target_exam', array('branch_id' => $branchID))) {
                     http_response_code('200');
                     echo json_encode(array("status" => 'success', "data" => $data));
                     exit;

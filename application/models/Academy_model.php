@@ -445,159 +445,8 @@ class Academy_model extends CI_Model
 		}
 	}
 
-	public function fetchcourseTable($branchID, $offset, $perPage)
-	{
-		$this->db->select('*');
-		$this->db->from('courses');
-		$this->db->where('courses.fk_branchID', $branchID);
-		$this->db->limit($perPage, $offset);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
 
-	// public function coursedata($id, $branchID)
-	// {
-	// 	$this->db->distinct();
-	// 	$this->db->select('courses.*, course_fee_structure.id as course_fee_structure_id, course_fee_structure.title, course_fee_structure.amount, courses_subjects.id as courses_subjects_id, courses_subjects.subject_id as subject_id, courses_subjects.class_id, subjects.name as subject_name, classes.class as classname');
-	// 	$this->db->from('courses');
-	// 	$this->db->where('courses.id', $id);
-	// 	$this->db->where('courses.fk_branchID', $branchID);
-	// 	$this->db->join('courses_subjects', 'courses_subjects.fk_coursesid = courses.id');
-	// 	$this->db->join('course_fee_structure', 'course_fee_structure.fk_courseID = courses.id');
-	// 	$this->db->join('classes', 'classes.id = courses_subjects.class_id');
-	// 	$this->db->join('subjects', 'subjects.id = courses_subjects.subject_id');
-	// 	$query = $this->db->get();
-	// 	$result = $query->result_array();
-
-	// 	$coursesData = array();
-	// 	foreach ($result as $row) {
-	// 		$courseName = $row['courses_name'];
-	// 		$totalFees = $row['Courses_fees'];
-	// 		$classID = $row['class_id'];
-	// 		$subjectID = $row['subject_id'];
-
-
-	// 		if (!isset($coursesData[$courseName])) {
-	// 			$coursesData[$courseName] = array(
-	// 				'course_name' => $courseName,
-	// 				'total_fees' => $totalFees,
-	// 				'subject' => array(),
-	// 				'fees_list' => array(),
-	// 			);
-	// 		}
-
-	// 		if (!isset($coursesData[$courseName]['subject'][$classID])) {
-	// 			$coursesData[$courseName]['subject'][$classID] = array(
-	// 				'id' => $classID,
-	// 				'class' => $row['classname'],
-	// 				'class_subject' => array(),
-	// 			);
-	// 		}
-
-
-	// 		$coursesData[$courseName]['subject'][$classID]['class_subject'][] = array(
-	// 			'subject_id' => $subjectID,
-	// 			'subject_name' => $row['subject_name'],
-	// 		);
-
-	// 		$coursesData[$courseName]['fees_list'][] = array(
-	// 			'name' => $row['title'],
-	// 			'amount' => $row['amount'],
-	// 		);
-	// 	}
-
-
-	// 	return array_values($coursesData);
-	// }
-
-	// public function coursedata($id, $branchID)
-	// {
-	// 	$this->db->distinct();
-	// 	$this->db->select('courses.*, course_fee_structure.id as course_fee_structure_id, course_fee_structure.title, course_fee_structure.amount, courses_subjects.id as courses_subjects_id, courses_subjects.subject_id as subject_id, courses_subjects.class_id, subjects.name as subject_name, classes.class as classname');
-	// 	$this->db->from('courses');
-	// 	$this->db->where('courses.id', $id);
-	// 	$this->db->where('courses.fk_branchID', $branchID);
-	// 	$this->db->join('courses_subjects', 'courses_subjects.fk_coursesid = courses.id');
-	// 	$this->db->join('course_fee_structure', 'course_fee_structure.fk_courseID = courses.id');
-	// 	$this->db->join('classes', 'classes.id = courses_subjects.class_id');
-	// 	$this->db->join('subjects', 'subjects.id = courses_subjects.subject_id');
-	// 	$query = $this->db->get();
-	// 	$result = $query->result_array();
-
-	// 	$coursesData = array();
-	// 	foreach ($result as $row) {
-	// 		$courseName = $row['courses_name'];
-	// 		$totalFees = $row['Courses_fees'];
-
-	// 		if (!isset($coursesData[$courseName])) {
-	// 			$coursesData[$courseName] = array(
-	// 				'course_name' => $courseName,
-	// 				'total_fees' => $totalFees,
-	// 				'subject' => array(),
-	// 				'fees_list' => array(),
-	// 			);
-	// 		}
-	// 		$classID = $row['class_id'];
-	// 		$subjectID = $row['subject_id'];
-
-	// 		if (!isset($coursesData[$courseName]['subject'][$classID])) {
-	// 			$coursesData[$courseName]['subject'][$classID] = array(
-	// 				'id' => $classID,
-	// 				'class' => $row['classname'],
-	// 				'class_subject' => array(),
-	// 			);
-	// 		}
-	// 		if (!isset($coursesData[$courseName]['subject'][$classID]['class_subject'][$subjectID])) {
-	// 			$coursesData[$courseName]['subject'][$classID]['class_subject'][$subjectID] = array(
-	// 				'subject_id' => $subjectID,
-	// 				'subject_name' => $row['subject_name'],
-	// 			);
-	// 		}
-	// 		$feesEntry = array(
-	// 			'name' => $row['title'],
-	// 			'amount' => $row['amount'],
-	// 		);
-	// 		if (!in_array($feesEntry, $coursesData[$courseName]['fees_list'])) {
-	// 			$coursesData[$courseName]['fees_list'][] = $feesEntry;
-	// 		}
-	// 	}
-	// 	return array_values($coursesData);
-	// }
-	public function getCourse($id, $branchID)
-	{
-		$this->db->select('id,courses_name,Courses_fees');
-		$this->db->from('courses');
-		$this->db->where('fk_branchID', $branchID);
-		$this->db->where('id', $id);
-		$query = $this->db->get();
-		// echo $this->db->last_query(); exit;
-		$result = $query->num_rows();
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
-	public function getBatch($id, $branchID)
-	{
-		$this->db->select('id,batch_name,academic_year');
-		$this->db->from('batch');
-		$this->db->where('fk_branchID', $branchID);
-		$this->db->where('id', $id);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
-
+	
 	public function getBatchClass($id, $branchID)
 	{
 
@@ -605,7 +454,6 @@ class Academy_model extends CI_Model
 		$this->db->select('classes.id classID,classes.class');
 		$this->db->from('batch_subjects');
 		$this->db->join('classes', 'classes.id = batch_subjects.class_id');
-		//$this->db->where('batch_subjects.fk_branchId', $branchID);
 		$this->db->where('batch_subjects.fk_batch_id', $id);
 		//$this->db->('batch_subjects.class_id');
 
@@ -636,193 +484,6 @@ class Academy_model extends CI_Model
 			return false;
 		}
 	}
-
-	public function getCourseClass($id, $branchID)
-	{
-		$this->db->distinct();
-		$this->db->select('classes.id classID,classes.class');
-		$this->db->from('courses_subjects');
-		$this->db->join('classes', 'classes.id = courses_subjects.class_id');
-		$this->db->where('courses_subjects.fk_branch_id', $branchID);
-		$this->db->where('courses_subjects.fk_coursesid', $id);
-		$this->db->group_by('courses_subjects.class_id');
-		$query = $this->db->get();
-		$result = $query->num_rows();
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
-
-	public function getCourseSubject($id, $branchID, $classid)
-	{
-		//$this->db->distinct();
-		$this->db->select('subjects.name as subject_name,subjects.id as subjectID');
-		$this->db->from('courses_subjects');
-		$this->db->join('subjects', 'subjects.id = courses_subjects.subject_id');
-		$this->db->where('courses_subjects.fk_branch_id', $branchID);
-		$this->db->where('courses_subjects.fk_coursesid', $id);
-		$this->db->where('courses_subjects.class_id', $classid);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
-
-	public function getCourseFees($id)
-	{
-		//	$this->db->distinct();
-		$this->db->select('course_fee_structure.title,course_fee_structure.amount');
-		$this->db->from('course_fee_structure');
-		$this->db->where('course_fee_structure.fk_courseID', $id);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
-
-	public function addcourse($branchID, $insert_array)
-	{
-		if ($this->db->insert('courses', $insert_array)) {
-			return $insertedID = $this->db->insert_id();
-
-			// $name = $insert_array['courses_name'];
-			// $this->db->trans_start();
-			// $this->db->trans_strict(FALSE);
-			// $this->db->select('id');
-			// $this->db->from('courses');
-			// $this->db->where('courses.fk_branchId', $branchID);
-			// $this->db->where('courses.courses_name', $name);
-			// $query = $this->db->get();
-			// $result = $query->num_rows();
-			// if($result==0){
-			// if($this->db->insert('courses',$data))
-			// {	
-			// 	$insertedID = $this->db->insert_id();
-			// 	if ($this->db->trans_status() === FALSE) {
-			// 		$this->db->trans_rollback();
-			// 		return false;
-			// 	} else {
-			// 		$this->db->trans_commit();
-			// 		return $insertedID;
-			// 	}  
-			// }
-			// }else
-			// {
-			// return false;
-			// }
-		}
-	}
-	public function editcourse($branchID, $insert_array, $id)
-	{
-		$this->db->select('*');
-		$this->db->from('courses');
-		$this->db->where('id', $id);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-
-		if ($result > 0) {
-			$this->db->where('id', $id);
-			$this->db->update('courses', $insert_array);
-
-			$this->db->select('*');
-			$this->db->from('courses_subjects');
-			$this->db->where('fk_coursesid', $id);
-			$query = $this->db->get();
-			$result = $query->num_rows();
-			if ($result > 0) {
-				$this->db->where('fk_coursesid', $id);
-				$this->db->delete('courses_subjects');
-			}
-
-			$this->db->select('*');
-			$this->db->from('course_fee_structure');
-			$this->db->where('fk_courseID', $id);
-			$query = $this->db->get();
-			$result = $query->num_rows();
-			if ($result > 0) {
-				$this->db->where('fk_courseID', $id);
-				$this->db->delete('course_fee_structure');
-			}
-			return $id;
-		} else {
-			return false;
-		}
-	}
-
-	public function editbatch($branchID, $insert_array, $id)
-	{
-		$this->db->select('*');
-		$this->db->from('batch');
-		$this->db->where('id', $id);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-
-		if ($result > 0) {
-			$this->db->where('id', $id);
-			$this->db->update('batch', $insert_array);
-
-			$this->db->select('*');
-			$this->db->from('batch_subjects');
-			$this->db->where('fk_batch_id', $id);
-			$query = $this->db->get();
-			$result = $query->num_rows();
-			if ($result > 0) {
-				$this->db->where('fk_batch_id', $id);
-				$this->db->delete('batch_subjects');
-			}
-			return $id;
-		} else {
-			return false;
-		}
-	}
-	public function courseDelete($id, $branchID)
-	{
-		$this->db->select('*');
-		$this->db->from('courses');
-		$this->db->where('id', $id);
-		$this->db->where('fk_branchId', $branchID);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-
-		if ($result > 0) {
-			$this->db->where('id', $id);
-			$this->db->delete('courses');
-
-			$this->db->select('*');
-			$this->db->from('courses_subjects');
-			$this->db->where('fk_coursesid', $id);
-			$query = $this->db->get();
-			$result = $query->num_rows();
-			if ($result > 0) {
-				$this->db->where('fk_coursesid', $id);
-				$this->db->delete('courses_subjects');
-			}
-
-			$this->db->select('*');
-			$this->db->from('course_fee_structure');
-			$this->db->where('fk_courseID', $id);
-			$query = $this->db->get();
-			$result = $query->num_rows();
-			if ($result > 0) {
-				$this->db->where('fk_courseID', $id);
-				$this->db->delete('course_fee_structure');
-			}
-			return true;
-		} else {
-			return false;
-		}
-	}
-
 	public function deleteclass($id)
 	{
 		$this->db->select('*');
@@ -843,24 +504,6 @@ class Academy_model extends CI_Model
 			return false;
 		}
 	}
-	public function fetchbatchClassSubject($id, $branchID)
-	{
-		$this->db->select('batch_subjects.*,subjects.name as subject,subjects.id as subject_id,classes.class,classes.id as class_id,');
-		$this->db->from('batch_subjects');
-		$this->db->join('subjects', 'subjects.id = batch_subjects.subject_id');
-		$this->db->join('classes', 'classes.id = batch_subjects.class_id');
-		//	$this->db->where('batch_subjects.fk_branchId', $branchID);
-		$this->db->where('batch_subjects.fk_batch_id', $id);
-		$query = $this->db->get();
-		$result = $query->num_rows();
-
-		if ($result > 0) {
-			return $query->result_array();
-		} else {
-			return false;
-		}
-	}
-
 	public function showclassdata($id, $branchID)
 	{
 		$this->db->select('classes.id,classes.class,sections.section,sections.id as section_id');
@@ -930,21 +573,6 @@ class Academy_model extends CI_Model
 
 	public function getSubjectsbyclassNew($branchID)
 	{
-		// $this->db->distinct();
-		// $this->db->select('classes.id,class_subjects.id, subjects.id as subject_id,classes.id as class_id,classes.class,subjects.name as subject_name');
-		// $this->db->from('class_subjects');
-		// //$this->db->where('class_subjects.class_id', $class_id);
-		// $this->db->where('class_subjects.branchID', $branchID);
-		// $this->db->join('classes', 'classes.id = class_subjects.class_id', 'left');
-		// $this->db->join('subjects', 'class_subjects.subject_id = subjects.id', 'left');
-		// $query = $this->db->get();
-		// $result = $query->num_rows();
-		// if ($result > 0) {
-		// 	return $query->result_array();
-		// } else {
-		// 	return false;
-		// }
-
 		$this->db->distinct();
 		$this->db->select('classes.id as class_id,classes.class,GROUP_CONCAT(subjects.name) AS subject_name');
 		$this->db->from('classes');
@@ -952,11 +580,7 @@ class Academy_model extends CI_Model
 		$this->db->join('class_subjects', 'class_subjects.class_id = classes.id', 'left');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id', 'left');
 		$this->db->group_by('classes.id,classes.class');
-		//$this->db->order_by('sections.section' );
-		//$this->db->limit($perPage, $offset);
 		$query = $this->db->get();
-		//echo $this->db->last_query(); exit;
-
 		$result = $query->num_rows();
 		if ($result > 0) {
 			return $query->result_array();
@@ -972,7 +596,6 @@ class Academy_model extends CI_Model
 		$this->db->where('class_subjects.branchID', $branchID);
 		$this->db->group_by(array('class_subjects.id', 'class_subjects.subject_id'));
 		$query = $this->db->get();
-		//echo $this->db->last_query(); exit;
 		$result = $query->num_rows();
 		if ($result > 0) {
 			return $query->result_array();
@@ -988,7 +611,6 @@ class Academy_model extends CI_Model
 		$this->db->where('students.id', $student_id);
 		$this->db->where('students.created_by', $branchID);
 		$this->db->join('student_session', 'student_session.student_id = students.id');
-		//$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->where('subjects.subject_type!=', 'extra_curricular_activities');
@@ -1004,7 +626,6 @@ class Academy_model extends CI_Model
 	}
 	public function getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session)
 	{
-		//$this->db->distinct();
 		$this->db->select('subjects.id as value,subjects.name as label');
 		$this->db->from('students');
 		$this->db->where('students.id', $student_id);
@@ -1016,12 +637,10 @@ class Academy_model extends CI_Model
 		
 		$this->db->join('student_session', 'student_session.student_id = students.id');
 		$this->db->where('student_session.active_session_id', $active_session);
-		//$this->db->join('academy_years', 'academy_years.id = student_session.session_id');
 		$this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
 		$this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
 		$this->db->group_by(array('subjects.id', 'subjects.name'));
 		$query = $this->db->get();
-		//echo $this->db->last_query();exit;
 		$result = $query->num_rows();
 		if ($result > 0) {
 			return $query->result_array();

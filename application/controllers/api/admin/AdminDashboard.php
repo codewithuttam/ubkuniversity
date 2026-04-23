@@ -1,11 +1,13 @@
-<?php 
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+<?php
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-    require APPPATH . '/libraries/CreatorJwt.php';
+    require_once APPPATH . '/libraries/CreatorJwt.php';
     class AdminDashboard extends CI_Controller
     {
         public function __construct()
@@ -17,10 +19,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 			$this->load->model('AdminDashboard_model');
 			 $this->load->helper('main_helper');
 			 $this->load->helper('fees_helper');
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
         }
         public function  incomeExpenseDonutchartforAdmin()
         {
