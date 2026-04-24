@@ -20,9 +20,7 @@ class Exam_model extends CI_Model
         $this->db->where('exam_name.session_id', $active_session);
         $this->db->where('exam_name.fk_branchID', $branchID);
         $this->db->where('exam_schedules.classes_id', $classes_id);
-        //$this->db->where('exam_schedules.fk_section_id', $section_id);
         $query = $this->db->get();
-        // echo $this->db->last_query();exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return true;
