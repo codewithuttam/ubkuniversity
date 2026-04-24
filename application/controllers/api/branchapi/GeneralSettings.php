@@ -704,15 +704,12 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->Common_model->getdropdown('academy_years', $branchID, 'id', 'name')) {
@@ -746,13 +743,10 @@ class GeneralSettings extends CI_Controller
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if ($jwtData['role'] == 'school') {
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['ID'];
 					} else {
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
-					//$arr=array('session'=>$session,'branchID'=>$branchID);
 					if ($data = $this->GeneralSetting_model->updateSession($session, $branchID)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
@@ -776,17 +770,12 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$page = $this->input->get('page');
-			$perPage = $this->input->get('per_page');
-			$table = 'academy_years';
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$data = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID));
@@ -804,15 +793,12 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			//	$params = $this->input->post();
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->GeneralSetting_model->currentsessionModel($branchID)) {
@@ -837,7 +823,6 @@ class GeneralSettings extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
-			//$params = $_POST;
 			$header = $this->input->request_headers();
 			if (empty($params['title'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -879,7 +864,6 @@ class GeneralSettings extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
-			//$params = $_POST;
 			$header = $this->input->request_headers();
 			if (empty($params['title'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -891,8 +875,6 @@ class GeneralSettings extends CI_Controller
 						$insert_array = array(
 							'title' => '',
 							'fk_branchID' => $branchID,
-							// 'phone' => $params['phone'],
-							// 'message' => $params['message'],
 							'instance_id' => $params['instance_id'],
 							'api_key' => '',
 							'url' => '',
@@ -934,7 +916,6 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -961,7 +942,6 @@ class GeneralSettings extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
-			//$params = $_POST;
 			$header = $this->input->request_headers();
 			if (empty($params['fees']) || empty($params['notice']) || empty($params['promotion'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -969,10 +949,8 @@ class GeneralSettings extends CI_Controller
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					if ($jwtData['role'] == 'school') {
-						$staffID = '';
 						$branchID = $jwtData['ID'];
 					} else {
-						$staffID = $jwtData['ID'];
 						$branchID = $jwtData['branchID'];
 					}
 					$insert_array = array(
@@ -1006,10 +984,8 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->GeneralSetting_model->generalsettingsData('sms_alert_setting', $branchID)) {
@@ -1036,10 +1012,8 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->GeneralSetting_model->generalsettingsData('sms_setting', $branchID)) {
@@ -1056,38 +1030,6 @@ class GeneralSettings extends CI_Controller
 			echo json_encode($arr);
 		}
 	}
-	// public function getsmsalertsettingData()
-	// {
-	// 	$method = $this->input->server('REQUEST_METHOD');
-	// 	if ($method != 'POST') {
-	// 		echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-	// 	} else {
-	// 		$header= $this->input->request_headers();
-	// 		try{	
-	// 			$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-	// 			if($jwtData['role'] == 'school')
-	// 			{
-	// 				$staffID = '';
-	// 				$branchID = $jwtData['ID'];
-	// 			}else{
-	// 				$staffID = $jwtData['ID'];
-	// 				$branchID = $jwtData['branchID'];
-	// 			}
-	// 			if ($data = $this->GeneralSetting_model->getsmsAlertsettingsData($branchID))
-	// 			{	
-	// 				http_response_code('200');
-	// 				$arr = array('Status' => "Success",'data' => $data,"msg" => "Settings list");
-	// 			} else {
-	// 				$arr = array('Status' => "Failed",'data' => [],"msg" => "No data found");
-	// 			}
-	// 		}
-	// 		catch (Exception $e){
-	// 			http_response_code('401');
-	// 			echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-	// 		}
-	// 		echo json_encode($arr);
-	// 	}
-	// }
 	public function feesReceiptSetting()
 	{
 		$method = $this->input->server('REQUEST_METHOD');
@@ -1096,7 +1038,6 @@ class GeneralSettings extends CI_Controller
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
-			//print_r($params);exit;
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
@@ -1314,10 +1255,8 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				if ($data = $this->GeneralSetting_model->fetchshiftdropdown($branchID)) {
@@ -1348,10 +1287,8 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 				$totalRows = $this->Common_model->getTotalRows("office_shifts", $branchID);
@@ -1393,10 +1330,8 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if ($jwtData['role'] == 'school') {
-					$staffID = '';
 					$branchID = $jwtData['ID'];
 				} else {
-					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
 

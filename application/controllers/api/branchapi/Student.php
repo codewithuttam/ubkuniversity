@@ -98,7 +98,7 @@ class Student extends CI_Controller
                             'created_byadmin' => $branchID,
                             'user_id' => $inserted_id,
                             'username' => 'std' . $inserted_id,
-                            'password' => get_random_password(10, 10, true),
+                            'password' => getRandomPassword(10, 10, true),
                             'role' => 'student',
                             'is_active' => 'yes'
                         );

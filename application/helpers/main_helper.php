@@ -8,8 +8,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
-if (!function_exists('get_random_password')) {
-	function get_random_password($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false)
+if (!function_exists('getRandomPassword')) {
+	function getRandomPassword($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false)
 	{
 		$charset = 'abcdefghijklmnopqrstuvwxyz';
 		if ($use_upper_case) {
@@ -35,7 +35,7 @@ if (!function_exists('genrateGraphData')) {
 	{
 		$labels = array();
 		$graph_value = array();
-		foreach ($data as $key => $val) {
+		foreach ($data as $val) {
 			/// print_r($val);
 			array_push($labels, date('D', strtotime($val['date'])));
 			array_push($graph_value, $val['admission_enquiry']);
@@ -117,11 +117,8 @@ if (!function_exists('genratevsgraphApp')) {
 
 		foreach ($data as $key => $val) {
 			$monthName = date('M', mktime(0, 0, 0, $val['month'], 1));
-			//  array_push($labels, $monthName);
 			$income = $val['issue_books'];
 			$expense = $val['return_books'];
-			// array_push($issue_data, $val['issue_books']);
-			// array_push($return_data, $val['return_books']);
 
 			$datasets = [
 				[
@@ -154,7 +151,7 @@ if (!function_exists('genratevsgraphweelky')) {
 		$issue_data = array();
 		$return_data = array();
 
-		foreach ($data as $key => $val) {
+		foreach ($data as $val) {
 			array_push($labels, date('D', strtotime($val['date'])));
 			array_push($issue_data, $val['issue_books']);
 			array_push($return_data, $val['return_books']);
@@ -188,11 +185,11 @@ if (!function_exists('genratevsgraphweelky')) {
 if (!function_exists('transactionreceiptNumber')) {
 	function transactionreceiptNumber($branchID)
 	{
-		$CI = get_instance();
-		$CI->load->model('Common_model');
+		$ci = get_instance();
+		$ci->load->model('Common_model');
 		$str_result = '0123456789';
 		$random_str = substr(str_shuffle($str_result), 0, 8);
-		$receipt_info = $CI->Common_model->fetch_all_table_new('settings', array('fk_branchID' => $branchID));
+		$receipt_info = $ci->Common_model->fetch_all_table_new('settings', array('fk_branchID' => $branchID));
 		return  $receipt_info[0]['trans_id_prefix'] . '/' . $random_str . '/' . date('d-m-Y');
 		//return $receipt_settings;
 	}
@@ -206,7 +203,6 @@ if (!function_exists('voucherNumber')) {
 		$random_str = substr(str_shuffle($str_result), 0, 8);
 		$receipt_info = $CI->Common_model->fetch_all_table_new('settings', array('fk_branchID' => $branchID));
 		return  $receipt_info[0]['trans_id_prefix'] . '/' . $random_str . '/' . date('d-m-Y');
-		//return $receipt_settings;
 	}
 }
 
@@ -233,7 +229,7 @@ if (!function_exists('getmenuandsubmenu_ofbranch')) {
 		$graph_value = array();
 		$CI = get_instance();
 		$menu_data =  $CI->Menu_model->getMenuList();
-		foreach ($menu_data as $menu_key => $menu) {
+		foreach ($menu_data as  $menu) {
 			if ($sub_menu_data = $CI->Menu_model->getSubmenulist($menu['menu_id'])) {
 				foreach ($sub_menu_data as $sub_menu) {
 					array_push($menu_data, $sub_menu);
@@ -602,8 +598,8 @@ if (!function_exists('time_difference')) {
 		$startDateTime = new DateTime($startime);
 		$endDateTime = new DateTime($endtime);
 		$interval = $startDateTime->diff($endDateTime);
-		$minutesDifference = ($interval->h * 60) + $interval->i;
-		return $minutesDifference;
+		return  ($interval->h * 60) + $interval->i;
+
 	}
 }
 
@@ -658,12 +654,11 @@ if (!function_exists('totalworksecondtohours')) {
 if (!function_exists('no_late_halfdays')) {
 	function no_late_halfdays($checkinlate_time_mins, $intimeineterval)
 	{
-		// echo $checkinlate_time_mins;echo $intimeineterval;
 		if ($checkinlate_time_mins <= $intimeineterval || $checkinlate_time_mins >= 60) {
 			return 'PRESENT';
-		} else if ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
+		} elseif ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
 			return 'LATE';
-		} else if ($checkinlate_time_mins > 60) {
+		} elseif ($checkinlate_time_mins > 60) {
 			return 'HALF';
 		}
 	}
@@ -678,14 +673,6 @@ if (!function_exists('no_late_halfdaysstudent')) {
 		} else if ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
 			return 'LATE';
 		}
-		// else if($checkinlate_time_mins>60)
-		// {
-		// 	return 'HALF';
-		// }
-		// else if($checkinlate_time_mins>90)
-		// {
-		// 	return '<div><span class="badge badge-light-success">'.lang('Attendance.attendance_present').'</span><span class="badge badge-light-danger">H</span></div>';
-		// }
 	}
 }
 
@@ -694,7 +681,7 @@ if (!function_exists('late_halfdayAttendance')) {
 	{
 		if ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
 			return 'LATE';
-		} else if ($checkinlate_time_mins > 60) {
+		} elseif ($checkinlate_time_mins > 60) {
 			return 'HALF';
 		}
 	}
@@ -717,7 +704,7 @@ if (!function_exists('weekdaysoff')) {
 		$data = $CI->Attendace_model->weekly_off_days($branchID);
 		$weekdays = $data->weekly_off;
 		$weekdays_arr = json_decode($weekdays, true);
-		if (in_array($attendance_days, $weekdays_arr)) {
+		if(in_array($attendance_days, $weekdays_arr)) {
 			return true;
 		} else {
 			return false;

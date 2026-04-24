@@ -46,7 +46,7 @@ class StudentDetails extends CI_Controller
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => ));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);

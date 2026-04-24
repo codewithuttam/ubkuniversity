@@ -47,7 +47,7 @@ class Staff extends CI_Controller
                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
                         exit;
                     } else {
-                        $user_password = get_random_password(10, 10, true);
+                        $user_password = getRandomPassword(10, 10, true);
                         $data_insert = array(
                             'password' => password_hash($user_password, PASSWORD_DEFAULT),
                             'fk_roleid' => $params["role"],
@@ -890,7 +890,7 @@ class Staff extends CI_Controller
                                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
                                         exit;
                                     } else {
-                                        $user_password = get_random_password(10, 10, true);
+                                        $user_password = getRandomPassword(10, 10, true);
                                         $data_insert = array(
                                             'password'         => password_hash($user_password, PASSWORD_DEFAULT),
                                             'fk_roleid'     => $val["role"],

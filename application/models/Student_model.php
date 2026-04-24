@@ -899,14 +899,11 @@ class Student_model extends CI_Model
         $this->db->trans_start();
         $this->db->trans_strict(FALSE);
         $this->db->insert('students', $student_data);
-        //echo $this->db->last_query();exit;
         $inserted_id = $this->db->insert_id();
         if ($this->db->trans_status() === FALSE) {
             $this->db->trans_rollback();
             return false;
         } else {
-
-            //$student_password=get_random_password(10,10,true);
             $student_password = $password;
 
             $student_login = array(
