@@ -1,5 +1,7 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 require APPPATH . '/libraries/CreatorJwt.php';
 
 class Terms extends CI_Controller
@@ -24,7 +26,7 @@ class Terms extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
@@ -61,7 +63,7 @@ class Terms extends CI_Controller
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Terms added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -78,7 +80,7 @@ class Terms extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -111,7 +113,7 @@ class Terms extends CI_Controller
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Terms updated Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
@@ -127,7 +129,7 @@ class Terms extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -162,7 +164,7 @@ class Terms extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -188,7 +190,7 @@ class Terms extends CI_Controller
     // {
     //     $method = $this->input->server('REQUEST_METHOD');
     //     if ($method != 'GET') {
-    //         echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+    //         echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
     //         exit;
     //     } else {
     //         $header = $this->input->request_headers();
@@ -221,7 +223,7 @@ class Terms extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -247,10 +249,10 @@ class Terms extends CI_Controller
                     $totalPages = 1;
                 }
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
                         if ($data = $this->Accounts_model->fetchfrontofficetable('transaction_terms', $company_id, $offset, $perPage,array('type' => $type))) {
@@ -261,13 +263,13 @@ class Terms extends CI_Controller
                                 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);
@@ -278,7 +280,7 @@ class Terms extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();

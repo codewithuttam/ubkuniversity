@@ -142,7 +142,7 @@ class Vendor extends CI_Controller
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Category removed Successfully");
                 } else {
                     http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -254,13 +254,13 @@ class Vendor extends CI_Controller
                                 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);

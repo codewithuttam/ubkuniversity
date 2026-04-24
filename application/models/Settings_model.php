@@ -8,7 +8,7 @@ class Settings_model extends CI_Model
 {
     function __construct()
     {
-		$this->load->database();
+        $this->load->database();
         parent::__construct();
     }
     public function update_settings($settingsDate,$branch_id)
@@ -22,6 +22,6 @@ class Settings_model extends CI_Model
         }
     }
 
-	
+    
 }
 ?>

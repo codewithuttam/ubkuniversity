@@ -57,7 +57,7 @@ define('REQUIRED_FIELD','please entered all required field');
 define('PLEASE_TRY_AGAIN','Sorry, please try again');
 define('NO_DATA_FOUND','No data found.');
 define('INVALID_PAGE_NUMBER','Invalid page number');
-define('INVALID_TOKEN','Invalid or expired token.');
+define('INVALID_TOKEN',INVALID_TOKEN);
 define('ASSESMENT_ADD_SUCCESSFULL','Assesment Added Succesfully');
 define('PRODUCT_ADDED_SUCCESSFULL','Product Added Succesfully');
 define('UPDATE_SUCCESSFULL','Updated successfully');
@@ -67,6 +67,10 @@ define('TRY_TO_UNAUTHORIZED_ACCESS','Try To unauthorized Access');
 define('INCORRECT_PASSWORD','Incorrect password');
 define('USER_NOT_FOUND','User not found');
 define('EXAM_NOT_FOUND','No Exam found');
+define('INVALID_BRANCH_ID','Invalid branch id');
+define('FIREBASE_JSON_FILE_NOT_UPLOADED','Firebase Json File not uploaded');
+define('NO_HOMWORK_FOUND','No Homework Found');
+define('HOMWORK_ADDED_SUCCESSFULL','Homework added Successfully');
 
 
 /*

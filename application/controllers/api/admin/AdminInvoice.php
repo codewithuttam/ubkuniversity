@@ -22,7 +22,7 @@ class AdminInvoice extends CI_Controller
        
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();

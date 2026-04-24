@@ -1,5 +1,7 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
@@ -20,7 +22,7 @@ class Settings extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             http_response_code('400');
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -46,7 +48,7 @@ class Settings extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -85,7 +87,7 @@ class Settings extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             http_response_code('400');
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             try {
                 $header = $this->input->request_headers();

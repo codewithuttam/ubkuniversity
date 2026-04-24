@@ -2,7 +2,7 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 class FeesCollection_model extends CI_Model
 {
@@ -62,10 +62,8 @@ class FeesCollection_model extends CI_Model
      }
      public function searchfeesByClassBatchDueDate($branchID, $years_months_days, $class, $section_id, $fk_batch_id, $academy_session_id)
      {
-          // echo 22222; exit;
           $this->db->distinct();
           $this->db->select('students.id,students.admission_no,students.roll_no,CONCAT(students.firstname," ",students.lastname) AS full_name ,students.father_name,students.guardian_phone,classes.class as class,sections.section as section,admission_details.payment_status as payment_status,admission_details.due_amount_payment_date as emi_date,admission_details.due_amount as amount,classes.id as class_id,sections.id as section_id');
-          // $this->db->select('students.id,students.admission_no,students.roll_no,CONCAT(students.firstname," ",students.lastname) AS full_name ,students.father_name,students.guardian_phone,classes.class,sections.section,admission_details.payment_status,count(students.id) as NoPaymentDue,admission_details.due_amount_payment_date as emi_date,admission_details.due_amount as amount,classes.id as class_id,sections.id as section_id');
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
@@ -75,28 +73,14 @@ class FeesCollection_model extends CI_Model
           if ($class != '') {
                $this->db->where('student_session.class_id', $class);
           }
-
           if ($section_id != "") {
                $this->db->where('student_session.section_id', $section_id);
           }
-          // if ($fk_batch_id != "") {
-          //      $this->db->where('student_session.fk_batch_id', $fk_batch_id);
-          // }
           $this->db->where('students.created_by', $branchID);
           $this->db->where('student_session.session_id', $academy_session_id);
           $this->db->from('students');
-          // $this->db->group_by(array(
-          //      'students.id',
-          //      'students.firstname',
-          //      'students.lastname',
-          //      'students.father_name',
-          //      'students.guardian_phone',
-          //      'students.admission_no',
-          //      'students.roll_no'
-          // ));
           $query = $this->db->get();
           return $query->result_array();
-          // print_r($data); exit;
      }
 
      public function searchfeesByClassBatchDueDate_rows($branchID, $years_months_days, $class, $section_id, $fk_batch_id, $academy_session_id)
@@ -115,14 +99,10 @@ class FeesCollection_model extends CI_Model
           if ($section_id != "") {
                $this->db->where('student_session.section_id', $section_id);
           }
-          // if ($fk_batch_id != "") {
-          //      $this->db->where("student_session.fk_batch_id", $fk_batch_id);
-          // }
           $this->db->where("student_session.session_id", $academy_session_id);
           $this->db->where('students.created_by', $branchID);
           $this->db->from('students');
           $query = $this->db->get();
-          // echo $this->db->last_query(); exit;
           return array('num_row' => $query->num_rows(), 'data' => array_column($query->result_array(), "id"));
      }
      public function searchfeesByDueDateStatus_rows($branchID, $years_months_days, $paymentStatus)
@@ -273,7 +253,6 @@ class FeesCollection_model extends CI_Model
           $this->db->join('classes', 'classes.id = fee_groups_feetype.class_id');
           $this->db->join('academy_years', 'academy_years.id = fee_groups_feetype.session_id');
           $query = $this->db->get();
-          //echo $this->db->last_query(); exit;
           $result = $query->num_rows();
           if ($result > 0) {
                return $query->result_array();
@@ -295,7 +274,6 @@ class FeesCollection_model extends CI_Model
           $this->db->join('classes', 'classes.id = fee_groups_feetype.class_id');
           $this->db->join('academy_years', 'academy_years.id = fee_groups_feetype.session_id');
           $query = $this->db->get();
-          // echo $this->db->last_query(); exit;
           return $query->result_array();
      }
      public function durationdata($id)
@@ -314,11 +292,11 @@ class FeesCollection_model extends CI_Model
      public function collect_payment($emi_id, $student_id, $collect_fess)
      {
           $this->db->trans_start();
-          $this->db->trans_strict(FALSE);
+          $this->db->trans_strict(false);
           $this->db->where('fk_student_id', $student_id);
           $this->db->where('id', $emi_id);
           if ($this->db->update('emi', $collect_fess)) {
-               if ($this->db->trans_status() === FALSE) {
+               if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
                } else {
@@ -333,7 +311,7 @@ class FeesCollection_model extends CI_Model
           $fees_recipt_id = '';
           if ($this->db->insert('fee_receipt', $payment_reciept)) {
                $fees_recipt_id = $this->db->insert_id();
-               if ($this->db->trans_status() === FALSE) {
+               if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
                } else {
@@ -409,10 +387,6 @@ class FeesCollection_model extends CI_Model
           $this->db->where('recipt_genrated', 'NO');
           $query = $this->db->get();
           $before_paymentgateway = $query->result_array();
-          //  echo "<pre>";
-          //  print_r($before_paymentgateway);exit;
-       
-
           if ($before_paymentgateway[0]['order_amount'] == $payment_reciept['receipt_amount']) {
              $payment_reciept['total_fine']=$before_paymentgateway[0]['total_fine'];
              $payment_reciept['fine_details']=$before_paymentgateway[0]['fine_details'];
@@ -420,12 +394,12 @@ class FeesCollection_model extends CI_Model
                $fees_recipt_id = '';
                if ($this->db->insert('fee_receipt', $payment_reciept)) {
                     $fees_recipt_id = $this->db->insert_id();
-                    if ($this->db->trans_status() === FALSE) {
+                    if ($this->db->trans_status() === false) {
                          $this->db->trans_rollback();
                          return false;
                     } else {
                          $all_collect = false;
-                         foreach ($fees_data as $key => $fees_masterData) {
+                         foreach ($fees_data as  $fees_masterData) {
                               if ($fees_masterData['fess_type'] == 'fess') {
                                    $collect_fess = array(
                                         'student_id ' => $student_id,
@@ -893,9 +867,7 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_receipt.addmission_id", $admission_id);
           $this->db->where("students.created_by", $branchID);
           $this->db->from('students');
-        //  $this->db->group_by('admission_fees_details.id');
           $query = $this->db->get();
-          //  echo $this->db->last_query(); exit;
           return $query->result_array();
      }
      public function paymentHistory($admission_id, $branchID)
@@ -905,7 +877,6 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_receipt.fk_branchID", $branchID);
           $this->db->from('fee_receipt');
           $query = $this->db->get();
-          //  echo $this->db->last_query(); exit;
           return $query->result_array();
      }
      public function paymentHistoryFeesMaster($receipt_id, $branchID)
@@ -935,7 +906,6 @@ class FeesCollection_model extends CI_Model
           $this->db->distinct();
           $this->db->select('fee_receipt.id as recipt_id,students.id as student_id,fee_receipt.payment_mode, students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,sections.section, fee_receipt.receipt_amount,fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_amount,fee_receipt.due_amount,admission_details.discount as emi_discount,admission_details.course_fees as total_payable_amount,admission_details.due_amount_payment_date,students.admission_no,fee_receipt.payment_status,admission_details.id as admission_id');
           $this->db->join('student_session', 'student_session.student_id = students.id');
-        //  $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
           $this->db->join('admission_details', 'admission_details.student_id  = students.id');
@@ -944,7 +914,6 @@ class FeesCollection_model extends CI_Model
           $this->db->where("student_session.session_id", $academy_session_id);
           $this->db->where("fee_receipt.academy_session_id", $academy_session_id);
           $this->db->from('students');
-         // $this->db->group_by(array('fee_receipt.id','admission_details.id'));
           $query = $this->db->get();
           return $query->result_array();
      }
@@ -1227,7 +1196,6 @@ class FeesCollection_model extends CI_Model
      public function getFeesTrasportPaidPrint($branchID, $fk_receipt_id)
      {
           $this->db->distinct();
-          // $this->db->select('students.id as student_id,students.admission_no,students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,sections.section,student_fees_master.fess_collect_date as emi_date, student_fees_master.amount as emi_amount,student_fees_master.late_fine,fee_receipt.receipt_amount,fee_receipt.receipt_no,fee_receipt.receipt_date,feetype.type as Fees_info,fee_receipt.payment_mode,fee_receipt.receipt_amount as total_amount,fee_receipt.receipt_amount as total_payable_amount,fee_receipt.notes as remarks,fee_receipt.fees_discount as emi_discount,fee_receipt.due_amount,student_fees_master.fee_collect_for,fee_receipt.total_payable_amount,fee_receipt.next_due_date as due_amount_payment_date');
           $this->db->select('students.id as student_id,students.admission_no,students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,sections.section,student_trasport_fees_master.id,student_trasport_fees_master.fk_student_id as student_id,student_trasport_fees_master.duration, student_trasport_fees_master.amount as emi_amount, student_trasport_fees_master.fees_name as Fees_info,student_trasport_fees_master.fess_collect_date,student_trasport_fees_master.fee_collect_for,fee_receipt.receipt_no,student_trasport_fees_master.late_fine,fee_receipt.receipt_amount as total_amount,fee_receipt.notes as remarks,fee_receipt.fees_discount as emi_discount,fee_receipt.total_payable_amount,fee_receipt.due_amount,fee_receipt.payment_mode,fee_receipt.fine_details');
           $this->db->join('fee_receipt', 'fee_receipt.id  = student_trasport_fees_master.fk_receipt_id');
           $this->db->join('students', 'students.id = student_trasport_fees_master.fk_student_id');
@@ -1239,35 +1207,9 @@ class FeesCollection_model extends CI_Model
           $this->db->where("fee_receipt.fk_branchID", $branchID);
           $this->db->from('student_trasport_fees_master');
           $query = $this->db->get();
-          $rows = $query->num_rows();
           return $query->result_array();
-          /*
-     
-     
-     
-     
-     
-         $this->db->distinct();
-         $this->db->select('students.id as student_id,students.admission_no,students.firstname,students.lastname,students.father_name,students.guardian_phone,classes.class,sections.section,student_fees_master.fess_collect_date as emi_date, student_fees_master.amount as emi_amount,student_fees_master.late_fine,fee_receipt.receipt_amount,fee_receipt.receipt_no,fee_receipt.receipt_date,feetype.type as Fees_info,fee_receipt.payment_mode,fee_receipt.receipt_amount as total_amount,fee_receipt.receipt_amount as total_payable_amount,fee_receipt.notes as remarks,fee_receipt.fees_discount as emi_discount,fee_receipt.due_amount,student_fees_master.fee_collect_for,fee_receipt.total_payable_amount,fee_receipt.next_due_date as due_amount_payment_date');
-         $this->db->join('student_session', 'student_session.student_id = students.id');
-         $this->db->join('student_fees_master', 'student_fees_master.student_id  = students.id');
-         $this->db->join('classes', 'classes.id = student_session.class_id');
-         $this->db->join('sections', 'sections.id = student_session.section_id');
-         $this->db->join('fee_receipt', 'fee_receipt.id = student_fees_master.fk_receipt_id');
-         $this->db->join('fee_groups_feetype', 'fee_groups_feetype.id = student_fees_master.fee_session_group_id');
-         $this->db->join('feetype', 'feetype.id = fee_groups_feetype.feetype_id');
-	    $this->db->where("fee_receipt.id",$receipt_id);
-	    $this->db->where("students.created_by",$branchID);
-         $this->db->from('students');
-         //$this->db->group_by('student_fees_master.id');
-         $query=$this->db->get();
-        // echo $this->db->last_query(); exit;
-         
-         return $query->result_array(); 
-     
-     
-     */
      }
+
      public function getFeesMasterPaidReports($branchID, $student_id, $academy_session_id)
      {
           $this->db->distinct();

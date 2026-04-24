@@ -1,5 +1,7 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
@@ -13,9 +15,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
             $this->load->model('Attendace_model');
-			$this->load->model('Student_model');
-			$this->load->model('Common_model');
-			$this->load->model('Staff_model');
-			$this->load->helper('Main_helper');
+            $this->load->model('Student_model');
+            $this->load->model('Common_model');
+            $this->load->model('Staff_model');
+            $this->load->helper('Main_helper');
         }
     }

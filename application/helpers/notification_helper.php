@@ -59,14 +59,13 @@ if (!function_exists('pushnotification')) {
 		curl_setopt($ch, CURLOPT_POST, true);
 		curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
 		curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fields));
 		$result = curl_exec($ch);
 		if ($result === false) {
 			die('FCM Send Error: ' . curl_error($ch));
 		}
-		curl_close($ch);
 		return true;
 	}
 }
@@ -78,12 +77,12 @@ if (!function_exists('pushnotificationCommunicationNew')) {
 		$firebase_json = $ci->Common_model->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
 
 		if (empty($firebase_json[0]['json_file'])) {
-			return json_encode(array('status' => 200, 'data' => "Firebase Json File not uploaded"));
-			die("Firebase Json File not uploaded");
+			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
+		
 		}
 		if (!file_exists(FCPATH . 'uploads/firebase-token/' . $firebase_json[0]['json_file'])) {
-			return json_encode(array('status' => 200, 'data' => "Firebase Json File not found!"));
-			die("Firebase Json File not found!");
+			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
+		
 		}
 
         $file_path=	FCPATH . 'uploads/firebase-token/' . $firebase_json[0]['json_file'];
@@ -99,8 +98,8 @@ if (!function_exists('pushnotificationCommunicationNew')) {
 			'Content-Type: application/json',
 			'Authorization: Bearer ' . $token['access_token']
 		]);
-		$CI = get_instance();
-		$CI->load->model('Notification_model');
+		$ci = get_instance();
+		$ci->load->model('Notification_model');
 
 		$datassss = [];
 		foreach ($target as $dt) {
@@ -124,17 +123,14 @@ if (!function_exists('pushnotificationCommunicationNew')) {
 			curl_setopt($ch, CURLOPT_POST, true);
 			curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 			curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-			curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+			curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
 			curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fields));
 			$result = curl_exec($ch);
 			$result = json_decode($result, true);
 			if (isset($result['error']['code']) && $result['error']['code'] == 400) {
 				$datassss[] = $dt;
-			} else {
-				
 			}
-			curl_close($ch);
 		}
 		return $datassss;
 	}
@@ -146,8 +142,8 @@ if (!function_exists('pushnotificationCommunication')) {
 		$CI = get_instance();
 		$firebase_json = $CI->Common_model->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
 		if (empty($firebase_json[0]['json_file'])) {
-			return json_encode(array('status' => 200, 'data' => "Firebase Json File not uploaded"));
-			exit;
+			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
+		
 		}
         $file_path=	FCPATH . 'uploads/firebase-token/' . $firebase_json[0]['json_file'];
     	$firebase = json_decode(file_get_contents($file_path), true);
@@ -189,13 +185,12 @@ if (!function_exists('pushnotificationCommunication')) {
 		curl_setopt($ch, CURLOPT_POST, true);
 		curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+	    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
 		curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fields));
 		$result = curl_exec($ch);
 		if ($result === false) {
 			die('FCM Send Error: ' . curl_error($ch));
 		}
-		curl_close($ch);
 	}
 }

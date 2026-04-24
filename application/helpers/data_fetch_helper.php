@@ -17,10 +17,10 @@ if (!function_exists('withpagination')) {
 			$totalPages = 1;
 		}
 		if ($totalRows == 0) {
-			$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+			$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 		} else {
 			if ($page <= 0 || $page > $totalPages) {
-				$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+				$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 			} else {
 				$offset = ($page - 1) * $perPage;
 				if ($data = $CI->Common_model->fetch_all_table_Pagination($table,  $condition, $perPage, $offset)) {
@@ -30,7 +30,7 @@ if (!function_exists('withpagination')) {
 						'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
 					);
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 				return $arr;
 			}
@@ -50,10 +50,10 @@ if (!function_exists('withpaginationJoin')) {
 			$totalPages = 1;
 		}
 		if ($totalRows == 0) {
-			$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+			$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 		} else {
 			if ($page <= 0 || $page > $totalPages) {
-				$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+				$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 			} else {
 				$offset = ($page - 1) * $perPage;
 				if ($data = $CI->Common_model->withpaginationJoin($table, $join_table, $join_condition, $condition,  $offset,$perPage,)) {
@@ -63,7 +63,7 @@ if (!function_exists('withpaginationJoin')) {
 						'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
 					);
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 				return $arr;
 			}
@@ -83,10 +83,10 @@ if (!function_exists('withpaginationMultipleJoin')) {
 			$totalPages = 1;
 		}
 		if ($totalRows == 0) {
-			$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+			$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 		} else {
 			if ($page <= 0 || $page > $totalPages) {
-				$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+				$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 			} else {
 				$offset = ($page - 1) * $perPage;
 				if ($data = $CI->Common_model->withpaginationMultipleJoin($table, $joins, $condition, $perPage, $offset, $select)) {
@@ -96,7 +96,7 @@ if (!function_exists('withpaginationMultipleJoin')) {
 						'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
 					);
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			}
 		}
@@ -115,7 +115,7 @@ if (!function_exists('withoutpagination')) {
 				'data' => $data,
 			);
 		} else {
-			$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+			$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 		}
 		return $arr;
 	}

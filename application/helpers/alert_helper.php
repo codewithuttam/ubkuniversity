@@ -2,12 +2,15 @@
     /*
 	Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 	© CODE COPY RIGHT: UBK INFOTCH PVT LTD
-	® ALL RIGHT RESERVED  
+	® ALL RIGHT RESERVED
+	® ALL RIGHT RESERVED
 */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 if (!function_exists('feesReciptalert')) {
     function feesReciptalert($type,$msg_type,$student_id,$amount,$receipt_no,$branchID,)
-    {           
+    {
             $dtNow = date('Y-m-d H:i:s');
             $CI =& get_instance();
             $CI->load->model('Common_model');

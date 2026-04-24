@@ -8,7 +8,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-
 class GeneralSettings extends CI_Controller
 {
 	public function __construct()
@@ -24,12 +23,12 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
 			if (empty($params['businessName']) || empty($params['businessAddress'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -48,7 +47,7 @@ class GeneralSettings extends CI_Controller
 							$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees added Successfully");
 						}
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -64,7 +63,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -89,17 +88,17 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params = $this->input->post();
 			$header = $this->input->request_headers();
 			if (empty($params['name']) || empty($params['currency']) || empty($params['code']) || empty($params['time_zone'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 					$branchID = $jwtData['ID'];
-					if ($this->input->post('late_absent_day') == NULL) {
+					if ($this->input->post('late_absent_day') == null) {
 						$late_absent_day = 3;
 					} else {
 						$late_absent_day = $this->input->post('late_absent_day');
@@ -136,7 +135,7 @@ class GeneralSettings extends CI_Controller
 
 					$json_file = $this->input->post('json_file');
 					if ($json = $this->Common_model->getimagebyID('json_file', 'settings', array('fk_branchId' => $branchID))) {
-						if ($json[0]['json_file'] != " " || $json[0]['json_file'] != NULL || !empty($json[0]['json_file'])) {
+						if ($json[0]['json_file'] != " " || $json[0]['json_file'] != null || !empty($json[0]['json_file'])) {
 							if ($json_file != $json[0]['json_file']) {
 								$fileToDelete = 'uploads/firebase-token/' . $json[0]['json_file'];
 								if (file_exists($fileToDelete)) {
@@ -147,7 +146,7 @@ class GeneralSettings extends CI_Controller
 					}
 					$logo = $this->input->post('logo');
 					if ($image = $this->Common_model->getimagebyID('logo', 'settings', array('fk_branchId' => $branchID))) {
-						if ($image[0]['logo'] != " " || $image[0]['logo'] != NULL || !empty($image[0]['logo'])) {
+						if ($image[0]['logo'] != " " || $image[0]['logo'] != null || !empty($image[0]['logo'])) {
 							if ($logo != $image[0]['logo']) {
 								$fileToDelete = 'uploads/branch/logo/' . $image[0]['logo'];
 								if (file_exists($fileToDelete)) {
@@ -162,10 +161,10 @@ class GeneralSettings extends CI_Controller
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => $data, 'inout_setting' => $inoutres, "msg" => "Organization settings added Successfully");
 						} else {
-							$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+							$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 						}
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -182,17 +181,16 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			if ($_FILES['file']['name'] != '') {
 				if (!is_dir('uploads/firebase-token/')) {
-					umask(0);
 					mkdir('uploads/firebase-token/', 0777);
 				}
 				$time = time();
 				$config['upload_path'] = 'uploads/firebase-token/';
 				$config['file_name'] = $time . $_FILES['file']['name'];
-				$UploadFile = $config['file_name'];
+				$uploadfile = $config['file_name'];
 				$config['allowed_types'] = 'json|JSON';
 				$config['image_library'] = 'gd2';
 				$config['overwrite'] = TRUE;
@@ -205,7 +203,7 @@ class GeneralSettings extends CI_Controller
 					exit;
 				} else {
 					$this->upload->initialize($config);
-					$source_image = realpath('uploads/firebase-token/' . $UploadFile);
+					$source_image = realpath('uploads/firebase-token/' . $uploadfile);
 					$config['image_library']   = 'gd2';
 					$config['source_image']    = $source_image;
 					$config['create_thumb']    = TRUE;
@@ -216,7 +214,7 @@ class GeneralSettings extends CI_Controller
 				}
 				$arr = array(
 					'Status' => "Success",
-					'data' => $UploadFile,
+					'data' => $uploadfile,
 					"msg" => "photo added successfully"
 				);
 			} else {
@@ -233,7 +231,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$postData   = json_decode(file_get_contents('php://input'), true);
 
@@ -241,7 +239,7 @@ class GeneralSettings extends CI_Controller
 			//	print_r($params);exit;
 			$header = $this->input->request_headers();
 			if (empty($params['Bussiness_name']) || empty($params['receipt_prefix']) || empty($params['Bussiness_address']) || empty($params['recipt_start_number']) || empty($params['offical_number'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -281,7 +279,7 @@ class GeneralSettings extends CI_Controller
 					// 	'fk_branchID' => $branchID
 					// );
 					if ($image = $this->Common_model->getimagebyID('fees_receipt_logo,principal_signature,manager_signature,stamp', 'fee_receipt_info', array('fk_branchId' => $branchID))) {
-						if ($image[0]['fees_receipt_logo'] != " " || $image[0]['fees_receipt_logo'] != NULL) {
+						if ($image[0]['fees_receipt_logo'] != " " || $image[0]['fees_receipt_logo'] != null) {
 							if ($params['fees_receipt_logo'] != $image[0]['fees_receipt_logo']) {
 								$fileToDelete = 'uploads/branch/logo/' . $image[0]['fees_receipt_logo'];
 								if (file_exists($fileToDelete)) {
@@ -289,7 +287,7 @@ class GeneralSettings extends CI_Controller
 								}
 							}
 						}
-						if ($image[0]['principal_signature'] != " " || $image[0]['principal_signature'] != NULL) {
+						if ($image[0]['principal_signature'] != " " || $image[0]['principal_signature'] != null) {
 							if ($params['principal_signature'] != $image[0]['principal_signature']) {
 								$fileToDelete = 'uploads/branch/logo/' . $image[0]['principal_signature'];
 								if (file_exists($fileToDelete)) {
@@ -297,7 +295,7 @@ class GeneralSettings extends CI_Controller
 								}
 							}
 						}
-						if ($image[0]['manager_signature'] != " " || $image[0]['manager_signature'] != NULL) {
+						if ($image[0]['manager_signature'] != " " || $image[0]['manager_signature'] != null) {
 							if ($params['manager_signature'] != $image[0]['manager_signature']) {
 								$fileToDelete = 'uploads/branch/logo/' . $image[0]['manager_signature'];
 								if (file_exists($fileToDelete)) {
@@ -305,7 +303,7 @@ class GeneralSettings extends CI_Controller
 								}
 							}
 						}
-						if ($image[0]['stamp'] != " " || $image[0]['stamp'] != NULL) {
+						if ($image[0]['stamp'] != " " || $image[0]['stamp'] != null) {
 							if ($params['stamp'] != $image[0]['stamp']) {
 								$fileToDelete = 'uploads/branch/logo/' . $image[0]['stamp'];
 								if (file_exists($fileToDelete)) {
@@ -329,7 +327,7 @@ class GeneralSettings extends CI_Controller
 							$arr = array('Status' => "Success", 'data' => $get_branch_data, 'genrall_settings' => $genrall_settings, "msg" => "Organization settings added Successfully");
 						}
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -344,7 +342,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -371,7 +369,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -396,7 +394,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -436,7 +434,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -464,7 +462,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -492,7 +490,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -520,7 +518,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -548,12 +546,12 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = $this->input->post();
 			$header = $this->input->request_headers();
 			if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -571,7 +569,7 @@ class GeneralSettings extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -586,12 +584,12 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = $this->input->post();;
 			$header = $this->input->request_headers();
 			if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -618,7 +616,7 @@ class GeneralSettings extends CI_Controller
 							$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
 						} else {
 							http_response_code('500');
-							$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+							$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 						}
 					} else {
 						//echo 111; exit;
@@ -641,12 +639,12 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = $this->input->post();;
 			$header = $this->input->request_headers();
 			if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -665,7 +663,7 @@ class GeneralSettings extends CI_Controller
 						);
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -680,7 +678,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -704,7 +702,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -722,7 +720,7 @@ class GeneralSettings extends CI_Controller
 					echo json_encode($data);
 					exit;
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -736,14 +734,14 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 
 			$header = $this->input->request_headers();
 
 			$session   = $this->input->post('session');
 			if (empty($session)) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -760,7 +758,7 @@ class GeneralSettings extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('failed' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -776,7 +774,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$page = $this->input->get('page');
 			$perPage = $this->input->get('per_page');
@@ -795,7 +793,7 @@ class GeneralSettings extends CI_Controller
 				echo json_encode($data);
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
 				exit;
 			}
 		}
@@ -804,7 +802,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			//	$params = $this->input->post();
 			$header = $this->input->request_headers();
@@ -821,7 +819,7 @@ class GeneralSettings extends CI_Controller
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
 				} else {
-					$arr = array('failed' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+					$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -836,13 +834,13 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			//$params = $_POST;
 			$header = $this->input->request_headers();
 			if (empty($params['title'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -860,7 +858,7 @@ class GeneralSettings extends CI_Controller
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -878,13 +876,13 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			//$params = $_POST;
 			$header = $this->input->request_headers();
 			if (empty($params['title'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -918,7 +916,7 @@ class GeneralSettings extends CI_Controller
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -934,7 +932,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -945,7 +943,7 @@ class GeneralSettings extends CI_Controller
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data,);
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -960,13 +958,13 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			//$params = $_POST;
 			$header = $this->input->request_headers();
 			if (empty($params['fees']) || empty($params['notice']) || empty($params['promotion'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -987,7 +985,7 @@ class GeneralSettings extends CI_Controller
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
 					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -1002,7 +1000,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1032,7 +1030,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1062,7 +1060,7 @@ class GeneralSettings extends CI_Controller
 	// {
 	// 	$method = $this->input->server('REQUEST_METHOD');
 	// 	if ($method != 'POST') {
-	// 		echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+	// 		echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 	// 	} else {
 	// 		$header= $this->input->request_headers();
 	// 		try{	
@@ -1094,7 +1092,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
@@ -1133,7 +1131,7 @@ class GeneralSettings extends CI_Controller
 
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1158,12 +1156,12 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
 			if (empty($params['name']) || empty($params['start_time']) || empty($params['end_time'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1191,7 +1189,7 @@ class GeneralSettings extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Shift added Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -1207,13 +1205,13 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$params   = $this->input->post();
 			$id 	 = $params['id'];
 			if (empty($params['name']) || empty($params['start_time']) || empty($params['end_time'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
 					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1238,7 +1236,7 @@ class GeneralSettings extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Shift updated Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} catch (Exception $e) {
 					http_response_code('401');
@@ -1254,7 +1252,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			$id = $this->input->get('id');
@@ -1286,7 +1284,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1310,7 +1308,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1342,7 +1340,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$page = $this->input->get('page');
 			$perPage = $this->input->get('per_page');
@@ -1358,11 +1356,11 @@ class GeneralSettings extends CI_Controller
 				}
 				$totalRows = $this->Common_model->getTotalRows("office_shifts", $branchID);
 				if ($totalRows == 0) {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				} else {
 					$totalPages = ceil($totalRows / $perPage);
 					if ($page <= 0 || $page > $totalPages) {
-						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+						$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 					} else {
 						$offset = ($page - 1) * $perPage;
 						if ($data = $this->GeneralSetting_model->fetchShifttable($branchID, $offset, $perPage)) {
@@ -1373,13 +1371,13 @@ class GeneralSettings extends CI_Controller
 								'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
 							);
 						} else {
-							$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+							$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 						}
 					}
 				}
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
 				exit;
 			}
 			echo json_encode($arr);
@@ -1389,7 +1387,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1409,11 +1407,11 @@ class GeneralSettings extends CI_Controller
 						'data' => $data,
 					);
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code(401);
-				echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
 				exit;
 			}
 			echo json_encode($arr);
@@ -1424,14 +1422,14 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params = $this->input->post();
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				if (empty($params['late_fine'])) {
-					$arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+					$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 				} else {
 					if ($jwtData['role'] == 'school') {
 						$staffID = '';
@@ -1451,7 +1449,7 @@ class GeneralSettings extends CI_Controller
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Late fine updated Successfully");
 					} else {
 						http_response_code('500');
-						$arr = array('failed' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+						$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				}
 			} catch (Exception $e) {
@@ -1467,7 +1465,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params = $this->input->post();
 			$header = $this->input->request_headers();
@@ -1496,7 +1494,7 @@ class GeneralSettings extends CI_Controller
 					$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "In Out Settings Updated");
 				} else {
 					http_response_code('500');
-					$arr = array('failed' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+					$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
@@ -1511,7 +1509,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -1546,7 +1544,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -1581,7 +1579,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$params   = json_decode(file_get_contents('php://input'), true);
 			$header = $this->input->request_headers();
@@ -1616,7 +1614,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1647,7 +1645,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1686,7 +1684,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1725,7 +1723,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1741,11 +1739,11 @@ class GeneralSettings extends CI_Controller
 				$perPage = $this->input->get('per_page');
 				$totalRows = $this->Common_model->getTotalRows("setting_payroll_allowances_dedection", $branchID);
 				if ($totalRows == 0) {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				} else {
 					$totalPages = ceil($totalRows / $perPage);
 					if ($page <= 0 || $page > $totalPages) {
-						$arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+						$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 					} else {
 						$offset = ($page - 1) * $perPage;
 						if ($data = $this->Common_model->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID))) {
@@ -1756,7 +1754,7 @@ class GeneralSettings extends CI_Controller
 								'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
 							);
 						} else {
-							$arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+							$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 						}
 					}
 				}
@@ -1772,7 +1770,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1809,7 +1807,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1841,17 +1839,16 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			if ($_FILES['file']['name'] != '') {
 				if (!is_dir('uploads/branch/signature/')) {
-					umask(0);
 					mkdir('uploads/branch/signature/', 0777);
 				}
 				$time = time();
 				$config['upload_path'] = 'uploads/branch/signature/';
 				$config['file_name'] = $time . $_FILES['file']['name'];
-				$UploadFile = $config['file_name'];
+				$uploadfile = $config['file_name'];
 				$config['allowed_types'] = 'gif|jpg|png|bmp|jpeg';
 				$config['image_library'] = 'gd2';
 				$config['overwrite'] = TRUE;
@@ -1867,7 +1864,7 @@ class GeneralSettings extends CI_Controller
 
 					$this->upload->initialize($config);
 
-					$source_image = realpath('uploads/branch/signature/' . $UploadFile);
+					$source_image = realpath('uploads/branch/signature/' . $uploadfile);
 					$config['image_library']   = 'gd2';
 					$config['source_image']    = $source_image;
 					$config['create_thumb']    = TRUE;
@@ -1877,7 +1874,7 @@ class GeneralSettings extends CI_Controller
 				}
 				$arr = array(
 					'Status' => "Success",
-					'data' => $UploadFile,
+					'data' => $uploadfile,
 					"msg" => "signature added successfully"
 				);
 			} else {
@@ -1895,7 +1892,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -1934,7 +1931,7 @@ class GeneralSettings extends CI_Controller
 
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -1967,7 +1964,7 @@ class GeneralSettings extends CI_Controller
 
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -1995,7 +1992,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -2025,7 +2022,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 			exit;
 		} else {
 			$header = $this->input->request_headers();
@@ -2058,7 +2055,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -2081,7 +2078,7 @@ class GeneralSettings extends CI_Controller
 	{
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'DELETE') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			try {
 				if ($this->Common_model->data_remove('setting_payroll_allowances_dedection', array('id' => $id))) {

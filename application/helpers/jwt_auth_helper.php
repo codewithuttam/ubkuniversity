@@ -1,5 +1,7 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 if (!function_exists('jwt_get_authorization_header')) {
     function jwt_get_authorization_header()

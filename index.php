@@ -69,7 +69,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 	}
 
     date_default_timezone_set("Asia/Kolkata");
-   //date_default_timezone_set("Asia/Kathmandu"); /* Nepal Time Zone*/
 	define('ENVIRONMENT', 'development');
 	//isset($_ENV['CI_ENV']) ? $_ENV['CI_ENV'] : (isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 
 
