@@ -14,10 +14,10 @@ class Student extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Student_model');
+        $this->load->model('StudentModel');
         $this->load->helper('main_helper');
-        $this->load->model('Common_model');
-        $this->load->model('FeesCollection_model');
+        $this->load->model('CommonModel');
+        $this->load->model('FeesCollectionModel');
         $this->load->library('PHPExcel');
     }
     public function addstudent()
@@ -37,10 +37,10 @@ class Student extends CI_Controller
                 $params = $this->input->post();
                 $check_uniqueEc = array('ec_no' => $params['ec_no'], 'created_by' => $branchID);
                 $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchID);
-                if ($this->Common_model->checkIsExist('students', $check_uniqueEc)) {
+                if ($this->CommonModel->checkIsExist('students', $check_uniqueEc)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'EC No is Already Exist'));
                     exit;
-                } else if ($this->Common_model->checkIsExist('students', $check_uniqueadmission_no)) {
+                } else if ($this->CommonModel->checkIsExist('students', $check_uniqueadmission_no)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
                     exit;
                 }
@@ -93,7 +93,7 @@ class Student extends CI_Controller
                         'is_active' => 'yes',
                         'created_by' => $branchID
                     );
-                    if ($inserted_id = $this->Common_model->data_insert('students', $student_data)) {
+                    if ($inserted_id = $this->CommonModel->data_insert('students', $student_data)) {
                         $student_login = array(
                             'created_byadmin' => $branchID,
                             'user_id' => $inserted_id,
@@ -119,9 +119,9 @@ class Student extends CI_Controller
                             'section_id' => $this->input->post('section_id'),
                             'admission_date' => $this->input->post('admission_date'),
                         );
-                        if ($this->Common_model->data_insert('student_session', $student_session)) {
-                            if ($this->Common_model->data_insert('student_history', $student_history)) {
-                                if ($this->Common_model->data_insert('users', $student_login)) {
+                        if ($this->CommonModel->data_insert('student_session', $student_session)) {
+                            if ($this->CommonModel->data_insert('student_history', $student_history)) {
+                                if ($this->CommonModel->data_insert('users', $student_login)) {
                                     http_response_code('200');
                                     $arr = array('Status' => "Success", 'data' => array('student_id' => $inserted_id), "msg" => "Student Admission Step 1 Basic Information Is Completed");
                                 }
@@ -160,7 +160,7 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Student_model->getlastrollByclassSection($class_id, $section_id, $branchID)) {
+                if ($data = $this->StudentModel->getlastrollByclassSection($class_id, $section_id, $branchID)) {
 
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'message' => 'Roll Number Fetched');
@@ -208,7 +208,7 @@ class Student extends CI_Controller
                     'Profile_status' => 'Pending',
                     'steps' => 2,
                 );
-                if ($this->Common_model->data_update('students', $student_data, array('id' => $params['student_id']))) {
+                if ($this->CommonModel->data_update('students', $student_data, array('id' => $params['student_id']))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
                 } else {
@@ -288,7 +288,7 @@ class Student extends CI_Controller
                         'status' => $payment_status,
                         'payment_date' => $receipt_date// date('Y-m-d H:i:s'),
                     );
-                    if ($admission_insert_data = $this->Student_model->student_Admission_emi($insert_array, $params['emi'], $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description,$active_session)) {
+                    if ($admission_insert_data = $this->StudentModel->student_Admission_emi($insert_array, $params['emi'], $collect_fess, $admissionFeesdetails,$previous_due,$previous_due_description,$active_session)) {
                         $payment_reciept = array(
                             'receipt_no' => receiptNumber($branchID),
                             'Fees_info' => 'Admission Fees',
@@ -307,7 +307,7 @@ class Student extends CI_Controller
                             'academy_session_id' => $active_session,
                             'addmission_id' => $admission_insert_data['addmissionID']
                         );
-                        if ($this->FeesCollection_model->add_receipt_transction($payment_reciept)) {
+                        if ($this->FeesCollectionModel->add_receipt_transction($payment_reciept)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", "data" => $admission_insert_data['addmissionID']);
                         } else {
@@ -346,7 +346,7 @@ class Student extends CI_Controller
                     'city' => $params['city'],
                     'pincode' => $params['pincode'],
                 );
-                if ($data = $this->Common_model->data_update('students', $data, array('id' => $studentID))) {
+                if ($data = $this->CommonModel->data_update('students', $data, array('id' => $studentID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Profile update successfully");
                 } else {
@@ -429,7 +429,7 @@ class Student extends CI_Controller
                 $active_session = $jwtData['active_session'];
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
-                $totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID = NULL, $sectionID = NULL, $keyword = NULL, $active_session);
+                $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID = null, $sectionID = null, $keyword = null, $active_session);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -438,7 +438,7 @@ class Student extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Student_model->fetchstudenttable($branchID, $offset, $perPage, $classID = NULL, $sectionID = NULL, $keyword = NULL, $active_session)) {
+                        if ($data = $this->StudentModel->fetchstudenttable($branchID, $offset, $perPage, $classID = null, $sectionID = null, $keyword = null, $active_session)) {
 
                             http_response_code('200');
                             $arr = array(
@@ -481,7 +481,7 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
-                $totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID, $sectionID, null, $active_session);
+                $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, null, $active_session);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -495,7 +495,7 @@ class Student extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Student_model->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $key = NULL, $active_session)) {
+                        if ($data = $this->StudentModel->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $key = null, $active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -539,7 +539,7 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
-                $totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID = NULL, $sectionID = NULL, $key, $active_session);
+                $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID = null, $sectionID = null, $key, $active_session);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -553,7 +553,7 @@ class Student extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Student_model->fetchstudenttableforList($branchID, $offset, $perPage, $classID = NULL, $sectionID = NULL, $key, $active_session)) {
+                        if ($data = $this->StudentModel->fetchstudenttableforList($branchID, $offset, $perPage, $classID = null, $sectionID = null, $key, $active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -599,7 +599,7 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
-                $totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID, $sectionID, $active_session);
+                $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, $active_session);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -613,7 +613,7 @@ class Student extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Student_model->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $active_session)) {
+                        if ($data = $this->StudentModel->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -662,15 +662,15 @@ class Student extends CI_Controller
                 $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchID);
             //    $check_aadhaar_no = array('aadhaar_number' => $params['aadhaar_number'], 'created_by' => $branchID);
 
-                if ($data = $this->Common_model->checkIsExistEdit('students', $check_uniqueEc, $studentID)) {
+                if ($data = $this->CommonModel->checkIsExistEdit('students', $check_uniqueEc, $studentID)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'EC No is Already Exist'));
                     exit;
                 }
-                else if ($this->Common_model->checkIsExistEdit('students', $check_uniqueadmission_no, $studentID)) {
+                else if ($this->CommonModel->checkIsExistEdit('students', $check_uniqueadmission_no, $studentID)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
                     exit;
                 } 
-                // else if ($this->Common_model->checkIsExistEdit('students', $check_aadhaar_no, $studentID)) {
+                // else if ($this->CommonModel->checkIsExistEdit('students', $check_aadhaar_no, $studentID)) {
                 //     echo json_encode(array('status' => 'failed', 'msg' => 'Aadhaar Number should be Unique'));
                 //     exit;
                 // } 
@@ -710,7 +710,7 @@ class Student extends CI_Controller
                         'signature' => $this->input->post('signature'),
                         'otherDoc' => $this->input->post('otherDoc')
                     );
-                    if ($image = $this->Common_model->getimagebyID('image,signature', 'students', array('id' => $studentID))) {
+                    if ($image = $this->CommonModel->getimagebyID('image,signature', 'students', array('id' => $studentID))) {
                         if (!empty($image[0]['image'])) {
                             if ($params['image'] != $image[0]['image']) {
                                 $fileToDelete = 'uploads/student/profile/' . $image[0]['image'];
@@ -735,10 +735,10 @@ class Student extends CI_Controller
                         'section_id' => $this->input->post('section_id'),
                     );
                     $checkUpdate = false;
-                    if ($data = $this->Common_model->data_update('students', $student_data, array('id' => $studentID))) {
+                    if ($data = $this->CommonModel->data_update('students', $student_data, array('id' => $studentID))) {
                         $checkUpdate = true;
                     }
-                    if ($this->Common_model->data_update('student_session', $student_session, array('student_id' => $studentID))) {
+                    if ($this->CommonModel->data_update('student_session', $student_session, array('student_id' => $studentID))) {
                         $checkUpdate = true;
                     }
                     if ($checkUpdate) {
@@ -793,12 +793,12 @@ class Student extends CI_Controller
                 );
 
                 $checkUpdate = false;
-                if ($data = $this->Common_model->data_update('students', $student_data, array('id' => $studentID))) {
+                if ($data = $this->CommonModel->data_update('students', $student_data, array('id' => $studentID))) {
                     $checkUpdate = true;
                 } else {
                     $checkUpdate = false;
                 }
-                if ($this->Common_model->data_update('student_session', $student_session, array('student_id' => $studentID))) {
+                if ($this->CommonModel->data_update('student_session', $student_session, array('student_id' => $studentID))) {
                     $checkUpdate = true;
                 } else {
                     $checkUpdate = false;
@@ -855,9 +855,9 @@ class Student extends CI_Controller
                     
                 );
 
-                if ($data = $this->Common_model->data_update('students', $student_data, array('id' => $params['id']))) {
+                if ($data = $this->CommonModel->data_update('students', $student_data, array('id' => $params['id']))) {
 
-                    $this->Common_model->data_update('users', array('username' => $this->input->post('guardian_phone')), array('user_id' => $params['id']));
+                    $this->CommonModel->data_update('users', array('username' => $this->input->post('guardian_phone')), array('user_id' => $params['id']));
 
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => array('student_id' => $data), "msg" => "Student Admission Step 2 Basic Information updated");
@@ -884,7 +884,7 @@ class Student extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_update('students',array('is_active'=>'no'),array('id'=>$id))) {
+                if ($data = $this->CommonModel->data_update('students',array('is_active'=>'no'),array('id'=>$id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -919,7 +919,7 @@ class Student extends CI_Controller
                 $active_session=$jwtData['active_session'];
 
                 $id = $params['id'];
-                if ($data = $this->Student_model->studentdata($id, $branchID, $active_session)) {
+                if ($data = $this->StudentModel->studentdata($id, $branchID, $active_session)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Student data for step 1");
                 } else {
@@ -955,7 +955,7 @@ class Student extends CI_Controller
                 }
                 $active_session=$jwtData['active_session'];
                 $id = $params['id'];
-                if ($data = $this->Student_model->studentdatastep2($id, $branchID, $active_session)) {
+                if ($data = $this->StudentModel->studentdatastep2($id, $branchID, $active_session)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Student data for step 1");
                 } else {
@@ -994,7 +994,7 @@ class Student extends CI_Controller
                     'steps' => 3,
                     'Profile_status' => 'Completed'
                 ];
-                if ($data = $this->Common_model->data_update('students', $update, array('id' => $params['arg']['student_id']))) {
+                if ($data = $this->CommonModel->data_update('students', $update, array('id' => $params['arg']['student_id']))) {
 
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'message' => 'Student Registered Successfully!');
@@ -1032,13 +1032,13 @@ class Student extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Student_model->getCourseofStudent($params['id'], $branchID)) {
+                if ($data = $this->StudentModel->getCourseofStudent($params['id'], $branchID)) {
                     foreach ($data as &$course) {
                         $course['fees_list'] = array();
                         $course['emi'] = array();
                         $courseID = $course['id'];
                         $addmissionID = $course['admission_detailsID'];
-                        if ($feesdata = $this->Student_model->getCourseFeesstructure($courseID, $branchID)) {
+                        if ($feesdata = $this->StudentModel->getCourseFeesstructure($courseID, $branchID)) {
                             foreach ($feesdata as $fee) {
                                 $course['fees_list'][] = array(
                                     'name' => $fee['title'],
@@ -1046,7 +1046,7 @@ class Student extends CI_Controller
                                 );
                             }
                         }
-                        if ($emiData = $this->Student_model->getemaiStructure($params['id'], $branchID, $addmissionID)) {
+                        if ($emiData = $this->StudentModel->getemaiStructure($params['id'], $branchID, $addmissionID)) {
                             foreach ($emiData as $emi) {
                                 $course['emi'][] = $emi;
                             }
@@ -1093,7 +1093,7 @@ class Student extends CI_Controller
                             echo json_encode($arr);
                             exit;
                         }else{
-                                if($this->Student_model->promotestudent($active_session,$session_id, $class_id, $students,$branchID)){
+                                if($this->StudentModel->promotestudent($active_session,$session_id, $class_id, $students,$branchID)){
                                     http_response_code('200');
                                     $arr = array('Status' => "success",'success'=>true, 'data' => [], "msg" => "Student Promoted Successfully.");
                                     echo json_encode($arr);
@@ -1144,7 +1144,7 @@ class Student extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Student_model->getTotalstudentHistory($branchID, $section_id, $class_id, $session);
+                $totalRows = $this->StudentModel->getTotalstudentHistory($branchID, $section_id, $class_id, $session);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1161,7 +1161,7 @@ class Student extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Student_model->studentHistory($offset, $perPage, $branchID, $section_id, $class_id, $session)) {
+                        if ($data = $this->StudentModel->studentHistory($offset, $perPage, $branchID, $section_id, $class_id, $session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -1234,7 +1234,7 @@ class Student extends CI_Controller
                                     $check_uniqueEc = array('ec_no' => $val['ec_no'], 'created_by' => $branchID);
                                     $check_uniqueadmission_no = array('admission_no' => $val['admission_no'], 'created_by' => $branchID);
 
-                                    if ($this->Common_model->checkIsExist('students', $check_uniqueadmission_no)) {
+                                    if ($this->CommonModel->checkIsExist('students', $check_uniqueadmission_no)) {
                                         echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique', 'data' => $check_uniqueadmission_no));
                                         //exit;
                                     } else {
@@ -1273,7 +1273,7 @@ class Student extends CI_Controller
 
                                         );
                                         //print_r($student_data);exit;
-                                        if ($this->Student_model->bulkupload($student_data, $class_id, $section_id, $active_session, $val['password'])) {
+                                        if ($this->StudentModel->bulkupload($student_data, $class_id, $section_id, $active_session, $val['password'])) {
                                             $all_insert = true;
                                         } else {
                                             $all_insert = true;
@@ -1365,7 +1365,7 @@ class Student extends CI_Controller
                 $class_id = $this->input->get("class");
                 $section_id = $this->input->get("section");
                 //print_r($_GET);exit;
-                if ($student_data = $this->Student_model->studentDropdown($branchID, $section_id, $class_id)) {
+                if ($student_data = $this->StudentModel->studentDropdown($branchID, $section_id, $class_id)) {
                     http_response_code('200');
                     echo json_encode($student_data);
                     exit;
@@ -1403,7 +1403,7 @@ class Student extends CI_Controller
                 $class_id = $params['class'];
                 $section_id = $params['section'];
                 //echo 1;exit;
-                if ($student_data = $this->Student_model->exportStudentdata($branchID, $section_id, $class_id)) {
+                if ($student_data = $this->StudentModel->exportStudentdata($branchID, $section_id, $class_id)) {
                     http_response_code('200');
                     echo json_encode(array("data" => $student_data, "count" => count($student_data)));
                     exit;
@@ -1436,7 +1436,7 @@ class Student extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Student_model->getLaststudentRollnumber($branchID)) {
+                if ($data = $this->StudentModel->getLaststudentRollnumber($branchID)) {
                     // print_r($data);exit;
                     $newrollnumber = $data['roll_no'] + 1;
                     http_response_code('200');
@@ -1511,7 +1511,7 @@ class Student extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Student_model->getstudentLeavelist($branchID, $class_id, $session, $section_id);
+                $totalRows = $this->StudentModel->getstudentLeavelist($branchID, $class_id, $session, $section_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1528,7 +1528,7 @@ class Student extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Student_model->getstudentLeavelist($branchID, $class_id, $session, $section_id, $offset, $perPage)) {
+                        if ($data = $this->StudentModel->getstudentLeavelist($branchID, $class_id, $session, $section_id, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -1574,7 +1574,7 @@ class Student extends CI_Controller
                 $student_id= $this->input->post('student_id');
                 $sibling_student_id= $this->input->post('sibling_student_id');
                 //print_r($student_id);exit;
-                if($this->Student_model->addSibling($student_id,$sibling_student_id))
+                if($this->StudentModel->addSibling($student_id,$sibling_student_id))
                 {
                    $arr = array(
                                 'Status' => "Success",
@@ -1614,13 +1614,13 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $student_id = $this->input->get('student_id');
-                if($all_sibling=$this->Student_model->siblingList_student_id($student_id))
+                if($all_sibling=$this->StudentModel->siblingList_student_id($student_id))
                 {
                    $studentid_data=[];
                     foreach($all_sibling as $key=>$value)
                     {
                         array_push($studentid_data,$value['student_id']);
-                        $data=$this->Student_model->siblingList_student_id($value['student_id']);
+                        $data=$this->StudentModel->siblingList_student_id($value['student_id']);
                          $s_ids = array_column($data, 'student_id');
                          foreach($s_ids as $key=>$s_id)
                          {
@@ -1628,7 +1628,7 @@ class Student extends CI_Controller
                          }
                     }
                     $student_ids = array_unique($studentid_data);
-                    $data=$this->Student_model->siblingListAll($student_ids,$student_id);
+                    $data=$this->StudentModel->siblingListAll($student_ids,$student_id);
                          $arr = array(
                                 'Status' => "Success",
                                 'data' => $data
@@ -1673,7 +1673,7 @@ class Student extends CI_Controller
                   'notes'=>$this->input->post('notes'),    
                   'medicine'=>$this->input->post('medicine')
                 );
-                if($this->Common_model->data_insert('student_health_report',$data))
+                if($this->CommonModel->data_insert('student_health_report',$data))
                 {
                     $arr = array(
                         'Status' => "Success",
@@ -1714,7 +1714,7 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                   $student_id = $this->input->get('student_id');
-                  if($data=$this->Student_model->StudentMedicineDetails($student_id))
+                  if($data=$this->StudentModel->StudentMedicineDetails($student_id))
                   {
                     $arr =  $data;
                   }else{
@@ -1749,7 +1749,7 @@ class Student extends CI_Controller
                 }
                 $class_id = $this->input->get('class_id');
                 $section_id = $this->input->get('section_id');
-                  if($data=$this->Student_model->allStudentMedicineDetails($branchID,$class_id,$section_id))
+                  if($data=$this->StudentModel->allStudentMedicineDetails($branchID,$class_id,$section_id))
                   {
                     $arr = array(
                         'Status' => "Success",
@@ -1803,7 +1803,7 @@ class Student extends CI_Controller
                         'govt_id_file'=>$this->input->post('govt_id_file'),
                     );
                 
-                  if($data=$this->Student_model->studentAuthorizedPersons($arr))
+                  if($data=$this->StudentModel->studentAuthorizedPersons($arr))
                   {
                     $arr = array(
                         'Status' => "Success",
@@ -1843,13 +1843,13 @@ class Student extends CI_Controller
                 }
                 $student_id = $this->input->get('student_id');
 
-                if($all_sibling=$this->Student_model->siblingList_student_id($student_id))
+                if($all_sibling=$this->StudentModel->siblingList_student_id($student_id))
                 {
                    $studentid_data=[];
                     foreach($all_sibling as $key=>$value)
                     {
                         array_push($studentid_data,$value['student_id']);
-                        $data=$this->Student_model->siblingList_student_id($value['student_id']);
+                        $data=$this->StudentModel->siblingList_student_id($value['student_id']);
                          $s_ids = array_column($data, 'student_id');
                          foreach($s_ids as $key=>$s_id)
                          {
@@ -1862,7 +1862,7 @@ class Student extends CI_Controller
                         $student_ids = array($student_id);
                 }
                 
-                if($data=$this->Student_model->studentAuthorizedPersonslist($student_ids))
+                if($data=$this->StudentModel->studentAuthorizedPersonslist($student_ids))
                 {
                     $arr = array(
                         'Status' => "Success",    
@@ -1900,9 +1900,9 @@ class Student extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if($data=$this->Student_model->studentGatePass($branchID))
+                if($data=$this->StudentModel->studentGatePass($branchID))
                 {
-                    $receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                    $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                     $arr = array(
                         'Status' => "Success",    
                         'data' => $data,
@@ -1943,11 +1943,11 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
             //$branchID=32;
-            $receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+            $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
             $offset = ($page - 1) * $perPage;
-            $totalRows=$this->Student_model->studentGatePassCount($branchID);
+            $totalRows=$this->StudentModel->studentGatePassCount($branchID);
             //echo $totalRows; exit;
             if($totalRows==0)
             {
@@ -1955,7 +1955,7 @@ class Student extends CI_Controller
                 
             }
                 $totalPages = ceil($totalRows / $perPage);   
-                if($data=$this->Student_model->studentGatePassList($branchID,$perPage,$offset))
+                if($data=$this->StudentModel->studentGatePassList($branchID,$perPage,$offset))
                 {
                     $arr = array(
                         'Status' => "Success",    
@@ -2014,7 +2014,7 @@ class Student extends CI_Controller
                 {
                     $update_arr['status']=$this->input->post('status');
                 }
-                if($this->Common_model->data_update('student_gatepass',$update_arr,array('id'=>$id)))
+                if($this->CommonModel->data_update('student_gatepass',$update_arr,array('id'=>$id)))
                 {
                     $arr=array('status' => 200,'data'=>[], 'message' => 'Data updated successfully.');
                 }else{
@@ -2048,7 +2048,7 @@ class Student extends CI_Controller
                 //$branchID=77;
                 $keywords=$this->input->get('keywords');
                 //echo $keywords;exit;
-                if($data=$this->Student_model->getstudentInfoDetialsByEcnoMobile($branchID,$keywords))
+                if($data=$this->StudentModel->getstudentInfoDetialsByEcnoMobile($branchID,$keywords))
                 {
                     $arr=array('status' => 200,'data'=>$data, 'message' => 'Data updated successfully.');
                 }else{
@@ -2092,7 +2092,7 @@ class Student extends CI_Controller
                 //$active_session = $jwtData['active_session'];
 
                 
-                $totalRows = $this->Student_model->getstudentTotalActiveSession($classID, $sectionID, $active_session);
+                $totalRows = $this->StudentModel->getstudentTotalActiveSession($classID, $sectionID, $active_session);
                 //echo $totalRows; exit;
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
@@ -2106,7 +2106,7 @@ class Student extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Student_model->cureentSessionStudentList($offset, $perPage, $classID, $sectionID, $active_session)) {
+                        if ($data = $this->StudentModel->cureentSessionStudentList($offset, $perPage, $classID, $sectionID, $active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

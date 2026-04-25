@@ -15,10 +15,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Common_model');
-            $this->load->model('Attendace_model');
-            $this->load->model('Staff_model');
-            $this->load->model('Homework_model');
+            $this->load->model('CommonModel');
+            $this->load->model('AttendaceModel');
+            $this->load->model('StaffModel');
+            $this->load->model('HomeworkModel');
             $this->load->helper('Main_helper');
         }
         public function index()
@@ -37,7 +37,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $this->input->get('staffID');
                     
 
-                       if($class_count = $this->Homework_model->getHomeWorkCount($branchID,$month,$year,$staffID))
+                       if($class_count = $this->HomeworkModel->getHomeWorkCount($branchID,$month,$year,$staffID))
                        {
                          http_response_code('200');
                          $arr = array('Status' => "Success",'data' => $class_count);
@@ -66,7 +66,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $branchID = $jwtData['branchID'];
                         $homeworkdate = $this->input->get('homeworkdate');
                         $staffID = $this->input->get('staffID');
-                       if($class_count = $this->Homework_model->getHomeWorkCountDaily($branchID,$homeworkdate,$staffID))
+                       if($class_count = $this->HomeworkModel->getHomeWorkCountDaily($branchID,$homeworkdate,$staffID))
                        {
                          http_response_code('200');
                          $arr = array('Status' => "Success",'data' => $class_count);
@@ -99,7 +99,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $month = $this->input->get('month');
                         $year = $this->input->get('year');
                         $years_month=$year.'-'.$month;
-                       if($class_count = $this->Homework_model->homeworklistmontly($branchID,$class_id,$session_id,$staffID,$years_month))
+                       if($class_count = $this->HomeworkModel->homeworklistmontly($branchID,$class_id,$session_id,$staffID,$years_month))
                        {
                          http_response_code('200');
                          $arr = array('Status' => "Success",'data' => $class_count);
@@ -130,7 +130,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $session_id = $this->input->get('session_id');
                         $staffID = $this->input->get('staffID');
                         $homework_date=$this->input->get('homework_date');
-                       if($class_count = $this->Homework_model->homeworklistDaily($branchID,$class_id,$session_id,$staffID,$homework_date))
+                       if($class_count = $this->HomeworkModel->homeworklistDaily($branchID,$class_id,$session_id,$staffID,$homework_date))
                        {
                          http_response_code('200');
                          $arr = array('Status' => "Success",'data' => $class_count);
@@ -158,7 +158,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $branchID = $jwtData['branchID'];
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
-                $totalRows = $this->Common_model->getstaffteacher($branchID); 
+                $totalRows = $this->CommonModel->getstaffteacher($branchID); 
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
@@ -173,7 +173,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $offset = ($page - 1) * $perPage;
                          $roleID=3;
                         $header = $this->input->request_headers();
-                        if($data = $this->Staff_model->stafflistteacher($branchID,$offset,$perPage,$roleID)){    
+                        if($data = $this->StaffModel->stafflistteacher($branchID,$offset,$perPage,$roleID)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",

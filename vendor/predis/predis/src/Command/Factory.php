@@ -121,10 +121,10 @@ abstract class Factory implements FactoryInterface
      * commands before their newly created instances are returned to the caller
      * of "create()".
      *
-     * A NULL value can be used to effectively unset any processor if previously
+     * A null value can be used to effectively unset any processor if previously
      * set for the command factory.
      *
-     * @param ProcessorInterface|null $processor Command processor or NULL value.
+     * @param ProcessorInterface|null $processor Command processor or null value.
      */
     public function setProcessor(?ProcessorInterface $processor): void
     {

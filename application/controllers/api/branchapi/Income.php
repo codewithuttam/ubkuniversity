@@ -15,8 +15,8 @@ class Income extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('IncomeExpense_model');
-        $this->load->model('Common_model');
+        $this->load->model('IncomeExpenseModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
     }
 
@@ -64,7 +64,7 @@ class Income extends CI_Controller
                         'transaction_date' => date('Y-m-d'),
                         'fk_branchID' => $branchID,
                     );
-                    if ($data = $this->IncomeExpense_model->addincome($income_data, $transactionData)) {
+                    if ($data = $this->IncomeExpenseModel->addincome($income_data, $transactionData)) {
                         $income_data['id'] = $data;
                         http_response_code('200');
                         $arr = array(
@@ -111,8 +111,8 @@ class Income extends CI_Controller
                         'amount' => $params['amount'],
                         'documents' => $params['doc'],
                     );
-                    if ($image = $this->Common_model->getimagebyID('documents', 'income', array('id' => $params['id']))) {
-                        if ($image[0]['documents'] != " " || $image[0]['documents'] != NULL) {
+                    if ($image = $this->CommonModel->getimagebyID('documents', 'income', array('id' => $params['id']))) {
+                        if ($image[0]['documents'] != " " || $image[0]['documents'] != null) {
                             if ($params['doc'] != $image[0]['documents']) {
                                 $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['documents'];
                                 if (file_exists($fileToDelete)) {
@@ -121,7 +121,7 @@ class Income extends CI_Controller
                             }
                         }
                     }
-                    if ($this->Common_model->data_update('income', $inserted_data, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('income', $inserted_data, array('id' => $params['id']))) {
                         $inserted_data['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array(
@@ -161,7 +161,7 @@ class Income extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if (isset($all) && $all == 'YES') {
-                    if ($data = $this->Common_model->fetchfrontofficeAllDdata('income', $branchID)) {
+                    if ($data = $this->CommonModel->fetchfrontofficeAllDdata('income', $branchID)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -172,7 +172,7 @@ class Income extends CI_Controller
                     }
                     exit;
                 } else {
-                    $totalRows = $this->Common_model->getTotalRows('income', $branchID);
+                    $totalRows = $this->CommonModel->getTotalRows('income', $branchID);
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -189,7 +189,7 @@ class Income extends CI_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->IncomeExpense_model->fetchIncometable($branchID, $offset, $perPage)) {
+                            if ($data = $this->IncomeExpenseModel->fetchIncometable($branchID, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -227,7 +227,7 @@ class Income extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('income', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('income', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -251,7 +251,7 @@ class Income extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->IncomeExpense_model->deleteIncome($id)) {
+                if ($data = $this->IncomeExpenseModel->deleteIncome($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -291,7 +291,7 @@ class Income extends CI_Controller
                         'description' => $params['description'],
                         'fk_branchID' => $branchID
                     );
-                    if ($data = $this->Common_model->data_insert('income_head', $data)) {
+                    if ($data = $this->CommonModel->data_insert('income_head', $data)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -338,7 +338,7 @@ class Income extends CI_Controller
                         'income_category' => $params['incomehead'],
                         'description' => $params['description'],
                     );
-                    if ($data = $this->Common_model->data_update('income_head', $data, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('income_head', $data, array('id' => $params['id']))) {
 
                         $arr = array(
                             'Status' => "Success",
@@ -381,7 +381,7 @@ class Income extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('income_head', $branchID, 'id', 'income_category')) {
+                if ($data = $this->CommonModel->getdropdown('income_head', $branchID, 'id', 'income_category')) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -414,7 +414,7 @@ class Income extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if (isset($all) && $all == 'YES') {
-                    if ($data = $this->Common_model->fetchfrontofficeAllDdata('income_head', $branchID)) {
+                    if ($data = $this->CommonModel->fetchfrontofficeAllDdata('income_head', $branchID)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -425,7 +425,7 @@ class Income extends CI_Controller
                     }
                     exit;
                 } else {
-                    $totalRows = $this->Common_model->getTotalRows('income_head', $branchID);
+                    $totalRows = $this->CommonModel->getTotalRows('income_head', $branchID);
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -442,7 +442,7 @@ class Income extends CI_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->Common_model->fetchfrontofficetable('income_head', $branchID, $offset, $perPage)) {
+                            if ($data = $this->CommonModel->fetchfrontofficetable('income_head', $branchID, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -480,7 +480,7 @@ class Income extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('income_head', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('income_head', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -504,7 +504,7 @@ class Income extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($this->Common_model->data_remove('income_head', array("id" => $id))) {
+                if ($this->CommonModel->data_remove('income_head', array("id" => $id))) {
                     http_response_code('200');
                     $arr = new stdClass;
                 } else {
@@ -538,7 +538,7 @@ class Income extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->IncomeExpense_model->getTotalRowsofincome($branchID, $from_date, $to_date);
+                $totalRows = $this->IncomeExpenseModel->getTotalRowsofincome($branchID, $from_date, $to_date);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -555,7 +555,7 @@ class Income extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->IncomeExpense_model->fetchRowsofincome($branchID, $offset, $perPage, $from_date, $to_date)) {
+                        if ($data = $this->IncomeExpenseModel->fetchRowsofincome($branchID, $offset, $perPage, $from_date, $to_date)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

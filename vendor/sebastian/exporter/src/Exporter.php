@@ -31,7 +31,7 @@ class Exporter
      * The output of this method is similar to the output of print_r(), but
      * improved in various aspects:
      *
-     *  - NULL is rendered as "null" (instead of "")
+     *  - null is rendered as "null" (instead of "")
      *  - TRUE is rendered as "true" (instead of "1")
      *  - FALSE is rendered as "false" (instead of "")
      *  - Strings are always quoted with single quotes

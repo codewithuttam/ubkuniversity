@@ -59,7 +59,7 @@ class CI_Cache_redis extends CI_Driver
 	protected static $_default_config = array(
 		'socket_type' => 'tcp',
 		'host' => '127.0.0.1',
-		'password' => NULL,
+		'password' => null,
 		'port' => 6379,
 		'timeout' => 0
 	);
@@ -273,7 +273,7 @@ class CI_Cache_redis extends CI_Driver
 	 * @return	array
 	 * @see		Redis::info()
 	 */
-	public function cache_info($type = NULL)
+	public function cache_info($type = null)
 	{
 		return $this->_redis->info();
 	}

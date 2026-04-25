@@ -15,9 +15,9 @@ class Dashboard extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Dashboard_model');
+        $this->load->model('DashboardModel');
         $this->load->helper('Main_helper');
-        $this->load->model('Common_model');
+        $this->load->model('CommonModel');
         $this->load->library('RedisLib');
     }
 
@@ -52,20 +52,20 @@ class Dashboard extends CI_Controller
                     http_response_code('200');
                     echo $dashboard_data;
                     } else {
-                        $data['student'] = $this->Dashboard_model->gettotalstudent($branchID, $active_session);
-                        $data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
-                        $data['teacher'] = $this->Dashboard_model->gettotalteacher($branchID);
-                        $data['student_present'] = $this->Dashboard_model->todayattendenceCount($branchID,);
-                        $data['teacher_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID, 3);
-                        $data['student_absent'] = $this->Dashboard_model->todayabsentCount($branchID);
+                        $data['student'] = $this->DashboardModel->gettotalstudent($branchID, $active_session);
+                        $data['staff'] = $this->DashboardModel->gettotalstaff($branchID);
+                        $data['teacher'] = $this->DashboardModel->gettotalteacher($branchID);
+                        $data['student_present'] = $this->DashboardModel->todayattendenceCount($branchID,);
+                        $data['teacher_present'] = $this->DashboardModel->teacherAttendanceCount($branchID, 3);
+                        $data['student_absent'] = $this->DashboardModel->todayabsentCount($branchID);
                         $teacher_absent = $data['teacher'] - $data['teacher_present'];
                         $data['teacher_absent'] = $teacher_absent;
-                        $data['perday_income'] = $this->Dashboard_model->gettodayincome($branchID);
-                        $data['perday_expense'] = $this->Dashboard_model->gettodayexpense($branchID);
-                        $data['monthly_income'] = $this->Dashboard_model->getmonthlyincome($branchID);
-                        $data['monthly_expense'] = $this->Dashboard_model->getmonthlyexpense($branchID);
-                        $data['staff_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID);
-                        $data['branch_notification'] = $this->Dashboard_model->branchNotificationCount($branchID);
+                        $data['perday_income'] = $this->DashboardModel->gettodayincome($branchID);
+                        $data['perday_expense'] = $this->DashboardModel->gettodayexpense($branchID);
+                        $data['monthly_income'] = $this->DashboardModel->getmonthlyincome($branchID);
+                        $data['monthly_expense'] = $this->DashboardModel->getmonthlyexpense($branchID);
+                        $data['staff_present'] = $this->DashboardModel->teacherAttendanceCount($branchID);
+                        $data['branch_notification'] = $this->DashboardModel->branchNotificationCount($branchID);
                         $staff_absent = $data['staff'] - $data['staff_present'];
                         $data['staff_absent'] = $staff_absent;
                         $this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
@@ -94,7 +94,7 @@ class Dashboard extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $data = $this->Dashboard_model->branchStatus($branchID);
+                $data = $this->DashboardModel->branchStatus($branchID);
                 http_response_code('200');
                 $arr = array(
                     'Status' => "Success",
@@ -125,8 +125,8 @@ class Dashboard extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                $totalIncome = $this->Dashboard_model->getIncomeAndFeeCollectionForBranch($branch_id);
-                $totalExpense = $this->Dashboard_model->getExpenseForBranch($branch_id);
+                $totalIncome = $this->DashboardModel->getIncomeAndFeeCollectionForBranch($branch_id);
+                $totalExpense = $this->DashboardModel->getExpenseForBranch($branch_id);
                 $mergedData = [];
                 foreach ($totalIncome as $item) {
                     $month = $item['month'];
@@ -195,7 +195,7 @@ class Dashboard extends CI_Controller
                 }
                 $active_session_raw = $this->input->get('session_id');
                 $active_session = is_numeric($active_session_raw) ? intval($active_session_raw) : 0;
-                if ($admission_report = $this->Dashboard_model->getpaymentreceivePiechartforAdmin($branch_id, $active_session)) {
+                if ($admission_report = $this->DashboardModel->getpaymentreceivePiechartforAdmin($branch_id, $active_session)) {
                     if (count($admission_report) > 0) {
                         $labels = array_column($admission_report, 'payment_mode');
                         $values = array_column($admission_report, 'total_amount');
@@ -253,8 +253,8 @@ class Dashboard extends CI_Controller
                 } else {
                     $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
                 }
-                $data['notifications'] = $this->Dashboard_model->getDetailsBranchNotification($branchID);
-                $data['noti_count'] = $this->Dashboard_model->branchNotificationCount($branchID);
+                $data['notifications'] = $this->DashboardModel->getDetailsBranchNotification($branchID);
+                $data['noti_count'] = $this->DashboardModel->branchNotificationCount($branchID);
 
                 http_response_code('200');
                 $arr = array(

@@ -14,8 +14,8 @@ class Payrole extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('HumanResource_model');
-        $this->load->model('Staff_model');
+        $this->load->model('HumanResourceModel');
+        $this->load->model('StaffModel');
         $this->load->helper('main_helper');
         $this->load->helper('payrole_helper');
     }
@@ -34,10 +34,10 @@ class Payrole extends CI_Controller
                 $branchID = $jwtData['branchID'];
                 $academy_session_id = $this->input->get("session_id");
                 $role_id = '';
-                $session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                 $session_end = $session_details[0]['end_date'];
                 $session_start = $session_details[0]['start_date'];
-                if ($staff_data = $this->Staff_model->getAllstaffData($staff_id, $role_id, $branchID)) {
+                if ($staff_data = $this->StaffModel->getAllstaffData($staff_id, $role_id, $branchID)) {
                     $i = 1;
                     foreach ($staff_data as $key => $staffdata) {
                         $session_start_date = $session_start;
@@ -46,8 +46,8 @@ class Payrole extends CI_Controller
                             $session_start_date = $joiningdate;
                         }
                         $staff_data[$key]['index'] = $i;
-                        $get_paid = $this->Payroll_model->staffpayrolepaid_report($session_start_date, $session_end, $staff_id);
-                        $get_due = $this->Payroll_model->staffpayroledue_report($session_start_date, $session_end, $staff_id);
+                        $get_paid = $this->PayrollModel->staffpayrolepaid_report($session_start_date, $session_end, $staff_id);
+                        $get_due = $this->PayrollModel->staffpayroledue_report($session_start_date, $session_end, $staff_id);
 
                         if ($get_paid) {
                             $staff_data[$key]["paid"] = $get_paid;
@@ -96,10 +96,10 @@ class Payrole extends CI_Controller
                 $year   = $this->input->get('year');
                 $month   = $this->input->get('month');
                 $sessionID  = $this->input->get('session_id');
-                if ($data = $this->HumanResource_model->getstaffpayrolldetails($staffID, $branchID, $year, $month)) {
-                    $data[0]['allallowence'] = $this->HumanResource_model->getstaffAllowenece($staffID, $branchID);
-                    $data[0]['deduction'] = $this->HumanResource_model->getstaffdeduction($staffID, $branchID);
-                    $leave = $this->HumanResource_model->stafftotalLeave($staffID, $branchID, $year, $month);
+                if ($data = $this->HumanResourceModel->getstaffpayrolldetails($staffID, $branchID, $year, $month)) {
+                    $data[0]['allallowence'] = $this->HumanResourceModel->getstaffAllowenece($staffID, $branchID);
+                    $data[0]['deduction'] = $this->HumanResourceModel->getstaffdeduction($staffID, $branchID);
+                    $leave = $this->HumanResourceModel->stafftotalLeave($staffID, $branchID, $year, $month);
                     $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $staffID, $sessionID, $branchID);
                     $children = array();
                     if ($staffPayroleDetails) {
@@ -150,7 +150,7 @@ class Payrole extends CI_Controller
                 $session = $this->input->get('session');
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
-                $staffData = $this->HumanResource_model->checkjoiningdate($staffID, $branchID, $year_month);
+                $staffData = $this->HumanResourceModel->checkjoiningdate($staffID, $branchID, $year_month);
                 if (empty($staffData)) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
@@ -188,9 +188,9 @@ class Payrole extends CI_Controller
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $academy_session_id  = $this->input->get('session_id');
-                $session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                 $session_start = $session_details[0]['start_date'];
-                $staffDetails = $this->Common_model->fetch_all_table_new('staff', array('id' => $staffID));
+                $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $staffID));
                 if (empty($staffDetails)) {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
                     http_response_code('200');

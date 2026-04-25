@@ -6,8 +6,8 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Student_model');
-            $this->load->model('Library_model');
+            $this->load->model('StudentModel');
+            $this->load->model('LibraryModel');
         }
 
         public function index()
@@ -23,7 +23,7 @@
                     {
                         $studentID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
-                        if ($data = $this->Library_model->issuedbooklist($studentID,$branchID)) {
+                        if ($data = $this->LibraryModel->issuedbooklist($studentID,$branchID)) {
                             foreach ($data as &$book) {
                                 $returnDate = strtotime($book['return_date']);
                                 $currentDate = time();

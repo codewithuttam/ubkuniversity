@@ -14,8 +14,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('FeesCollection_model');
-            $this->load->model('Common_model');
+            $this->load->model('FeesCollectionModel');
+            $this->load->model('CommonModel');
              $this->load->helper('main_helper');
              $this->load->helper('fees_helper');
         }
@@ -37,9 +37,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }
                     $duration= $this->input->get("duration");
                     $academy_session_id = $this->input->get("session_id");
-                    $getTransaction = $this->Report_model->getTransactionReports($branchID,$academy_session_id,$duration);
-                    $creditData = $this->Report_model->getTransactionCredit($branchID,$academy_session_id,$duration);
-                    $debitData =  $this->Report_model->getTransactionDebit($branchID,$academy_session_id,$duration);
+                    $getTransaction = $this->ReportModel->getTransactionReports($branchID,$academy_session_id,$duration);
+                    $creditData = $this->ReportModel->getTransactionCredit($branchID,$academy_session_id,$duration);
+                    $debitData =  $this->ReportModel->getTransactionDebit($branchID,$academy_session_id,$duration);
                     if(count($getTransaction)>0)
                     {
                         $totalCredit=$creditData[0]['total_credit'];

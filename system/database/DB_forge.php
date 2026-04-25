@@ -145,7 +145,7 @@ abstract class CI_DB_forge {
 	protected $_unsigned		= TRUE;
 
 	/**
-	 * NULL value representation in CREATE/ALTER TABLE statements
+	 * null value representation in CREATE/ALTER TABLE statements
 	 *
 	 * @var	string
 	 */
@@ -564,7 +564,7 @@ abstract class CI_DB_forge {
 	 * @param	string	$_after	Column for AFTER clause (deprecated)
 	 * @return	bool
 	 */
-	public function add_column($table, $field, $_after = NULL)
+	public function add_column($table, $field, $_after = null)
 	{
 		// Work-around for literal column definitions
 		is_array($field) OR $field = array($field);
@@ -572,7 +572,7 @@ abstract class CI_DB_forge {
 		foreach (array_keys($field) as $k)
 		{
 			// Backwards-compatibility work-around for MySQL/CUBRID AFTER clause (remove in 3.1+)
-			if ($_after !== NULL && is_array($field[$k]) && ! isset($field[$k]['after']))
+			if ($_after !== null && is_array($field[$k]) && ! isset($field[$k]['after']))
 			{
 				$field[$k]['after'] = $_after;
 			}
@@ -725,11 +725,11 @@ abstract class CI_DB_forge {
 
 			$field = array(
 				'name'			=> $key,
-				'new_name'		=> isset($attributes['NAME']) ? $attributes['NAME'] : NULL,
-				'type'			=> isset($attributes['TYPE']) ? $attributes['TYPE'] : NULL,
+				'new_name'		=> isset($attributes['NAME']) ? $attributes['NAME'] : null,
+				'type'			=> isset($attributes['TYPE']) ? $attributes['TYPE'] : null,
 				'length'		=> '',
 				'unsigned'		=> '',
-				'null'			=> NULL,
+				'null'			=> null,
 				'unique'		=> '',
 				'default'		=> '',
 				'auto_increment'	=> '',
@@ -752,20 +752,20 @@ abstract class CI_DB_forge {
 
 			$this->_attr_default($attributes, $field);
 
-			if (isset($attributes['NULL']))
+			if (isset($attributes['null']))
 			{
-				if ($attributes['NULL'] === TRUE)
+				if ($attributes['null'] === TRUE)
 				{
 					$field['null'] = empty($this->_null) ? '' : ' '.$this->_null;
 				}
 				else
 				{
-					$field['null'] = ' NOT NULL';
+					$field['null'] = ' NOT null';
 				}
 			}
 			elseif ($create_table === TRUE)
 			{
-				$field['null'] = ' NOT NULL';
+				$field['null'] = ' NOT null';
 			}
 
 			$this->_attr_auto_increment($attributes, $field);
@@ -899,12 +899,12 @@ abstract class CI_DB_forge {
 
 		if (array_key_exists('DEFAULT', $attributes))
 		{
-			if ($attributes['DEFAULT'] === NULL)
+			if ($attributes['DEFAULT'] === null)
 			{
 				$field['default'] = empty($this->_null) ? '' : $this->_default.$this->_null;
 
-				// Override the NULL attribute if that's our default
-				$attributes['NULL'] = TRUE;
+				// Override the null attribute if that's our default
+				$attributes['null'] = TRUE;
 				$field['null'] = empty($this->_null) ? '' : ' '.$this->_null;
 			}
 			else

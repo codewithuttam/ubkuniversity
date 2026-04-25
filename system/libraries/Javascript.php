@@ -747,11 +747,11 @@ class CI_Javascript {
 	 * @param	bool	match array types (defaults to objects)
 	 * @return	string	a json formatted string
 	 */
-	public function generate_json($result = NULL, $match_array_type = FALSE)
+	public function generate_json($result = null, $match_array_type = FALSE)
 	{
 		// JSON data can optionally be passed to this function
 		// either as a database result object or an array, or a user supplied array
-		if ($result !== NULL)
+		if ($result !== null)
 		{
 			if (is_object($result))
 			{
@@ -837,7 +837,7 @@ class CI_Javascript {
 	 */
 	protected function _prep_args($result, $is_key = FALSE)
 	{
-		if ($result === NULL)
+		if ($result === null)
 		{
 			return 'null';
 		}

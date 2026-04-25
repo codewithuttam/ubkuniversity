@@ -186,7 +186,7 @@ class Description implements \Reflector
      * Sets the docblock this tag belongs to.
      *
      * @param DocBlock $docblock The new docblock this description belongs to.
-     *     Setting NULL removes any association.
+     *     Setting null removes any association.
      *
      * @return $this
      */

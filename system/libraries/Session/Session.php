@@ -655,7 +655,7 @@ class CI_Session {
 			return session_id();
 		}
 
-		return NULL;
+		return null;
 	}
 
 	// ------------------------------------------------------------------------
@@ -742,13 +742,13 @@ class CI_Session {
 	 * Legacy CI_Session compatibility method
 	 *
 	 * @param	string	$key	Session data key
-	 * @return	mixed	Session data value or NULL if not found
+	 * @return	mixed	Session data value or null if not found
 	 */
-	public function userdata($key = NULL)
+	public function userdata($key = null)
 	{
 		if (isset($key))
 		{
-			return isset($_SESSION[$key]) ? $_SESSION[$key] : NULL;
+			return isset($_SESSION[$key]) ? $_SESSION[$key] : null;
 		}
 		elseif (empty($_SESSION))
 		{
@@ -784,7 +784,7 @@ class CI_Session {
 	 * @param	mixed	$value	Value to store
 	 * @return	void
 	 */
-	public function set_userdata($data, $value = NULL)
+	public function set_userdata($data, $value = null)
 	{
 		if (is_array($data))
 		{
@@ -861,15 +861,15 @@ class CI_Session {
 	 * Legacy CI_Session compatibility method
 	 *
 	 * @param	string	$key	Session data key
-	 * @return	mixed	Session data value or NULL if not found
+	 * @return	mixed	Session data value or null if not found
 	 */
-	public function flashdata($key = NULL)
+	public function flashdata($key = null)
 	{
 		if (isset($key))
 		{
 			return (isset($_SESSION['__ci_vars'], $_SESSION['__ci_vars'][$key], $_SESSION[$key]) && ! is_int($_SESSION['__ci_vars'][$key]))
 				? $_SESSION[$key]
-				: NULL;
+				: null;
 		}
 
 		$flashdata = array();
@@ -896,7 +896,7 @@ class CI_Session {
 	 * @param	mixed	$value	Value to store
 	 * @return	void
 	 */
-	public function set_flashdata($data, $value = NULL)
+	public function set_flashdata($data, $value = null)
 	{
 		$this->set_userdata($data, $value);
 		$this->mark_as_flash(is_array($data) ? array_keys($data) : $data);
@@ -925,15 +925,15 @@ class CI_Session {
 	 * Legacy CI_Session compatibility method
 	 *
 	 * @param	string	$key	Session data key
-	 * @return	mixed	Session data value or NULL if not found
+	 * @return	mixed	Session data value or null if not found
 	 */
-	public function tempdata($key = NULL)
+	public function tempdata($key = null)
 	{
 		if (isset($key))
 		{
 			return (isset($_SESSION['__ci_vars'], $_SESSION['__ci_vars'][$key], $_SESSION[$key]) && is_int($_SESSION['__ci_vars'][$key]))
 				? $_SESSION[$key]
-				: NULL;
+				: null;
 		}
 
 		$tempdata = array();
@@ -961,7 +961,7 @@ class CI_Session {
 	 * @param	int	$ttl	Time-to-live in seconds
 	 * @return	void
 	 */
-	public function set_tempdata($data, $value = NULL, $ttl = 300)
+	public function set_tempdata($data, $value = null, $ttl = 300)
 	{
 		$this->set_userdata($data, $value);
 		$this->mark_as_temp(is_array($data) ? array_keys($data) : $data, $ttl);

@@ -14,11 +14,11 @@ class Staffpayrole extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('HumanResource_model');
-        $this->load->model('Attendace_model');
-        $this->load->model('Staff_model');
-        $this->load->model('Common_model');
-        $this->load->model('Branch_model');
+        $this->load->model('HumanResourceModel');
+        $this->load->model('AttendaceModel');
+        $this->load->model('StaffModel');
+        $this->load->model('CommonModel');
+        $this->load->model('BranchModel');
         $this->load->helper('main_helper');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
@@ -44,13 +44,13 @@ class Staffpayrole extends CI_Controller
                 $base = date("$year-$month");
                 $curDateMonth = date("Y-m");
                 //echo base_url();exit;
-                if($activeDA = $this->HumanResource_model->getactiveDAdetails($branchID))
+                if($activeDA = $this->HumanResourceModel->getactiveDAdetails($branchID))
                 {
                     $activeDApercentage = $activeDA[0]['da_percentage'];
                 }else{
                     $activeDApercentage = '0';
                 }
-                if($announcedDA = $this->HumanResource_model->getannounceDAdetails($branchID)){
+                if($announcedDA = $this->HumanResourceModel->getannounceDAdetails($branchID)){
                     $announcedDApercentage = $announcedDA[0]['da_percentage'];
                     $announced_date = $announcedDA[0]['announced_date'];
 
@@ -65,7 +65,7 @@ class Staffpayrole extends CI_Controller
                     $increment_percentage = '0';
                     $differenceInMonths ='0';
                 }
-                if($data = $this->HumanResource_model->gettotalstaffData($role,$branchID,$base))
+                if($data = $this->HumanResourceModel->gettotalstaffData($role,$branchID,$base))
                 {
                     $children = array();
                     foreach($data as $key=> $staff){
@@ -135,7 +135,7 @@ class Staffpayrole extends CI_Controller
                     ///print_r($jwtData);
                     // if($jwtData['role'] == 'staff')
                     // {
-                        if ($data = $this->Branch_model->getroletabelforBranch($branchID)) {
+                        if ($data = $this->BranchModel->getroletabelforBranch($branchID)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => $data);
                             echo json_encode($arr); exit;
@@ -168,7 +168,7 @@ class Staffpayrole extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $branchID = $jwtData['branchID'];
-                    $totalRows = $this->Staff_model->getTotalRowsofstaff($branchID,$RoleID); 
+                    $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID,$RoleID); 
                     $totalPages = ceil($totalRows / $perPage);
                     if ($totalRows == 0) {
                         $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
@@ -182,7 +182,7 @@ class Staffpayrole extends CI_Controller
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if($data = $this->Staff_model->fetchstafftable($branchID,$offset,$perPage,$RoleID)){    
+                            if($data = $this->StaffModel->fetchstafftable($branchID,$offset,$perPage,$RoleID)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",

@@ -57,7 +57,7 @@ define('REQUIRED_FIELD','please entered all required field');
 define('PLEASE_TRY_AGAIN','Sorry, please try again');
 define('NO_DATA_FOUND','No data found.');
 define('INVALID_PAGE_NUMBER','Invalid page number');
-define('INVALID_TOKEN',INVALID_TOKEN);
+define('INVALID_TOKEN','Invalid token');
 define('ASSESMENT_ADD_SUCCESSFULL','Assesment Added Succesfully');
 define('PRODUCT_ADDED_SUCCESSFULL','Product Added Succesfully');
 define('UPDATE_SUCCESSFULL','Updated successfully');

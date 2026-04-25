@@ -14,8 +14,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-             $this->load->model('Payroll_model');
-             $this->load->model('Staff_model');
+             $this->load->model('PayrollModel');
+             $this->load->model('StaffModel');
              $this->load->helper('main_helper');
              $this->load->helper('fees_helper');
         }
@@ -35,7 +35,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $search_date_end =$duration[1];
                     $start_date = date('Y-m', strtotime($search_date_start));
                     $end_date = date('Y-m', strtotime($search_date_end));
-                    if($get_paid = $this->Payroll_model->staffpayrollReportEmployee($start_date, $end_date, $staff_id))
+                    if($get_paid = $this->PayrollModel->staffpayrollReportEmployee($start_date, $end_date, $staff_id))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success","data"=>$get_paid);

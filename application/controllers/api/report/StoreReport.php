@@ -15,8 +15,8 @@ class StoreReport extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Common_model');
-        $this->load->model('Store_model');
+        $this->load->model('CommonModel');
+        $this->load->model('StoreModel');
         $this->load->helper('main_helper');
     }
         public function stock_report()
@@ -37,7 +37,7 @@ class StoreReport extends CI_Controller
                     }
                     $product_id=$this->input->get('product_id');
                     $duration=$this->input->get('duration');
-                        $stock_report=$this->Store_model->getStockLedgerReport($branchID,$product_id,$duration);
+                        $stock_report=$this->StoreModel->getStockLedgerReport($branchID,$product_id,$duration);
                         if($stock_report){
                             http_response_code('200');
                             $arr = array('Status' => "Success","data"=>$stock_report);

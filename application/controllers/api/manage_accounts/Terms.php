@@ -12,8 +12,8 @@ class Terms extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         // header('Content-Type: application/json'); 
         //date_default_timezone_set("Asia/Kolkata");
-        $this->load->model('Accounts_model');
-        $this->load->model('Common_model');
+        $this->load->model('AccountsModel');
+        $this->load->model('CommonModel');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
         //header('Access-Control-Max-Age: 1000');
@@ -57,7 +57,7 @@ class Terms extends CI_Controller
                         'type' => $params['type'],
                         'terms_type' => $params['terms_type']
                     );
-                    if ($data = $this->Common_model->data_insert('transaction_terms', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('transaction_terms', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Terms added Successfully");
@@ -107,7 +107,7 @@ class Terms extends CI_Controller
                         'type' => $params['type'],
                         'terms_type' => $params['terms_type']
                     );
-                    if ($data = $this->Common_model->data_update('transaction_terms', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('transaction_terms', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Terms updated Successfully");
@@ -143,7 +143,7 @@ class Terms extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('transaction_terms', array('id' => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('transaction_terms', array('id' => $id))) {
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
@@ -170,7 +170,7 @@ class Terms extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('transaction_terms', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('transaction_terms', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -203,7 +203,7 @@ class Terms extends CI_Controller
     //                 $staffID = $jwtData['ID'];
     //                 $branchID = $jwtData['branchID'];
     //             }
-    //             if ($data = $this->Common_model->getdropdown('accounts_group', $branchID, 'id', 'group_name')) {
+    //             if ($data = $this->CommonModel->getdropdown('accounts_group', $branchID, 'id', 'group_name')) {
     //                 http_response_code('200');
     //                 echo json_encode($data);
     //                 exit;
@@ -242,7 +242,7 @@ class Terms extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 // echo 1;exit;
-                $totalRows = $this->Accounts_model->getTotalRows('transaction_terms', $company_id,array('type' => $type));
+                $totalRows = $this->AccountsModel->getTotalRows('transaction_terms', $company_id,array('type' => $type));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -255,7 +255,7 @@ class Terms extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Accounts_model->fetchfrontofficetable('transaction_terms', $company_id, $offset, $perPage,array('type' => $type))) {
+                        if ($data = $this->AccountsModel->fetchfrontofficetable('transaction_terms', $company_id, $offset, $perPage,array('type' => $type))) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -296,7 +296,7 @@ class Terms extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('transaction_terms', array('fk_companyID' => $company_id,'type' => $type))) {
+                if ($data = $this->CommonModel->getdatabyID('transaction_terms', array('fk_companyID' => $company_id,'type' => $type))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;

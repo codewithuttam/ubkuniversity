@@ -9,8 +9,8 @@ class Ebooklist extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Student_model');
-        $this->load->model('Common_model');
+        $this->load->model('StudentModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
     }
@@ -30,7 +30,7 @@ class Ebooklist extends CI_Controller
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page');
-                    $totalRows = $this->Student_model->getstudentEbooklist($branchID, $studentID);
+                    $totalRows = $this->StudentModel->getstudentEbooklist($branchID, $studentID);
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -47,7 +47,7 @@ class Ebooklist extends CI_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->Student_model->getstudentEbooklist($branchID, $studentID, $offset, $perPage)) {
+                            if ($data = $this->StudentModel->getstudentEbooklist($branchID, $studentID, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -90,7 +90,7 @@ class Ebooklist extends CI_Controller
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page');
-                    $totalRows = $this->Student_model->getNoteBookListRows($branchID, $studentID);
+                    $totalRows = $this->StudentModel->getNoteBookListRows($branchID, $studentID);
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -107,7 +107,7 @@ class Ebooklist extends CI_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->Student_model->getNotebookList($branchID, $studentID, $offset, $perPage)) {
+                            if ($data = $this->StudentModel->getNotebookList($branchID, $studentID, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",

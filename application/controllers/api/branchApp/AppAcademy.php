@@ -12,12 +12,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Academy_model');
-            $this->load->model('Common_model');
-            $this->load->model('Student_model');
-            $this->load->model('Branch_model');  
-            $this->load->model('Staff_model');  
-            $this->load->model('SuperAdmin_model');
+            $this->load->model('AcademyModel');
+            $this->load->model('CommonModel');
+            $this->load->model('StudentModel');
+            $this->load->model('BranchModel');  
+            $this->load->model('StaffModel');  
+            $this->load->model('SuperAdminModel');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
@@ -41,7 +41,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     {
                         $staffID = '';
                         $branchID = $jwtData['ID'];
-                        if($data = $this->Academy_model->classdropdownlist($branchID))
+                        if($data = $this->AcademyModel->classdropdownlist($branchID))
                         {
                             http_response_code('200');
                                $arr = array('Status' => "Success",'data' => $data,);
@@ -83,7 +83,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if($data = $this->Academy_model->fetchalldropdown('sections',$branchID)){
+                    if($data = $this->AcademyModel->fetchalldropdown('sections',$branchID)){
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
                     } else {
@@ -117,7 +117,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $branchID = $jwtData['branchID'];
                     }
                     $class_id=$this->input->get('class_id');
-                    if ($section_details = $this->Academy_model->searchsectionoftheClass($class_id,$branchID)) {
+                    if ($section_details = $this->AcademyModel->searchsectionoftheClass($class_id,$branchID)) {
                         $arr = array('Status' => "Success",'data' => $section_details,);
                     } else {
                         $arr = array('Status' => "Failed",'data' => [],"msg" => "No section found");
@@ -148,7 +148,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $class_id= $this->input->get("class_id");
                         $section_id= $this->input->get("section_id");
                         //print_r($_GET);exit;
-                        if($student_data=$this->Student_model->studentDropdown($branchID,$section_id,$class_id))
+                        if($student_data=$this->StudentModel->studentDropdown($branchID,$section_id,$class_id))
                         {
                             $arr = array('Status' => "Success",'data' => $student_data,);
                         }else{
@@ -195,7 +195,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $branchID = $jwtData['branchID'];
                     }
 
-                    if($arr = $this->Academy_model->categoryDropdownNew($branchID))
+                    if($arr = $this->AcademyModel->categoryDropdownNew($branchID))
                     {
                         http_response_code('200');
                     
@@ -251,7 +251,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'end_date' => $newEndDate,
                             'created_by' => $branchID,
                         );
-                        if ($data = $this->Academy_model->addholiday($holidaysData)) {
+                        if ($data = $this->AcademyModel->addholiday($holidaysData)) {
                             $holidaysData['id'] = $data;
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => [$holidaysData],"msg" => "Holiday Added Successfully");
@@ -303,7 +303,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'end_date' => $newEndDate,
                             'created_by' => $branchID,
                         );
-                        if ($data = $this->Academy_model->addholiday($holidaysData)) {
+                        if ($data = $this->AcademyModel->addholiday($holidaysData)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => $holidaysData,"msg" => "Holiday Added Successfully");
                         } else {
@@ -346,7 +346,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'start_date' => $newStartDate,
                             'end_date' => $newEndDate,
                         );
-                        if($data = $this->Common_model->data_update('holidays',$holidaysData,array('id'=>$id))){
+                        if($data = $this->CommonModel->data_update('holidays',$holidaysData,array('id'=>$id))){
                             $holidaysData['id'] = $id;
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => [$holidaysData],"msg" => "Holidays updated Successfully");
@@ -374,7 +374,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     try
                     {    
                         $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                        if($data = $this->Common_model->fetch_all_table_new('holidays',array('id'=>$id))){
+                        if($data = $this->CommonModel->fetch_all_table_new('holidays',array('id'=>$id))){
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => $data,"msg" => "Holidays updated Successfully");
                         } else {
@@ -402,7 +402,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try
                 {    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data = $this->SuperAdmin_model->common_delete($id,'holidays')){
+                    if($data = $this->SuperAdminModel->common_delete($id,'holidays')){
                         http_response_code('200');
                         $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     }else{
@@ -438,7 +438,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    $totalRows = $this->Academy_model->getTotalRowsofholiday($branchID);
+                    $totalRows = $this->AcademyModel->getTotalRowsofholiday($branchID);
                     $totalPages = ceil($totalRows / $perPage);
                     if ($totalRows == 0) {
                         $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
@@ -448,7 +448,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if($data = $this->Frontoffice_model->fetchenquirytable($branchID,$offset,$perPage)){    
+                            if($data = $this->FrontofficeModel->fetchenquirytable($branchID,$offset,$perPage)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -480,7 +480,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $branchID = $jwtData['ID'];
                     if($jwtData['role'] == 'school')
                     {
-                        if ($data = $this->Branch_model->getroletabelforBranch($branchID)) {
+                        if ($data = $this->BranchModel->getroletabelforBranch($branchID)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => $data);
                             echo json_encode($arr); exit;
@@ -514,7 +514,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     $branchID = $jwtData['branchID'];
-                    $totalRows = $this->Staff_model->getTotalRowsofstaff($branchID,$RoleID); 
+                    $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID,$RoleID); 
                     $totalPages = ceil($totalRows / $perPage);
                     if ($totalRows == 0) {
                         $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
@@ -528,7 +528,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if($data = $this->Staff_model->fetchstafftable($branchID,$offset,$perPage,$RoleID)){    
+                            if($data = $this->StaffModel->fetchstafftable($branchID,$offset,$perPage,$RoleID)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",

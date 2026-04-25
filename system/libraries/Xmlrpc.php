@@ -386,7 +386,7 @@ class CI_Xmlrpc {
 	 */
 	public function timeout($seconds = 5)
 	{
-		if ($this->client !== NULL && is_int($seconds))
+		if ($this->client !== null && is_int($seconds))
 		{
 			$this->client->timeout = $seconds;
 		}
@@ -927,7 +927,7 @@ class XML_RPC_Response
 	 * @param	mixed	$array
 	 * @return	array
 	 */
-	public function decode($array = NULL)
+	public function decode($array = null)
 	{
 		$CI =& get_instance();
 
@@ -1321,7 +1321,7 @@ class XML_RPC_Message extends CI_Xmlrpc
 				$this->xh[$the_parser]['isf'] = 1;
 				break;
 			case 'PARAM':
-				$this->xh[$the_parser]['value'] = NULL;
+				$this->xh[$the_parser]['value'] = null;
 				break;
 			case 'VALUE':
 				$this->xh[$the_parser]['vt'] = 'value';
@@ -1350,8 +1350,8 @@ class XML_RPC_Message extends CI_Xmlrpc
 				// Set name of <member> to nothing to prevent errors later if no <name> is found
 				$this->xh[$the_parser]['valuestack'][0]['name'] = '';
 
-				// Set NULL value to check to see if value passed for this param/member
-				$this->xh[$the_parser]['value'] = NULL;
+				// Set null value to check to see if value passed for this param/member
+				$this->xh[$the_parser]['value'] = null;
 				break;
 			case 'DATA':
 			case 'METHODCALL':

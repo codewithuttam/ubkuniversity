@@ -160,7 +160,7 @@ class CI_DB_ibase_driver extends CI_DB {
 	{
 		if (ibase_commit($this->_ibase_trans))
 		{
-			$this->_ibase_trans = NULL;
+			$this->_ibase_trans = null;
 			return TRUE;
 		}
 
@@ -178,7 +178,7 @@ class CI_DB_ibase_driver extends CI_DB {
 	{
 		if (ibase_rollback($this->_ibase_trans))
 		{
-			$this->_ibase_trans = NULL;
+			$this->_ibase_trans = null;
 			return TRUE;
 		}
 
@@ -276,7 +276,7 @@ class CI_DB_ibase_driver extends CI_DB {
 					WHEN 37 THEN \'VARCHAR\'
 					WHEN 40 THEN \'CSTRING\'
 					WHEN 261 THEN \'BLOB\'
-					ELSE NULL
+					ELSE null
 				END AS "type",
 				"fields"."RDB$FIELD_LENGTH" AS "max_length",
 				"rfields"."RDB$DEFAULT_VALUE" AS "default"

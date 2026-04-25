@@ -747,7 +747,7 @@ if ( ! function_exists('set_select'))
 		{
 			return $CI->form_validation->set_select($field, $value, $default);
 		}
-		elseif (($input = $CI->input->post($field, FALSE)) === NULL)
+		elseif (($input = $CI->input->post($field, FALSE)) === null)
 		{
 			return ($default === TRUE) ? ' selected="selected"' : '';
 		}

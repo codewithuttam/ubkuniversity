@@ -12,10 +12,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Exam_model');
-            $this->load->model('Common_model');
-            $this->load->model('Branch_model');
-            $this->load->model('Attendace_model');
+            $this->load->model('ExamModel');
+            $this->load->model('CommonModel');
+            $this->load->model('BranchModel');
+            $this->load->model('AttendaceModel');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
@@ -51,7 +51,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'title' => $params['title'],
                         'remarks' => $params['remarks'],
                     );
-                    if ($data = $this->Common_model->data_insert('observation_type', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('observation_type', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $insert_array,"msg" => "Exam Type added Successfully");
@@ -89,7 +89,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount("observation_type", array("fk_branchID" => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount("observation_type", array("fk_branchID" => $branchID));
                 if($totalRows > $perPage ){
                     $totalPages = ceil($totalRows / $perPage);
                 }else{
@@ -103,7 +103,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $arr = array('Status' => "Failed",'data' => [],'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;    
-                        if ($data = $this->Common_model->fetch_all_table_Pagination('observation_type',  array("fk_branchID" => $branchID), $perPage, $offset)) {
+                        if ($data = $this->CommonModel->fetch_all_table_Pagination('observation_type',  array("fk_branchID" => $branchID), $perPage, $offset)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -140,7 +140,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'title' => $params['title'],
                         'remarks' => $params['remarks']
                     );
-                    if($data = $this->Common_model->data_update('observation_type',$insert_array,array('id'=>$params['id']))){
+                    if($data = $this->CommonModel->data_update('observation_type',$insert_array,array('id'=>$params['id']))){
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Exam Type updated Successfully");
@@ -176,7 +176,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('observation_type',array("id" => $id,"fk_branchID" => $branchID),$branchID))
+                if ($data = $this->CommonModel->getdatabyID('observation_type',array("id" => $id,"fk_branchID" => $branchID),$branchID))
                 {    
                     http_response_code('200');
                     echo json_encode($data);exit;
@@ -202,7 +202,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             try
             {    
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($data = $this->Common_model->data_remove('observation_type',array("id" => $id))){
+                if($data = $this->CommonModel->data_remove('observation_type',array("id" => $id))){
                     http_response_code('200');
                     $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                 }else{
@@ -237,7 +237,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if($data = $this->Common_model->commonDropdown('observation_type',array("fk_branchID" => $branchID),'id as value ,title as label'))
+                if($data = $this->CommonModel->commonDropdown('observation_type',array("fk_branchID" => $branchID),'id as value ,title as label'))
                 {
                     http_response_code('200');
                     echo json_encode($data);exit;
@@ -285,7 +285,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 'description' => $params['description'],
                                 'fk_branchId' => $branchID,
                             );
-                            if ($fk_observation_id = $this->Common_model->data_insert('observation',$insert_array)) {
+                            if ($fk_observation_id = $this->CommonModel->data_insert('observation',$insert_array)) {
                                 if (isset($params['observation'])) {
                                     foreach($params['observation'] as $assesments){
                                         $data = array(
@@ -294,7 +294,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                             'ful_marks' => $assesments['marks'],
                                             'passing_marks' => $assesments['passing_marks'],
                                             );
-                                        if ($subjectID = $this->Common_model->data_insert('assign_observation', $data)) {
+                                        if ($subjectID = $this->CommonModel->data_insert('assign_observation', $data)) {
                                             $result = true;
                                         }
                                     }
@@ -360,7 +360,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 'description' => $params['description'],
                                 'fk_branchId' => $branchID,
                             );
-                            $this->Common_model->data_update('observation',$insert_array,array('id' => $id));
+                            $this->CommonModel->data_update('observation',$insert_array,array('id' => $id));
                             if (isset($params['observation'])) {
                                 foreach($params['observation'] as $observation){
                                     $data = array(
@@ -370,11 +370,11 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                         'passing_marks' => $observation['passing_marks'],
                                         );
                                     if(($observation['id']) != null){
-                                        $this->Common_model->data_update('assign_observation',$data,array('id' => $observation['id']));
+                                        $this->CommonModel->data_update('assign_observation',$data,array('id' => $observation['id']));
                                         $result = true;
                                     }else{
                                         //$data['fk_assesment_id'] = $id;
-                                        $subjectID = $this->Common_model->data_insert('assign_observation', $data);
+                                        $subjectID = $this->CommonModel->data_insert('assign_observation', $data);
                                         $result = true;
                                     }
                                 }
@@ -413,7 +413,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header = $this->input->request_headers();
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($data = $this->Exam_model->deleteObservation($id)) {
+                    if ($data = $this->ExamModel->deleteObservation($id)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                     } else {
@@ -447,12 +447,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $branchID = $jwtData['branchID'];
                     }
                     $i=1;
-                    if($observations_list=$this->Exam_model->getObservationlist($branchID))
+                    if($observations_list=$this->ExamModel->getObservationlist($branchID))
                     {    
                         foreach($observations_list as $key=>$observations)
                         {
                             $observations_list[$key]['index']=$i;
-                            $assignedObservation=$this->Exam_model->getAssignedObservation($observations['id'],$branchID);
+                            $assignedObservation=$this->ExamModel->getAssignedObservation($observations['id'],$branchID);
 
                             $observations_list[$key]['children']= $assignedObservation;
                             $i++;
@@ -491,9 +491,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $branchID = $jwtData['branchID'];
                     }
                     $id = $this->input->get('id');
-                    if ($data = $this->Common_model->fetch_all_table_new('observation',array('id'=>$id))) {
+                    if ($data = $this->CommonModel->fetch_all_table_new('observation',array('id'=>$id))) {
                         $observationdata=$data[0];
-                            if ($assign_observation = $this->Common_model->fetch_all_table_new('assign_observation',array('fk_observation_id'=>$id) )) {
+                            if ($assign_observation = $this->CommonModel->fetch_all_table_new('assign_observation',array('fk_observation_id'=>$id) )) {
                                 $observationdata['observation']= $assign_observation;
                             }
                         //}
@@ -520,8 +520,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try
                 {    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data1 = $this->Common_model->data_remove('assesment',array("id" => $id))){
-                        if($data2 = $this->Common_model->data_remove('assesment_type',array("fk_assesment_id" => $id))){
+                    if($data1 = $this->CommonModel->data_remove('assesment',array("id" => $id))){
+                        if($data2 = $this->CommonModel->data_remove('assesment_type',array("fk_assesment_id" => $id))){
                             http_response_code('200');
                             $arr= array('Status'=>"Success",'data'=>$data2,"msg"=>"Data deleted Successfully");
                         }else{

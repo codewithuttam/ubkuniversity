@@ -2,9 +2,9 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-class Voucher_model extends CI_Model
+class VoucherModel extends CI_Model
 {
     function __construct()
     {

@@ -15,8 +15,8 @@ class Message extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Common_model');
-        $this->load->model('Notification_model');
+        $this->load->model('CommonModel');
+        $this->load->model('NotificationModel');
         $this->load->helper('notification_helper');
         $this->load->helper('whatsapp_helper');
     }
@@ -52,10 +52,10 @@ class Message extends CI_Controller
                             "fk_staffID" => $staffID,
                             "fk_branchID" => $branchID
                         );
-                        if ($notificationID = $this->Common_model->data_insert('messages', $notficationData)) {
+                        if ($notificationID = $this->CommonModel->data_insert('messages', $notficationData)) {
                             $status = true;
                             if ($params['is_individual'] == "1" && array_key_exists('student_ids', $params)) {
-                                $student_token = $this->Notification_model->getpushNotificationByStudentIds($branchID, $params['student_ids']);
+                                $student_token = $this->NotificationModel->getpushNotificationByStudentIds($branchID, $params['student_ids']);
 
                                 if (count($student_token) > 0) {
                                     pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
@@ -66,14 +66,14 @@ class Message extends CI_Controller
                                         'message_id' => $notificationID,
                                         'student_id' => $val
                                     );
-                                    if ($this->Common_model->data_insert('individual_message', $roledata)) {
+                                    if ($this->CommonModel->data_insert('individual_message', $roledata)) {
                                         $status = true;
                                     }
                                 }
                             } elseif ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
                                 ///print_r($params['staff_ids']);
                                 if (count($params['staff_ids']) > 0) {
-                                    $staff_token = $this->Notification_model->pushNotificationByStaffIds($branchID, $params['staff_ids']);
+                                    $staff_token = $this->NotificationModel->pushNotificationByStaffIds($branchID, $params['staff_ids']);
                                     if (count($staff_token) > 0) {
                                         pushnotificationCommunication($title, $message, $staff_token, 'NoticeBoard', $branchID);
                                     }
@@ -83,7 +83,7 @@ class Message extends CI_Controller
                                         'message_id' => $notificationID,
                                         'staff_id' => $val
                                     );
-                                    if ($this->Common_model->data_insert('individual_message', $roledata)) {
+                                    if ($this->CommonModel->data_insert('individual_message', $roledata)) {
                                         $status = true;
                                     }
                                 }
@@ -93,7 +93,7 @@ class Message extends CI_Controller
                                 $section_ids = $params['classArr'][0]['section_ids'];
 
 
-                                $student_token = $this->Notification_model->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids);
+                                $student_token = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids);
                                 if (count($student_token) > 0) {
                                     pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
                                 }
@@ -106,7 +106,7 @@ class Message extends CI_Controller
                                             'class_id' => $value['class_id'],
                                             'section_id' => $val
                                         );
-                                        if ($this->Common_model->data_insert('class_message', $roledata)) {
+                                        if ($this->CommonModel->data_insert('class_message', $roledata)) {
                                             $status = true;
                                         }
                                     }
@@ -169,10 +169,10 @@ class Message extends CI_Controller
                             "fk_staffID" => $staffID,
                             "fk_branchID" => $branchID
                         );
-                        if ($notificationID = $this->Common_model->data_insert('messages', $notficationData)) {
+                        if ($notificationID = $this->CommonModel->data_insert('messages', $notficationData)) {
                             $status = true;
                             if ($params['is_individual'] == "1" && array_key_exists('student_ids', $params)) {
-                                $guardian_phones = $this->Notification_model->getStudentPhoneNo($branchID, $params['student_ids']);
+                                $guardian_phones = $this->NotificationModel->getStudentPhoneNo($branchID, $params['student_ids']);
                                 if (count($guardian_phones) > 0) {
                                     foreach ($guardian_phones as $key => $phone) {
                                         sendWhatsappMessage($title, $message, $phone, $branchID, $attchement);
@@ -183,13 +183,13 @@ class Message extends CI_Controller
                                         'message_id' => $notificationID,
                                         'student_id' => $val
                                     );
-                                    if ($this->Common_model->data_insert('individual_message', $roledata)) {
+                                    if ($this->CommonModel->data_insert('individual_message', $roledata)) {
                                         $status = true;
                                     }
                                 }
                             } elseif ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
                                 if (count($params['staff_ids']) > 0) {
-                                    $phones_nos = $this->Notification_model->phoneNoStaffIds($branchID, $params['staff_ids']);
+                                    $phones_nos = $this->NotificationModel->phoneNoStaffIds($branchID, $params['staff_ids']);
                                     if (count($phones_nos) > 0) {
                                         foreach ($phones_nos as $key => $phone) {
                                             sendWhatsappMessage($title, $message, $phone, $branchID, $attchement);
@@ -201,7 +201,7 @@ class Message extends CI_Controller
                                         'message_id' => $notificationID,
                                         'staff_id' => $val
                                     );
-                                    if ($this->Common_model->data_insert('individual_message', $roledata)) {
+                                    if ($this->CommonModel->data_insert('individual_message', $roledata)) {
                                         $status = true;
                                     }
                                 }
@@ -211,7 +211,7 @@ class Message extends CI_Controller
                                 $section_ids = $params['classArr'][0]['section_ids'];
 
 
-                                $guardian_phones = $this->Notification_model->getPhoneNoClassSection($branchID, $class_id, $section_ids);
+                                $guardian_phones = $this->NotificationModel->getPhoneNoClassSection($branchID, $class_id, $section_ids);
                                 if (count($guardian_phones) > 0) {
                                     foreach ($guardian_phones as $key => $phone) {
                                         sendWhatsappMessage($title, $message, $phone, $branchID, $attchement);
@@ -226,7 +226,7 @@ class Message extends CI_Controller
                                             'class_id' => $value['class_id'],
                                             'section_id' => $val
                                         );
-                                        if ($this->Common_model->data_insert('class_message', $roledata)) {
+                                        if ($this->CommonModel->data_insert('class_message', $roledata)) {
                                             $status = true;
                                         }
                                     }
@@ -273,7 +273,7 @@ class Message extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Notification_model->getStudentname($branchID, $key)) {
+                if ($data = $this->NotificationModel->getStudentname($branchID, $key)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -304,7 +304,7 @@ class Message extends CI_Controller
                 }
                 $class_id = $this->input->get("class");
                 $section_id = $this->input->get("section");
-                if ($student_data = $this->Notification_model->studentDropdown($branchID, $section_id, $class_id)) {
+                if ($student_data = $this->NotificationModel->studentDropdown($branchID, $section_id, $class_id)) {
                     http_response_code('200');
                     echo json_encode($student_data);
                     exit;
@@ -339,7 +339,7 @@ class Message extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Notification_model->fetchstafftable($branchID, $key, $role)) {
+                if ($data = $this->NotificationModel->fetchstafftable($branchID, $key, $role)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -427,12 +427,12 @@ class Message extends CI_Controller
                 if ($type == 'Staff') {
                     $staff_id= $this->input->post('staff_id');
 
-                    $member_data=$this->Notification_model->getmemberforWhatsapp($branchID,$staff_id);
+                    $member_data=$this->NotificationModel->getmemberforWhatsapp($branchID,$staff_id);
                     $group_type='Staff';
                 } else {
                     $class_id= $this->input->post('class_id');
                     $section_id= $this->input->post('section_id');
-                    $member_data=$this->Notification_model->getmemberforWhatsappStudent($branchID,$class_id,$section_id);
+                    $member_data=$this->NotificationModel->getmemberforWhatsappStudent($branchID,$class_id,$section_id);
                     $group_type='Student';
                 }
                  $response=createWhatappGroup($name,$chatId,$member_data);
@@ -444,7 +444,7 @@ class Message extends CI_Controller
                         'fk_branchId'=>$branchID,
                         'type'=>$group_type,
                     );
-                    if($this->Common_model->data_insert('whatsapp_groups',$group_data)){
+                    if($this->CommonModel->data_insert('whatsapp_groups',$group_data)){
                         $arr = array('Status' => "Success",'data' => $group_data,"msg" => "Group created successfully");
                     } else {
                         $arr = array('Status' => "Failed",'data' => [],"msg" => "Group creation failed");
@@ -475,7 +475,7 @@ class Message extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                  $data= $this->Common_model->fetch_all_table_new('whatsapp_groups',array('fk_branchId'=>$branchID));
+                  $data= $this->CommonModel->fetch_all_table_new('whatsapp_groups',array('fk_branchId'=>$branchID));
                   if($data){
                     $arr = array('Status' => "Success",'data' => $data,"msg" => "Group list fetched successfully");
                 } else {

@@ -6,9 +6,9 @@ class StudentAttendencedetails extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Student_model');
-        $this->load->model('Staff_model');
-        $this->load->model('Attendace_model');
+        $this->load->model('StudentModel');
+        $this->load->model('StaffModel');
+        $this->load->model('AttendaceModel');
         $this->load->helper('main_helper');
     }
     public function index()
@@ -33,9 +33,9 @@ class StudentAttendencedetails extends CI_Controller
                         echo json_encode($arr);
                         exit;
                     } else {
-                        if ($studentData = $this->Student_model->getstudentDetails($student_id, $branchID)) {
+                        if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID)) {
                             $student_session_ID = $studentData[0]['student_session_id'];
-                            $get_data = $this->Attendace_model->getstudentAttendanceApp($student_id, $month, $year,$branchID,$student_session_ID,$sessionID);
+                            $get_data = $this->AttendaceModel->getstudentAttendanceApp($student_id, $month, $year,$branchID,$student_session_ID,$sessionID);
                             $arr = array('Status' => "success", "data"=>$get_data);
                         } else {
                             $arr = array('Status' => "Failed", "msg" =>NO_DATA_FOUND);
@@ -76,9 +76,9 @@ class StudentAttendencedetails extends CI_Controller
                         echo json_encode($arr);
                         exit;
                     } else {
-                        $studentData = $this->Student_model->getstudentDetails($student_id, $branchID);
+                        $studentData = $this->StudentModel->getstudentDetails($student_id, $branchID);
                         $student_session_ID = $studentData[0]['student_session_id'];
-                        if ($studentData = $this->Attendace_model->getStudentAttendanceStatus($student_session_ID, $branchID,$attendanceDate)) {
+                        if ($studentData = $this->AttendaceModel->getStudentAttendanceStatus($student_session_ID, $branchID,$attendanceDate)) {
                             
                             $arr = array('Status' => "success", "data"=>$studentData);
                         } else {
@@ -137,7 +137,7 @@ class StudentAttendencedetails extends CI_Controller
                                      $attendance_date = $val->format('Y-m-d');
                                      $get_day = strtotime($attendance_date);
                                      $day = date('l', $get_day);
-                                     if($attendanceData=$this->Attendace_model->studentAttendence($branchID, $attendance_date, $student_id))
+                                     if($attendanceData=$this->AttendaceModel->studentAttendence($branchID, $attendance_date, $student_id))
                                      {
                                         if($attendanceData[0]['attendence_type_id']==1)
                                         {
@@ -162,7 +162,7 @@ class StudentAttendencedetails extends CI_Controller
                                            $date2    = new DateTime("$attendance_date");
 
                                         if ($date_now >= $date2) {
-                                             $weeklyOff = $this->Attendace_model->checkWeeklyOff($branchID, $day);
+                                             $weeklyOff = $this->AttendaceModel->checkWeeklyOff($branchID, $day);
                                             if($holiday=checkHolidays($branchID,$attendance_date) )
                                             {
                                                 $reportData[]=array(
@@ -233,14 +233,14 @@ class StudentAttendencedetails extends CI_Controller
                         echo json_encode($arr);
                         exit;
                     } else {
-                        if ($studentData = $this->Student_model->getstudentDetails($student_id, $branchID)) {
+                        if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID)) {
                             $date_info = strtotime("$year-$month-01");
                             $day = date('d', $date_info);
                             $day = date('d', $date_info);
                             $data['startDate'] = $month;
                             $data['endDate'] = $year;
                             $data['studentData'] = $studentData;
-                            $generalsetting = $this->Student_model->getInoutsetting($branchID);
+                            $generalsetting = $this->StudentModel->getInoutsetting($branchID);
                             if (empty($generalsetting)) {
                                 $arr = array('Status' => "Failed", "msg" => "Genrall Setting is not completed");
                                 echo json_encode($arr);
@@ -256,7 +256,7 @@ class StudentAttendencedetails extends CI_Controller
                                 $attendance_date = $val->format('Y-m-d');
                                      $get_day = strtotime($attendance_date);
                                      $day = date('l', $get_day);
-                                     if($attendanceData=$this->Attendace_model->studentAttendence($branchID, $attendance_date, $student_id))
+                                     if($attendanceData=$this->AttendaceModel->studentAttendence($branchID, $attendance_date, $student_id))
                                      {
                                         if($attendanceData[0]['attendence_type_id']==1)
                                         {
@@ -281,7 +281,7 @@ class StudentAttendencedetails extends CI_Controller
                                            $date2    = new DateTime("$attendance_date");
 
                                         if ($date_now >= $date2) {
-                                             $weeklyOff = $this->Attendace_model->checkWeeklyOff($branchID, $day);
+                                             $weeklyOff = $this->AttendaceModel->checkWeeklyOff($branchID, $day);
                                             if($holiday=checkHolidays($branchID,$attendance_date) )
                                             {
                                                 $reportData[]=array(

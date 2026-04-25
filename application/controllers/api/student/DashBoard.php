@@ -10,8 +10,8 @@ class DashBoard extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('StudentApp_model');
-        $this->load->model('Common_model');
+        $this->load->model('StudentAppModel');
+        $this->load->model('CommonModel');
     }
     public function update_token()
     {
@@ -24,7 +24,7 @@ class DashBoard extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $params   = json_decode(file_get_contents('php://input'), true);
                 $studentId = $jwtData['ID'];
-                if ($this->StudentApp_model->student_common_update('students', array('device_token' => $params['device_token']), array('id' => $studentId))) {
+                if ($this->StudentAppModel->student_common_update('students', array('device_token' => $params['device_token']), array('id' => $studentId))) {
                     http_response_code('200');
                     echo json_encode(array('Status' => "Success"));
                     exit;

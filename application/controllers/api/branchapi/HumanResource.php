@@ -15,10 +15,10 @@ class HumanResource extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('HumanResource_model');
-        $this->load->model('Attendace_model');
-        $this->load->model('Staff_model');
-        $this->load->model('Common_model');
+        $this->load->model('HumanResourceModel');
+        $this->load->model('AttendaceModel');
+        $this->load->model('StaffModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         $this->load->helper('payrole_helper');
     }
@@ -47,7 +47,7 @@ class HumanResource extends CI_Controller
                         'fk_branchID' => $branchID,
                         'designation' => $params['title'],
                     );
-                    if ($data = $this->Common_model->data_insert('staff_designation', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('staff_designation', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
@@ -88,7 +88,7 @@ class HumanResource extends CI_Controller
                     $insert_array = array(
                         'designation' => $params['title'],
                     );
-                    if ($data = $this->Common_model->data_update('staff_designation', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('staff_designation', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
@@ -123,7 +123,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('staff_designation', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('staff_designation', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -148,7 +148,7 @@ class HumanResource extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('staff_designation', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('staff_designation', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -180,7 +180,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('staff_designation', $branchID, 'id', 'designation')) {
+                if ($data = $this->CommonModel->getdropdown('staff_designation', $branchID, 'id', 'designation')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -214,7 +214,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("staff_designation", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("staff_designation", $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -227,7 +227,7 @@ class HumanResource extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetchfrontofficetable('staff_designation', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('staff_designation', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -274,7 +274,7 @@ class HumanResource extends CI_Controller
                         'department_name' => $params['title'],
                         'is_active' => 'yes'
                     );
-                    if ($data = $this->Common_model->data_insert('department', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('department', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Department added Successfully");
@@ -310,7 +310,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("department", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("department", $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -324,7 +324,7 @@ class HumanResource extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetchfrontofficetable('department', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('department', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -360,7 +360,7 @@ class HumanResource extends CI_Controller
                     $insert_array = array(
                         'department_name' => $params['title'],
                     );
-                    if ($data = $this->Common_model->data_update('department', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('department', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Department updated Successfully");
@@ -387,7 +387,7 @@ class HumanResource extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('department', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('department', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -419,7 +419,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('department', $branchID, 'id', 'department_name')) {
+                if ($data = $this->CommonModel->getdropdown('department', $branchID, 'id', 'department_name')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -452,7 +452,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('department', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('department', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -493,7 +493,7 @@ class HumanResource extends CI_Controller
                         'type' => $params['title'],
                         'is_active' => 'yes'
                     );
-                    if ($data = $this->Common_model->data_insert('leave_types', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('leave_types', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "leave type  added Successfully");
@@ -533,7 +533,7 @@ class HumanResource extends CI_Controller
                     $insert_array = array(
                         'type' => $params['title']
                     );
-                    if ($data = $this->Common_model->data_update('leave_types', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('leave_types', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         echo json_encode([$insert_array]);
@@ -570,7 +570,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("leave_types", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("leave_types", $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -588,7 +588,7 @@ class HumanResource extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Common_model->fetchfrontofficetable('leave_types', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('leave_types', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -622,7 +622,7 @@ class HumanResource extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('leave_types', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('leave_types', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -655,7 +655,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('leave_types', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('leave_types', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -688,7 +688,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('leave_types', $branchID, 'id', 'type')) {
+                if ($data = $this->CommonModel->getdropdown('leave_types', $branchID, 'id', 'type')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -741,12 +741,12 @@ class HumanResource extends CI_Controller
                         'employee_remark' => $params['reason'],
                         'document_file' => $params['file']
                     );
-                    if ($data = $this->Common_model->data_insert('staff_leave_request', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('staff_leave_request', $insert_array)) {
                         $leave = array(
                             'staff_id' => 100,
                             'leave_type_id' => $params['leave_type']
                         );
-                        if ($this->Common_model->data_insert('staff_leave_details', $leave)) {
+                        if ($this->CommonModel->data_insert('staff_leave_details', $leave)) {
                             $arr = array('Status' => "Success", 'data' => $data, "msg" => "leave  added Successfully");
                         } else {
                             $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
@@ -773,7 +773,7 @@ class HumanResource extends CI_Controller
     //         $header= $this->input->request_headers();
     //         try{    
     //             $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-    //             if($data = $this->Common_model->data_remove('leave_types',array("id" => $id))){
+    //             if($data = $this->CommonModel->data_remove('leave_types',array("id" => $id))){
     //                 http_response_code('200');
     //                 $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
     //             }else{
@@ -807,7 +807,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("staff_leave_request", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -825,7 +825,7 @@ class HumanResource extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->HumanResource_model->fetchleaveapplytables($branchID, $offset, $perPage)) {
+                        if ($data = $this->HumanResourceModel->fetchleaveapplytables($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -868,7 +868,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("staff_leave_request", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -886,7 +886,7 @@ class HumanResource extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->HumanResource_model->fetchleaverequesttables($branchID, $offset, $perPage)) {
+                        if ($data = $this->HumanResourceModel->fetchleaverequesttables($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -931,7 +931,7 @@ class HumanResource extends CI_Controller
                 $insert_array = array(
                     'status' => $params['status']
                 );
-                if ($data = $this->Common_model->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
+                if ($data = $this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
                 } else {
@@ -975,7 +975,7 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $staffdata = $this->HumanResource_model->getstaffpayrolllist($role, $branchID, $year_month);
+                $staffdata = $this->HumanResourceModel->getstaffpayrolllist($role, $branchID, $year_month);
                 if (empty($staffdata)) {
                     $arr = array();
                 } else {
@@ -1024,10 +1024,10 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->HumanResource_model->getstaffpayrolldetails($id, $branchID, $year, $month)) {
-                    $data[0]['allallowence'] = $this->HumanResource_model->getstaffAllowenece($id, $branchID);
-                    $data[0]['deduction'] = $this->HumanResource_model->getstaffdeduction($id, $branchID);
-                    $leave = $this->HumanResource_model->stafftotalLeave($id, $branchID, $year, $month);
+                if ($data = $this->HumanResourceModel->getstaffpayrolldetails($id, $branchID, $year, $month)) {
+                    $data[0]['allallowence'] = $this->HumanResourceModel->getstaffAllowenece($id, $branchID);
+                    $data[0]['deduction'] = $this->HumanResourceModel->getstaffdeduction($id, $branchID);
+                    $leave = $this->HumanResourceModel->stafftotalLeave($id, $branchID, $year, $month);
                     $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $id, $sessionID, $branchID);
                     $children = array();
                     if ($staffPayroleDetails) {
@@ -1115,7 +1115,7 @@ class HumanResource extends CI_Controller
                     'note' => $params['notes']
                 );
                 //print_r($insert_array);exit;
-                $expense_head = $this->HumanResource_model->getexpenseHead($branchID);
+                $expense_head = $this->HumanResourceModel->getexpenseHead($branchID);
                 $voucher = voucherNumber($branchID);
                 $invoice = voucherNumber($branchID);
                 $expense_data = array(
@@ -1142,7 +1142,7 @@ class HumanResource extends CI_Controller
                     'remarks'=>'salary Payament  '.$params['full_name'],
                     'transaction_date' => date('Y-m-d')
                 );
-                if ($this->HumanResource_model->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
+                if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Payment  Successfully Done");
                 } else {
@@ -1177,7 +1177,7 @@ class HumanResource extends CI_Controller
                 $role = $this->input->get('role');
                 $year = $this->input->get('year');
                 $month = $this->input->get('month');
-                if ($data = $this->HumanResource_model->getmonthlypayroleReport($role, $branchID, $month, $year)) {
+                if ($data = $this->HumanResourceModel->getmonthlypayroleReport($role, $branchID, $month, $year)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$data], "msg" => "Monthly payrole report", 'pagination' => array('current_page' => 1, 'total_pages' => 1, 'total_rows' => 1));
                 } else {
@@ -1214,9 +1214,9 @@ class HumanResource extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 //print_r($jwtData);exit;
-                $session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                 $session_start = $session_details[0]['start_date'];
-                $staffDetails = $this->Common_model->fetch_all_table_new('staff', array('id' => $id));
+                $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $id));
                 if(empty($staffDetails)){
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
                     http_response_code('200');
@@ -1269,12 +1269,12 @@ class HumanResource extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                if($payslip_data= $this->HumanResource_model->payslip($payslipId))
+                $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                if($payslip_data= $this->HumanResourceModel->payslip($payslipId))
                 {   
-                    $payslip_data[0]['allowances']=$this->Common_model->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Allowances'));
+                    $payslip_data[0]['allowances']=$this->CommonModel->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Allowances'));
                 
-                    $payslip_data[0]['Dedection']=$this->Common_model->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Dedection'))  ;
+                    $payslip_data[0]['Dedection']=$this->CommonModel->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Dedection'))  ;
                 }
 
                 http_response_code('200');

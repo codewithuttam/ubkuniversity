@@ -189,11 +189,11 @@ abstract class ClusterStrategy implements StrategyInterface
      * The signature of the callback must have a single parameter of type
      * Predis\Command\CommandInterface.
      *
-     * When the callback argument is omitted or NULL, the previously associated
+     * When the callback argument is omitted or null, the previously associated
      * handler for the specified command ID is removed.
      *
      * @param string $commandID Command ID.
-     * @param mixed  $callback  A valid callable object, or NULL to unset the handler.
+     * @param mixed  $callback  A valid callable object, or null to unset the handler.
      *
      * @throws InvalidArgumentException
      */
@@ -209,7 +209,7 @@ abstract class ClusterStrategy implements StrategyInterface
 
         if (!is_callable($callback)) {
             throw new InvalidArgumentException(
-                'The argument must be a callable object or NULL.'
+                'The argument must be a callable object or null.'
             );
         }
 

@@ -234,7 +234,7 @@ class CI_Zip {
 	 * @param	string	$data		Single file contents
 	 * @return	void
 	 */
-	public function add_data($filepath, $data = NULL)
+	public function add_data($filepath, $data = null)
 	{
 		if (is_array($filepath))
 		{
@@ -352,7 +352,7 @@ class CI_Zip {
 	 * @param	string	$root_path
 	 * @return	bool
 	 */
-	public function read_dir($path, $preserve_filepath = TRUE, $root_path = NULL)
+	public function read_dir($path, $preserve_filepath = TRUE, $root_path = null)
 	{
 		$path = rtrim($path, '/\\').DIRECTORY_SEPARATOR;
 		if ( ! $fp = @opendir($path))
@@ -361,7 +361,7 @@ class CI_Zip {
 		}
 
 		// Set the original directory root for child dir's to use as relative
-		if ($root_path === NULL)
+		if ($root_path === null)
 		{
 			$root_path = str_replace(array('\\', '/'), DIRECTORY_SEPARATOR, dirname($path)).DIRECTORY_SEPARATOR;
 		}
@@ -517,7 +517,7 @@ class CI_Zip {
 	 * @param	int	$length
 	 * @return	string
 	 */
-	protected static function substr($str, $start, $length = NULL)
+	protected static function substr($str, $start, $length = null)
 	{
 		if (self::$func_overload)
 		{

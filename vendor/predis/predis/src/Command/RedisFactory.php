@@ -66,7 +66,7 @@ class RedisFactory extends Factory
      */
     public function undefine(string $commandID): void
     {
-        // NOTE: we explicitly associate `NULL` to the command ID in the map
+        // NOTE: we explicitly associate `null` to the command ID in the map
         // instead of the parent's `unset()` because our subclass tries to load
         // a predefined class from the Predis\Command\Redis namespace when no
         // explicit mapping is defined, see RedisFactory::getCommandClass() for

@@ -57,7 +57,7 @@ class CI_User_agent {
 	 *
 	 * @var string
 	 */
-	public $agent = NULL;
+	public $agent = null;
 
 	/**
 	 * Flag for if the user-agent belongs to a browser
@@ -415,7 +415,7 @@ class CI_User_agent {
 	 * @param	string	$key
 	 * @return	bool
 	 */
-	public function is_browser($key = NULL)
+	public function is_browser($key = null)
 	{
 		if ( ! $this->is_browser)
 		{
@@ -423,7 +423,7 @@ class CI_User_agent {
 		}
 
 		// No need to be specific, it's a browser
-		if ($key === NULL)
+		if ($key === null)
 		{
 			return TRUE;
 		}
@@ -440,7 +440,7 @@ class CI_User_agent {
 	 * @param	string	$key
 	 * @return	bool
 	 */
-	public function is_robot($key = NULL)
+	public function is_robot($key = null)
 	{
 		if ( ! $this->is_robot)
 		{
@@ -448,7 +448,7 @@ class CI_User_agent {
 		}
 
 		// No need to be specific, it's a robot
-		if ($key === NULL)
+		if ($key === null)
 		{
 			return TRUE;
 		}
@@ -465,7 +465,7 @@ class CI_User_agent {
 	 * @param	string	$key
 	 * @return	bool
 	 */
-	public function is_mobile($key = NULL)
+	public function is_mobile($key = null)
 	{
 		if ( ! $this->is_mobile)
 		{
@@ -473,7 +473,7 @@ class CI_User_agent {
 		}
 
 		// No need to be specific, it's a mobile
-		if ($key === NULL)
+		if ($key === null)
 		{
 			return TRUE;
 		}

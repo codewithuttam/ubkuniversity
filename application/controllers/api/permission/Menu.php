@@ -14,9 +14,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Common_model');
+            $this->load->model('CommonModel');
             $this->load->helper('main_helper');
-            $this->load->model('Menu_model');
+            $this->load->model('MenuModel');
         }
        public function index()
         {
@@ -31,7 +31,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     if($jwtData['role'] == 'superadmin')
                         {
                              http_response_code('200');
-                            $arr=  $this->Menu_model->permissiondroupDown($id);
+                            $arr=  $this->MenuModel->permissiondroupDown($id);
                         }else{
                                 http_response_code(401);
                                 $arr = array('Status' => "failed", 'msg'=>TRY_TO_UNAUTHORIZED_ACCESS);
@@ -63,7 +63,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'fk_admin_id'=>$id,
                             'is_active'=> 1
                         );
-                        if($this->Menu_model->addRole($role,$id))
+                        if($this->MenuModel->addRole($role,$id))
                         {
                             http_response_code(200);
                             $arr = array('Status' => "Success", 'data' =>$role);
@@ -102,7 +102,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'name'=>$this->input->post('name'),
                             'is_active' => $this->input->post('status')
                         );
-                        if ($data = $this->Common_model->data_update('roles', $set_array, array('id' => $this->input->post('role_id')))) 
+                        if ($data = $this->CommonModel->data_update('roles', $set_array, array('id' => $this->input->post('role_id')))) 
                         {
                             http_response_code(200);
                             $arr = array('Status' => "Success", 'data' =>[$set_array]);
@@ -138,7 +138,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $adminID = $jwtData['ID'];
                     if($jwtData['role'] == 'admin')
                     {
-                        if ($data = $this->Menu_model->getroletabelforAdmin($adminID)) {
+                        if ($data = $this->MenuModel->getroletabelforAdmin($adminID)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => $data);
                             echo json_encode($arr); exit;
@@ -168,7 +168,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     $adminID = $jwtData['ID'];
-                    if ($data = $this->Menu_model->getroleforAdmin($adminID)) {
+                    if ($data = $this->MenuModel->getroleforAdmin($adminID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data);
                         echo json_encode($arr); exit;
@@ -199,7 +199,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             if(!empty($params)){
                                 $roleID = $params['role_id'];
                                 $success = false;
-                                $check = $this->Menu_model->addpermission($adminID,$roleID);
+                                $check = $this->MenuModel->addpermission($adminID,$roleID);
                                 if(!empty($params['permission']))
                                 {
                                     foreach($params['permission'] as $value)
@@ -211,7 +211,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                             'fk_admin_id' => $adminID
                                             
                                         );
-                                        if($fk_menuID = $this->Common_model->data_insert('menu_permission',$menu_permission))
+                                        if($fk_menuID = $this->CommonModel->data_insert('menu_permission',$menu_permission))
                                         {
                                             foreach($value['submenu'] as $kye => $val)
                                             {
@@ -242,7 +242,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                                     'delete_permission' => $delete_permission,
                                                     'view_permission' => $view_permission,
                                                 );
-                                                if($this->Common_model->data_insert('submenu_permission',$submenu_permission))
+                                                if($this->CommonModel->data_insert('submenu_permission',$submenu_permission))
                                                 {
                                                     $success = true;
                                                 }
@@ -290,10 +290,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     if($jwtData['role'] == 'admin')
                     {
                         $roleID = $this->input->get('role_id');
-                        if ($data = $this->Menu_model->getmenupermission($roleID,$adminID)) {
+                        if ($data = $this->MenuModel->getmenupermission($roleID,$adminID)) {
                             foreach ($data as &$permission) {
                                 $permission['submenu'] = array();
-                                if ($feesdata = $this->Menu_model->getSubmenu($permission['id'])) {
+                                if ($feesdata = $this->MenuModel->getSubmenu($permission['id'])) {
                                     foreach ($feesdata as $fee) {
                                         $permission['submenu'][] = $fee;
                                     }

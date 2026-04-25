@@ -140,7 +140,7 @@ if ( ! function_exists('load_class'))
 	 * @param	mixed	an optional argument to pass to the class constructor
 	 * @return	object
 	 */
-	function &load_class($class, $directory = 'libraries', $param = NULL)
+	function &load_class($class, $directory = 'libraries', $param = null)
 	{
 		static $_classes = array();
 
@@ -302,7 +302,7 @@ if ( ! function_exists('config_item'))
 			$_config[0] =& get_config();
 		}
 
-		return isset($_config[0][$item]) ? $_config[0][$item] : NULL;
+		return isset($_config[0][$item]) ? $_config[0][$item] : null;
 	}
 }
 
@@ -462,7 +462,7 @@ if ( ! function_exists('log_message'))
 	{
 		static $_log;
 
-		if ($_log === NULL)
+		if ($_log === null)
 		{
 			// references cannot be directly assigned to static variables, so we use an array
 			$_log[0] =& load_class('Log', 'core');
@@ -780,7 +780,7 @@ if ( ! function_exists('_stringify_attributes'))
 	 */
 	function _stringify_attributes($attributes, $js = FALSE)
 	{
-		$atts = NULL;
+		$atts = null;
 
 		if (empty($attributes))
 		{

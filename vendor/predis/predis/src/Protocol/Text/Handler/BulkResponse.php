@@ -18,7 +18,7 @@ use Predis\Protocol\ProtocolException;
 
 /**
  * Handler for the bulk response type in the standard Redis wire protocol.
- * It translates the payload to a string or a NULL.
+ * It translates the payload to a string or a null.
  *
  * @see http://redis.io/topics/protocol
  */

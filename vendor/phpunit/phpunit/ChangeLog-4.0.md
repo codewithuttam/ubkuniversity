@@ -148,7 +148,7 @@ New release of PHPUnit as PHAR and PEAR package with updated dependencies
 * Fixed #541: Excluded groups are counted towards total number of tests being executed
 * Fixed #789: PHP INI settings would not be passed to child processes
 * Fixed #806: Array references are now properly displayed in error output
-* Fixed #808: Resources are now reported as `resource(13) of type (stream)` instead of `NULL`
+* Fixed #808: Resources are now reported as `resource(13) of type (stream)` instead of `null`
 * Fixed #873: PHPUnit suppresses exceptions thrown outside of test case function
 * Fixed: `phpt` test cases now use the correct php binary when executed through wrapper scripts
 

@@ -14,9 +14,9 @@ class TransactionReports extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Report_model');
-        $this->load->model('FeesCollection_model');
-        $this->load->model('Common_model');
+        $this->load->model('ReportModel');
+        $this->load->model('FeesCollectionModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
     }
@@ -46,10 +46,10 @@ class TransactionReports extends CI_Controller
 
                 $duration = $this->input->get("duration");
                 $i = 1;
-                $getPaidReciptReport = $this->FeesCollection_model->getFeesMasterPaidGroupTransportReports($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
+                $getPaidReciptReport = $this->FeesCollectionModel->getFeesMasterPaidGroupTransportReports($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
                 foreach ($getPaidReciptReport as $key => $receipt) {
                     $getPaidReciptReport[$key]['index'] = $i;
-                    $geTransportPaid = $this->FeesCollection_model->geTransportPaid($receipt['fees_receipt_id'], $payment_mode);
+                    $geTransportPaid = $this->FeesCollectionModel->geTransportPaid($receipt['fees_receipt_id'], $payment_mode);
                     if (!empty($geTransportPaid)) {
                         $getPaidReciptReport[$key]["details"] = $geTransportPaid;
                     }
@@ -88,7 +88,7 @@ class TransactionReports extends CI_Controller
                 $academy_session_id = $this->input->get("session_id");
                 $duration = $this->input->get("duration");
                 $type = $this->input->get("type");
-                $data = $this->FeesCollection_model->getTransRepoort($branchID,$duration,$type,$academy_session_id);
+                $data = $this->FeesCollectionModel->getTransRepoort($branchID,$duration,$type,$academy_session_id);
                 echo json_encode($data);
             } catch (Exception $e) {
                 http_response_code('401');

@@ -3934,7 +3934,7 @@ class PHPExcel_Reader_Excel5 extends PHPExcel_Reader_Abstract implements PHPExce
                 && (ord($recordData{12}) == 255)
                 && (ord($recordData{13}) == 255)) {
                 // Formula result is a null string
-                $dataType = PHPExcel_Cell_DataType::TYPE_NULL;
+                $dataType = PHPExcel_Cell_DataType::TYPE_null;
                 $value = '';
             } else {
                 // forumla result is a number, first 14 bytes like _NUMBER record

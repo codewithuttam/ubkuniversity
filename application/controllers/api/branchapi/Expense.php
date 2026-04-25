@@ -15,9 +15,9 @@ class Expense extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('IncomeExpense_model');
-        $this->load->model('Common_model');
-        $this->load->model('FeesCollection_model');
+        $this->load->model('IncomeExpenseModel');
+        $this->load->model('CommonModel');
+        $this->load->model('FeesCollectionModel');
         $this->load->helper('main_helper');
     }
 
@@ -47,7 +47,7 @@ class Expense extends CI_Controller
                             'description' => $params['description'],
                             'fk_branchID' =>$branchID
                         );
-                        if ($data = $this->Common_model->data_insert('expense_head', $data)) {
+                        if ($data = $this->CommonModel->data_insert('expense_head', $data)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -98,7 +98,7 @@ class Expense extends CI_Controller
                             'exp_category' => $params['expensehead'],
                             'description' => $params['description'],
                         );
-                        if($data = $this->Common_model->data_update('expense_head',$data,array('id'=>$params['id']))){
+                        if($data = $this->CommonModel->data_update('expense_head',$data,array('id'=>$params['id']))){
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -144,7 +144,7 @@ class Expense extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if($data = $this->Common_model->getdropdown('expense_head',$branchID,'id','exp_category'))
+                if($data = $this->CommonModel->getdropdown('expense_head',$branchID,'id','exp_category'))
                 {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,);
@@ -183,7 +183,7 @@ class Expense extends CI_Controller
                     }
                     if(isset($all)&&$all=='YES')
                     {
-                        if($data = $this->Common_model->fetchfrontofficeAllDdata('expense_head',$branchID))
+                        if($data = $this->CommonModel->fetchfrontofficeAllDdata('expense_head',$branchID))
                             {
                                 http_response_code('200');
                                 $arr = array(
@@ -195,7 +195,7 @@ class Expense extends CI_Controller
                             }
                             exit;
                     }else{
-                        $totalRows = $this->Common_model->getTotalRows('expense_head',$branchID);
+                        $totalRows = $this->CommonModel->getTotalRows('expense_head',$branchID);
                         if($totalRows > $perPage ){
                             $totalPages = ceil($totalRows / $perPage);
                         }else{
@@ -212,7 +212,7 @@ class Expense extends CI_Controller
                                 );
                             } else {
                                 $offset = ($page - 1) * $perPage;
-                                if($data = $this->Common_model->fetchfrontofficetable('expense_head',$branchID,$offset,$perPage))
+                                if($data = $this->CommonModel->fetchfrontofficetable('expense_head',$branchID,$offset,$perPage))
                                 {
                                     http_response_code('200');
                                     $arr = array(
@@ -254,7 +254,7 @@ class Expense extends CI_Controller
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if ($data = $this->Common_model->showalldata('expense_head',$id,$branchID))
+                    if ($data = $this->CommonModel->showalldata('expense_head',$id,$branchID))
                     {    
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -280,7 +280,7 @@ class Expense extends CI_Controller
                 try
                 {    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data = $this->Common_model->data_remove('expense_head',array("id" => $id))){
+                    if($data = $this->CommonModel->data_remove('expense_head',array("id" => $id))){
                         http_response_code('200');
                         //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                         $arr= new stdClass;
@@ -349,7 +349,7 @@ class Expense extends CI_Controller
                         'fk_branchID' =>$branchID,
                         'transaction_date'=>date('Y-m-d')
                     );
-                    if ($data = $this->IncomeExpense_model->addexpense($expense_data,$transactionData)) {
+                    if ($data = $this->IncomeExpenseModel->addexpense($expense_data,$transactionData)) {
                         $income_data['id'] = $data;
                         http_response_code('200');
                         $arr = array(
@@ -406,8 +406,8 @@ class Expense extends CI_Controller
                             'documents' => $params['doc']
                         );
 
-                        if($image = $this->Common_model->getimagebyID('documents','expenses',array('id'=>$params['id']))){
-                            if($image[0]['documents'] != " " || $image[0]['documents'] != NULL){
+                        if($image = $this->CommonModel->getimagebyID('documents','expenses',array('id'=>$params['id']))){
+                            if($image[0]['documents'] != " " || $image[0]['documents'] != null){
                                 if($params['doc'] != $image[0]['documents']){
                                     $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['documents'];
                                     if (file_exists($fileToDelete)) {
@@ -416,7 +416,7 @@ class Expense extends CI_Controller
                                 }
                             }
                         }
-                        if($this->IncomeExpense_model->edit_expense($expensedata,$params['id'])){
+                        if($this->IncomeExpenseModel->edit_expense($expensedata,$params['id'])){
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -459,7 +459,7 @@ class Expense extends CI_Controller
                     }
                     if(isset($all)&&$all=='YES')
                     {
-                        if($data = $this->Common_model->fetchfrontofficeAllDdata('expenses',$branchID))
+                        if($data = $this->CommonModel->fetchfrontofficeAllDdata('expenses',$branchID))
                             {
                                 http_response_code('200');
                                 $arr = array(
@@ -471,7 +471,7 @@ class Expense extends CI_Controller
                             }
                             exit;
                     }else{
-                        $totalRows = $this->Common_model->getTotalRows('expenses',$branchID);
+                        $totalRows = $this->CommonModel->getTotalRows('expenses',$branchID);
                         if($totalRows > $perPage ){
                             $totalPages = ceil($totalRows / $perPage);
                         }else{
@@ -488,7 +488,7 @@ class Expense extends CI_Controller
                                 );
                             } else {
                                 $offset = ($page - 1) * $perPage;
-                                if($data = $this->IncomeExpense_model->fetchExpensetable($branchID,$offset,$perPage))
+                                if($data = $this->IncomeExpenseModel->fetchExpensetable($branchID,$offset,$perPage))
                                 {
                                     http_response_code('200');
                                     $arr = array(
@@ -530,7 +530,7 @@ class Expense extends CI_Controller
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if ($data = $this->Common_model->showalldata('expenses',$id,$branchID))
+                    if ($data = $this->CommonModel->showalldata('expenses',$id,$branchID))
                     {    
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -556,7 +556,7 @@ class Expense extends CI_Controller
                 try
                 {    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data = $this->IncomeExpense_model->deleteExpense($id)){
+                    if($data = $this->IncomeExpenseModel->deleteExpense($id)){
                         http_response_code('200');
                         $arr= new stdClass;
                     }else{
@@ -592,7 +592,7 @@ class Expense extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->IncomeExpense_model->getTotalRowsofexpense($branchID,$from_date,$to_date);
+                $totalRows = $this->IncomeExpenseModel->getTotalRowsofexpense($branchID,$from_date,$to_date);
                 if($totalRows > $perPage ){
                     $totalPages = ceil($totalRows / $perPage);
                 }else{
@@ -609,7 +609,7 @@ class Expense extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if($data = $this->IncomeExpense_model->searchexpensebydate($branchID,$offset,$perPage,$from_date,$to_date))
+                        if($data = $this->IncomeExpenseModel->searchexpensebydate($branchID,$offset,$perPage,$from_date,$to_date))
                         {
                             http_response_code('200');
                             $arr = array(
@@ -650,10 +650,10 @@ class Expense extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->IncomeExpense_model->getExpenseVoucher($id))
+                if ($data = $this->IncomeExpenseModel->getExpenseVoucher($id))
                 {    
-                    $receipt_info= $this->Common_model->fetch_all_table_new('fee_receipt_info',array('fk_branchID'=>$branchID));
-                    $receipt_settings= $this->FeesCollection_model->receipt_settings($branchID);
+                    $receipt_info= $this->CommonModel->fetch_all_table_new('fee_receipt_info',array('fk_branchID'=>$branchID));
+                    $receipt_settings= $this->FeesCollectionModel->receipt_settings($branchID);
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,'receipt_info'=>$receipt_info,'receipt_settings'=>$receipt_settings);
                 } else {

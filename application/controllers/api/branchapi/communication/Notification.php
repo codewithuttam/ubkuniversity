@@ -15,8 +15,8 @@ class Notification extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Notification_model');
-        $this->load->model('Common_model');
+        $this->load->model('NotificationModel');
+        $this->load->model('CommonModel');
         $this->load->helper('notification_helper');
     }
 
@@ -65,7 +65,7 @@ class Notification extends CI_Controller
                         $student_visible = 'no';
                         if ($publishDate == $currentDate) {
                             if ($visible_parent == "yes") {
-                                $student_token = $this->Notification_model->getpushNotificationStudent($branchID);
+                                $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                                 $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
                                 $student_visible = 'yes';
                             }
@@ -83,7 +83,7 @@ class Notification extends CI_Controller
                             "created_id" => $ID,
                             "is_active" => "yes"
                         );
-                        if ($notificationID = $this->Common_model->data_insert('notices', $notficationData)) {
+                        if ($notificationID = $this->CommonModel->data_insert('notices', $notficationData)) {
                             $status = true;
                             if ($visible_staff === "yes") {
                                 foreach ($params['role'] as $value) {
@@ -92,13 +92,13 @@ class Notification extends CI_Controller
                                         'role_id' => $value,
                                         'is_active' => 1
                                     );
-                                    if ($this->Common_model->data_insert('notification_roles', $roledata)) {
+                                    if ($this->CommonModel->data_insert('notification_roles', $roledata)) {
                                         $status = true;
                                     }
                                 }
                                 if ($publishDate == $currentDate) {
                                     if (count($params['role']) > 0) {
-                                        $staff_token = $this->Notification_model->pushNotificationStaff($branchID, $params['role']);
+                                        $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $params['role']);
                                         if (count($staff_token) > 0) {
                                             $staff_notify = pushnotificationCommunicationNew($title, $message, $staff_token, 'NoticeBoard', $branchID);
                                         }
@@ -149,7 +149,7 @@ class Notification extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('notices', array("created_id" => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('notices', array("created_id" => $branchID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -166,7 +166,7 @@ class Notification extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Notification_model->getNoticeTable($branchID, $offset, $perPage)) {
+                        if ($data = $this->NotificationModel->getNoticeTable($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -219,7 +219,7 @@ class Notification extends CI_Controller
                         'end_time' => $params['end_time'],
                         'created_by' => $branchID
                     );
-                    if ($data = $this->Common_model->data_insert('meetings', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('meetings', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Meeting Schedule Added Successfully");
@@ -262,7 +262,7 @@ class Notification extends CI_Controller
                         'start_time' => $params['start_time'],
                         'end_time' => $params['end_time']
                     );
-                    if ($this->Common_model->data_update('meetings', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('meetings', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Meeting Schedule updated Successfully");
@@ -291,7 +291,7 @@ class Notification extends CI_Controller
             $id   = $this->input->get('id');
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->getdatabyID('meetings', array('id' => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('meetings', array('id' => $id))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -323,7 +323,7 @@ class Notification extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('meetings', array("created_by" => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('meetings', array("created_by" => $branchID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -340,7 +340,7 @@ class Notification extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Notification_model->getMeetingTable($branchID, $offset, $perPage)) {
+                        if ($data = $this->NotificationModel->getMeetingTable($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -371,7 +371,7 @@ class Notification extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('meetings', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('meetings', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -399,7 +399,7 @@ class Notification extends CI_Controller
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
 
-                if ($data['meeting_data'] = $this->Common_model->getdatabyID('meetings', array('id' => $meeting_id))) {
+                if ($data['meeting_data'] = $this->CommonModel->getdatabyID('meetings', array('id' => $meeting_id))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;

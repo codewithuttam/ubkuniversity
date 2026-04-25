@@ -84,7 +84,7 @@ class PHPExcel_Calculation_Functions
      * @var array
      */
     protected static $errorCodes = array(
-        'null'           => '#NULL!',
+        'null'           => '#null!',
         'divisionbyzero' => '#DIV/0!',
         'value'          => '#VALUE!',
         'reference'      => '#REF!',
@@ -268,15 +268,15 @@ class PHPExcel_Calculation_Functions
 
 
     /**
-     * NULL
+     * null
      *
-     * Returns the error value #NULL!
+     * Returns the error value #null!
      *
      * @access    public
      * @category Error Returns
-     * @return    string    #NULL!
+     * @return    string    #null!
      */
-    public static function NULL()
+    public static function null()
     {
         return self::$errorCodes['null'];
     }

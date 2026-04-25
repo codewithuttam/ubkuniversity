@@ -12,9 +12,9 @@ class StudentAttendace extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         // header('Content-Type: application/json'); 
         //date_default_timezone_set("Asia/Kolkata");
-        $this->load->model('StudentApp_model');
-        $this->load->model('Attendace_model');
-        $this->load->model('Common_model');
+        $this->load->model('StudentAppModel');
+        $this->load->model('AttendaceModel');
+        $this->load->model('CommonModel');
         $this->load->helper('notification_helper');
         $this->load->helper('Main_helper');
         //header('Access-Control-Allow-Origin: *');
@@ -39,7 +39,7 @@ class StudentAttendace extends CI_Controller
                 $time = strtotime($month_year);
                 $month = date("m", $time);
                 $year = date("Y", $time);
-                $attendace_data = $this->Attendace_model->get_studenetAttendace($student_Session_id, $year . '-' . $month);
+                $attendace_data = $this->AttendaceModel->get_studenetAttendace($student_Session_id, $year . '-' . $month);
                 //print_r($attendace_data);exit;
                 $attendace_report = array(
                     'presents' => $attendace_data,
@@ -81,9 +81,9 @@ class StudentAttendace extends CI_Controller
 
 
                 $data = array();
-                if ($data['student'] = $this->Attendace_model->searchAttendenceClassSection($branchID, $date, $section_id, $class_id,$active_session)) {
+                if ($data['student'] = $this->AttendaceModel->searchAttendenceClassSection($branchID, $date, $section_id, $class_id,$active_session)) {
                     $data['sunday'] = weekdaysoff($date, $branchID);
-                    $data['holiday'] = $this->Attendace_model->holidayForErp($date, $session, $branchID);
+                    $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $session, $branchID);
                     http_response_code('200');
                     $arr = $data;
                 } else {
@@ -125,7 +125,7 @@ class StudentAttendace extends CI_Controller
                 $all_assigned = false;
                 $return_arr = array();
                 foreach ($params['attendenceData'] as $val) {
-                    $student_session = $this->Attendace_model->studentsessiondetails($val['student_session_id'], $branchID);
+                    $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
                     $first_name = $student_session[0]['firstname'];
                     $last_name = $student_session[0]['lastname'];
                     $guardian_phone = $student_session[0]['guardian_phone'];
@@ -153,7 +153,7 @@ class StudentAttendace extends CI_Controller
                     );
                     array_push($return_arr, $data);
                     //print_r($data);exit;
-                    if ($this->Attendace_model->studentAttendenceStatusupdate($data, $branchID)) {
+                    if ($this->AttendaceModel->studentAttendenceStatusupdate($data, $branchID)) {
 
                         if ($attendance_id == '1') {
                             $message_body = "Dear Parent your child  $student_name has reached at $current_data_time Regards Principal )";
@@ -172,7 +172,7 @@ class StudentAttendace extends CI_Controller
                             "message" => $message_body,
                             "title" => $title
                         );
-                        $notificationID = $this->Common_model->data_insert('notification_table', $notification_data);
+                        $notificationID = $this->CommonModel->data_insert('notification_table', $notification_data);
                         $all_assigned = true;
                     } else {
                         $all_assigned = false;
@@ -214,7 +214,7 @@ class StudentAttendace extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Attendace_model->studentAttendenceDetails($student_ID)) {
+                if ($data = $this->AttendaceModel->studentAttendenceDetails($student_ID)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -264,7 +264,7 @@ class StudentAttendace extends CI_Controller
                             'student_id' => $val['student_id'],
                             'staff_id' => $staffID,
                         );
-                        if ($this->Attendace_model->studentSubjectAttendenceStatusupdate($data, $branchID)) {
+                        if ($this->AttendaceModel->studentSubjectAttendenceStatusupdate($data, $branchID)) {
                             $all_assigned = true;
                         } else {
                             $all_assigned = false;
@@ -315,26 +315,26 @@ class StudentAttendace extends CI_Controller
                 $data['yearValue'] = $year;
                 $base = date("$year-$month");
                 $curDateMonth = date("Y-m");
-                $data['monthly_holiday'] = $this->Attendace_model->getmonthlyHoliday($branchID, $session, $year, $month);
+                $data['monthly_holiday'] = $this->AttendaceModel->getmonthlyHoliday($branchID, $session, $year, $month);
                 $days = range(1,  date('t', strtotime($base)));
                 $list = array_map(function ($day) use ($base) {
                     return $base . '-' . str_pad((string) $day, 2, "0", STR_PAD_LEFT);
                 }, $days);
                 $totalDaysMonth = cal_days_in_month(CAL_GREGORIAN, 10, 2023);
-                $data['dateSun'] = $this->Attendace_model->getSunday($year . -$month . '-01', $year . -$month . -$totalDaysMonth, 0);
-                if ($student_data = $this->Attendace_model->studentData($student_id)) {
+                $data['dateSun'] = $this->AttendaceModel->getSunday($year . -$month . '-01', $year . -$month . -$totalDaysMonth, 0);
+                if ($student_data = $this->AttendaceModel->studentData($student_id)) {
                     $data['info'] = $student_data[0];
                     $totalDataArray = array();
                     foreach ($list as $datekey => $val) {
-                        if ($result = $this->Attendace_model->searchAttendanceByMonth($batchID = null, null, null, $val, $branchID, $student_data[0]['student_session_id'])) {
+                        if ($result = $this->AttendaceModel->searchAttendanceByMonth($batchID = null, null, null, $val, $branchID, $student_data[0]['student_session_id'])) {
                             $totalDataArray[] = $result[0];
                         } else {
                             $totalDataArray[] = array('attendence_type_id' => '', 'attendance_date' => $val, 'Student_id' => $student_data[0]['studentId'], 'intime' => '', 'outtime' => '');
                         }
                     }
-                    $data['info']['totalPresent'] = $this->Attendace_model->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 1);
-                    $data['info']['totalAbsent'] = $this->Attendace_model->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 4);
-                    $data['info']['totalLate'] = $this->Attendace_model->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 3);
+                    $data['info']['totalPresent'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 1);
+                    $data['info']['totalAbsent'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 4);
+                    $data['info']['totalLate'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 3);
                     $data['resultlist'] = $totalDataArray;
                     $arr = array('Status' => "Success", "data" => $data);
                 } else {
@@ -374,7 +374,7 @@ class StudentAttendace extends CI_Controller
                     'outtime'=>$outtime,
                     'status'=>'EL'
                 );
-                if($this->Common_model->data_update('student_attendences',$data,array('id'=>$attedance_id)))
+                if($this->CommonModel->data_update('student_attendences',$data,array('id'=>$attedance_id)))
                 {
                     $arr = array('Status' => "Success");
 

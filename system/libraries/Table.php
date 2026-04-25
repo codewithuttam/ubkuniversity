@@ -78,14 +78,14 @@ class CI_Table {
 	 *
 	 * @var string
 	 */
-	public $caption		= NULL;
+	public $caption		= null;
 
 	/**
 	 * Table layout template
 	 *
 	 * @var array
 	 */
-	public $template	= NULL;
+	public $template	= null;
 
 	/**
 	 * Newline setting
@@ -106,7 +106,7 @@ class CI_Table {
 	 *
 	 * @var function
 	 */
-	public $function	= NULL;
+	public $function	= null;
 
 	/**
 	 * Set the template from the table config file if it exists
@@ -290,7 +290,7 @@ class CI_Table {
 	 * @param	mixed	$table_data
 	 * @return	string
 	 */
-	public function generate($table_data = NULL)
+	public function generate($table_data = null)
 	{
 		// The table data can optionally be passed to this function
 		// either as a database result object or an array
@@ -318,7 +318,7 @@ class CI_Table {
 		// Validate a possibly existing custom cell manipulation function
 		if (isset($this->function) && ! is_callable($this->function))
 		{
-			$this->function = NULL;
+			$this->function = null;
 		}
 
 		// Build the table!
@@ -387,7 +387,7 @@ class CI_Table {
 					$cell = isset($cell['data']) ? $cell['data'] : '';
 					$out .= $temp;
 
-					if ($cell === '' OR $cell === NULL)
+					if ($cell === '' OR $cell === null)
 					{
 						$out .= $this->empty_cells;
 					}
@@ -484,7 +484,7 @@ class CI_Table {
 	 */
 	protected function _compile_template()
 	{
-		if ($this->template === NULL)
+		if ($this->template === null)
 		{
 			$this->template = $this->_default_template();
 			return;

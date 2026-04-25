@@ -14,11 +14,11 @@ class Fessnotification extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('FeesCollection_model');
-        $this->load->model('Academy_model');
-        $this->load->model('Notification_model');
-        $this->load->model('Branch_model');
-        $this->load->model('Common_model');
+        $this->load->model('FeesCollectionModel');
+        $this->load->model('AcademyModel');
+        $this->load->model('NotificationModel');
+        $this->load->model('BranchModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
         $this->load->helper('feesnotification_helper');
@@ -42,9 +42,9 @@ class Fessnotification extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $classes = $this->Academy_model->getClass($branchID);
-                $academy_session = $this->Notification_model->getactiveSession($branchID);
-                $branchName = $this->Branch_model->getBranchDetails($branchID); 
+                $classes = $this->AcademyModel->getClass($branchID);
+                $academy_session = $this->NotificationModel->getactiveSession($branchID);
+                $branchName = $this->BranchModel->getBranchDetails($branchID); 
                 $reminder_time = !empty($academy_session[0]['fk_fees_alert']) ? $academy_session[0]['fk_fees_alert'] : 7;
                 $date = date('Y-m-d', strtotime("+$reminder_time days"));
                 $current_date = date('Y-m-d');
@@ -57,20 +57,20 @@ class Fessnotification extends CI_Controller
                     $all_array = array();
                     foreach ($classes as $val) {
                         $class = $val['id'];
-                        $section_details = $this->Academy_model->searchsectionoftheClass($class, $branchID);
+                        $section_details = $this->AcademyModel->searchsectionoftheClass($class, $branchID);
                         foreach ($section_details as $sections) {
                             $section_id = $sections['value'];
-                            $totalRowsData = $this->FeesCollection_model->searchfeesByClassBatchDueDate_rows($branchID, $date, $class, $section_id, $batch_id, $academy_session_id);
-                            $getFeesDue = $this->FeesCollection_model->searchfeesByClassBatchDueDate($branchID, $date, $class, $section_id, $batch_id, $academy_session_id);
+                            $totalRowsData = $this->FeesCollectionModel->searchfeesByClassBatchDueDate_rows($branchID, $date, $class, $section_id, $batch_id, $academy_session_id);
+                            $getFeesDue = $this->FeesCollectionModel->searchfeesByClassBatchDueDate($branchID, $date, $class, $section_id, $batch_id, $academy_session_id);
                             $totalRows = $totalRowsData['num_row'];
                             $get_feesMasterpayment = array();
                             $except_Course_dueStudent_ids = $feesnotification_helper->getStudentExceptCourseDue($totalRowsData['data'], $class, $section_id, $batch_id, $branchID, $date, $academy_session_id);
                             if (is_array($except_Course_dueStudent_ids)) {
                                 if (count($except_Course_dueStudent_ids) > 0) {
-                                    $get_feesMasterpayment = $this->FeesCollection_model->searchfeesByFeesMasterStudentIds($except_Course_dueStudent_ids, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+                                    $get_feesMasterpayment = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIds($except_Course_dueStudent_ids, $class, $section_id, $batch_id, $branchID, $academy_session_id);
                                 }
                             }
-                            $get_feesMasterpaymentAllPaidStudent = $this->FeesCollection_model->searchfeesByFeesMasterStudentIdsPaidStudents($except_Course_dueStudent_ids, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+                            $get_feesMasterpaymentAllPaidStudent = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIdsPaidStudents($except_Course_dueStudent_ids, $class, $section_id, $batch_id, $branchID, $academy_session_id);
                             $all_due_array = array_merge($getFeesDue, $get_feesMasterpayment, $get_feesMasterpaymentAllPaidStudent);
 
                             // Merge the arrays into the $all_array
@@ -89,20 +89,20 @@ class Fessnotification extends CI_Controller
                             $student_id = $student['id'];
                             $searchDate = $date;
                             $class = $student['class_id'];
-                            $session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                            $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                             $session_end = $session_details[0]['end_date'];
 
                             $upcoming_fees = $feesnotification_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
                             // echo "<pre>";print_r($upcoming_fees);
                             $upcoming_feescount = count($upcoming_fees);
 
-                            if ($this->FeesCollection_model->searchStudentTransportfees($branchID, $student_id)) {
+                            if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id)) {
                                 $trasport_fees = $feesnotification_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
                                 foreach ($trasport_fees as $trasportFees) {
                                     array_push($upcoming_fees, $trasportFees);
                                 }
                             }
-                            $getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
+                            $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                             usort($upcoming_fees, function ($a, $b) {
                                 return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
                             });
@@ -112,7 +112,7 @@ class Fessnotification extends CI_Controller
                                     $due_date = $dates['next_due_date'];
                                     $reminderDate = date('Y-m-d', strtotime("-$reminder_time days", strtotime($due_date)));
                                     if (strtotime($reminderDate) <= strtotime($current_date)) {
-                                        $student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $getStudentinformation[0]['student_id']);
+                                        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $getStudentinformation[0]['student_id']);
                                         if (!empty($student_token[0]['device_token'])) {
                                             $title = "Tuition Fees Reminder";
                                             $studentName = $student_token[0]['full_name'];
@@ -148,7 +148,7 @@ class Fessnotification extends CI_Controller
                                     $due_date = $dates['next_due_date'];
                                     $reminderDate = date('Y-m-d', strtotime("-$reminder_time days", strtotime($due_date)));
                                     if (strtotime($reminderDate) <= strtotime($current_date)) {
-                                        $student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $getStudentinformation[0]['student_id']);
+                                        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $getStudentinformation[0]['student_id']);
                                         if (!empty($student_token[0]['device_token'])) {
                                             $title = "Transport Fees Reminder";
                                             $studentName = $student_token[0]['full_name'];

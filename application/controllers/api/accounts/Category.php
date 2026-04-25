@@ -14,8 +14,8 @@ class Category extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Store_model');
-        $this->load->model('Common_model');
+        $this->load->model('StoreModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
     }
 
@@ -44,7 +44,7 @@ class Category extends CI_Controller
                         'description' => $params['description'],
                         'fk_branchID' => $branchID
                     );
-                    if ($data = $this->Common_model->data_insert('storecategory',$insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('storecategory',$insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Category added Successfully");
@@ -79,7 +79,7 @@ class Category extends CI_Controller
                         'name' => $params['name'],
                         'description' => $params['description'],
                     );
-                    if ($this->Common_model->data_update('storecategory', $set_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('storecategory', $set_array, array('id' => $params['id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$set_array], "msg" => "Category type updated Successfully");
                     } else {
@@ -105,7 +105,7 @@ class Category extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('storecategory', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('storecategory', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Category removed Successfully");
                 } else {
@@ -137,7 +137,7 @@ class Category extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('storecategory', $branchID,'id','name')) {
+                if ($data = $this->CommonModel->getdropdown('storecategory', $branchID,'id','name')) {
                     http_response_code('200');
                     echo  json_encode($data);exit;
                 } else {
@@ -166,7 +166,7 @@ class Category extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->commonDropdown('storesubcategory',array('category_id'=>$category_id,'fk_branchID'=>$branchID),'id  as value,name as label ')) {
+                if ($data = $this->CommonModel->commonDropdown('storesubcategory',array('category_id'=>$category_id,'fk_branchID'=>$branchID),'id  as value,name as label ')) {
                     http_response_code('200');
                     echo  json_encode($data);exit;
                 } else {
@@ -199,7 +199,7 @@ class Category extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->fetch_all_table_new('storecategory',array('id'=>$id,'fk_branchID'=>$branchID))) {
+                if ($data = $this->CommonModel->fetch_all_table_new('storecategory',array('id'=>$id,'fk_branchID'=>$branchID))) {
                     http_response_code('200');
                     echo json_encode($data);exit;
                 } else {
@@ -232,7 +232,7 @@ class Category extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("storecategory", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("storecategory", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
@@ -247,7 +247,7 @@ class Category extends CI_Controller
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
 
-                        if ($data = $this->Common_model->fetchfrontofficetable('storecategory', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('storecategory', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -295,7 +295,7 @@ class Category extends CI_Controller
                         'status' => $params['status'],
                         'fk_branchID' => $branchID
                     );
-                    if ($data = $this->Common_model->data_insert('storesubcategory', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('storesubcategory', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Sub category added Successfully");
@@ -334,7 +334,7 @@ class Category extends CI_Controller
                         'description' => $params['description'],
                         'img' => $params['img'],
                     );
-                    if ($this->Common_model->data_update('storesubcategory', $set_array, array('id' => $id))) {
+                    if ($this->CommonModel->data_update('storesubcategory', $set_array, array('id' => $id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$set_array], "msg" => "Sub category type updated Successfully");
                     } else {
@@ -360,7 +360,7 @@ class Category extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('storesubcategory', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('storesubcategory', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Sub category removed Successfully");
                 } else {
@@ -393,7 +393,7 @@ class Category extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('storesubcategory', $branchID,'id','name')) {
+                if ($data = $this->CommonModel->getdropdown('storesubcategory', $branchID,'id','name')) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -429,7 +429,7 @@ class Category extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('storesubcategory',$id,$branchID)) {
+                if ($data = $this->CommonModel->showalldata('storesubcategory',$id,$branchID)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -466,7 +466,7 @@ class Category extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("storesubcategory", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("storesubcategory", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
@@ -481,7 +481,7 @@ class Category extends CI_Controller
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
 
-                        if ($data = $this->Common_model->fetchfrontofficetable('storesubcategory', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('storesubcategory', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -528,7 +528,7 @@ class Category extends CI_Controller
                         'description' => $params['description'],
                         'fk_branchID' => $branchID
                     );
-                    if ($data = $this->Common_model->data_insert('unit', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('unit', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Unit added Successfully");
@@ -572,7 +572,7 @@ class Category extends CI_Controller
                         'name' => $params['name'],
                         'description' => $params['description'],
                     );
-                    if ($data = $this->Common_model->data_update('unit', $set_array, array('id' => $id))) {
+                    if ($data = $this->CommonModel->data_update('unit', $set_array, array('id' => $id))) {
                         $insert_array['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $set_array, "msg" => "Unit updated Successfully");
@@ -598,7 +598,7 @@ class Category extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('unit', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('unit', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Unit removed Successfully");
                 } else {
@@ -628,7 +628,7 @@ class Category extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('unit', $branchID,'id','name')) {
+                if ($data = $this->CommonModel->getdropdown('unit', $branchID,'id','name')) {
                     http_response_code('200');
                         echo json_encode($data);exit;
                 } else {
@@ -660,7 +660,7 @@ class Category extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('unit', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('unit', $id, $branchID)) {
                     http_response_code('200');
                     $arr = $data;
                 } else {
@@ -693,7 +693,7 @@ class Category extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("unit", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("unit", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
@@ -706,7 +706,7 @@ class Category extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetchfrontofficetable('unit', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('unit', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

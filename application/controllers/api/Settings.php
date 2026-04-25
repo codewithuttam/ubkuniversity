@@ -15,7 +15,7 @@ class Settings extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Settings_model');
+        $this->load->model('SettingsModel');
     }
     public function getTargetExamList()
     {
@@ -28,7 +28,7 @@ class Settings extends CI_Controller
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
-                if ($data = $this->Settings_model->fetch_all_table_new('target_exam', array('branch_id' => $branchID))) {
+                if ($data = $this->SettingsModel->fetch_all_table_new('target_exam', array('branch_id' => $branchID))) {
                     http_response_code('200');
                     echo json_encode(array("status" => 'success', "data" => $data));
                     exit;
@@ -65,7 +65,7 @@ class Settings extends CI_Controller
                     'time_zone' => $params['time_zone'],
                     'currency' => $params['currency'],
                 );
-                if ($this->Settings_model->update_settings($settings_data, $branch_id)) {
+                if ($this->SettingsModel->update_settings($settings_data, $branch_id)) {
                     http_response_code('200');
                     echo json_encode(array("status" => 'success', "message" => 'General Settings Updated'));
                 } else {
@@ -97,7 +97,7 @@ class Settings extends CI_Controller
                 $settings_data = array(
                     'salary_period' => $params['salary_period'],
                 );
-                if ($this->Settings_model->update_settings($settings_data, $branchID)) {
+                if ($this->SettingsModel->update_settings($settings_data, $branchID)) {
                     http_response_code('200');
                     echo json_encode(array("status" => 'success', "data" => $settings_data));
                     exit;

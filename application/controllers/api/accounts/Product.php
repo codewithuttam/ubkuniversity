@@ -15,10 +15,10 @@ class Product extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Store_model');
-        $this->load->model('Common_model');
-        $this->load->model('Student_model');
-        $this->load->model('Accounts_model');
+        $this->load->model('StoreModel');
+        $this->load->model('CommonModel');
+        $this->load->model('StudentModel');
+        $this->load->model('AccountsModel');
         $this->load->helper('main_helper');
     }
 
@@ -59,7 +59,7 @@ class Product extends CI_Controller
                         'barcode' => $barcode
                     );
 
-                    if ($data = $this->Store_model->addproduct($insert_array)) {
+                    if ($data = $this->StoreModel->addproduct($insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product added Successfully");
@@ -112,7 +112,7 @@ class Product extends CI_Controller
                         'unitID' => $params['unit'],
                         'barcode' => $barcode
                     );
-                    if ($image = $this->Common_model->getimagebyID('image', 'product', array('id' => $params['id']))) {
+                    if ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $params['id']))) {
                         if ($image[0]['image'] != " " || $image[0]['image'] != null) {
                             if ($params['image'] != $image[0]['image']) {
                                 $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
@@ -122,7 +122,7 @@ class Product extends CI_Controller
                             }
                         }
                     }
-                    if ($this->Common_model->data_update('product', $set_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('product', $set_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product type updated Successfully");
@@ -149,7 +149,7 @@ class Product extends CI_Controller
             $header = $this->input->request_headers();
             try {
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                 if ($image = $this->Common_model->getimagebyID('image', 'product', array('id' => $id))) {
+                 if ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $id))) {
                     if ($image[0]['image'] != " " || $image[0]['image'] != null) {
                         $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
                         if (file_exists($fileToDelete)) {
@@ -157,7 +157,7 @@ class Product extends CI_Controller
                         }
                     }
                 }
-                if ($data = $this->Common_model->data_remove('product', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('product', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
                 } else {
@@ -188,7 +188,7 @@ class Product extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getproductdropdownwithdata('product', $branchID, 'id', 'name')) {
+                if ($data = $this->CommonModel->getproductdropdownwithdata('product', $branchID, 'id', 'name')) {
                     http_response_code('200');
                     $arr = $data;
                 } else {
@@ -218,7 +218,7 @@ class Product extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Accounts_model->getproductdropdownwithdataAccounts('product', $branchID, 'id', 'name', $type)) {
+                if ($data = $this->AccountsModel->getproductdropdownwithdataAccounts('product', $branchID, 'id', 'name', $type)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -254,7 +254,7 @@ class Product extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('product', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('product', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -291,7 +291,7 @@ class Product extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("product", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("product", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
@@ -302,7 +302,7 @@ class Product extends CI_Controller
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
 
-                        if ($data = $this->Store_model->fetchProductTable($branchID, $offset, $perPage)) {
+                        if ($data = $this->StoreModel->fetchProductTable($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -342,7 +342,7 @@ class Product extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Store_model->fetchproduct($branchID, $name, $barcode, $vendorID)) {
+                if ($data = $this->StoreModel->fetchproduct($branchID, $name, $barcode, $vendorID)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -413,7 +413,7 @@ class Product extends CI_Controller
                         'academy_session_id' => $academy_session_id,
                         'fk_emi_id' => 0
                     );
-                    if ($fees_recipt_id = $this->Store_model->sell_product($student_id, $payment_reciept, $product_data)) {
+                    if ($fees_recipt_id = $this->StoreModel->sell_product($student_id, $payment_reciept, $product_data)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $fees_recipt_id);
                     } else {
@@ -453,7 +453,7 @@ class Product extends CI_Controller
                         $producID = $value['product_id'];
                         $quantity = $value['quantity'];
                         $price = $value['price'];
-                        if ($data = $this->Store_model->productDetails($branchID, $producID)) {
+                        if ($data = $this->StoreModel->productDetails($branchID, $producID)) {
                             $availquantity = $data[0]['quantity'];
                             $totalPrice = $price * $quantity;
                             $productdetails = array(
@@ -465,13 +465,13 @@ class Product extends CI_Controller
                                 'total_price' => $totalPrice,
                                 'date' => date('Y-m-d'),
                             );
-                            if ($this->Common_model->data_insert('purchase_product', $productdetails)) {
+                            if ($this->CommonModel->data_insert('purchase_product', $productdetails)) {
                                 $remainQuantity = $availquantity + $quantity;
                                 $updatedetails = array(
                                     'quantity' => $remainQuantity,
                                     'buying_price' => $price
                                 );
-                                if ($data = $this->Common_model->data_update('product', $updatedetails, array('id' => $producID, 'fk_branchID' => $branchID))) {
+                                if ($data = $this->CommonModel->data_update('product', $updatedetails, array('id' => $producID, 'fk_branchID' => $branchID))) {
                                     http_response_code(200);
                                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => "Successfull");
                                 } else {
@@ -512,7 +512,7 @@ class Product extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if ($key != '') {
-                    if ($data = $this->Store_model->getvendorbyNameBarcode($branchID, $key)) {
+                    if ($data = $this->StoreModel->getvendorbyNameBarcode($branchID, $key)) {
                         http_response_code('200');
                         echo  json_encode($data);
                         exit;
@@ -556,9 +556,9 @@ class Product extends CI_Controller
                 $section = $this->input->get("section");
                 $student_id = $this->input->get("student_id");
                 $duration = $this->input->get("duration");
-                $getstudentSelling = $this->Store_model->getstudentstoreRecipt($academy_session_id, $branchID, $class, $section, $student_id, $duration);
+                $getstudentSelling = $this->StoreModel->getstudentstoreRecipt($academy_session_id, $branchID, $class, $section, $student_id, $duration);
                 foreach ($getstudentSelling as $key => $val) {
-                    $product_report = $this->Store_model->getstudentSelling($academy_session_id, $branchID, $val['receipt_id']);
+                    $product_report = $this->StoreModel->getstudentSelling($academy_session_id, $branchID, $val['receipt_id']);
                     $getstudentSelling[$key]['product_details'] = $product_report;
                 }
                 http_response_code('200');
@@ -595,7 +595,7 @@ class Product extends CI_Controller
                     'remarks' => $this->input->post('remarks'),
                     'reference_no' => $this->input->post('reference_no'),
                 );
-                if ($this->Store_model->addStock($stackData, $branchID)) {
+                if ($this->StoreModel->addStock($stackData, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $stackData);
                     echo json_encode($arr);

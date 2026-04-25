@@ -14,11 +14,11 @@ class StudentDetails extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Staff_model');
-        $this->load->model('Common_model');
-        $this->load->model('Academy_model');
-        $this->load->model('Attendace_model');
-        $this->load->model('Student_model');
+        $this->load->model('StaffModel');
+        $this->load->model('CommonModel');
+        $this->load->model('AcademyModel');
+        $this->load->model('AttendaceModel');
+        $this->load->model('StudentModel');
         $this->load->helper('main_helper');
         $this->load->helper('notification_helper');
     }
@@ -38,7 +38,7 @@ class StudentDetails extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $data = $this->Student_model->studentsearchbyClassSection($classID, $sectionID, $branchID);
+                $data = $this->StudentModel->studentsearchbyClassSection($classID, $sectionID, $branchID);
                 if ($data) {
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -66,7 +66,7 @@ class StudentDetails extends CI_Controller
                     } else {
                         $branchID = $jwtData['branchID'];
                     }
-                    $data = $this->Student_model->sessiondropdown( $branchID);
+                    $data = $this->StudentModel->sessiondropdown( $branchID);
                     echo json_encode($data);
                 } catch (Exception $e) {
                     http_response_code(401);
@@ -99,7 +99,7 @@ class StudentDetails extends CI_Controller
                             echo json_encode($arr);
                             exit;
                         }else{
-                                if($this->Student_model->promotestudent($session_id, $class_id, $students,$branchID)){
+                                if($this->StudentModel->promotestudent($session_id, $class_id, $students,$branchID)){
                                     http_response_code('200');
                                     $arr = array('Status' => "success",'success'=>true, 'data' => [], "msg" => "Student Promoted Successfully.");
                                     echo json_encode($arr);

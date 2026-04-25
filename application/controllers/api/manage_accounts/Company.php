@@ -15,8 +15,8 @@ class Company extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Accounts_model');
-        $this->load->model('Common_model');
+        $this->load->model('AccountsModel');
+        $this->load->model('CommonModel');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
         //header('Access-Control-Max-Age: 1000');
@@ -66,19 +66,19 @@ class Company extends CI_Controller
                         'branch_name' => $params['branch_name'],
                         'ifsc_code' => $params['ifsc_code']
                     );
-                    if ($data = $this->Common_model->data_insert('company_accounts', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('company_accounts', $insert_array)) {
 
                         $sales_array = array(
                             'fk_companyID' => $data,
                             'name' => 'Sales Account',
                         );
-                        $this->Common_model->data_insert('company_ledgers', $sales_array);
+                        $this->CommonModel->data_insert('company_ledgers', $sales_array);
 
                         $purchase_array = array(
                             'fk_companyID' => $data,
                             'name' => 'Purchase Account',
                         );
-                        $this->Common_model->data_insert('company_ledgers', $purchase_array);
+                        $this->CommonModel->data_insert('company_ledgers', $purchase_array);
 
                         if ($params['is_gst'] == 'Yes') {
                             $cgst_array_purchase = array(
@@ -108,9 +108,9 @@ class Company extends CI_Controller
                                 'terms_type' => 'tax',
                             );
 
-                            $this->Common_model->data_insert('transaction_terms', $cgst_array_purchase);
-                            $this->Common_model->data_insert('transaction_terms', $sgst_array_purchase);
-                            $this->Common_model->data_insert('transaction_terms', $igst_array_purchase);
+                            $this->CommonModel->data_insert('transaction_terms', $cgst_array_purchase);
+                            $this->CommonModel->data_insert('transaction_terms', $sgst_array_purchase);
+                            $this->CommonModel->data_insert('transaction_terms', $igst_array_purchase);
 
 
                             $cgst_array_sell = array(
@@ -140,9 +140,9 @@ class Company extends CI_Controller
                                 'terms_type' => 'tax',
                             );
 
-                            $this->Common_model->data_insert('transaction_terms', $cgst_array_sell);
-                            $this->Common_model->data_insert('transaction_terms', $sgst_array_sell);
-                            $this->Common_model->data_insert('transaction_terms', $igst_array_sell);
+                            $this->CommonModel->data_insert('transaction_terms', $cgst_array_sell);
+                            $this->CommonModel->data_insert('transaction_terms', $sgst_array_sell);
+                            $this->CommonModel->data_insert('transaction_terms', $igst_array_sell);
                         }
 
                         $insert_array['id'] = $data;
@@ -205,7 +205,7 @@ class Company extends CI_Controller
                         'ifsc_code' => $params['ifsc_code']
                     );
                     // print_r($insert_array);exit;
-                    if ($data = $this->Common_model->data_update('company_accounts', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('company_accounts', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Your Company updated Successfully");
@@ -241,7 +241,7 @@ class Company extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('company_accounts', array('id' => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('company_accounts', array('id' => $id))) {
                     // print_r($data);exit;
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
@@ -269,7 +269,7 @@ class Company extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('company_accounts', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('company_accounts', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -302,7 +302,7 @@ class Company extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('company_accounts', $branchID, 'id', 'name')) {
+                if ($data = $this->CommonModel->getdropdown('company_accounts', $branchID, 'id', 'name')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -336,7 +336,7 @@ class Company extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("company_accounts", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("company_accounts", $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -349,10 +349,10 @@ class Company extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetchfrontofficetable('company_accounts', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('company_accounts', $branchID, $offset, $perPage)) {
 
                             foreach ($data as &$entry) {
-                                $ledger_detail = $this->Accounts_model->getdataIDbyID($entry['state_id'], 'states', 'name');
+                                $ledger_detail = $this->AccountsModel->getdataIDbyID($entry['state_id'], 'states', 'name');
                                 $entry['state_name'] = $ledger_detail[0]['name'];
                             }
 
@@ -393,7 +393,7 @@ class Company extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Accounts_model->getcountrydropdown('country_code', 'id', 'name')) {
+                if ($data = $this->AccountsModel->getcountrydropdown('country_code', 'id', 'name')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -427,7 +427,7 @@ class Company extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Accounts_model->getcountrydropdown('states', 'id', 'name', array('country_id' => $c_id))) {
+                if ($data = $this->AccountsModel->getcountrydropdown('states', 'id', 'name', array('country_id' => $c_id))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;

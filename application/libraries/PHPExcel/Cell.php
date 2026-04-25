@@ -221,7 +221,7 @@ class PHPExcel_Cell
     {
         // set the value according to data type
         switch ($pDataType) {
-            case PHPExcel_Cell_DataType::TYPE_NULL:
+            case PHPExcel_Cell_DataType::TYPE_null:
                 $this->value = $pValue;
                 break;
             case PHPExcel_Cell_DataType::TYPE_STRING2:

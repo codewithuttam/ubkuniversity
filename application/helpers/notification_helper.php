@@ -15,8 +15,8 @@ if (!function_exists('pushnotification')) {
 	function pushnotification($title, $message_body, $target, $path, $branchID)
 	{
 		$ci = get_instance();
-		$ci->load->model('Notification_model');
-		$firebase_json = $ci->Common_model->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
+		$ci->load->model('NotificationModel');
+		$firebase_json = $ci->CommonModel->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
 	
 		if (empty($firebase_json[0]['json_file'])) {
 			return json_encode(array('status' => 200, 'data' => "Firebase Json File not uploaded"));
@@ -74,7 +74,7 @@ if (!function_exists('pushnotificationCommunicationNew')) {
 	function pushnotificationCommunicationNew($title, $message_body, $target, $path, $branchID)
 	{
 		$ci = get_instance();
-		$firebase_json = $ci->Common_model->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
+		$firebase_json = $ci->CommonModel->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
 
 		if (empty($firebase_json[0]['json_file'])) {
 			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
@@ -99,7 +99,7 @@ if (!function_exists('pushnotificationCommunicationNew')) {
 			'Authorization: Bearer ' . $token['access_token']
 		]);
 		$ci = get_instance();
-		$ci->load->model('Notification_model');
+		$ci->load->model('NotificationModel');
 
 		$datassss = [];
 		foreach ($target as $dt) {
@@ -140,7 +140,7 @@ if (!function_exists('pushnotificationCommunication')) {
 	function pushnotificationCommunication($title, $message_body, $target, $path, $branchID)
 	{
 		$CI = get_instance();
-		$firebase_json = $CI->Common_model->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
+		$firebase_json = $CI->CommonModel->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
 		if (empty($firebase_json[0]['json_file'])) {
 			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
 		
@@ -160,7 +160,7 @@ if (!function_exists('pushnotificationCommunication')) {
 
 
 		$CI = get_instance();
-		$CI->load->model('Notification_model');
+		$CI->load->model('NotificationModel');
 		$data = array(
 			'body' => $message_body,
 			'title' => $title,

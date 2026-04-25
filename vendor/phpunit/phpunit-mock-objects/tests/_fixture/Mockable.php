@@ -11,13 +11,13 @@ class Mockable
 
     public function mockableMethod()
     {
-        // something different from NULL
+        // something different from null
         return true;
     }
 
     public function anotherMockableMethod()
     {
-        // something different from NULL
+        // something different from null
         return true;
     }
 

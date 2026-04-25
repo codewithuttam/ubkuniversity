@@ -15,8 +15,8 @@ class Groups extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Accounts_model');
-        $this->load->model('Common_model');
+        $this->load->model('AccountsModel');
+        $this->load->model('CommonModel');
     }
 
     // accounts group functionalities
@@ -43,7 +43,7 @@ class Groups extends CI_Controller
                         'type' => $params['type'],
                         'sub_type' => $params['sub_type']
                     );
-                    if ($data = $this->Common_model->data_insert('accounts_group', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('accounts_group', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Accounts Group added Successfully");
@@ -86,7 +86,7 @@ class Groups extends CI_Controller
                         'is_credit_debit' => $params['is_credit_debit'],
                         'purchase_invoice_method' => $params['purchase_invoice_method'],
                     );
-                    if ($data = $this->Common_model->data_insert('accounts_group_new', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('accounts_group_new', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Accounts Group added Successfully");
@@ -126,7 +126,7 @@ class Groups extends CI_Controller
                         'type' => $params['type'],
                         'sub_type' => $params['sub_type']
                     );
-                    if ($this->Common_model->data_update('accounts_group', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('accounts_group', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Group updated Successfully");
@@ -166,7 +166,7 @@ class Groups extends CI_Controller
                         'is_credit_debit' => $params['is_credit_debit'],
                         'purchase_invoice_method' => $params['purchase_invoice_method'],
                     );
-                    if ($this->Common_model->data_update('accounts_group_new', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('accounts_group_new', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Group updated Successfully");
@@ -195,7 +195,7 @@ class Groups extends CI_Controller
             $id   = $this->input->get('id');
             try {
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->getdatabyID('accounts_group', array('id' => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('accounts_group', array('id' => $id))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -222,7 +222,7 @@ class Groups extends CI_Controller
             $id   = $this->input->get('id');
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->getdatabyID('accounts_group_new', array('id' => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('accounts_group_new', array('id' => $id))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -248,7 +248,7 @@ class Groups extends CI_Controller
             $header = $this->input->request_headers();
             try {
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('accounts_group', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('accounts_group', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -275,7 +275,7 @@ class Groups extends CI_Controller
             $company_id = $this->input->get('company_id');
             try {
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Accounts_model->getdropdown('accounts_group', $company_id, 'id', 'group_name')) {
+                if ($data = $this->AccountsModel->getdropdown('accounts_group', $company_id, 'id', 'group_name')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -303,7 +303,7 @@ class Groups extends CI_Controller
             $company_id = $this->input->get('company_id');
             try {
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                $totalRows = $this->Accounts_model->getTotalRows("accounts_group", $company_id);
+                $totalRows = $this->AccountsModel->getTotalRows("accounts_group", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -316,7 +316,7 @@ class Groups extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' =>INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Accounts_model->fetchfrontofficetable('accounts_group', $company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->fetchfrontofficetable('accounts_group', $company_id, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -349,7 +349,7 @@ class Groups extends CI_Controller
             $company_id = $this->input->get('company_id');
             try {
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                $totalRows = $this->Accounts_model->getTotalRows("accounts_group_new", $company_id);
+                $totalRows = $this->AccountsModel->getTotalRows("accounts_group_new", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -362,9 +362,9 @@ class Groups extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Accounts_model->fetchfrontofficetable('accounts_group_new', $company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->fetchfrontofficetable('accounts_group_new', $company_id, $offset, $perPage)) {
                             foreach($data as &$dt){
-                                $ac_cat = $this->Common_model->getdatabyID('accounts_category', array('id' => $dt['ac_cat_id']));
+                                $ac_cat = $this->CommonModel->getdatabyID('accounts_category', array('id' => $dt['ac_cat_id']));
                                 $dt['ac_cat_name'] = $ac_cat[0]['cat_name'];
                             }
                             http_response_code('200');
@@ -398,7 +398,7 @@ class Groups extends CI_Controller
             $company_id = $this->input->get('company_id');
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Accounts_model->commonDropdown('accounts_category',array('fk_companyID' => 0), 'id as value, cat_name as label', array('fk_companyID' => $company_id))) {
+                if ($data = $this->AccountsModel->commonDropdown('accounts_category',array('fk_companyID' => 0), 'id as value, cat_name as label', array('fk_companyID' => $company_id))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;

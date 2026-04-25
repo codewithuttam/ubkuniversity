@@ -179,7 +179,7 @@ class CI_DB_oci8_result extends CI_DB_result {
 		if (is_resource($this->curs_id))
 		{
 			oci_cancel($this->curs_id);
-			$this->curs_id = NULL;
+			$this->curs_id = null;
 		}
 	}
 

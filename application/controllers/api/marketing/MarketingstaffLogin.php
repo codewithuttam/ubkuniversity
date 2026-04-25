@@ -14,8 +14,8 @@ class MarketingstaffLogin extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Staff_model');
-        $this->load->model('Marketing_model');
+        $this->load->model('StaffModel');
+        $this->load->model('MarketingModel');
     }
     public function index()
     {
@@ -31,7 +31,7 @@ class MarketingstaffLogin extends CI_Controller
             }elseif(empty($password)){
                 $arr = array('status' => 400, 'message' => 'please enter password');
             }else{ 
-                if ($data = $this->Staff_model->staffLoginApi($email)) {
+                if ($data = $this->StaffModel->staffLoginApi($email)) {
                     $storedHashedPassword = $data[0]['password'];
                     if (password_verify($password, $storedHashedPassword)) {
                         $tokenData['uniqueId'] = $data[0]['id'];

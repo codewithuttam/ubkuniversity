@@ -17,13 +17,13 @@ class Admin extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Common_model');
-        $this->load->model('Admin_model');
-        $this->load->model('Branch_model');
-        $this->load->model('SuperAdmin_model');
-        $this->load->model('Admin_invoice_model');
-        $this->load->model('FeesCollection_model');
-        $this->load->model('Notification_model');
+        $this->load->model('CommonModel');
+        $this->load->model('AdminModel');
+        $this->load->model('BranchModel');
+        $this->load->model('SuperAdminModel');
+        $this->load->model('AdminInvoiceModel');
+        $this->load->model('FeesCollectionModel');
+        $this->load->model('NotificationModel');
         $this->load->helper('main_helper');
         if (!class_exists('\Razorpay\Api\Api')) {
             require_once FCPATH . 'vendor/autoload.php';
@@ -74,20 +74,20 @@ class Admin extends CI_Controller
                             'fk_admin_id' => $id,
                         );
                         $status = false;
-                        if ($branch_id = $this->Branch_model->addbranch($branchDetails)) {
+                        if ($branch_id = $this->BranchModel->addbranch($branchDetails)) {
                             $general_settings = array(
                                 'fk_branchId' => $branch_id,
                                 'currency' => 'INR',
                                 'currency_symbol' => '₹'
                             );
-                            $this->Common_model->data_insert('settings', $general_settings);
+                            $this->CommonModel->data_insert('settings', $general_settings);
                             if (!empty($params['services']) && is_array($params['services'])) {
                                 foreach ($params['services'] as $service) {
                                     $data = array(
                                         'service_id' => $service,
                                         'branch_id' => $branch_id,
                                     );
-                                    if ($this->Common_model->data_insert('branch_service', $data)) {
+                                    if ($this->CommonModel->data_insert('branch_service', $data)) {
 
                                         $status = true;
                                     }
@@ -104,7 +104,7 @@ class Admin extends CI_Controller
                                         'fk_admin_id' => $id,
                                         'fk_branchID' => $branch_id,
                                     );
-                                    if ($this->Common_model->data_insert('menu_permission', $data)) {
+                                    if ($this->CommonModel->data_insert('menu_permission', $data)) {
                                         $status = true;
                                     }
                                 }
@@ -162,14 +162,14 @@ class Admin extends CI_Controller
                             'status' => $params['status']
                         );
                         $status = false;
-                        if ($this->Branch_model->editbranch($branchDetails, $params['id'])) {
+                        if ($this->BranchModel->editbranch($branchDetails, $params['id'])) {
                             if (!empty($params['services']) && is_array($params['services'])) {
                                 foreach ($params['services'] as $service) {
                                     $data = array(
                                         'service_id' => $service,
                                         'branch_id' => $params['id'],
                                     );
-                                    if ($this->Common_model->data_insert('branch_service', $data)) {
+                                    if ($this->CommonModel->data_insert('branch_service', $data)) {
                                         $status = true;
                                     }
                                 }
@@ -185,7 +185,7 @@ class Admin extends CI_Controller
                                         'fk_admin_id' => $id,
                                         'fk_branchID' => $params['id'],
                                     );
-                                    if ($this->Common_model->data_insert('menu_permission', $data)) {
+                                    if ($this->CommonModel->data_insert('menu_permission', $data)) {
                                         $status = true;
                                     }
                                 }
@@ -224,7 +224,7 @@ class Admin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('branch', array('branch_id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('branch', array('branch_id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
                 } else {
@@ -249,17 +249,17 @@ class Admin extends CI_Controller
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $this->input->get('branch_id');
-                if ($data = $this->Branch_model->getbranchData($branchID)) {
+                if ($data = $this->BranchModel->getbranchData($branchID)) {
                     foreach ($data as &$branch) {
                         $branch['services'] = array();
                         $branch['permission'] = array();
 
-                        if ($service = $this->Branch_model->getbranchservices($branchID, 'id')) {
+                        if ($service = $this->BranchModel->getbranchservices($branchID, 'id')) {
                             foreach ($service as $services) {
                                 $branch['services'][] = $services;
                             }
                         }
-                        if ($permission = $this->Branch_model->getbranchPermissions($branchID, 'menu_id')) {
+                        if ($permission = $this->BranchModel->getbranchPermissions($branchID, 'menu_id')) {
                             foreach ($permission as $permissions) {
                                 $branch['permission'][] = $permissions;
                             }
@@ -296,7 +296,7 @@ class Admin extends CI_Controller
                     $set_array = array(
                         'status' => $params['status'],
                     );
-                    if ($this->Common_model->data_update('branch', $set_array, array('branch_id' => $id))) {
+                    if ($this->CommonModel->data_update('branch', $set_array, array('branch_id' => $id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $set_array, "msg" => UPDATE_SUCCESSFULL);
                     } else {
@@ -320,7 +320,7 @@ class Admin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Admin_model->servicedropdown()) {
+                if ($data = $this->AdminModel->servicedropdown()) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -352,7 +352,7 @@ class Admin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
-                if ($data = $this->Admin_model->getbranchDropdown($id)) {
+                if ($data = $this->AdminModel->getbranchDropdown($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -396,7 +396,7 @@ class Admin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
-                if ($menu = $this->Admin_model->getAdminMenu($adminID)) {
+                if ($menu = $this->AdminModel->getAdminMenu($adminID)) {
                     http_response_code('200');
                     $arr = $menu;
                 } else {
@@ -424,15 +424,15 @@ class Admin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $roleID = $this->input->get('role_id');
                 $adminID = $jwtData['ID'];
-                if ($menu = $this->Admin_model->getAdminPermissionMenu($adminID, $roleID)) {
+                if ($menu = $this->AdminModel->getAdminPermissionMenu($adminID, $roleID)) {
                     $index = 1;
                     foreach ($menu as $key => $menus) {
                         $sub_menu_id = array();
-                        if ($submenu_data = $this->Admin_model->getSubmenubyMenuidExisting($adminID, $menus['menu_id'], $roleID)) {
+                        if ($submenu_data = $this->AdminModel->getSubmenubyMenuidExisting($adminID, $menus['menu_id'], $roleID)) {
                             foreach ($submenu_data as $sub_data) {
                                 array_push($sub_menu_id, $sub_data['submenu_id']);
                             }
-                            $submenu_not_assigned = $this->Admin_model->getSubmenubyId($menus['menu_id'], $sub_menu_id);
+                            $submenu_not_assigned = $this->AdminModel->getSubmenubyId($menus['menu_id'], $sub_menu_id);
                             if (is_array($submenu_not_assigned)) {
                                 if (count($submenu_not_assigned) > 0) {
                                     foreach ($submenu_not_assigned as  $subval) {
@@ -447,7 +447,7 @@ class Admin extends CI_Controller
                             $menu[$key]["submenu"] = $submenu_data;
                             $index++;
                         } else {
-                            $submenu_data = $this->Admin_model->getSubmenubyId($menus['menu_id'], null);
+                            $submenu_data = $this->AdminModel->getSubmenubyId($menus['menu_id'], null);
                             $menu[$key]["submenu"] = $submenu_data;
                             $index++;
                         }
@@ -486,7 +486,7 @@ class Admin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
-                $totalRows = $this->Common_model->fetch_all_table_RowCount("branch", array("fk_admin_id" => $id));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount("branch", array("fk_admin_id" => $id));
 
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -502,17 +502,17 @@ class Admin extends CI_Controller
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
 
-                        if ($data = $this->Admin_model->getbranchDetails($id, $perPage, $offset)) {
+                        if ($data = $this->AdminModel->getbranchDetails($id, $perPage, $offset)) {
                             foreach ($data as &$branch) {
                                 $branch['services'] = array();
                                 $branch['permission'] = array();
 
-                                if ($service = $this->Branch_model->getbranchservices($branch['id'], 'service_name')) {
+                                if ($service = $this->BranchModel->getbranchservices($branch['id'], 'service_name')) {
                                     foreach ($service as $services) {
                                         $branch['services'][] = $services;
                                     }
                                 }
-                                if ($permission = $this->Branch_model->getbranchPermissions($branch['id'], 'name')) {
+                                if ($permission = $this->BranchModel->getbranchPermissions($branch['id'], 'name')) {
                                     foreach ($permission as $permissions) {
                                         $branch['permission'][] = $permissions;
                                     }
@@ -554,11 +554,11 @@ class Admin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    $total_schools = $this->SuperAdmin_model->totalCount('branch', ['fk_admin_id' => $adminID]);
-                    $income = $this->SuperAdmin_model->sumColumn('paying_monthly_payments', 'payment_amount', ['fk_admin_id' => $adminID]);
-                    if ($total_active_schools = $this->SuperAdmin_model->fetch_all_as('branch', 'branch_id', ['status' => 'active', 'fk_admin_id' => $adminID])) {
+                    $total_schools = $this->SuperAdminModel->totalCount('branch', ['fk_admin_id' => $adminID]);
+                    $income = $this->SuperAdminModel->sumColumn('paying_monthly_payments', 'payment_amount', ['fk_admin_id' => $adminID]);
+                    if ($total_active_schools = $this->SuperAdminModel->fetch_all_as('branch', 'branch_id', ['status' => 'active', 'fk_admin_id' => $adminID])) {
                         $branch_ids = array_column($total_active_schools, 'branch_id');
-                        $total_active_students = $this->Admin_model->totalActiveStudentsByBranchIds($branch_ids);
+                        $total_active_students = $this->AdminModel->totalActiveStudentsByBranchIds($branch_ids);
                     } else {
                         $total_active_students = 0;
                     }
@@ -675,7 +675,7 @@ class Admin extends CI_Controller
                 $admin_id = $params['admin_id'];
                 $amount = $params['amount'];
                 $fk_branchID = $data[0]['fk_branchID'];
-                $branchData = $this->Branch_model->getBranchshort($fk_branchID);
+                $branchData = $this->BranchModel->getBranchshort($fk_branchID);
                 $orderencpData = array();
                 foreach ($data as $order_data) {
                     try {
@@ -782,7 +782,7 @@ class Admin extends CI_Controller
                         'client_transaction_id' => $client_transaction_id,
                     );
 
-                    $adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
+                    $adminData = $this->AdminInvoiceModel->fetchAdminTable($notes['admin_id']);
                     if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $data)) {
                         $arr = array(
                             'Status' => "Success",
@@ -836,7 +836,7 @@ class Admin extends CI_Controller
             $event_name = $event['event_name'];
             file_put_contents('hdfc_fetch.log', print_r(array('order_id' => $order_id, 'status' => $status, 'net_amount' => $net_amount, 'udf3' => $udf3, 'TxnId' => $txn_id, 'event_name' => $event_name), true) . PHP_EOL, FILE_APPEND);
 
-            $before_payment_data = $this->Common_model->fetch_all_table_new('before_paymentgateway', array('order_id' => $order_id, 'recipt_genrated' => 'NO'));
+            $before_payment_data = $this->CommonModel->fetch_all_table_new('before_paymentgateway', array('order_id' => $order_id, 'recipt_genrated' => 'NO'));
             if (count($before_payment_data) > 0 && $status == 'CHARGED' && $udf3 == $before_payment_data[0]['student_id'] && $event_name == 'ORDER_SUCCEEDED') {
                 file_put_contents('hdfcwebhook_payment_CHARGED.log', print_r($before_payment_data, true) . PHP_EOL, FILE_APPEND);
                 // $before_amount=$before_payment_data[0]['order_amount'];
@@ -865,9 +865,9 @@ class Admin extends CI_Controller
                     'fk_emi_id' => 0,
                     'notes' => 'Online Payment Receipt'
                 );
-                if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPaymentOnline($student_id, $payment_reciept, $order_id)) {
-                    $branchName = $this->Branch_model->getBranchDetails($branchID);
-                    $student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $student_id);
+                if ($fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPaymentOnline($student_id, $payment_reciept, $order_id)) {
+                    $branchName = $this->BranchModel->getBranchDetails($branchID);
+                    $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
                     if (!empty($student_token)) {
                         $payment_date = date('Y-m-d');
                         $title = "Payment Successful";
@@ -881,7 +881,7 @@ class Admin extends CI_Controller
                             "message" => $message,
                             "title" => $title
                         );
-                        $this->Common_model->data_insert('notification_table', $notification_data);
+                        $this->CommonModel->data_insert('notification_table', $notification_data);
                     }
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $fees_recipt_id);
@@ -933,7 +933,7 @@ class Admin extends CI_Controller
                                 'payment_type' => 'Online',
                                 'client_transaction_id' => $client_transaction_id,
                             );
-                            $adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
+                            $adminData = $this->AdminInvoiceModel->fetchAdminTable($notes['admin_id']);
                             if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $data)) {
                                 $arr = array(
                                     'Status' => "Success",
@@ -976,7 +976,7 @@ class Admin extends CI_Controller
                                 'payment_type' => 'Online',
                                 'client_transaction_id' => $client_transaction_id,
                             );
-                            $adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
+                            $adminData = $this->AdminInvoiceModel->fetchAdminTable($notes['admin_id']);
                             if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $result)) {
                                 $arr = array(
                                     'Status' => "Success",
@@ -1040,7 +1040,7 @@ class Admin extends CI_Controller
                     'payment_type' => 'Online',
                     'client_transaction_id' => $client_transaction_id,
                 );
-                $adminData = $this->Admin_invoice_model->fetchAdminTable($notes['admin_id']);
+                $adminData = $this->AdminInvoiceModel->fetchAdminTable($notes['admin_id']);
                 if (collect_payment($adminData, $notes['admin_id'], $notes['fk_branchID'], $params, $main_amount, $result)) {
 
                     $success = '

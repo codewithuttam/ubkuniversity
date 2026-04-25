@@ -14,10 +14,10 @@ class AdminLogin extends CI_Controller
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Admin_model');
-            $this->load->model('Branch_model');
-            $this->load->model('Common_model');
-            $this->load->model('Menu_model');
+            $this->load->model('AdminModel');
+            $this->load->model('BranchModel');
+            $this->load->model('CommonModel');
+            $this->load->model('MenuModel');
         }
         public function index()
         { 
@@ -36,7 +36,7 @@ class AdminLogin extends CI_Controller
                     $arr = array('Status' => 400, 'data' => [],
                     'authToken' => '','message' => 'Please enter password');
                 }else{ 
-                    if ($data = $this->Admin_model->adminLogin($email)) {
+                    if ($data = $this->AdminModel->adminLogin($email)) {
                         $storedHashedPassword = $data[0]['Password'];
                         $id = $data[0]['id'];
                         if (password_verify($password, $storedHashedPassword)) {
@@ -82,7 +82,7 @@ class AdminLogin extends CI_Controller
                     $arr = array('Status' => 400, 'data' => [],
                     'authToken' => '','message' => 'Please enter password');
                 }else{ 
-                    if ($data = $this->Admin_model->adminLogin($email)) {
+                    if ($data = $this->AdminModel->adminLogin($email)) {
                         $storedHashedPassword = $data[0]['Password'];
                         
                         if($password==$storedHashedPassword) {
@@ -127,19 +127,19 @@ class AdminLogin extends CI_Controller
             } elseif (empty($password)) {
                 $arr = array('status' => 400, 'message' => 'please enter password');
             } else {
-                if ($data = $this->Branch_model->BranchLogin($email)) {
+                if ($data = $this->BranchModel->BranchLogin($email)) {
                     $storedHashedPassword = $data[0]['password'];
                     $branchID = $data[0]['branch_id'];
-                    $receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                    $getadminData = $this->Branch_model->getAdminId($branchID);
+                    $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                    $getadminData = $this->BranchModel->getAdminId($branchID);
                     $data[0]['admin_type'] = $getadminData[0]['admin_type'];
                     $data[0]['admin_id'] = $getadminData[0]['fk_admin_id'];
                     if ($password==$storedHashedPassword) {
-                        $genral_settings = $this->Branch_model->genral_settings($branchID);
-                        $board_name = $this->Common_model->fetch_all_table_new('affliated_boards', array('id' => $genral_settings[0]['affliated_board_id']));
+                        $genral_settings = $this->BranchModel->genral_settings($branchID);
+                        $board_name = $this->CommonModel->fetch_all_table_new('affliated_boards', array('id' => $genral_settings[0]['affliated_board_id']));
                         $genral_settings[0]['board_name'] = @$board_name[0]['name'];
-                        $active_sessionData = $this->Branch_model->active_session($branchID);
-                        $academy_session = $this->Branch_model->active_academy_session($branchID);
+                        $active_sessionData = $this->BranchModel->active_session($branchID);
+                        $academy_session = $this->BranchModel->active_academy_session($branchID);
                         if ($data[0]['type_branch'] == 'single_branch') {
                             $ID = $branchID;
                             $roll = 'school';
@@ -157,16 +157,16 @@ class AdminLogin extends CI_Controller
 
                         $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
                         if ($data[0]['type_branch'] == 'single_branch') {
-                            $menu_data =  $this->Menu_model->getMenuList($branchID);
+                            $menu_data =  $this->MenuModel->getMenuList($branchID);
                             foreach ($menu_data as $menu_key => $menu) {
-                                if ($sub_menu_data = $this->Menu_model->getSubmenulist($menu['menu_id'])) {
+                                if ($sub_menu_data = $this->MenuModel->getSubmenulist($menu['menu_id'])) {
                                     $menu_data[$menu_key]['sub_menu'] = $sub_menu_data;
                                 }
                             }
                         } else {
-                            if ($menu_data = $this->Menu_model->getAdminPermissionMenu($getadminData[0]['fk_admin_id'], $data[0]['type_branch'])) {
+                            if ($menu_data = $this->MenuModel->getAdminPermissionMenu($getadminData[0]['fk_admin_id'], $data[0]['type_branch'])) {
                                 foreach ($menu_data as $menu_key => $menu) {
-                                    $submenu_data = $this->Admin_model->getSubmenubyMenuidExistingBranch($getadminData[0]['fk_admin_id'], $menu['menu_id'], $data[0]['type_branch']);
+                                    $submenu_data = $this->AdminModel->getSubmenubyMenuidExistingBranch($getadminData[0]['fk_admin_id'], $menu['menu_id'], $data[0]['type_branch']);
                                     $menu_data[$menu_key]["sub_menu"] = $submenu_data;
                                 }
                             }

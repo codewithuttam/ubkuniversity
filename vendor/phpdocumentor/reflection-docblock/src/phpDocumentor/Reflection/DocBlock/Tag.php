@@ -33,7 +33,7 @@ class Tag implements \Reflector
 
     /**
      * @var string|null Content of the tag.
-     *     When set to NULL, it means it needs to be regenerated.
+     *     When set to null, it means it needs to be regenerated.
      */
     protected $content = '';
 
@@ -42,7 +42,7 @@ class Tag implements \Reflector
 
     /**
      * @var array|null The description, as an array of strings and Tag objects.
-     *     When set to NULL, it means it needs to be regenerated.
+     *     When set to null, it means it needs to be regenerated.
      */
     protected $parsedDescription = null;
 
@@ -155,7 +155,7 @@ class Tag implements \Reflector
      * @param string      $tag     Name of tag to regiser a handler for. When
      *     registering a namespaced tag, the full name, along with a prefixing
      *     slash MUST be provided.
-     * @param string|null $handler FQCN of handler. Specifing NULL removes the
+     * @param string|null $handler FQCN of handler. Specifing null removes the
      *     handler for the specified tag, if any.
      * 
      * @return bool TRUE on success, FALSE on failure.
@@ -317,7 +317,7 @@ class Tag implements \Reflector
      * Sets the docblock this tag belongs to.
      * 
      * @param DocBlock $docblock The new docblock this tag belongs to. Setting
-     *     NULL removes any association.
+     *     null removes any association.
      * 
      * @return $this
      */

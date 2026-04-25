@@ -14,8 +14,8 @@ class AdminInvoice extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Admin_invoice_model');
-        $this->load->model('Common_model');
+        $this->load->model('AdminInvoiceModel');
+        $this->load->model('CommonModel');
     }
     public function invoice()
     {
@@ -31,16 +31,16 @@ class AdminInvoice extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                  $branch_id = $this->input->get('branch_id');
-                    if ($invoiceDataRecord = $this->Admin_invoice_model->fetchPayingMonthlyPayments($adminID, $receipt_id)) {
+                    if ($invoiceDataRecord = $this->AdminInvoiceModel->fetchPayingMonthlyPayments($adminID, $receipt_id)) {
                         $invoiceData['order_details'] = $invoiceDataRecord;
                         if(isset($branch_id) && $branch_id!='')
                         {
-                            $buyer_details = $this->Admin_invoice_model->getbuyerDetails($branch_id);
+                            $buyer_details = $this->AdminInvoiceModel->getbuyerDetails($branch_id);
                         }else{
-                            $buyer_details = $this->Admin_invoice_model->fetchAdminTable($invoiceDataRecord[0]['fk_admin_id']);
+                            $buyer_details = $this->AdminInvoiceModel->fetchAdminTable($invoiceDataRecord[0]['fk_admin_id']);
                         }
                         $invoiceData['buyer_details'] = $buyer_details[0];
-                        $monthly_payments = $this->Admin_invoice_model->fetchMonthlyPaymentsInvoiceTable($receipt_id);
+                        $monthly_payments = $this->AdminInvoiceModel->fetchMonthlyPaymentsInvoiceTable($receipt_id);
                         $invoiceData['order_details'][0]['monthly_payments'] = $monthly_payments;
 
                         if ($buyer_details[0]['fk_state_id'] == 28) {

@@ -15,8 +15,8 @@ class Warehouse extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Store_model');
-        $this->load->model('Common_model');
+        $this->load->model('StoreModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
     }
 
@@ -40,7 +40,7 @@ class Warehouse extends CI_Controller
                     'description' => $this->input->post('description'),
                     'fk_branchID ' => $branchID,
                 );
-                if ($this->Common_model->data_insert('warehouse', $addWareHouse)) {
+                if ($this->CommonModel->data_insert('warehouse', $addWareHouse)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$addWareHouse], "msg" => "Warehouse Added");
                 } else {
@@ -73,7 +73,7 @@ class Warehouse extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("warehouse", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("warehouse", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
@@ -88,7 +88,7 @@ class Warehouse extends CI_Controller
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
 
-                        if ($data = $this->Common_model->fetchfrontofficetable('warehouse', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('warehouse', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -127,7 +127,7 @@ class Warehouse extends CI_Controller
                         'title' => $this->input->post('title'),
                         'description' => $this->input->post('description'),
                     );
-                    if ($this->Common_model->data_update('warehouse', $set_array, array('id' => $id))) {
+                    if ($this->CommonModel->data_update('warehouse', $set_array, array('id' => $id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$set_array], "msg" => "Sub category type updated Successfully");
                     } else {
@@ -159,7 +159,7 @@ class Warehouse extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->fetch_all_table_new('warehouse', array('id' => $id, 'fk_branchID' => $branchID))) {
+                if ($data = $this->CommonModel->fetch_all_table_new('warehouse', array('id' => $id, 'fk_branchID' => $branchID))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -190,7 +190,7 @@ class Warehouse extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->data_remove('warehouse', array('id' => $id, 'fk_branchID' => $branchID))) {
+                if ($data = $this->CommonModel->data_remove('warehouse', array('id' => $id, 'fk_branchID' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Sub category removed Successfully");
                 } else {

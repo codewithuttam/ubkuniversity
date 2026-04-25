@@ -11,12 +11,12 @@ class Exam extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Exam_model');
-        $this->load->model('Common_model');
-        $this->load->model('Branch_model');
-        $this->load->model('Attendace_model');
-        $this->load->model('Student_model');
-        $this->load->model('Academy_model');
+        $this->load->model('ExamModel');
+        $this->load->model('CommonModel');
+        $this->load->model('BranchModel');
+        $this->load->model('AttendaceModel');
+        $this->load->model('StudentModel');
+        $this->load->model('AcademyModel');
         $this->load->helper('data_fetch_helper');
     }
     public function addExamSchedule()
@@ -69,7 +69,7 @@ class Exam extends CI_Controller
                             'session_id' => $active_session,
                             'observation' => "No",
                         );
-                        if ($section_details = $this->Exam_model->scheduleExam($params['class_id'], $exam_data, $schedule, $branchID, $params['session_id'], $sections)) {
+                        if ($section_details = $this->ExamModel->scheduleExam($params['class_id'], $exam_data, $schedule, $branchID, $params['session_id'], $sections)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => $section_details, "msg" => "Exam added successfully");
                         } else {
@@ -117,7 +117,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($this->Exam_model->editExamSchedule($params)) {
+                if ($this->ExamModel->editExamSchedule($params)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => []);
                 } else {
@@ -151,7 +151,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $sessionID = $jwtData['active_session'];
-                $totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
+                $totalRows = $this->CommonModel->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -164,12 +164,12 @@ class Exam extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset, $sessionID)) {
+                        if ($data = $this->ExamModel->examtableList($branchID, $perPage, $offset, $sessionID)) {
                             $i = 1;
                             foreach ($data as $key => $exams) {
                                 $data[$key]['index'] = $i;
-                                $data[$key]['section'] = $this->Exam_model->getSectionByExamIdNew($exams['id'], $branchID);
-                                if ($Schedule = $this->Exam_model->getExamScheduleNew($exams['id'])) {
+                                $data[$key]['section'] = $this->ExamModel->getSectionByExamIdNew($exams['id'], $branchID);
+                                if ($Schedule = $this->ExamModel->getExamScheduleNew($exams['id'])) {
                                     $data[$key]["children"] = array_values($Schedule);
                                 }
                                 $i++;
@@ -221,7 +221,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Exam_model->getExamlist($id, $branchID)) {
+                if ($data = $this->ExamModel->getExamlist($id, $branchID)) {
                     $arr = array('Status' => "Success", 'data' => $data);
                     echo json_encode($arr);
                     exit;
@@ -246,7 +246,7 @@ class Exam extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Exam_model->deleteexamdata($id)) {
+                if ($data = $this->ExamModel->deleteexamdata($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
                 } else {
@@ -278,7 +278,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Academy_model->classdropdownlist($branchID)) {
+                if ($data = $this->AcademyModel->classdropdownlist($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -317,11 +317,11 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $sessionID = $jwtData['active_session'];
-                $exam_type = $data = $this->Exam_model->getExamType();
+                $exam_type = $data = $this->ExamModel->getExamType();
                 $exam_menu = array();
                 foreach ($exam_type as $key => $val) {
                     $exam_menu[$key]['label'] = $val['type_name'];
-                    $exam_menu[$key]['options'] = $this->Exam_model->getExamdropdown($branchID, $class, $val['exam_type_id'], $sessionID);
+                    $exam_menu[$key]['options'] = $this->ExamModel->getExamdropdown($branchID, $class, $val['exam_type_id'], $sessionID);
                 }
                 http_response_code('200');
                 echo json_encode($exam_menu);
@@ -352,14 +352,14 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $exam_type  = $this->Exam_model->getExamTypeExamgroup($exam_id, $branchID);
+                $exam_type  = $this->ExamModel->getExamTypeExamgroup($exam_id, $branchID);
                 $exam_menu = array();
                 foreach ($exam_type as $key => $val) {
                     $exam_menu[$key]['title'] = $val['type_name'];
                     $exam_menu[$key]['value'] = $val['exam_type_id'];
                     $exam_menu[$key]['key'] = $val['exam_type_id'];
                     $exam_menu[$key]['disabled'] = true;
-                    $exam_menu[$key]['children'] = $this->Exam_model->examGroupdropdown($branchID, $exam_id, $val['exam_type_id'], $class_id);
+                    $exam_menu[$key]['children'] = $this->ExamModel->examGroupdropdown($branchID, $exam_id, $val['exam_type_id'], $class_id);
                 }
                 http_response_code('200');
                 echo json_encode($exam_menu);
@@ -388,11 +388,11 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $exam_type = $data = $this->Exam_model->getExamType();
+                $exam_type = $data = $this->ExamModel->getExamType();
                 $exam_menu = array();
                 foreach ($exam_type as $key => $val) {
                     $exam_menu[$key]['label'] = $val['type_name'];
-                    $exam_menu[$key]['options'] = $this->Exam_model->examdropdownInstraction($branchID, $val['exam_type_id']);
+                    $exam_menu[$key]['options'] = $this->ExamModel->examdropdownInstraction($branchID, $val['exam_type_id']);
                 }
                 http_response_code('200');
                 echo json_encode($exam_menu);
@@ -425,7 +425,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if ($exam_type == 'true') {
-                    if ($this->Exam_model->addfinalexamMarks($params, $branchID)) {
+                    if ($this->ExamModel->addfinalexamMarks($params, $branchID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
                     } else {
@@ -433,10 +433,10 @@ class Exam extends CI_Controller
                     }
                 } else {
                     if ($assessment_type == 'Exam_wise') {
-                        $status = $this->Exam_model->addexamMarks($params, $branchID);
+                        $status = $this->ExamModel->addexamMarks($params, $branchID);
                     } else {
 
-                        $status = $this->Exam_model->addexamMarkssubjectwiseAssement($params, $branchID);
+                        $status = $this->ExamModel->addexamMarkssubjectwiseAssement($params, $branchID);
                     }
                     if ($status) {
                         http_response_code('200');
@@ -477,7 +477,7 @@ class Exam extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 } else {
-                    $status = $this->Exam_model->assignCoscholasticMarks($data, $exam_data, $branchID);
+                    $status = $this->ExamModel->assignCoscholasticMarks($data, $exam_data, $branchID);
                     if ($status) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
@@ -514,7 +514,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $exam_id = $this->input->get('exam_id');
-                $exam_type = $this->Exam_model->getExamTypeBYExamId($exam_id);
+                $exam_type = $this->ExamModel->getExamTypeBYExamId($exam_id);
                 echo json_encode($exam_type);
                 exit;
             } catch (Exception $e) {
@@ -546,27 +546,27 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Exam_model->getexambyIDsubject($subjectID, $examID, $class_id)) {
+                if ($data = $this->ExamModel->getexambyIDsubject($subjectID, $examID, $class_id)) {
                     if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
 
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getExamAssesmenttype($Assesment[0]['assesment_id']);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getExamAssesmenttype($Assesment[0]['assesment_id']);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
                             $data[0]["assesment"] = $Assesment;
                         }
                     } else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
                             $data[0]["assesment"] = $Assesment;
                         }
                     } else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'only_assessment') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
@@ -578,7 +578,7 @@ class Exam extends CI_Controller
 
 
 
-                    $template_details = $this->Exam_model->templeteDetails_branch($class_id);
+                    $template_details = $this->ExamModel->templeteDetails_branch($class_id);
                     $data[0]["template_details"] = $template_details;
 
                     if (count($data) > 1) {
@@ -591,17 +591,17 @@ class Exam extends CI_Controller
                             }
                         }
                     }
-                    if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
+                    if ($studentdata = $this->ExamModel->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
 
                         foreach ($studentdata as $key => $val) {
                             if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
-                                $practical_marks = $this->Exam_model->getpractical_marks($val['exam_type_marks_id']);
+                                $practical_marks = $this->ExamModel->getpractical_marks($val['exam_type_marks_id']);
                                 $studentdata[$key]['assement_marks'] = $practical_marks;
                             } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
-                                $subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
+                                $subject_assessment_marks = $this->ExamModel->getsubject_assessment_marks($val['exam_type_marks_id']);
                                 $studentdata[$key]['assement_marks'] = $subject_assessment_marks;
                             } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'only_assessment') {
-                                $subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
+                                $subject_assessment_marks = $this->ExamModel->getsubject_assessment_marks($val['exam_type_marks_id']);
                                 $studentdata[$key]['assement_marks'] = $subject_assessment_marks;
                             } else {
                                 $studentdata[$key]['assement_marks'] = null;
@@ -658,19 +658,19 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $exam_schedules = $this->Exam_model->exam_schedulesNew($branchID, $section_id, $class_id, $subjectID, $examID, $staffID);
-                if ($data = $this->Exam_model->getexambyIDsubject($subjectID, $examID, $class_id)) {
+                $exam_schedules = $this->ExamModel->exam_schedulesNew($branchID, $section_id, $class_id, $subjectID, $examID, $staffID);
+                if ($data = $this->ExamModel->getexambyIDsubject($subjectID, $examID, $class_id)) {
                     if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getExamAssesmenttype($Assesment[0]['assesment_id']);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getExamAssesmenttype($Assesment[0]['assesment_id']);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
                             $data[0]["assesment"] = $Assesment;
                         }
                     } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
@@ -689,21 +689,21 @@ class Exam extends CI_Controller
                             }
                         }
                     }
-                    if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID)) {
+                    if ($studentdata = $this->ExamModel->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID)) {
                         foreach ($studentdata as $key => $val) {
-                            if ($attendance_data = $this->Attendace_model->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
+                            if ($attendance_data = $this->AttendaceModel->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
                                 $studentdata[$key]['attendance'] = $attendance_data[0]['type'];
                             } else {
                                 $studentdata[$key]['attendance'] = 'NO Attendance';
                             }
-                            $student_marks = $this->Exam_model->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $section_id, $val['id']);
+                            $student_marks = $this->ExamModel->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $section_id, $val['id']);
 
                             if (!empty($student_marks)) {
                                 if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
-                                    $practical_marks = $this->Exam_model->getpractical_marks($student_marks[0]['id']);
+                                    $practical_marks = $this->ExamModel->getpractical_marks($student_marks[0]['id']);
                                     $studentdata[$key]['assement_marks'] = $practical_marks;
                                 } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
-                                    $subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($student_marks[0]['id']);
+                                    $subject_assessment_marks = $this->ExamModel->getsubject_assessment_marks($student_marks[0]['id']);
                                     $studentdata[$key]['assement_marks'] = $subject_assessment_marks;
                                 }
                                 $studentdata[$key]['main_subject_marks'] = $student_marks[0]['exam_marks'];
@@ -760,12 +760,12 @@ class Exam extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $studentdata = $this->Exam_model->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
+                $studentdata = $this->ExamModel->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
                 foreach ($studentdata as $key => $student) {
-                    $marks = $this->Exam_model->getCoscholasticMarks($branchID, $section_id, $class_id, $student['id'], $examID);
+                    $marks = $this->ExamModel->getCoscholasticMarks($branchID, $section_id, $class_id, $student['id'], $examID);
                     $studentdata[$key]['marks_data'] = $marks;
                 }
-                $exam_details = $this->Exam_model->getcoscholasticListByCategoryId($coScholastic_category_id, $class_id, $branchID);
+                $exam_details = $this->ExamModel->getcoscholasticListByCategoryId($coScholastic_category_id, $class_id, $branchID);
                 $arr = array(
                     'Status' => "Success",
                     'exam_details' => $exam_details,
@@ -798,9 +798,9 @@ class Exam extends CI_Controller
                 $class_id = $this->input->get('class_id');
                 $section_id = $this->input->get('section_id');
                 $examID = $this->input->get('exam_id');
-                if ($data = $this->Exam_model->getexamDetail($examID)) {
-                    $receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                    $admitcard_settings = $this->Common_model->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
+                if ($data = $this->ExamModel->getexamDetail($examID)) {
+                    $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                    $admitcard_settings = $this->CommonModel->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
                     if (!empty($admitcard_settings)) {
                         $room_no_show = $admitcard_settings[0]['room_no'];
                         $subject_show = $admitcard_settings[0]['subject_show'];
@@ -808,8 +808,8 @@ class Exam extends CI_Controller
                         $subject_show = 1;
                         $room_no_show = 0;
                     }
-                    $studentDetails = $this->Exam_model->getstudentlistbyclasssection($class_id, $section_id, $examID, $room_no_show, $active_session, $subject_show);
-                    $general_setting = $this->Branch_model->genral_settings($branchID);
+                    $studentDetails = $this->ExamModel->getstudentlistbyclasssection($class_id, $section_id, $examID, $room_no_show, $active_session, $subject_show);
+                    $general_setting = $this->BranchModel->genral_settings($branchID);
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -860,7 +860,7 @@ class Exam extends CI_Controller
                         'mark_to' => $params['marktoo'],
                         'remark' => $params['remark']
                     );
-                    if ($data = $this->Common_model->data_insert('exam_grade', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('exam_grade', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
@@ -900,7 +900,7 @@ class Exam extends CI_Controller
                         'grade_title' => $params['grade'],
                         'remark' => $params['remark']
                     );
-                    if ($data = $this->Common_model->data_insert('gradecoscholastic', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('gradecoscholastic', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
@@ -944,7 +944,7 @@ class Exam extends CI_Controller
                         'mark_to' => $params['marktoo'],
                         'remark' => $params['remark']
                     );
-                    if ($data = $this->Common_model->data_update('exam_grade', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('exam_grade', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
@@ -986,7 +986,7 @@ class Exam extends CI_Controller
                         'grade_title' => $params['grade'],
                         'remark' => $params['remark']
                     );
-                    if ($data = $this->Common_model->data_update('gradecoscholastic', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('gradecoscholastic', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
@@ -1021,7 +1021,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('exam_grade', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('exam_grade', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -1053,7 +1053,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('gradecoscholastic', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('gradecoscholastic', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -1078,7 +1078,7 @@ class Exam extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('exam_grade', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('exam_grade', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
                 } else {
@@ -1102,7 +1102,7 @@ class Exam extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('gradecoscholastic', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('gradecoscholastic', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -1134,7 +1134,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('exam_grade', $branchID, 'id', 'grade_title')) {
+                if ($data = $this->CommonModel->getdropdown('exam_grade', $branchID, 'id', 'grade_title')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -1165,7 +1165,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('gradecoscholastic', $branchID, 'id', 'grade_title')) {
+                if ($data = $this->CommonModel->getdropdown('gradecoscholastic', $branchID, 'id', 'grade_title')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -1262,7 +1262,7 @@ class Exam extends CI_Controller
                         'type_name' => $params['title'],
                         'remark' => $params['remark'],
                     );
-                    if ($data = $this->Common_model->data_insert('exam_type', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('exam_type', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Exam Type added Successfully");
@@ -1322,7 +1322,7 @@ class Exam extends CI_Controller
                         'type_name' => $params['title'],
                         'remark' => $params['remark']
                     );
-                    if ($data = $this->Common_model->data_update('exam_type', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('exam_type', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Exam Type updated Successfully");
@@ -1349,7 +1349,7 @@ class Exam extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('exam_type', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('exam_type', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -1381,7 +1381,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Exam_model->examdropdownexam_type($branchID)) {
+                if ($data = $this->ExamModel->examdropdownexam_type($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -1414,7 +1414,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('exam_type', array("id" => $id, "fk_branchID" => $branchID), $branchID)) {
+                if ($data = $this->CommonModel->getdatabyID('exam_type', array("id" => $id, "fk_branchID" => $branchID), $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -1449,13 +1449,13 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                $student_data = $this->Exam_model->getexamAllStudentList($branchID, $exam_id, $class_id, $section_id);
+                $student_data = $this->ExamModel->getexamAllStudentList($branchID, $exam_id, $class_id, $section_id);
                 $all_student_markssheetArr = array();
                 foreach ($student_data as $key => $student) {
 
-                    $Student_details = $this->Student_model->studentDetailsMarksheet($student['student_id']);
-                    $markMainExam = $this->Exam_model->genratemarkExam($branchID, $exam_id, $class_id, $section_id, $student['student_id'], 'Main');
-                    $AdditionalExam = $this->Exam_model->genratemarkExam($branchID, $exam_id, $class_id, $section_id, $student['student_id'], 'Additional');
+                    $Student_details = $this->StudentModel->studentDetailsMarksheet($student['student_id']);
+                    $markMainExam = $this->ExamModel->genratemarkExam($branchID, $exam_id, $class_id, $section_id, $student['student_id'], 'Main');
+                    $AdditionalExam = $this->ExamModel->genratemarkExam($branchID, $exam_id, $class_id, $section_id, $student['student_id'], 'Additional');
                     $single_student_array = array(
                         'Student_details' => $Student_details,
                         'main_marks' => $markMainExam,
@@ -1488,8 +1488,8 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $class_ids =    $this->Academy_model->getClassforAssignMarksSheetType($branchID);
-                $data =    $this->Academy_model->getClassExceptAssign($branchID, $class_ids);
+                $class_ids =    $this->AcademyModel->getClassforAssignMarksSheetType($branchID);
+                $data =    $this->AcademyModel->getClassExceptAssign($branchID, $class_ids);
                 echo json_encode($data);
                 exit;
             } catch (Exception $e) {
@@ -1523,7 +1523,7 @@ class Exam extends CI_Controller
                         'fk_branch_id' => $branchID,
                         'fk_class_id' => $class,
                     );
-                    if ($this->Common_model->data_insert('assign_marksheet_class', $assign_data)) {
+                    if ($this->CommonModel->data_insert('assign_marksheet_class', $assign_data)) {
                         $all_insert = true;
                     } else {
                         $all_insert = false;
@@ -1560,7 +1560,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $data =    $this->Exam_model->ClassforAssignMarksSheetType($branchID);
+                $data =    $this->ExamModel->ClassforAssignMarksSheetType($branchID);
                 echo json_encode($data);
                 exit;
             } catch (Exception $e) {
@@ -1595,7 +1595,7 @@ class Exam extends CI_Controller
                     'instruction' => $postData['instruction']
                 );
 
-                if ($this->Common_model->data_update('exam_name', $exam_instraction, array('id' => $postData['exam_id']))) {
+                if ($this->CommonModel->data_update('exam_name', $exam_instraction, array('id' => $postData['exam_id']))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success",);
                 } else {
@@ -1631,7 +1631,7 @@ class Exam extends CI_Controller
                 }
 
 
-                if ($data = $this->Common_model->fetch_all_table_new('exam_name', array('id' => $exam_id))) {
+                if ($data = $this->CommonModel->fetch_all_table_new('exam_name', array('id' => $exam_id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data);
                 } else {
@@ -1734,7 +1734,7 @@ class Exam extends CI_Controller
 
 
 
-                    $sections = $this->Academy_model->searchsectionoftheClass($params['arg']['class_id'], $branchID);
+                    $sections = $this->AcademyModel->searchsectionoftheClass($params['arg']['class_id'], $branchID);
                     foreach ($sections as $section) {
                         $insert_array = array(
                             'reportCardTitle' => $params['arg']['reportCardTitle'],
@@ -1749,7 +1749,7 @@ class Exam extends CI_Controller
                             'codes' => $params['arg']['codes']
                         );
                         //print_r($insert_array); 
-                        if ($this->Exam_model->updateExamSetting($insert_array)) {
+                        if ($this->ExamModel->updateExamSetting($insert_array)) {
 
                             $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Exam Settings added Successfully");
                         } else {
@@ -1786,7 +1786,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $sessionID = $jwtData['active_session'];
-                $totalRows = $this->Common_model->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
+                $totalRows = $this->CommonModel->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1799,13 +1799,13 @@ class Exam extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Exam_model->examtableList($branchID, $perPage, $offset, $sessionID)) {
+                        if ($data = $this->ExamModel->examtableList($branchID, $perPage, $offset, $sessionID)) {
                             $i = 1;
                             foreach ($data as $key => $exams) {
                                 //print_r($exams);
                                 $data[$key]['index'] = $i;
-                                $data[$key]['sections'] = $this->Academy_model->searchsectionoftheClass($exams['class_id'], $branchID);
-                                $data[$key]['children'] = $this->Exam_model->getExamSettingTableData(array('exam_name_id' => $exams['id'], 'fk_branchID' => $branchID, 'class_id' => $exams['class_id']));
+                                $data[$key]['sections'] = $this->AcademyModel->searchsectionoftheClass($exams['class_id'], $branchID);
+                                $data[$key]['children'] = $this->ExamModel->getExamSettingTableData(array('exam_name_id' => $exams['id'], 'fk_branchID' => $branchID, 'class_id' => $exams['class_id']));
                                 $i++;
                             }
                             http_response_code('200');
@@ -1856,7 +1856,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $studentId = $this->input->get('studentId');
-                if ($data = $this->Exam_model->templeteDetails($studentId)) {
+                if ($data = $this->ExamModel->templeteDetails($studentId)) {
                     $arr = array(
                         'Status' => "Success",
                         'data' => $data,
@@ -1914,7 +1914,7 @@ class Exam extends CI_Controller
                     'working_days' => $this->input->post('working_days'),
                     'final_result' => $this->input->post('result'),
                 );
-                if ($data = $this->Exam_model->studentExamRemarks($remarksData)) {
+                if ($data = $this->ExamModel->studentExamRemarks($remarksData)) {
                     $arr = array(
                         'Status' => "Success",
                         'data' => $remarksData,
@@ -1948,7 +1948,7 @@ class Exam extends CI_Controller
                 $parent_exam_id = $params['exam_id'];
                 $child_exam_id = $params['child_exam_id'];
                 $class_id = $params['class_id'];
-                if ($this->Exam_model->addExamgroup($parent_exam_id, $child_exam_id, $class_id)) {
+                if ($this->ExamModel->addExamgroup($parent_exam_id, $child_exam_id, $class_id)) {
                     $arr = array(
                         'Status' => "Success",
                     );
@@ -1984,7 +1984,7 @@ class Exam extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $data = $this->Exam_model->getExamGrouplist($branchID);
+                $data = $this->ExamModel->getExamGrouplist($branchID);
                 if ($data) {
                     $arr = array(
                         'Status' => "Success",
@@ -2018,7 +2018,7 @@ class Exam extends CI_Controller
                 $isSchool = ($jwtData['role'] == 'school');
                 $id = $this->input->get('id');
                 $slno = $this->input->get('slno');
-                if ($this->Common_model->data_update('exam_schedules', array('sl_no' => $slno), array('id' => $id))) {
+                if ($this->CommonModel->data_update('exam_schedules', array('sl_no' => $slno), array('id' => $id))) {
                     $arr = array(
                         'Status' => "Success",
                     );
@@ -2049,7 +2049,7 @@ class Exam extends CI_Controller
                 $isSchool = ($jwtData['role'] == 'school');
                 $id = $this->input->get('id');
                 $slno = $this->input->get('group_id');
-                if ($this->Common_model->data_update('exam_schedules', array('group_id' => $slno), array('id' => $id))) {
+                if ($this->CommonModel->data_update('exam_schedules', array('group_id' => $slno), array('id' => $id))) {
                     $arr = array(
                         'Status' => "Success",
                     );
@@ -2080,7 +2080,7 @@ class Exam extends CI_Controller
                 $isSchool = ($jwtData['role'] == 'school');
                 $id = $this->input->get('id');
                 $main_additional = $this->input->get('main_additional');
-                if ($this->Common_model->data_update('exam_schedules', array('is_main_additional' => $main_additional), array('id' => $id))) {
+                if ($this->CommonModel->data_update('exam_schedules', array('is_main_additional' => $main_additional), array('id' => $id))) {
                     $arr = array(
                         'Status' => "Success",
                     );
@@ -2115,7 +2115,7 @@ class Exam extends CI_Controller
                 $class_room = $this->input->post('class_room');
                 $arr = ['class_room' => $class_room, 'fk_branchID' => $branchID];
 
-                if ($this->Common_model->data_insert('class_room', $arr)) {
+                if ($this->CommonModel->data_insert('class_room', $arr)) {
                     $arr = array(
                         'Status' => "Success",
                     );
@@ -2146,7 +2146,7 @@ class Exam extends CI_Controller
                 $id = $this->input->post('id');
                 $arr = ['class_room' => $class_room];
 
-                if ($this->Common_model->data_update('class_room', $arr, array('id' => $id))) {
+                if ($this->CommonModel->data_update('class_room', $arr, array('id' => $id))) {
                     $arr = array(
                         'Status' => "Success",
                     );
@@ -2204,7 +2204,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $id = $this->input->get('id');
-                if ($data = $this->Common_model->fetch_all_table_new('class_room', array('id' => $id))) {
+                if ($data = $this->CommonModel->fetch_all_table_new('class_room', array('id' => $id))) {
                     $arr = array(
                         'Status' => "Success",
                         'data' => $data,
@@ -2238,7 +2238,7 @@ class Exam extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->data_remove('class_room', array('id' => $id, 'fk_branchID' => $branchID))) {
+                if ($data = $this->CommonModel->data_remove('class_room', array('id' => $id, 'fk_branchID' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
                 } else {
@@ -2271,7 +2271,7 @@ class Exam extends CI_Controller
                 $data = $this->input->post('data');
                 $room_data = json_decode($data, true);
                 if (isset($class_id) && $class_id != '' && isset($exam_id) && $exam_id != ''  && isset($data) && isset($room_data) && count($room_data) > 0) {
-                    if ($this->Exam_model->assignClassRoom($room_data, $class_id, $exam_id, $branchID)) {
+                    if ($this->ExamModel->assignClassRoom($room_data, $class_id, $exam_id, $branchID)) {
                         $arr = array(
                             'Status' => "Success",
                             'data' => []
@@ -2314,7 +2314,7 @@ class Exam extends CI_Controller
 
                 $class_id = $this->input->get('class_id');
                 $exam_id = $this->input->get('exam_id');
-                $data = $this->Exam_model->getClassRoomdata($branchID, $class_id, $exam_id);
+                $data = $this->ExamModel->getClassRoomdata($branchID, $class_id, $exam_id);
                 echo json_encode(array('Status' => 'Success', 'data' => $data));
             } catch (Exception $e) {
                 http_response_code('401');
@@ -2337,7 +2337,7 @@ class Exam extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->commonDropdown('class_room', array('fk_branchID' => $branchID), 'id as value, class_room as label')) {
+                if ($data = $this->CommonModel->commonDropdown('class_room', array('fk_branchID' => $branchID), 'id as value, class_room as label')) {
                     $arr = $data;
                 } else {
                     $arr = [];
@@ -2366,7 +2366,7 @@ class Exam extends CI_Controller
                 }
                 $sessionID = $jwtData['active_session'];
                 $class_id = $this->input->get('class_id');
-                if ($data = $this->Exam_model->getExamdropdown($branchID, $class_id, null, $sessionID)) { //$this->Common_model->commonDropdown('exam_name', array('fk_branchID' => $branchID),'id as value, name as label')) {    
+                if ($data = $this->ExamModel->getExamdropdown($branchID, $class_id, null, $sessionID)) { //$this->CommonModel->commonDropdown('exam_name', array('fk_branchID' => $branchID),'id as value, name as label')) {    
                     $arr = $data;
                 } else {
                     $arr = [];
@@ -2393,7 +2393,7 @@ class Exam extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->data_remove('exam_class_room', array('section_id' => $id, 'fk_branchID' => $branchID))) {
+                if ($data = $this->CommonModel->data_remove('exam_class_room', array('section_id' => $id, 'fk_branchID' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
                 } else {
@@ -2472,7 +2472,7 @@ class Exam extends CI_Controller
                     'student_photo' => $this->input->post('student_photo'),
                     'student_address' => $this->input->post('student_address')
                 );
-                if ($this->Common_model->dataupdateInsert('admitcard_settings', $arr, array('fk_BranchId' => $branchID))) {
+                if ($this->CommonModel->dataupdateInsert('admitcard_settings', $arr, array('fk_BranchId' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $arr, "msg" => "Product updated Successfully");
                 } else {
@@ -2501,7 +2501,7 @@ class Exam extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $admitcard_settings = $this->Common_model->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
+                $admitcard_settings = $this->CommonModel->fetch_all_table_new('admitcard_settings', array('fk_branchID' => $branchID));
                 if ($admitcard_settings) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $admitcard_settings,);

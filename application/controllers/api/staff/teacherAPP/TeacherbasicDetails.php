@@ -17,9 +17,9 @@ if (!defined('BASEPATH')) {
             $this->objOfJwt = new CreatorJwt();
            // header('Content-Type: application/json'); 
             //date_default_timezone_set("Asia/Kolkata");
-            $this->load->model('Common_model');
-            $this->load->model('Staff_model');
-            $this->load->model('HumanResource_model');
+            $this->load->model('CommonModel');
+            $this->load->model('StaffModel');
+            $this->load->model('HumanResourceModel');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
@@ -40,7 +40,7 @@ if (!defined('BASEPATH')) {
                     $staff_id =$jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $sessionID = $this->input->get('session_id');
-                    if($data = $this->Staff_model->getteachersubjectlist($staff_id,$sessionID))
+                    if($data = $this->StaffModel->getteachersubjectlist($staff_id,$sessionID))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
@@ -71,7 +71,7 @@ if (!defined('BASEPATH')) {
                     $branchID = $jwtData['branchID'];
                     $sessionID = $this->input->get('session_id');
                     $classID = $this->input->get('class_id');
-                    if($data = $this->Staff_model->getteacherSubjectsaccordingtoClass($staff_id,$sessionID,$classID))
+                    if($data = $this->StaffModel->getteacherSubjectsaccordingtoClass($staff_id,$sessionID,$classID))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
@@ -100,24 +100,24 @@ if (!defined('BASEPATH')) {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $branchID = $jwtData['branchID'];
                     $staffID = $jwtData['ID'];
-                    $leavedata = $this->HumanResource_model->getLeaveDetails($staffID, $branchID);
-                    $attendanceData = $this->HumanResource_model->getTodaysattendenceDetails($staffID, $branchID);
+                    $leavedata = $this->HumanResourceModel->getLeaveDetails($staffID, $branchID);
+                    $attendanceData = $this->HumanResourceModel->getTodaysattendenceDetails($staffID, $branchID);
                     
-                    if($leavedata['total_leave'] == NULL){
+                    if($leavedata['total_leave'] == null){
                         $leavedata['total_leave'] = "0";
                     }
-                    if($leavedata['total_leave_request'] == NULL){
+                    if($leavedata['total_leave_request'] == null){
                         $leavedata['total_leave_request'] = "0";
                     }
                     
                     $formattedAttendanceData = [];
                     if (!empty($attendanceData[0])) {
-                        if($attendanceData[0]['intime'] == NULL){
+                        if($attendanceData[0]['intime'] == null){
                             $in_time = "--:--";
                         }else{
                             $in_time = date('h:i A', strtotime($attendanceData[0]['intime']));
                         }
-                        if($attendanceData[0]['outtime'] == NULL)
+                        if($attendanceData[0]['outtime'] == null)
                         {
                             $out_time = "--:--";
                         }else{
@@ -166,7 +166,7 @@ if (!defined('BASEPATH')) {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);    
                     $params   = json_decode(file_get_contents('php://input'), true);
                     $staffID = $jwtData['ID'];
-                    if($this->Common_model->data_update('staff',array('device_token'=>$params['device_token']),array('id'=>$staffID)))
+                    if($this->CommonModel->data_update('staff',array('device_token'=>$params['device_token']),array('id'=>$staffID)))
                     {
                         http_response_code('200');
                         echo json_encode(array('Status' => "Success"));exit;
@@ -196,7 +196,7 @@ if (!defined('BASEPATH')) {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    if($data = $this->Staff_model->getstaffdetails1($staff_id,$branchID))
+                    if($data = $this->StaffModel->getstaffdetails1($staff_id,$branchID))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);

@@ -6,9 +6,9 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Common_model');
-            $this->load->model('Student_model');
-            $this->load->model('StudentApp_model');
+            $this->load->model('CommonModel');
+            $this->load->model('StudentModel');
+            $this->load->model('StudentAppModel');
             $this->load->helper('main_helper');
         }
 
@@ -24,7 +24,7 @@
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 if ($jwtData['role'] == 'student') {
                     $branchID = $jwtData['branchID'];
-                    if ($data = $this->Common_model->commonDropdown('settings', array("fk_branchId" => $branchID), 'terms_condition')) {
+                    if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'terms_condition')) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data,);
                     } else {
@@ -69,7 +69,7 @@
                         'email' => $params['email'],
                         'address' => $params['address'],
                     );
-                    if ($data = $this->Common_model->data_update('students', $update_array, array('id' => $student_id))) {
+                    if ($data = $this->CommonModel->data_update('students', $update_array, array('id' => $student_id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data, 'msg' => "Profile Updated");
                     } else {
@@ -105,7 +105,7 @@
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    if ($data = $this->Common_model->commonDropdown('settings', array("fk_branchId" => $branchID), 'privacy_policy')) {
+                    if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'privacy_policy')) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data,);
                     } else {
@@ -139,7 +139,7 @@
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 if ($jwtData['role'] == 'student') {
                     $branchID = $jwtData['branchID'];
-                    if ($data = $this->Common_model->commonDropdown('settings', array("fk_branchId" => $branchID), 'about_us')) {
+                    if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'about_us')) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data,);
                     } else {
@@ -174,7 +174,7 @@
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    if ($data = $this->Student_model->getstudentsubjectlist($student_id)) {
+                    if ($data = $this->StudentModel->getstudentsubjectlist($student_id)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data,);
                     } else {
@@ -207,7 +207,7 @@
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 if ($jwtData['role'] == 'student') {
-                    if ($data = $this->Common_model->fetch_all_table_new('syllabus', array("subject_id" => $params['subject_id']))) {
+                    if ($data = $this->CommonModel->fetch_all_table_new('syllabus', array("subject_id" => $params['subject_id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data,);
                     } else {
@@ -244,9 +244,9 @@
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $sessionID = $this->input->get('session_id');
-                    if ($data = $this->Student_model->getStudentTeacherlist($student_id, $sessionID)) {
+                    if ($data = $this->StudentModel->getStudentTeacherlist($student_id, $sessionID)) {
                         foreach ($data as $key => $staffdata) {
-                            $subjects = $this->Student_model->getTeachersubjects($student_id, $staffdata['staff_id']);
+                            $subjects = $this->StudentModel->getTeachersubjects($student_id, $staffdata['staff_id']);
 
                             $data[$key]["subject"] = $subjects;
                         }
@@ -289,11 +289,11 @@
                     $branchID = $jwtData['branchID'];
                 }
                  $student_id= $this->input->get('student_id');
-                if($all_sibling=$this->Student_model->siblingList($student_id))
+                if($all_sibling=$this->StudentModel->siblingList($student_id))
                 {
                     if(count($all_sibling)==1)
                     {
-                        $data=$this->Student_model->siblingList($all_sibling[0]['student_id']);
+                        $data=$this->StudentModel->siblingList($all_sibling[0]['student_id']);
                         $all_sibling= array_merge($all_sibling,$data);
                     }         
                    $arr = array(
@@ -334,7 +334,7 @@
                 }
                 $params = json_decode(file_get_contents('php://input'), true);
                  $student_id= $params['student_id'];
-                if($data=$this->StudentApp_model->studentSiblingLogin($student_id))
+                if($data=$this->StudentAppModel->studentSiblingLogin($student_id))
                 {
                     $studentID = $data[0]['student_id'];
                     $branchID = $data[0]['fk_createdby'];

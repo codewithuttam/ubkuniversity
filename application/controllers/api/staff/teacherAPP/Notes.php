@@ -17,9 +17,9 @@ class Notes extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         // header('Content-Type: application/json'); 
         //date_default_timezone_set("Asia/Kolkata");
-        $this->load->model('Homework_model');
-        $this->load->model('Common_model');
-        $this->load->model('Notification_model');
+        $this->load->model('HomeworkModel');
+        $this->load->model('CommonModel');
+        $this->load->model('NotificationModel');
         $this->load->helper('notification_helper');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
@@ -62,10 +62,10 @@ class Notes extends CI_Controller
                     );
                     //print_r($data);exit;
                     $student_notify = [];
-                    if ($result = $this->Common_model->data_insert('notes', $data)) {
+                    if ($result = $this->CommonModel->data_insert('notes', $data)) {
                         $title = 'New Note Arrived!';
                         $message =  $params['title'];
-                        $student_token = $this->Notification_model->getpushNotificationStudent($branchID);
+                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                         $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", "student_notify" => $student_notify);
@@ -109,7 +109,7 @@ class Notes extends CI_Controller
                         // 'fk_staffID' => $staffID,
                         // 'fk_branchID' =>$branchID,
                     );
-                    if ($result = $this->Common_model->data_update('notes', $data, array('id' => $params['id']))) {
+                    if ($result = $this->CommonModel->data_update('notes', $data, array('id' => $params['id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes updated Successfully");
                     } else {
@@ -138,7 +138,7 @@ class Notes extends CI_Controller
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $id = $this->input->get('id');
-                if ($result = $this->Common_model->fetch_all_table_new('notes', array('id' => $id))) {
+                if ($result = $this->CommonModel->fetch_all_table_new('notes', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework added Successfully");
                 } else {
@@ -164,7 +164,7 @@ class Notes extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
-                if ($result = $this->Common_model->data_remove('notes', array('id' => $id))) {
+                if ($result = $this->CommonModel->data_remove('notes', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes Deleted Successfully");
                 } else {
@@ -199,7 +199,7 @@ class Notes extends CI_Controller
                 $class_id = $this->input->get('class_id');
                 $section_id = $this->input->get('section_id');
                 $subject_id = $this->input->get('subject_id');
-                $totalRows = $this->Homework_model->fetchnoteRows($staffID, $branchID, $class_id, $section_id, $subject_id);
+                $totalRows = $this->HomeworkModel->fetchnoteRows($staffID, $branchID, $class_id, $section_id, $subject_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -216,7 +216,7 @@ class Notes extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Homework_model->fetchnoteablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset)) {
+                        if ($data = $this->HomeworkModel->fetchnoteablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

@@ -15,9 +15,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('GeneralSetting_model');
-            $this->load->model('Branch_model');
-            $this->load->model('Common_model');
+            $this->load->model('GeneralSettingModel');
+            $this->load->model('BranchModel');
+            $this->load->model('CommonModel');
         }
 
         public function addgallery()
@@ -47,7 +47,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 'image' => $val,
                                 'fk_branchID' =>$branchID
                             );
-                            if ($this->Common_model->data_insert('gallery', $inserteddata)) {
+                            if ($this->CommonModel->data_insert('gallery', $inserteddata)) {
                                 $status = true;
                             }else{
                                 $status = false;
@@ -101,7 +101,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $inserteddata = array(
                             'image' => $params['image'],
                         );
-                        if($image = $this->Common_model->getimagebyID('image','gallery',array('id'=>$params['id']))){
+                        if($image = $this->CommonModel->getimagebyID('image','gallery',array('id'=>$params['id']))){
                             if($image[0]['image'] != " " || $image[0]['image'] != null){
                                 if($params['image'] != $image[0]['image']){
                                     $fileToDelete = 'uploads/branch/gallery/' . $image[0]['image'];
@@ -111,7 +111,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 }
                             }
                         }
-                        if($data = $this->Common_model->data_update('gallery',$inserteddata,array('id'=>$params['id']))){
+                        if($data = $this->CommonModel->data_update('gallery',$inserteddata,array('id'=>$params['id']))){
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -153,7 +153,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $branchID = $jwtData['branchID'];
                     }
                     $catID = $this->input->get('cat_id');
-                    if($data = $this->Common_model->fetch_all_table_new('gallery',array("fk_branchID" => $branchID,"gal_cat_id" => $catID)))
+                    if($data = $this->CommonModel->fetch_all_table_new('gallery',array("fk_branchID" => $branchID,"gal_cat_id" => $catID)))
                     {
                         http_response_code('200');
                         $arr = array(
@@ -190,7 +190,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if($data = $this->Common_model->fetch_all_table_new('gallery_category',array("fk_branchID" => $branchID)))
+                    if($data = $this->CommonModel->fetch_all_table_new('gallery_category',array("fk_branchID" => $branchID)))
                     {
                         http_response_code('200');
                         $arr = array(
@@ -228,7 +228,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if ($data = $this->Common_model->getdatabyID('gallery',array("id" => $id,"fk_branchID" => $branchID)))
+                    if ($data = $this->CommonModel->getdatabyID('gallery',array("id" => $id,"fk_branchID" => $branchID)))
                     {    
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -254,7 +254,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try
                 {    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($image = $this->Common_model->getimagebyID('image','gallery',array('id'=>$id))){
+                    if($image = $this->CommonModel->getimagebyID('image','gallery',array('id'=>$id))){
                         if($image[0]['image'] != " " || $image[0]['image'] != null){
                             $fileToDelete = 'uploads/branch/gallery/' . $image[0]['image'];
                             if (file_exists($fileToDelete)) {
@@ -262,7 +262,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             } 
                         }    
                     }
-                    if($this->Common_model->data_remove('gallery',array("id" => $id))){
+                    if($this->CommonModel->data_remove('gallery',array("id" => $id))){
                         http_response_code('200');
                         $arr= new stdClass;
                     }else{
@@ -307,7 +307,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'gallery_name' => $params['name'],
                             'fk_branchID' =>$branchID
                         );
-                        if ($data = $this->Common_model->data_insert('gallery_category', $inserteddata)) {
+                        if ($data = $this->CommonModel->data_insert('gallery_category', $inserteddata)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -356,7 +356,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'gallery_name' => $params['name'],
                         );
 
-                        if($image = $this->Common_model->getimagebyID('gallery_cat_logo','gallery_category',array('id'=>$params['id']))){
+                        if($image = $this->CommonModel->getimagebyID('gallery_cat_logo','gallery_category',array('id'=>$params['id']))){
                             if($image[0]['gallery_cat_logo'] != " " || $image[0]['gallery_cat_logo'] != null){
                                 if($params['logo'] != $image[0]['gallery_cat_logo']){
                                     $fileToDelete = 'uploads/branch/gallery/' . $image[0]['gallery_cat_logo'];
@@ -366,7 +366,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 }
                             }
                         }
-                        if($data = $this->Common_model->data_update('gallery_category',$inserteddata,array('id'=>$params['id']))){
+                        if($data = $this->CommonModel->data_update('gallery_category',$inserteddata,array('id'=>$params['id']))){
 
                             $arr = array(
                                 'Status' => "Success",
@@ -408,7 +408,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if($data = $this->Common_model->commonDropdown('gallery_category',array("fk_branchID" => $branchID),'id as value, gallery_name as label'))
+                    if($data = $this->CommonModel->commonDropdown('gallery_category',array("fk_branchID" => $branchID),'id as value, gallery_name as label'))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
@@ -447,7 +447,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }
                     if(isset($all)&&$all=='YES')
                     {
-                        if($data = $this->Common_model->fetch_all_table_new('gallery_category',array("fk_branchID" => $branchID)))
+                        if($data = $this->CommonModel->fetch_all_table_new('gallery_category',array("fk_branchID" => $branchID)))
                             {
                                 http_response_code('200');
                                 $arr = array(
@@ -459,7 +459,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             }
                             exit;
                     }else{
-                        $totalRows = $this->Common_model->fetch_all_table_RowCount('gallery_category',array("fk_branchID" => $branchID));
+                        $totalRows = $this->CommonModel->fetch_all_table_RowCount('gallery_category',array("fk_branchID" => $branchID));
                         if($totalRows > $perPage ){
                             $totalPages = ceil($totalRows / $perPage);
                         }else{
@@ -476,7 +476,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 );
                             } else {
                                 $offset = ($page - 1) * $perPage;
-                                if($data = $this->Common_model->fetch_all_table_Pagination('gallery_category',array("fk_branchID" => $branchID),$perPage,$offset))
+                                if($data = $this->CommonModel->fetch_all_table_Pagination('gallery_category',array("fk_branchID" => $branchID),$perPage,$offset))
                                 {
                                     http_response_code('200');
                                     $arr = array(
@@ -518,7 +518,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if ($data = $this->Common_model->getdatabyID('gallery_category',array("id" => $id,"fk_branchID" => $branchID)))
+                    if ($data = $this->CommonModel->getdatabyID('gallery_category',array("id" => $id,"fk_branchID" => $branchID)))
                     {    
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -544,7 +544,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try
                 {    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($image = $this->Common_model->getimagebyID('gallery_cat_logo','gallery_category',array('id'=>$id))){
+                    if($image = $this->CommonModel->getimagebyID('gallery_cat_logo','gallery_category',array('id'=>$id))){
                         if($image[0]['gallery_cat_logo'] != " " || $image[0]['gallery_cat_logo'] != null){
                             $fileToDelete = 'uploads/branch/gallery/' . $image[0]['gallery_cat_logo'];
                             if (file_exists($fileToDelete)) {
@@ -552,7 +552,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             } 
                         }
                     }
-                    if($data = $this->Common_model->data_remove('gallery_category',array("id" => $id))){
+                    if($data = $this->CommonModel->data_remove('gallery_category',array("id" => $id))){
                         http_response_code('200');
                         //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                         $arr= new stdClass;

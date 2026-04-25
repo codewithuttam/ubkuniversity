@@ -15,8 +15,8 @@ class Vendor extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Store_model');
-        $this->load->model('Common_model');
+        $this->load->model('StoreModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
     }
 
@@ -55,7 +55,7 @@ class Vendor extends CI_Controller
                         'upi_id' => $params['upi_id'],
                         'vendor_status' => 'active'
                     );
-                    if ($data = $this->Common_model->data_insert('vendor', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('vendor', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => PRODUCT_ADDED_SUCCESSFULL);
@@ -100,7 +100,7 @@ class Vendor extends CI_Controller
                         'acc_number' => $params['acc_number'],
                         'upi_id' => $params['upi_id'],
                     );
-                    if($image = $this->Common_model->getimagebyID('vendor_img','vendor',array('id'=>$params['id']))){
+                    if($image = $this->CommonModel->getimagebyID('vendor_img','vendor',array('id'=>$params['id']))){
                         $vendor_img = trim((string) $image[0]['vendor_img']);
                         if ($vendor_img !== '' && $params['image'] != $vendor_img) {
                             $fileToDelete = 'uploads/branch/frontoffice/' . $vendor_img;
@@ -109,7 +109,7 @@ class Vendor extends CI_Controller
                             }
                         }
                     }
-                    if ($this->Common_model->data_update('vendor', $set_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('vendor', $set_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$set_array], "msg" =>PRODUCT_ADDED_SUCCESSFULL);
@@ -137,7 +137,7 @@ class Vendor extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('vendor', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('vendor', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Category removed Successfully");
                 } else {
@@ -169,7 +169,7 @@ class Vendor extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('vendor', $branchID,'id','name')) {
+                if ($data = $this->CommonModel->getdropdown('vendor', $branchID,'id','name')) {
                     $arr = $data;
                 } else {
                     $arr = array();
@@ -199,7 +199,7 @@ class Vendor extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('vendor', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('vendor', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);exit;
                 } else {
@@ -231,7 +231,7 @@ class Vendor extends CI_Controller
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows("vendor", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("vendor", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
@@ -246,7 +246,7 @@ class Vendor extends CI_Controller
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
 
-                        if ($data = $this->Common_model->fetchfrontofficetable('vendor', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('vendor', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

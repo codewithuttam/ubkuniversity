@@ -10,8 +10,8 @@
             $this->objOfJwt = new CreatorJwt();
            // header('Content-Type: application/json'); 
             //date_default_timezone_set("Asia/Kolkata");
-            $this->load->model('Homework_model');
-            $this->load->model('Common_model');
+            $this->load->model('HomeworkModel');
+            $this->load->model('CommonModel');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
@@ -33,7 +33,7 @@
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    $totalRows = $this->Homework_model->getTotalRows($table,$branchID,$studentID); 
+                    $totalRows = $this->HomeworkModel->getTotalRows($table,$branchID,$studentID); 
                     $totalPages = ceil($totalRows / $perPage);
                     $header= $this->input->request_headers();
                     if ($page <= 0 || $page > $totalPages) {
@@ -44,7 +44,7 @@
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if($data = $this->Homework_model->fetchhomeworklist($studentID,$offset,$perPage))
+                        if($data = $this->HomeworkModel->fetchhomeworklist($studentID,$offset,$perPage))
                         {    
                             http_response_code('200');
                             $arr = array(
@@ -92,7 +92,7 @@
                     $class_id=$this->input->get('class_id');
                     $section_id=$this->input->get('section_id');
                     $subject_id=$this->input->get('subject_id');
-                    $totalRows = $this->Common_model->fetch_all_table_RowCount('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id)); 
+                    $totalRows = $this->CommonModel->fetch_all_table_RowCount('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id)); 
                     
                    if($totalRows > $perPage ){
                         $totalPages = ceil($totalRows / $perPage);
@@ -110,7 +110,7 @@
                             );
                         } else{ 
                                 $offset = ($page - 1) * $perPage; 
-                            if($data = $this->Common_model->fetch_all_table_Pagination('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id),$perPage,$offset,))
+                            if($data = $this->CommonModel->fetch_all_table_Pagination('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id),$perPage,$offset,))
                                 {    
                                     http_response_code('200');
                                     $arr = array(
@@ -218,14 +218,14 @@
                             'date' => $date,
                             'status' => 'submitted'
                         );
-                        if ($homework_evaluation_id = $this->SuperAdmin_model->common_insert('homework_evaluation', $data))
+                        if ($homework_evaluation_id = $this->SuperAdminModel->common_insert('homework_evaluation', $data))
                         {
                             foreach ($params['files'] as $value) {
                                 $data1 = array(
                                     'homework_evaluation_id' => $homework_evaluation_id,
                                     'file    ' =>$value,
                                 );
-                                $data = $this->SuperAdmin_model->common_insert('submitted_homework', $data1);
+                                $data = $this->SuperAdminModel->common_insert('submitted_homework', $data1);
                             }
                             $arr = array('Status' => "success",'data' => $data,'msg' => "Homework submitted successfully");
                         } else {
@@ -282,7 +282,7 @@
                         'document' =>$params['file'],
                         'batch_id' =>$params['batch_id'],    
                     );
-                    if ($result = $this->Common_model->data_insert('homework', $data)) {
+                    if ($result = $this->CommonModel->data_insert('homework', $data)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework added Successfully");
                     } else {
@@ -332,7 +332,7 @@
                         'document' =>$params['file'],
                         'batch_id' =>$params['batch_id']
                     );
-                    if($image = $this->Common_model->getimagebyID('document','homework',array('id'=>$params['id']))){
+                    if($image = $this->CommonModel->getimagebyID('document','homework',array('id'=>$params['id']))){
                         if($image[0]['document'] != " " || $image[0]['document'] != null){
                             if($params['file'] != $image[0]['document']){
                                 $fileToDelete = 'uploads/student/homework/' . $image[0]['document'];
@@ -342,7 +342,7 @@
                             }
                         }
                     }
-                    if ($result = $this->Common_model->data_update('homework',$data,array('id'=>$params['id']))) {
+                    if ($result = $this->CommonModel->data_update('homework',$data,array('id'=>$params['id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework added Successfully");
                     } else {
@@ -368,7 +368,7 @@
                 try{
                      $this->objOfJwt->DecodeToken($header['Authorization']);
                       $id= $this->input->get('id');
-                    if ($result = $this->Common_model->fetch_all_table_new('homework',array('id'=>$id))) {
+                    if ($result = $this->CommonModel->fetch_all_table_new('homework',array('id'=>$id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework added Successfully");
                     } else {
@@ -402,7 +402,7 @@
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if($image = $this->Common_model->getimagebyID('document','homework',array('id'=>$id))){
+                    if($image = $this->CommonModel->getimagebyID('document','homework',array('id'=>$id))){
                         if($image[0]['document'] != " " || $image[0]['document'] != null){
                             $fileToDelete = 'uploads/student/homework/' . $image[0]['document'];
                             if (file_exists($fileToDelete)) {
@@ -410,7 +410,7 @@
                             } 
                         }
                     }
-                    if ($result = $this->Common_model->data_remove('homework',array('id'=>$id))) {
+                    if ($result = $this->CommonModel->data_remove('homework',array('id'=>$id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework Deleted Successfully");
                     } else {
@@ -453,7 +453,7 @@
                     $class_id=$this->input->get('class_id');
                     $section_id=$this->input->get('section_id');
                     $subject_id=$this->input->get('subject_id');
-                    $totalRows = $this->Common_model->fetch_all_table_RowCount('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id)); 
+                    $totalRows = $this->CommonModel->fetch_all_table_RowCount('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id)); 
                     
                    if($totalRows > $perPage ){
                         $totalPages = ceil($totalRows / $perPage);
@@ -471,7 +471,7 @@
                             );
                         } else{ 
                                 $offset = ($page - 1) * $perPage; 
-                            if($data = $this->Common_model->fetch_all_table_Pagination('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id),$perPage,$offset,))
+                            if($data = $this->CommonModel->fetch_all_table_Pagination('homework',array('class_id'=>$class_id,'section_id'=>$section_id,'subject_id'=>$subject_id),$perPage,$offset,))
                                 {    
                                     http_response_code('200');
                                     $arr = array(

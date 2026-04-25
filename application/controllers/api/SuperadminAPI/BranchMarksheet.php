@@ -15,11 +15,11 @@ class BranchMarksheet extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('SuperAdmin_model');
-        $this->load->model('Common_model');
-        $this->load->model('Academy_model');
-        $this->load->model('Exam_model');
-        $this->load->model('Admin_invoice_model');
+        $this->load->model('SuperAdminModel');
+        $this->load->model('CommonModel');
+        $this->load->model('AcademyModel');
+        $this->load->model('ExamModel');
+        $this->load->model('AdminInvoiceModel');
         $this->load->helper('main_helper');
         $this->load->helper('Generate_pdf_helper');
         $this->load->helper('Email_helper');
@@ -53,7 +53,7 @@ class BranchMarksheet extends CI_Controller
                 $id = $jwtData['ID'];
                 $branchID  =$this->input->get('branchID');
                 // echo $branchID;exit;
-                if ($data = $this->Academy_model->classdropdownlist($branchID)) {
+                if ($data = $this->AcademyModel->classdropdownlist($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -84,7 +84,7 @@ class BranchMarksheet extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
                 $branchID=$this->input->get('branchID');
-                    $exam_menu = $this->Exam_model->getExamdropdownsuperadmin($branchID);
+                    $exam_menu = $this->ExamModel->getExamdropdownsuperadmin($branchID);
             
                 http_response_code('200');
                 echo json_encode($exam_menu);

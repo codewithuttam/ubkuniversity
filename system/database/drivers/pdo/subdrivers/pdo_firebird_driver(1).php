@@ -170,7 +170,7 @@ class CI_DB_pdo_firebird_driver extends CI_DB_pdo_driver {
 					WHEN 37 THEN \'VARCHAR\'
 					WHEN 40 THEN \'CSTRING\'
 					WHEN 261 THEN \'BLOB\'
-					ELSE NULL
+					ELSE null
 				END AS "type",
 				"fields"."RDB$FIELD_LENGTH" AS "max_length",
 				"rfields"."RDB$DEFAULT_VALUE" AS "default"

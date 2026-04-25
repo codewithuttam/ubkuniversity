@@ -193,7 +193,7 @@ class CI_DB_cubrid_driver extends CI_DB {
 	 */
 	protected function _trans_begin()
 	{
-		if (($autocommit = cubrid_get_autocommit($this->conn_id)) === NULL)
+		if (($autocommit = cubrid_get_autocommit($this->conn_id)) === null)
 		{
 			return FALSE;
 		}
@@ -320,7 +320,7 @@ class CI_DB_cubrid_driver extends CI_DB {
 	 */
 	protected function _list_columns($table = '')
 	{
-		return 'SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, NULL, FALSE);
+		return 'SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, null, FALSE);
 	}
 
 	// --------------------------------------------------------------------
@@ -333,7 +333,7 @@ class CI_DB_cubrid_driver extends CI_DB {
 	 */
 	public function field_data($table)
 	{
-		if (($query = $this->query('SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, NULL, FALSE))) === FALSE)
+		if (($query = $this->query('SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, null, FALSE))) === FALSE)
 		{
 			return FALSE;
 		}

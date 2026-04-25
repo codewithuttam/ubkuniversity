@@ -1,6 +1,7 @@
 ##
 ## PHPExcel
-##
+##
+
 ## Copyright (c) 2006 - 2013 PHPExcel
 ##
 ## This library is free software; you can redistribute it and/or
@@ -37,7 +38,7 @@ currencySymbol	= Ft
 
 ##
 ##	Excel Error Codes	(For future use)
-##
+nullnull
 NULL	= #NULLA!
 DIV0	= #ZÉRÓOSZTÓ!
 VALUE	= #ÉRTÉK!

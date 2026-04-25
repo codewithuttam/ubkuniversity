@@ -72,7 +72,7 @@ if ( ! function_exists('mb_strlen'))
 	 * @param	string	$encoding
 	 * @return	int
 	 */
-	function mb_strlen($str, $encoding = NULL)
+	function mb_strlen($str, $encoding = null)
 	{
 		if (ICONV_ENABLED === TRUE)
 		{
@@ -101,7 +101,7 @@ if ( ! function_exists('mb_strpos'))
 	 * @param	string	$encoding
 	 * @return	mixed
 	 */
-	function mb_strpos($haystack, $needle, $offset = 0, $encoding = NULL)
+	function mb_strpos($haystack, $needle, $offset = 0, $encoding = null)
 	{
 		if (ICONV_ENABLED === TRUE)
 		{
@@ -130,7 +130,7 @@ if ( ! function_exists('mb_substr'))
 	 * @param	string	$encoding
 	 * @return	string
 	 */
-	function mb_substr($str, $start, $length = NULL, $encoding = NULL)
+	function mb_substr($str, $start, $length = null, $encoding = null)
 	{
 		if (ICONV_ENABLED === TRUE)
 		{
@@ -138,7 +138,7 @@ if ( ! function_exists('mb_substr'))
 			return iconv_substr(
 				$str,
 				$start,
-				isset($length) ? $length : iconv_strlen($str, $encoding), // NULL doesn't work
+				isset($length) ? $length : iconv_strlen($str, $encoding), // null doesn't work
 				$encoding
 			);
 		}

@@ -74,7 +74,7 @@ class PHPExcel_Cell_DefaultValueBinder implements PHPExcel_Cell_IValueBinder
     {
         // Match the value against a few data types
         if ($pValue === null) {
-            return PHPExcel_Cell_DataType::TYPE_NULL;
+            return PHPExcel_Cell_DataType::TYPE_null;
         } elseif ($pValue === '') {
             return PHPExcel_Cell_DataType::TYPE_STRING;
         } elseif ($pValue instanceof PHPExcel_RichText) {

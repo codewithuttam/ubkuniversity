@@ -21,9 +21,9 @@ class FactoryTest extends \PHPUnit_Framework_TestCase
         $tmpfile = tmpfile();
 
         return array(
-            array(NULL, NULL, 'SebastianBergmann\\Comparator\\ScalarComparator'),
-            array(NULL, TRUE, 'SebastianBergmann\\Comparator\\ScalarComparator'),
-            array(TRUE, NULL, 'SebastianBergmann\\Comparator\\ScalarComparator'),
+            array(null, null, 'SebastianBergmann\\Comparator\\ScalarComparator'),
+            array(null, TRUE, 'SebastianBergmann\\Comparator\\ScalarComparator'),
+            array(TRUE, null, 'SebastianBergmann\\Comparator\\ScalarComparator'),
             array(TRUE, TRUE, 'SebastianBergmann\\Comparator\\ScalarComparator'),
             array(FALSE, FALSE, 'SebastianBergmann\\Comparator\\ScalarComparator'),
             array(TRUE, FALSE, 'SebastianBergmann\\Comparator\\ScalarComparator'),

@@ -14,10 +14,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Attendace_model');
-            $this->load->model('Student_model');
-            $this->load->model('Common_model');
-            $this->load->model('Staff_model');
+            $this->load->model('AttendaceModel');
+            $this->load->model('StudentModel');
+            $this->load->model('CommonModel');
+            $this->load->model('StaffModel');
             $this->load->helper('Main_helper');
         }
     }

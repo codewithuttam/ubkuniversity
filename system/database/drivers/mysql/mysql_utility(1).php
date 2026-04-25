@@ -175,10 +175,10 @@ class CI_DB_mysql_utility extends CI_DB_utility {
 				$i = 0;
 				foreach ($row as $v)
 				{
-					// Is the value NULL?
-					if ($v === NULL)
+					// Is the value null?
+					if ($v === null)
 					{
-						$val_str .= 'NULL';
+						$val_str .= 'null';
 					}
 					else
 					{

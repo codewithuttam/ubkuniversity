@@ -7,8 +7,8 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Gallery_model');
-            $this->load->model('Common_model');
+            $this->load->model('GalleryModel');
+            $this->load->model('CommonModel');
         }
 
         public function galleryCategoryTableList()
@@ -22,7 +22,7 @@
                 {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                         $branchID= $jwtData['branchID'];
-                        if($data = $this->Common_model->fetch_all_table_new('gallery_category',array("fk_branchID" => $branchID)))
+                        if($data = $this->CommonModel->fetch_all_table_new('gallery_category',array("fk_branchID" => $branchID)))
                         {
                             http_response_code('200');
                             $arr = array(
@@ -54,7 +54,7 @@
                        $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                         $branchID= $jwtData['branchID'];
                         $catID = $this->input->get('cat_id');
-                        if($data = $this->Common_model->fetch_all_table_new('gallery',array("fk_branchID" => $branchID,"gal_cat_id" => $catID)))
+                        if($data = $this->CommonModel->fetch_all_table_new('gallery',array("fk_branchID" => $branchID,"gal_cat_id" => $catID)))
                         {
                             http_response_code('200');
                             $arr = array(

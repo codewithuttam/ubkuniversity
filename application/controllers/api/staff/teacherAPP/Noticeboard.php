@@ -15,8 +15,8 @@ if (!defined('BASEPATH')) {
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Notification_model');
-            $this->load->model('Common_model');
+            $this->load->model('NotificationModel');
+            $this->load->model('CommonModel');
         }
 
 
@@ -32,7 +32,7 @@ if (!defined('BASEPATH')) {
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page'); 
-                    $totalRows = $this->Notification_model->getStaffnoticelist($branchID);
+                    $totalRows = $this->NotificationModel->getStaffnoticelist($branchID);
                     if($totalRows > $perPage ){
                         $totalPages = ceil($totalRows / $perPage);
                     }else{
@@ -50,7 +50,7 @@ if (!defined('BASEPATH')) {
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if($data = $this->Notification_model->getStaffnoticelist($branchID,$offset,$perPage)){    
+                            if($data = $this->NotificationModel->getStaffnoticelist($branchID,$offset,$perPage)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",

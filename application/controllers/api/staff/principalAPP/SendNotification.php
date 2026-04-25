@@ -17,11 +17,11 @@ class SendNotification extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         // header('Content-Type: application/json'); 
         //date_default_timezone_set("Asia/Kolkata");
-        $this->load->model('Dashboard_model');
-        $this->load->model('Notification_model');
+        $this->load->model('DashboardModel');
+        $this->load->model('NotificationModel');
         $this->load->helper('Main_helper');
         $this->load->helper('notification_helper');
-        $this->load->model('Common_model');
+        $this->load->model('CommonModel');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
         //header('Access-Control-Max-Age: 1000');
@@ -68,7 +68,7 @@ class SendNotification extends CI_Controller
 
                                 if ($visible_parent == "yes") {
                                    // echo 11111; exit;
-                                    $student_token = $this->Notification_model->getpushNotificationStudent($branchID);
+                                    $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                                     foreach($student_token as $s_token)
                                     {
                                          pushnotificationCommunication($title, $message, $s_token, 'NoticeBoard', $branchID);
@@ -89,7 +89,7 @@ class SendNotification extends CI_Controller
                                 "created_id" => $ID,
                                 "is_active" => "yes"
                             );
-                            if ($notificationID = $this->Common_model->data_insert('notices', $notficationData)) {
+                            if ($notificationID = $this->CommonModel->data_insert('notices', $notficationData)) {
                                 $status = true;
                                 if ($visible_staff === "yes") {
                                     foreach ($params['role'] as $value) {
@@ -98,14 +98,14 @@ class SendNotification extends CI_Controller
                                             'role_id' => $value,
                                             'is_active' => 1
                                         );
-                                        if ($this->Common_model->data_insert('notification_roles', $roledata)) {
+                                        if ($this->CommonModel->data_insert('notification_roles', $roledata)) {
                                             $status = true;
                                         }
                                     }
                                 
                                         if (count($params['role']) > 0) {
                                             //echo 22222222;exit;
-                                            $staff_token = $this->Notification_model->pushNotificationStaff($branchID, $params['role']);
+                                            $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $params['role']);
                                             if (count($staff_token) > 0) {
                                               //  print_r($staff_token);exit;
                                                 foreach($staff_token as $f_token)
@@ -161,7 +161,7 @@ class SendNotification extends CI_Controller
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 //$branchID=4;
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('notices', array("created_id" => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('notices', array("created_id" => $branchID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -178,7 +178,7 @@ class SendNotification extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Notification_model->getNoticeTable($staffID, $offset, $perPage)) {
+                        if ($data = $this->NotificationModel->getNoticeTable($staffID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

@@ -51,7 +51,7 @@ class PHPExcel_Calculation_Database
      *                                        "Age" or "Yield," or a number (without quotation marks) that
      *                                        represents the position of the column within the list: 1 for
      *                                        the first column, 2 for the second column, and so on.
-     * @return    string|NULL
+     * @return    string|null
      *
      */
     private static function fieldExtract($database, $field)

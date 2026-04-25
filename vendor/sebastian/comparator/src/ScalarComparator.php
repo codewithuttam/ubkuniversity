@@ -11,7 +11,7 @@
 namespace SebastianBergmann\Comparator;
 
 /**
- * Compares scalar or NULL values for equality.
+ * Compares scalar or null values for equality.
  */
 class ScalarComparator extends Comparator
 {

@@ -16,8 +16,8 @@ class Login extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         // header('Content-Type: application/json'); 
         //date_default_timezone_set("Asia/Kolkata");
-        $this->load->model('Staff_model');
-        $this->load->model('Principal_model');
+        $this->load->model('StaffModel');
+        $this->load->model('PrincipalModel');
 
         //$this->load->model('Api_lab_model');
         //header('Access-Control-Allow-Origin: *');
@@ -42,7 +42,7 @@ class Login extends CI_Controller
             }elseif(empty($password)){
                 $arr = array('status' => 400, 'message' => 'please enter password');
             }else{ 
-                if ($data = $this->Principal_model->principalLoginApi($phone)) {
+                if ($data = $this->PrincipalModel->principalLoginApi($phone)) {
                     $storedHashedPassword = $data[0]['password'];
                     if (password_verify($password, $storedHashedPassword)) {
                         $tokenData['uniqueId'] = $data[0]['id'];
@@ -80,7 +80,7 @@ class Login extends CI_Controller
         } else {
             $params = json_decode(file_get_contents('php://input'), true);
             $email = $params['email']; 
-            if($notification = $this->Staff_model->usernumbercheck('staff',$email)){
+            if($notification = $this->StaffModel->usernumbercheck('staff',$email)){
                 $arr= array('Status'=>"Success",'data'=>$notification,"msg"=>"All Data Here");
             }else{
                 $arr= array('Status'=>"fail",'data'=>[],"msg"=>"No user present");
@@ -109,7 +109,7 @@ class Login extends CI_Controller
                 {
                     $new_password2 = password_hash($new_password, PASSWORD_DEFAULT);
                     $newPasswordArray = array('password' => $new_password2);
-                        if($data = $this->Staff_model->changepassword($email, $newPasswordArray)){
+                        if($data = $this->StaffModel->changepassword($email, $newPasswordArray)){
                             $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Password Reset Successfuly");
                         }else{
                             $arr= array('Status'=>"Success",'data'=>[],"msg"=>"sorry please try again");
@@ -151,7 +151,7 @@ class Login extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $new_password2 = password_hash($new_password2, PASSWORD_DEFAULT);
                     $newPasswordArray = array('password' => $new_password2);
-                    if($data = $this->Staff_model->changepasswordwithid($staffID,$newPasswordArray,$oldpassword))
+                    if($data = $this->StaffModel->changepasswordwithid($staffID,$newPasswordArray,$oldpassword))
                     {
                         $arr= array(
                             'Status'=>"Success",

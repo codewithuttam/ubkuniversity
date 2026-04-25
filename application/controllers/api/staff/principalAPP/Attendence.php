@@ -14,9 +14,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Common_model');
-            $this->load->model('Attendace_model');
-            $this->load->model('Staff_model');
+            $this->load->model('CommonModel');
+            $this->load->model('AttendaceModel');
+            $this->load->model('StaffModel');
             $this->load->helper('Main_helper');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
@@ -43,7 +43,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             $arr = array('Status' => "Failed","msg" => "Please enter all required field");
                             echo json_encode($arr);exit;
                         }else{
-                            if($staffData = $this->Staff_model->getstaffData_byid($staffID))
+                            if($staffData = $this->StaffModel->getstaffData_byid($staffID))
                             {
                                 $date_info = strtotime("$year-$month-01");
                                 $day = date('d', $date_info);
@@ -58,7 +58,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 $data['year'] = $year;
                                 $data['staffData'] = $staffData;
                                 $month_year = date('Y-m');
-                                $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                                $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                                 if(empty($generalsetting))
                                 {
                                     $arr = array('Status' => "Failed","msg" => "Please try again later");
@@ -98,7 +98,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                     $get_day = strtotime($attendance_date);
                                     $day = date('l', $get_day);
                                     $event_name = '';
-                                    if($office_shift = $this->Staff_model->getstaffOfficeShift($staffData[0]['shift_id'])){
+                                    if($office_shift = $this->StaffModel->getstaffOfficeShift($staffData[0]['shift_id'])){
                                         if($day == 'Monday') {
                                             if($office_shift[0]['monday_in_time']==''){
                                                 $in_time = '00:00:00';
@@ -249,15 +249,15 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                                 $total_half_days+=1;
                                             }
                                         }else{
-                                            $leave_date_chck = $this->Staff_model->leave_date_check($branchID,$staffID,$attendance_date);
-                                            $holiday_date_check = $this->Staff_model->holiday_date_check($branchID,$attendance_date,$sessionID);
-                                            $absent_date_check = $this->Staff_model->getstaffAbsentDate($branchID,$staffID,$attendance_date);                                        
+                                            $leave_date_chck = $this->StaffModel->leave_date_check($branchID,$staffID,$attendance_date);
+                                            $holiday_date_check = $this->StaffModel->holiday_date_check($branchID,$attendance_date,$sessionID);
+                                            $absent_date_check = $this->StaffModel->getstaffAbsentDate($branchID,$staffID,$attendance_date);                                        
                                             if($holiday_date_check){ 
                                                 $event_name = $holiday_date_check[0]['holiday_title'];
                                                 $status = 'Holiday';
                                                 $holiday_name = $event_name;
                                             } else if($leave_date_chck){ 
-                                                $ltype = $this->Staff_model->leave_typedata($leave_date_chck[0]['leave_type_id']);
+                                                $ltype = $this->StaffModel->leave_typedata($leave_date_chck[0]['leave_type_id']);
                                                 $event_name = $ltype[0]['type'];
                                                 $status = 'Leave';
                                                 $leave_name = $event_name;
@@ -334,7 +334,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 $data['no_of_absent'] = $total_absents;
                                 $data['total_half_day'] = $total_half_days;
                                 $data['total_late_day'] = $total_late;
-                                    $user_details=  $this->Staff_model->getstaffdetails3($staffID,$branchID);
+                                    $user_details=  $this->StaffModel->getstaffdetails3($staffID,$branchID);
                                     $basic_salary=@$user_details[0]['net_amount'];
                                     $per_day_price=@$user_details[0]['net_amount']/30;
                                     $half_day_price=(@$user_details[0]['net_amount']/30)/2;
@@ -384,7 +384,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             $branchID = $jwtData['branchID'];
                         }
                     
-                        $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                        $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                         $attendance_date = $this->input->get('attendance_date');
                         $employees = [];
                         $office_shifts = [];
@@ -394,10 +394,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         } else {
                             $data['isholidays'] = false;
                             $data['weekdaysoff'] = weekdaysoff($attendance_date,$branchID);
-                            if ($employees = $this->Staff_model->stafflistattendance($branchID)) {    
+                            if ($employees = $this->StaffModel->stafflistattendance($branchID)) {    
                                 foreach($employees as $key => $employee) {
                                     $attendance_data = [];
-                                    if ($stff_attendance = $this->Attendace_model->staffAttendanceMultipleShift($branchID,$attendance_date,$employee['id'])) { 
+                                    if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID,$attendance_date,$employee['id'])) { 
                                         foreach($stff_attendance as $k => $staff_attend) {
                                             $late_time = '';
                                             if ($stff_attendance[$k]['staff_attendance_type_id'] == 1) {   
@@ -441,7 +441,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                         }
                                     }
                                 }
-                                $office_shifts = $this->Common_model->fetch_all_table_new('office_shifts', array('fk_branchID' => $branchID));
+                                $office_shifts = $this->CommonModel->fetch_all_table_new('office_shifts', array('fk_branchID' => $branchID));
                             } 
                         }
                     $arr= array('Status' => "Success", 'data' => $employees,"holiday" => $data, 'shifts' => $office_shifts);
@@ -472,14 +472,14 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $month = $this->input->get('month');
                         $year = $this->input->get('year');
                          $staffID = $this->input->get('id');
-                        $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                        $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                         if(empty($year) || empty($month) || empty($staffID))
                         {
                             
                             $arr = array('Status' => "Failed","msg" => "Please enter all required field");
                             echo json_encode($arr);exit;
                         }else{
-                            if($staffData = $this->Staff_model->getstaffData_byid($staffID))
+                            if($staffData = $this->StaffModel->getstaffData_byid($staffID))
                             {
                                 $date_info = strtotime("$year-$month-01");
                                 $month = date('m', $date_info);
@@ -510,7 +510,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 $reportData = array();
                                 foreach($period as $key=>$val){
                                      $attendance_date=$val->format('Y-m-d');
-                                    if ($stff_attendance = $this->Attendace_model->staffAttendanceMultipleShift($branchID,$attendance_date,$staffID)) { 
+                                    if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID,$attendance_date,$staffID)) { 
                                         $reportData[$key]['attndance_data']=array('attendance_date'=>$attendance_date,'data'=>$stff_attendance);    
                                     }
                                     elseif($employee_leaveCheck = checkEmployeeLeave($branchID,$attendance_date,$staffID)) {
@@ -560,7 +560,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }else{
                         $branchID = $jwtData['branchID'];
                     }
-                    $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                    $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                     $attendance_date=$this->input->get('attendance_date');
                     if($holiday=checkHolidays($branchID,$attendance_date))
                     {
@@ -569,10 +569,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }else{
                         $data['isholidays']="false";
                         $data['weekdaysoff']=weekdaysoff($attendance_date,$branchID);
-                                if($employees = $this->Staff_model->stafflistattendance($branchID)){    
+                                if($employees = $this->StaffModel->stafflistattendance($branchID)){    
                                     foreach($employees as $key=> $employee)
                                     {
-                                          if($stff_attendance=$this->Attendace_model->staffAttendence($branchID,$attendance_date,$employee['id']))
+                                          if($stff_attendance=$this->AttendaceModel->staffAttendence($branchID,$attendance_date,$employee['id']))
                                           { 
                                             if($stff_attendance[0]['staff_attendance_type_id']==1)
                                             {   $checkintime = $stff_attendance[0]['intime'];
@@ -641,7 +641,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $branchID = $jwtData['branchID'];
                 }
                 $role = $this->input->get('role');
-                $staffData = $this->Staff_model->staffListBYRoleId($role, $branchID);
+                $staffData = $this->StaffModel->staffListBYRoleId($role, $branchID);
                 echo json_encode($staffData);
                 exit;
             } catch (Exception $e) {

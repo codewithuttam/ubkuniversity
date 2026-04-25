@@ -17,9 +17,9 @@ if (!defined('BASEPATH')) {
             $this->objOfJwt = new CreatorJwt();
            // header('Content-Type: application/json'); 
             //date_default_timezone_set("Asia/Kolkata");
-            $this->load->model('Common_model');
-            $this->load->model('Attendace_model');
-            $this->load->model('Staff_model');
+            $this->load->model('CommonModel');
+            $this->load->model('AttendaceModel');
+            $this->load->model('StaffModel');
             $this->load->helper('Main_helper');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
@@ -39,7 +39,7 @@ if (!defined('BASEPATH')) {
                 try {    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     $branchID = $jwtData['branchID'];
-                    if ($section_details = $this->Staff_model->getDropdownByRole(array('fk_branchID' => $branchID, 'fk_roleid' => $role_id,'status'=>'Active'))) {
+                    if ($section_details = $this->StaffModel->getDropdownByRole(array('fk_branchID' => $branchID, 'fk_roleid' => $role_id,'status'=>'Active'))) {
                         $arr =$section_details;
                     } else {
                         $arr = array();
@@ -68,12 +68,12 @@ if (!defined('BASEPATH')) {
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                      $branchID = $jwtData['ID'];
-                    $totalRows = $this->Attendace_model->getTotalRowsofstaff($branchID,$role);
+                    $totalRows = $this->AttendaceModel->getTotalRowsofstaff($branchID,$role);
                         
                     $header = $this->input->request_headers();
-                    if ($data['staff'] = $this->Attendace_model->searchStaffAttendencebyRoleForMultiShift($branchID,$date,$role, $shift_id)){    
+                    if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRoleForMultiShift($branchID,$date,$role, $shift_id)){    
                         $data['sunday'] = weekdaysoff($date,$branchID);
-                        $data['holiday'] = $this->Attendace_model->holidayForErp($date,$session,$branchID);
+                        $data['holiday'] = $this->AttendaceModel->holidayForErp($date,$session,$branchID);
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -112,11 +112,11 @@ if (!defined('BASEPATH')) {
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                      $branchID = $jwtData['ID'];
-                    $totalRows = $this->Attendace_model->getTotalRowsofstaff($branchID,$role);
+                    $totalRows = $this->AttendaceModel->getTotalRowsofstaff($branchID,$role);
                             $header = $this->input->request_headers();
-                            if($data['staff'] = $this->Attendace_model->searchStaffAttendencebyRole($branchID,$date,$role)){    
+                            if($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRole($branchID,$date,$role)){    
                                 $data['sunday'] = weekdaysoff($date,$branchID);
-                                $data['holiday'] = $this->Attendace_model->holidayForErp($date,$session,$branchID);
+                                $data['holiday'] = $this->AttendaceModel->holidayForErp($date,$session,$branchID);
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -175,7 +175,7 @@ if (!defined('BASEPATH')) {
                             'remark'=> $remark,
                             'fk_branchID' => $branchID,
                         );
-                        if($this->Attendace_model->staffAttendenceStatusupdate($data,$branchID))
+                        if($this->AttendaceModel->staffAttendenceStatusupdate($data,$branchID))
                         {
                             $all_assigned=true;
                         }else{
@@ -233,7 +233,7 @@ if (!defined('BASEPATH')) {
                             'remark' => $remark,
                             'fk_branchID' => $branchID,
                         );
-                        if ($this->Attendace_model->staffAttendenceStatusupdateForMultiShift($data,$branchID)) {
+                        if ($this->AttendaceModel->staffAttendenceStatusupdateForMultiShift($data,$branchID)) {
                             $all_assigned = true;
                         } else {
                             $all_assigned = false;
@@ -284,7 +284,7 @@ if (!defined('BASEPATH')) {
                             'in_time' => $params['in_time'],
                             'out_time' => $params['out_time']
                         );
-                        if($this->Attendace_model->addAttendenceforTopic($data,$branchID,$params['status']))
+                        if($this->AttendaceModel->addAttendenceforTopic($data,$branchID,$params['status']))
                         {
                             $arr = array('Status' => "Success",'data' => [$params], "msg" => "Student attendence added");
                         }else{
@@ -335,7 +335,7 @@ if (!defined('BASEPATH')) {
                             $arr = array('Status' => "Failed","msg" => "Please enter all required field");
                             echo json_encode($arr);exit;
                         }else{
-                            if($staffData = $this->Staff_model->getstaffData_byid($staffID))
+                            if($staffData = $this->StaffModel->getstaffData_byid($staffID))
                             {
                                 $date_info = strtotime("$year-$month-01");
                                 $day = date('d', $date_info);
@@ -350,7 +350,7 @@ if (!defined('BASEPATH')) {
                                 $data['year'] = $year;
                                 $data['staffData'] = $staffData;
                                 $month_year = date('Y-m');
-                                $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                                $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                                 if(empty($generalsetting))
                                 {
                                     http_response_code('500');
@@ -391,7 +391,7 @@ if (!defined('BASEPATH')) {
                                     $get_day = strtotime($attendance_date);
                                     $day = date('l', $get_day);
                                     $event_name = '';
-                                    if($office_shift = $this->Staff_model->getstaffOfficeShift($staffData[0]['shift_id'])){
+                                    if($office_shift = $this->StaffModel->getstaffOfficeShift($staffData[0]['shift_id'])){
                                         if($day == 'Monday') {
                                             if($office_shift[0]['monday_in_time']==''){
                                                 $in_time = '00:00:00';
@@ -563,10 +563,10 @@ if (!defined('BASEPATH')) {
                                             }
                                         }else{
                                             //echo $attendance_date;exit;
-                                            $leave_date_chck = $this->Staff_model->leave_date_check($branchID,$staffID,$attendance_date);
+                                            $leave_date_chck = $this->StaffModel->leave_date_check($branchID,$staffID,$attendance_date);
                                             // print_r($leave_date_chck);
-                                            $holiday_date_check = $this->Staff_model->holiday_date_check($branchID,$attendance_date,$sessionID);
-                                            $absent_date_check = $this->Staff_model->getstaffAbsentDate($branchID,$staffID,$attendance_date);
+                                            $holiday_date_check = $this->StaffModel->holiday_date_check($branchID,$attendance_date,$sessionID);
+                                            $absent_date_check = $this->StaffModel->getstaffAbsentDate($branchID,$staffID,$attendance_date);
                                             //print_r($absent_date_check);
                                             // if($office_shift[0]['monday_in_time'] == '' && $day == 'Monday') {
                                             //     $status = '';
@@ -597,7 +597,7 @@ if (!defined('BASEPATH')) {
                                                 $status = 'Holiday';
                                                 $holiday_name = $event_name;
                                             } else if($leave_date_chck){ // on leave
-                                                $ltype = $this->Staff_model->leave_typedata($leave_date_chck[0]['leave_type_id']);
+                                                $ltype = $this->StaffModel->leave_typedata($leave_date_chck[0]['leave_type_id']);
                                                 $event_name = $ltype[0]['type'];
                                                 $status = 'Leave';
                                                 $leave_name = $event_name;
@@ -676,7 +676,7 @@ if (!defined('BASEPATH')) {
                                 $data['total_half_day'] = $total_half_days;
                                 $data['total_late_day'] = $total_late;
                                 //salary calculation//
-                                    $user_details=  $this->Staff_model->getstaffdetails3($staffID,$branchID);
+                                    $user_details=  $this->StaffModel->getstaffdetails3($staffID,$branchID);
                                     $basic_salary=@$user_details[0]['net_amount'];
                                     $per_day_price=@$user_details[0]['net_amount']/30;
                                     $half_day_price=(@$user_details[0]['net_amount']/30)/2;
@@ -701,7 +701,7 @@ if (!defined('BASEPATH')) {
                             }
                         }
                         
-                        //$data['assttendenceData'] = $this->Attendace_model->getstaffDetailsbyID($staffID);
+                        //$data['assttendenceData'] = $this->AttendaceModel->getstaffDetailsbyID($staffID);
 
                         
                     }
@@ -737,17 +737,17 @@ if (!defined('BASEPATH')) {
                         $staffID = $this->input->get('id');
                         $sessionID = $this->input->get('session_id');
                         // echo $month;exit;
-                        $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                        $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                         if(empty($year) || empty($month) || empty($staffID) || empty($sessionID))
                         {
                             
                             $arr = array('Status' => "Failed","msg" => "Please enter all required field");
                             echo json_encode($arr);exit;
                         }else{
-                            if($staffData = $this->Staff_model->getstaffData_byid($staffID))
+                            if($staffData = $this->StaffModel->getstaffData_byid($staffID))
                             {
 
-                                $staff_shift= $this->Staff_model->staff_shift($staffData[0]['shift_id']);
+                                $staff_shift= $this->StaffModel->staff_shift($staffData[0]['shift_id']);
                                 $date_info = strtotime("$year-$month-01");
                                 $day = date('d', $date_info);
                                 
@@ -792,7 +792,7 @@ if (!defined('BASEPATH')) {
                                 $reportData = array();
                                 foreach($period as $key=>$val){
                                      $attendance_date=$val->format('Y-m-d');
-                                    if ($stff_attendance = $this->Attendace_model->staffAttendanceMultipleShift($branchID,$attendance_date,$staffID)) { 
+                                    if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID,$attendance_date,$staffID)) { 
                                         $reportData[$key]['attndance_data']=array('attendance_date'=>$attendance_date,'data'=>$stff_attendance);    
                                     }
                                     else if($employee_leaveCheck = checkEmployeeLeave($branchID,$attendance_date,$staffID)) {
@@ -846,7 +846,7 @@ if (!defined('BASEPATH')) {
                             $branchID = $jwtData['branchID'];
                         }
                     
-                        $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                        $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                         $attendance_date = $this->input->get('attendance_date');
                         $employees = [];
                         $office_shifts = [];
@@ -856,10 +856,10 @@ if (!defined('BASEPATH')) {
                         } else {
                             $data['isholidays'] = false;
                             $data['weekdaysoff'] = weekdaysoff($attendance_date,$branchID);
-                            if ($employees = $this->Staff_model->stafflistattendance($branchID)) {    
+                            if ($employees = $this->StaffModel->stafflistattendance($branchID)) {    
                                 foreach($employees as $key => $employee) {
                                     $attendance_data = [];
-                                    if ($stff_attendance = $this->Attendace_model->staffAttendanceMultipleShift($branchID,$attendance_date,$employee['id'])) { 
+                                    if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID,$attendance_date,$employee['id'])) { 
                                         foreach($stff_attendance as $k => $staff_attend) {
                                             $late_time = '';
                                             if ($stff_attendance[$k]['staff_attendance_type_id'] == 1) {   
@@ -908,7 +908,7 @@ if (!defined('BASEPATH')) {
                                         }
                                     }
                                 }
-                                $office_shifts = $this->Common_model->fetch_all_table_new('office_shifts', array('fk_branchID' => $branchID));
+                                $office_shifts = $this->CommonModel->fetch_all_table_new('office_shifts', array('fk_branchID' => $branchID));
                             } 
                         }
                     $arr= array('Status' => "Success", 'data' => $employees,"holiday" => $data, 'shifts' => $office_shifts);
@@ -939,7 +939,7 @@ if (!defined('BASEPATH')) {
                         $branchID = $jwtData['branchID'];
                     }
                 
-                    $generalsetting = $this->Staff_model->getInoutsetting($branchID);
+                    $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                     $attendance_date=$this->input->get('attendance_date');
                     if($holiday=checkHolidays($branchID,$attendance_date))
                     {
@@ -948,11 +948,11 @@ if (!defined('BASEPATH')) {
                     }else{
                         $data['isholidays']="false";
                         $data['weekdaysoff']=weekdaysoff($attendance_date,$branchID);
-                                if($employees = $this->Staff_model->stafflistattendance($branchID)){    
+                                if($employees = $this->StaffModel->stafflistattendance($branchID)){    
                                     foreach($employees as $key=> $employee)
                                     {
                                           $attendance='';
-                                          if($stff_attendance=$this->Attendace_model->staffAttendence($branchID,$attendance_date,$employee['id']))
+                                          if($stff_attendance=$this->AttendaceModel->staffAttendence($branchID,$attendance_date,$employee['id']))
                                           { 
                                             if($stff_attendance[0]['staff_attendance_type_id']==1)
                                             {   
@@ -1041,7 +1041,7 @@ if (!defined('BASEPATH')) {
                     'intime'=>$intime,
                     'outtime'=>$outime
                    );
-                    if($this->Attendace_model->staffMenualAttendance($attendance_data))
+                    if($this->AttendaceModel->staffMenualAttendance($attendance_data))
                     {
                         $arr = array('Status' => "Success");
                     }else{

@@ -15,13 +15,13 @@ class Library extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Common_model');
-        $this->load->model('Library_model');
-        $this->load->model('Student_model');
-        $this->load->model('FeesCollection_model');
+        $this->load->model('CommonModel');
+        $this->load->model('LibraryModel');
+        $this->load->model('StudentModel');
+        $this->load->model('FeesCollectionModel');
         $this->load->helper('main_helper');
-        $this->load->model('Notification_model');
-        $this->load->model('Branch_model');
+        $this->load->model('NotificationModel');
+        $this->load->model('BranchModel');
         $this->load->helper('notification_helper');
     }
     /*------------------------------------------TESTED OK---------------------------------------------**/
@@ -62,7 +62,7 @@ class Library extends CI_Controller
                         'fk_branchID' => $branchID,
                         'is_active' => 'yes',
                     );
-                    if ($inserted_id = $this->Common_model->data_insert('books', $data)) {
+                    if ($inserted_id = $this->CommonModel->data_insert('books', $data)) {
                         $data['id'] = $inserted_id;
                         http_response_code('200');
                         $arr = array(
@@ -139,7 +139,7 @@ class Library extends CI_Controller
                                         'fk_branchID' => $branchID,
                                         'is_active' => 'yes',
                                     );
-                                    if ($data = $this->Common_model->data_insert('books', $books)) {
+                                    if ($data = $this->CommonModel->data_insert('books', $books)) {
                                         http_response_code('200');
                                         $arr = array(
                                             'Status' => "Success",
@@ -214,7 +214,7 @@ class Library extends CI_Controller
                         'fk_category_id' => $params['cat_id']
                     );
                     //print_r($cat_arr);exit;
-                    if ($data = $this->Common_model->data_update('books', $cat_arr, array('id' => $id))) {
+                    if ($data = $this->CommonModel->data_update('books', $cat_arr, array('id' => $id))) {
                         $cat_arr['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$cat_arr], "msg" => "Books updated Successfully");
@@ -251,7 +251,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('books', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('books', $id, $branchID)) {
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $data,"msg" => "books data");
                     echo json_encode($data);
@@ -287,7 +287,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows('books', $branchID);
+                $totalRows = $this->CommonModel->getTotalRows('books', $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -305,7 +305,7 @@ class Library extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Library_model->fetchbooktable($branchID, $offset, $perPage)) {
+                        if ($data = $this->LibraryModel->fetchbooktable($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -339,7 +339,7 @@ class Library extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('books', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('books', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -383,7 +383,7 @@ class Library extends CI_Controller
                         'name' => $params['title'],
                         'fk_branchID' => $branchID,
                     );
-                    if ($inserted_id = $this->Common_model->data_insert('book_category', $data)) {
+                    if ($inserted_id = $this->CommonModel->data_insert('book_category', $data)) {
                         $cat_arr['id'] = $inserted_id;
                         http_response_code('200');
                         $arr = array(
@@ -421,7 +421,7 @@ class Library extends CI_Controller
                     $cat_arr = array(
                         'name' => $params['title'],
                     );
-                    if ($data = $this->Common_model->data_update('book_category', $cat_arr, array('id' => $id))) {
+                    if ($data = $this->CommonModel->data_update('book_category', $cat_arr, array('id' => $id))) {
                         $cat_arr['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$cat_arr], "msg" => "Books category updated Successfully");
@@ -456,7 +456,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('book_category', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('book_category', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "books category data");
                 } else {
@@ -489,7 +489,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRows('book_category', $branchID);
+                $totalRows = $this->CommonModel->getTotalRows('book_category', $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -507,7 +507,7 @@ class Library extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Common_model->fetchfrontofficetable('book_category', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('book_category', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -541,7 +541,7 @@ class Library extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('book_category', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('book_category', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -577,7 +577,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('book_category', $branchID, 'id', 'name')) {
+                if ($data = $this->CommonModel->getdropdown('book_category', $branchID, 'id', 'name')) {
                     http_response_code('200');
                     echo json_encode($data);
                 } else {
@@ -613,7 +613,7 @@ class Library extends CI_Controller
                         $branchID = $jwtData['branchID'];
                     }
                 $academy_session_id = $this->input->get('session_id');
-                $totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID, $sectionID, $academy_session_id);
+                $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, $academy_session_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -631,7 +631,7 @@ class Library extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Library_model->fetchstudenttablefoLibrary($branchID, $offset, $perPage, $classID, $sectionID)) {
+                        if ($data = $this->LibraryModel->fetchstudenttablefoLibrary($branchID, $offset, $perPage, $classID, $sectionID)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -671,7 +671,7 @@ class Library extends CI_Controller
                         $branchID = $jwtData['branchID'];
                     }
                 if ($libraryID != '') {
-                    if ($data = $this->Library_model->studentlistforlibrary($branchID, $libraryID)) {
+                    if ($data = $this->LibraryModel->studentlistforlibrary($branchID, $libraryID)) {
                         http_response_code('200');
                         echo  json_encode($data);
                         exit;
@@ -721,7 +721,7 @@ class Library extends CI_Controller
                         'member_id'  => $params['id'],
                         'is_active' => 'yes',
                     );
-                    if ($data = $this->Common_model->data_insert('libarary_members', $data)) {
+                    if ($data = $this->CommonModel->data_insert('libarary_members', $data)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -757,7 +757,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->data_remove('libarary_members', array('id' => $id))) {
+                if ($data = $this->CommonModel->data_remove('libarary_members', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -798,8 +798,8 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $assignedBookIds = $this->Library_model->getAssignedBook($mermber_id, $branchID);
-                if ($data = $this->Library_model->libraryBooklist($branchID, $book, $catID, $subID, $classID, $mermber_id, $assignedBookIds)) {
+                $assignedBookIds = $this->LibraryModel->getAssignedBook($mermber_id, $branchID);
+                if ($data = $this->LibraryModel->libraryBooklist($branchID, $book, $catID, $subID, $classID, $mermber_id, $assignedBookIds)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -841,7 +841,7 @@ class Library extends CI_Controller
                     $member_id = $params['member_id'];
                     $issue_status = true;
                     $totalBooksIssued = count($params['books']);
-                    $getReturnDate =  $this->Library_model->returnDate($branchID);
+                    $getReturnDate =  $this->LibraryModel->returnDate($branchID);
                     foreach ($params['books'] as $value) {
                         $bookID = $value['id'];
                         $availableBooks = $value['available_qty'];
@@ -858,12 +858,12 @@ class Library extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, this book is not available");
                             $issue_status = false;
                         } else {
-                            if ($this->Library_model->bookissue($data, $member_id, $branchID)) {
+                            if ($this->LibraryModel->bookissue($data, $member_id, $branchID)) {
                                 $currentQyt = $availableBooks - 1;
                                 $bookData = array(
                                     'available_qty' => $currentQyt,
                                 );
-                                if ($this->Common_model->data_update('books', $bookData, array('id' => $bookID))) {
+                                if ($this->CommonModel->data_update('books', $bookData, array('id' => $bookID))) {
                                 }
                             } else {
                                 $issue_status = false;
@@ -872,8 +872,8 @@ class Library extends CI_Controller
                         }
                     }
                     if ($issue_status) {
-                        $branchName = $this->Branch_model->getBranchDetails($branchID);
-                        $student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $member_id);
+                        $branchName = $this->BranchModel->getBranchDetails($branchID);
+                        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $member_id);
                         if (count($student_token) > 0) {
                             if(!empty($student_token[0]['device_token'])){
                                 $title = "Book Collected From Library";
@@ -952,7 +952,7 @@ class Library extends CI_Controller
                             'receipt_type' => 'book_late_fine',
                             'payment_status' => 'paid',
                         );
-                        if ($fees_recipt_id = $this->FeesCollection_model->add_receipt_transction($payment_reciept)) {
+                        if ($fees_recipt_id = $this->FeesCollectionModel->add_receipt_transction($payment_reciept)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", "data" => $payment_reciept);
                         } else {
@@ -970,7 +970,7 @@ class Library extends CI_Controller
                                 'fk_bookIssed_id' => $book_issueID,
                                 'fk_branch_id' => $branchID
                             );
-                            $this->Common_model->data_insert('libary_fine', $libary_fine);
+                            $this->CommonModel->data_insert('libary_fine', $libary_fine);
                         }
                         $data = array(
                             'is_returned' => '1',
@@ -979,16 +979,16 @@ class Library extends CI_Controller
                         );
 
 
-                        if ($this->Library_model->bookreturn($data, $branchID, $book_issueID)) {
-                            if ($bookdata = $this->Common_model->showalldata('books', $value['id'], $branchID)) {
+                        if ($this->LibraryModel->bookreturn($data, $branchID, $book_issueID)) {
+                            if ($bookdata = $this->CommonModel->showalldata('books', $value['id'], $branchID)) {
                                 $availableBooks = $bookdata[0]['available_qty'];
                                 $currentQyt = $availableBooks + 1;
                                 $bookData = array(
                                     'available_qty' => $currentQyt,
                                 );
-                                if ($this->Common_model->data_update('books', $bookData, array('id' => $bookID))) {
-                                    $branchName = $this->Branch_model->getBranchDetails($branchID);
-                                    $student_token = $this->Notification_model->getpushNotificationStudentAndNameById($branchID, $studentID);
+                                if ($this->CommonModel->data_update('books', $bookData, array('id' => $bookID))) {
+                                    $branchName = $this->BranchModel->getBranchDetails($branchID);
+                                    $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $studentID);
                                     if (count($student_token) > 0) {
                                         if(!empty($student_token[0]['device_token'])){
                                             $title = "Book Returned";
@@ -1057,7 +1057,7 @@ class Library extends CI_Controller
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                $totalRows = $this->Library_model->getTotalRowsofStudentwithBook($branchID, $classID, $sectionID, $start_date, $end_date);
+                $totalRows = $this->LibraryModel->getTotalRowsofStudentwithBook($branchID, $classID, $sectionID, $start_date, $end_date);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1072,7 +1072,7 @@ class Library extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Library_model->libraryBooklistofStudent($branchID, $offset, $perPage, $classID, $sectionID, $start_date, $end_date)) {
+                        if ($data = $this->LibraryModel->libraryBooklistofStudent($branchID, $offset, $perPage, $classID, $sectionID, $start_date, $end_date)) {
 
                             foreach ($data as &$book) {
                                 $returnDate = strtotime($book['return_date']);
@@ -1133,12 +1133,12 @@ class Library extends CI_Controller
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                if ($bookid = $this->Library_model->issuedbooklistID($studentID, $branchID)) {
+                if ($bookid = $this->LibraryModel->issuedbooklistID($studentID, $branchID)) {
                     $issued_Book = array();
                     foreach ($bookid as $key => $val) {
                         array_push($issued_Book, $val['book_id']);
                     }
-                    if ($notIssuedBooks = $this->Library_model->notissuedbooklist($issued_Book, $branchID)) {
+                    if ($notIssuedBooks = $this->LibraryModel->notissuedbooklist($issued_Book, $branchID)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -1149,7 +1149,7 @@ class Library extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "no books left");
                     }
                 } else {
-                    if ($data = $this->Library_model->allbooklist($studentID, $branchID)) {
+                    if ($data = $this->LibraryModel->allbooklist($studentID, $branchID)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -1188,7 +1188,7 @@ class Library extends CI_Controller
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                if ($data = $this->Library_model->issuedbooklist($studentID, $branchID)) {
+                if ($data = $this->LibraryModel->issuedbooklist($studentID, $branchID)) {
                     // print_r($data);exit;
                     foreach ($data as &$book) {
                         $returnDate = strtotime($book['return_date']);
@@ -1241,7 +1241,7 @@ class Library extends CI_Controller
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                if ($data = $this->Library_model->fetchyeardropdown($branchID)) {
+                if ($data = $this->LibraryModel->fetchyeardropdown($branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -1273,7 +1273,7 @@ class Library extends CI_Controller
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                if ($data = $this->Library_model->fetchmonthdropdown($params['year'], $branchID)) {
+                if ($data = $this->LibraryModel->fetchmonthdropdown($params['year'], $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -1305,7 +1305,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Library_model->libraryIDbyBarcode($barcode, $branchID)) {
+                if ($data = $this->LibraryModel->libraryIDbyBarcode($barcode, $branchID)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -1344,7 +1344,7 @@ class Library extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Library_model->bookbyBarcode($barcode, $branchID)) {
+                if ($data = $this->LibraryModel->bookbyBarcode($barcode, $branchID)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -1384,7 +1384,7 @@ class Library extends CI_Controller
                 }
                 $class_id = $this->input->get("class");
                 $section_id = $this->input->get("section");
-                if ($student_data = $this->Library_model->memberDropdown($branchID, $class_id, $section_id)) {
+                if ($student_data = $this->LibraryModel->memberDropdown($branchID, $class_id, $section_id)) {
                     http_response_code('200');
                     echo json_encode($student_data);
                     exit;

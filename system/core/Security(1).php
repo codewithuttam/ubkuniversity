@@ -179,7 +179,7 @@ class CI_Security {
 			// CSRF config
 			foreach (array('csrf_expire', 'csrf_token_name', 'csrf_cookie_name') as $key)
 			{
-				if (NULL !== ($val = config_item($key)))
+				if (null !== ($val = config_item($key)))
 				{
 					$this->{'_'.$key} = $val;
 				}
@@ -241,7 +241,7 @@ class CI_Security {
 		{
 			// Nothing should last forever
 			unset($_COOKIE[$this->_csrf_cookie_name]);
-			$this->_csrf_hash = NULL;
+			$this->_csrf_hash = null;
 		}
 
 		$this->_csrf_set_hash();
@@ -589,7 +589,7 @@ class CI_Security {
 	 */
 	public function xss_hash()
 	{
-		if ($this->_xss_hash === NULL)
+		if ($this->_xss_hash === null)
 		{
 			$rand = $this->get_random_bytes(16);
 			$this->_xss_hash = ($rand === FALSE)
@@ -677,7 +677,7 @@ class CI_Security {
 	 * @param	string	$charset	Character set
 	 * @return	string
 	 */
-	public function entity_decode($str, $charset = NULL)
+	public function entity_decode($str, $charset = null)
 	{
 		if (strpos($str, '&') === FALSE)
 		{
@@ -1069,7 +1069,7 @@ class CI_Security {
 	 */
 	protected function _csrf_set_hash()
 	{
-		if ($this->_csrf_hash === NULL)
+		if ($this->_csrf_hash === null)
 		{
 			// If the cookie exists we will use its value.
 			// We don't necessarily want to regenerate it with

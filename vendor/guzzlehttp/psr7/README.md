@@ -219,7 +219,7 @@ var_export($noSeek->isSeekable());
 // false
 $noSeek->seek(0);
 var_export($noSeek->read(3));
-// NULL
+// null
 ```
 
 
@@ -535,7 +535,7 @@ This method accepts the following `$resource` types:
 - `object` with `__toString()`: If the object has the `__toString()` method,
   the object will be cast to a string and then a stream will be returned that
   uses the string value.
-- `NULL`: When `null` is passed, an empty stream object is returned.
+- `null`: When `null` is passed, an empty stream object is returned.
 - `callable` When a callable is passed, a read-only stream object will be
   created that invokes the given callable. The callable is invoked with the
   number of suggested bytes to read. The callable can return any number of

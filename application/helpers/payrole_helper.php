@@ -16,10 +16,10 @@ class Payrole_helper
     public static function getStaffPayrole($month, $year, $staffID, $sessionID, $branchID)
     {
         $CI = get_instance();
-        $CI->load->model('Attendace_model');
-       // if ($staffData = $CI->Staff_model->getstaffData_byid($staffID)) {
+        $CI->load->model('AttendaceModel');
+       // if ($staffData = $CI->StaffModel->getstaffData_byid($staffID)) {
            
-           $attendanceData = $CI->Attendace_model->getAttendenceReporforPayroll($staffID, $branchID, $month, $year, $sessionID);
+           $attendanceData = $CI->AttendaceModel->getAttendenceReporforPayroll($staffID, $branchID, $month, $year, $sessionID);
             $presents = $attendanceData['presents'];
             $absents = $attendanceData['absents'];
             $holidays_count = $attendanceData['holidays'];
@@ -27,13 +27,13 @@ class Payrole_helper
             $payroll_allowances=0;
             $payroll_dedection=0;
             $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
-            $user_details = $CI->HumanResource_model->fetchstaffpayroll($staffID,$year,$month,$branchID);
+            $user_details = $CI->HumanResourceModel->fetchstaffpayroll($staffID,$year,$month,$branchID);
             $net_amount = $user_details['net_amount'];
-            if($dedection_total=$CI->HumanResource_model->payroll_dedection($branchID,$staffID))
+            if($dedection_total=$CI->HumanResourceModel->payroll_dedection($branchID,$staffID))
             {
                 $payroll_dedection=$dedection_total;
             }
-            if($allowances_total=$CI->HumanResource_model->payroll_allowances($branchID,$staffID))
+            if($allowances_total=$CI->HumanResourceModel->payroll_allowances($branchID,$staffID))
             {
                 $payroll_allowances=$allowances_total;
             }
@@ -58,7 +58,7 @@ class Payrole_helper
                 'status' =>$user_details['status'],
                 "holidays_count"=>$holidays_count,
                 "leaves_count"=>$leaves_count,
-                "payslip_id" =>$CI->HumanResource_model->getpayrollid($month, $year, $staffID, $sessionID, $branchID)
+                "payslip_id" =>$CI->HumanResourceModel->getpayrollid($month, $year, $staffID, $sessionID, $branchID)
             ];
             return $data;
 
@@ -67,8 +67,8 @@ class Payrole_helper
     public static function getStaffPayroleByMonth($month, $year, $staffID, $sessionID, $branchID)
     {
         $CI = get_instance();
-        $CI->load->model('HumanResource_model');
-       if ($staffData = $CI->HumanResource_model->checkpayrollStatusByMonths($month, $year, $staffID, $sessionID, $branchID)) {
+        $CI->load->model('HumanResourceModel');
+       if ($staffData = $CI->HumanResourceModel->checkpayrollStatusByMonths($month, $year, $staffID, $sessionID, $branchID)) {
             return true;
        }else{
            return false;

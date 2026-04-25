@@ -15,7 +15,7 @@ class ReportGraph extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('ReportGraph_model');
+        $this->load->model('ReportGraphModel');
         $this->load->helper('Main_helper');
     }
     public function frontOfficeEnquiryReport()
@@ -33,7 +33,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->frontOfficeEnquiryReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->frontOfficeEnquiryReport($branch_id)) {
                     $graphData = genrateGraphData($data, 'Enquiry');
                     $arr = $graphData;
                 } else {
@@ -62,7 +62,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->frontOfficeVisitorReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->frontOfficeVisitorReport($branch_id)) {
                     $graphData = genrateGraphData($data, 'Vistors');
                     $arr = $graphData;
                 } else {
@@ -92,7 +92,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->feesCollectionReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->feesCollectionReport($branch_id)) {
                     $graphData = genrateGraphDataforfeescollection($data, 'Feescollection');
                     $arr = $graphData;
                 } else {
@@ -124,7 +124,7 @@ class ReportGraph extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->feesCollectionReportWeeklyReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->feesCollectionReportWeeklyReport($branch_id)) {
                     $graphData = genrateGraphData($data, 'Weekly Fees collection');
                     $arr = $graphData;
                 } else {
@@ -156,7 +156,7 @@ class ReportGraph extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->incomeexpensemonthlyReport($branch_id, 'Credit')) {
+                if ($data = $this->ReportGraphModel->incomeexpensemonthlyReport($branch_id, 'Credit')) {
                     $graphData = genrateGraphDataforfeescollection($data, 'Income');
                     $arr = $graphData;
                 } else {
@@ -186,7 +186,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->incomeexpenseweeklyReport($branch_id, 'Credit')) {
+                if ($data = $this->ReportGraphModel->incomeexpenseweeklyReport($branch_id, 'Credit')) {
                     $graphData = genrateGraphData($data, 'Income');
                     $arr = $graphData;
                 } else {
@@ -216,7 +216,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->incomeexpensemonthlyReport($branch_id, 'Debit')) {
+                if ($data = $this->ReportGraphModel->incomeexpensemonthlyReport($branch_id, 'Debit')) {
                     $graphData = genrateGraphDataforfeescollection($data, 'Expense');
                     $arr = $graphData;
                 } else {
@@ -246,7 +246,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->incomeexpenseweeklyReport($branch_id, 'Debit')) {
+                if ($data = $this->ReportGraphModel->incomeexpenseweeklyReport($branch_id, 'Debit')) {
                     $graphData = genrateGraphData($data, 'Income');
                     $arr = $graphData;
                 } else {
@@ -276,7 +276,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->studentadmissionReport($branch_id, 'Completed')) {
+                if ($data = $this->ReportGraphModel->studentadmissionReport($branch_id, 'Completed')) {
                     $graphData = genrateGraphDataforfeescollection($data, 'Student');
                     $arr = $graphData;
                 } else {
@@ -306,7 +306,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->studentadmissionReport($branch_id, 'Pending')) {
+                if ($data = $this->ReportGraphModel->studentadmissionReport($branch_id, 'Pending')) {
                     $graphData = genrateGraphDataforfeescollection($data, 'Student');
                     $arr = $graphData;
                 } else {
@@ -336,7 +336,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->staffmonthlypayroleReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->staffmonthlypayroleReport($branch_id)) {
                     $graphData = genrateGraphDataforfeescollection($data, 'Payrole');
                     $arr = $graphData;
                 } else {
@@ -367,9 +367,9 @@ class ReportGraph extends CI_Controller
                     $branch_id = $jwtData['branchID'];
                 }
 
-                $permanentStaff = $this->ReportGraph_model->getpermanentstaffPresentAbsentData($branch_id);
+                $permanentStaff = $this->ReportGraphModel->getpermanentstaffPresentAbsentData($branch_id);
 
-                $nonpermanentStaff = $this->ReportGraph_model->getnonpermanentstaffPresentAbsentData($branch_id);
+                $nonpermanentStaff = $this->ReportGraphModel->getnonpermanentstaffPresentAbsentData($branch_id);
 
                 $mergedData = array();
 
@@ -427,7 +427,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->issuebookmonthlyReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->issuebookmonthlyReport($branch_id)) {
                     $graphData = genratevsgraph($data, 'Issue', 'Return');
                     $arr = $graphData;
                 } else {
@@ -457,7 +457,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->issuebookweeklyReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->issuebookweeklyReport($branch_id)) {
                     $graphData = genratevsgraphweelky($data, 'Issue', 'Return');
                     $arr = $graphData;
                 } else {
@@ -487,9 +487,9 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                $given = $this->ReportGraph_model->homeworkgivenMonthlyReportGraph($branch_id);
+                $given = $this->ReportGraphModel->homeworkgivenMonthlyReportGraph($branch_id);
                 if ($given) {
-                    $submitted = $this->ReportGraph_model->homeworksubmittedMonthlyReportGraph($branch_id);
+                    $submitted = $this->ReportGraphModel->homeworksubmittedMonthlyReportGraph($branch_id);
 
                     $mergedData = [];
                     foreach ($given as $item) {
@@ -539,9 +539,9 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                $given = $this->ReportGraph_model->homeworkgivenWeeklyReportGraph($branch_id);
+                $given = $this->ReportGraphModel->homeworkgivenWeeklyReportGraph($branch_id);
                 if ($given) {
-                    $submitted = $this->ReportGraph_model->homeworksubmittedWeeklyReportGraph($branch_id);
+                    $submitted = $this->ReportGraphModel->homeworksubmittedWeeklyReportGraph($branch_id);
                     $mergedData = [];
                     foreach ($given as $item) {
                         $month = $item['date'];
@@ -592,7 +592,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->studentpresentabsentMonthlyGraph($branch_id)) {
+                if ($data = $this->ReportGraphModel->studentpresentabsentMonthlyGraph($branch_id)) {
                     $arr = genratevsgraph($data, 'Present', 'Absent');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -621,7 +621,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->studentpresentabsentWeeklyGraph($branch_id)) {
+                if ($data = $this->ReportGraphModel->studentpresentabsentWeeklyGraph($branch_id)) {
                     $arr = genratevsgraphweelky($data, 'Present', 'Absent');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -650,7 +650,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->getnoticeMonthlyReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->getnoticeMonthlyReport($branch_id)) {
                     $arr = genratevsgraph($data, 'Student', 'Staff');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -679,7 +679,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->getnoticeWeeklyReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->getnoticeWeeklyReport($branch_id)) {
                     $arr = genratevsgraphweelky($data, 'Student', 'Staff');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -708,7 +708,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->transportmonthlyreport($branch_id)) {
+                if ($data = $this->ReportGraphModel->transportmonthlyreport($branch_id)) {
                     $arr = genrateGraphDataforfeescollection($data, 'Transport');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -737,7 +737,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->transportweeklyReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->transportweeklyReport($branch_id)) {
                     $arr = genrateGraphData($data, 'Transport');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -766,7 +766,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->studentadmissionReport($branch_id, 'Completed')) {
+                if ($data = $this->ReportGraphModel->studentadmissionReport($branch_id, 'Completed')) {
                     $arr = genrateGraphDataforfeescollection($data, 'Student');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -795,7 +795,7 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->exammonthlyreport($branch_id)) {
+                if ($data = $this->ReportGraphModel->exammonthlyreport($branch_id)) {
                     $arr = genrateGraphDataforfeescollection($data, 'Transport');
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
@@ -826,7 +826,7 @@ class ReportGraph extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branch_id = $jwtData['branchID'];
                 }
-                if ($data = $this->ReportGraph_model->examweeklyReport($branch_id)) {
+                if ($data = $this->ReportGraphModel->examweeklyReport($branch_id)) {
                     $graphData = genrateGraphData($data, 'Transport');
                     $arr = $graphData;
                 } else {
@@ -857,8 +857,8 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                $totalIncome = $this->ReportGraph_model->getproductsellMonthlyreport($branch_id);
-                $totalExpense = $this->ReportGraph_model->getproductbuyMonthlyreport($branch_id);
+                $totalIncome = $this->ReportGraphModel->getproductsellMonthlyreport($branch_id);
+                $totalExpense = $this->ReportGraphModel->getproductbuyMonthlyreport($branch_id);
 
                 if ($totalIncome == null) {
                     $totalIncome = [];
@@ -913,8 +913,8 @@ class ReportGraph extends CI_Controller
                 } else {
                     $branch_id = $jwtData['branchID'];
                 }
-                $totalIncome = $this->ReportGraph_model->getproductsellWeeklyreport($branch_id);
-                $totalExpense = $this->ReportGraph_model->getproductbuyWeeklyreport($branch_id);
+                $totalIncome = $this->ReportGraphModel->getproductsellWeeklyreport($branch_id);
+                $totalExpense = $this->ReportGraphModel->getproductbuyWeeklyreport($branch_id);
                 if ($totalIncome == null) {
                     $totalIncome = [];
                 }

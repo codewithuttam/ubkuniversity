@@ -14,8 +14,8 @@ class PaymentProcess extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('FeesCollection_model');
-        $this->load->model('Common_model');
+        $this->load->model('FeesCollectionModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         $this->load->helper('alert_helper');
         $this->load->helper('notification_helper');
@@ -41,7 +41,7 @@ class PaymentProcess extends CI_Controller
                     'fk_branchID' => $branchID,
                     'data' => json_encode($params['data']),
                 );
-                if ($this->Common_model->dataupdateInsert('payment_gateway', $arr, array('fk_branchID' => $branchID))) {
+                if ($this->CommonModel->dataupdateInsert('payment_gateway', $arr, array('fk_branchID' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'message' => 'Payment Gateway Details Updated Successfully');
                 } else {
@@ -72,7 +72,7 @@ class PaymentProcess extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data=$this->Common_model->fetch_all_table_new('payment_gateway',array('fk_branchID' => $branchID))) {
+                if ($data=$this->CommonModel->fetch_all_table_new('payment_gateway',array('fk_branchID' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data'=>$data);
                 } else {
@@ -146,7 +146,7 @@ class PaymentProcess extends CI_Controller
                          $txn_id = $postData['sabpaisaTxnId'];
                          $clientTxnId = $postData['clientTxnId'];
                          $payment_reciept['TxnId'] = $txn_id;
-                         if ($fees_recipt_id = $this->FeesCollection_model->collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)) {
+                         if ($fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)) {
                              $arr = array(
                                 'Status' => "Success",
                                 "msg" => "Fees Recipt Generated Successfully",
@@ -237,7 +237,7 @@ class PaymentProcess extends CI_Controller
                             'fine_details' => $fine_details,
                             'branch_id' => $branchID,
                         );
-                        if ($this->FeesCollection_model->storeHdfcbeforepaymentGateway($arr)) {
+                        if ($this->FeesCollectionModel->storeHdfcbeforepaymentGateway($arr)) {
                             $arr = array('Status' => "Success");
                         } else {
                             $arr = array('Status' => "Failed1");

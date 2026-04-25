@@ -121,16 +121,16 @@ class CI_DB_mysqli_driver extends CI_DB {
 		// Do we have a socket path?
 		if ($this->hostname[0] === '/')
 		{
-			$hostname = NULL;
-			$port = NULL;
+			$hostname = null;
+			$port = null;
 			$socket = $this->hostname;
 		}
 		else
 		{
 			$hostname = ($persistent === TRUE)
 				? 'p:'.$this->hostname : $this->hostname;
-			$port = empty($this->port) ? NULL : $this->port;
-			$socket = NULL;
+			$port = empty($this->port) ? null : $this->port;
+			$socket = null;
 		}
 
 		$client_flags = ($this->compress === TRUE) ? MYSQLI_CLIENT_COMPRESS : 0;
@@ -193,11 +193,11 @@ class CI_DB_mysqli_driver extends CI_DB {
 			{
 				$client_flags |= MYSQLI_CLIENT_SSL;
 				$this->_mysqli->ssl_set(
-					isset($ssl['key'])    ? $ssl['key']    : NULL,
-					isset($ssl['cert'])   ? $ssl['cert']   : NULL,
-					isset($ssl['ca'])     ? $ssl['ca']     : NULL,
-					isset($ssl['capath']) ? $ssl['capath'] : NULL,
-					isset($ssl['cipher']) ? $ssl['cipher'] : NULL
+					isset($ssl['key'])    ? $ssl['key']    : null,
+					isset($ssl['cert'])   ? $ssl['cert']   : null,
+					isset($ssl['ca'])     ? $ssl['ca']     : null,
+					isset($ssl['capath']) ? $ssl['capath'] : null,
+					isset($ssl['cipher']) ? $ssl['cipher'] : null
 				);
 			}
 		}
@@ -453,7 +453,7 @@ class CI_DB_mysqli_driver extends CI_DB {
 	 */
 	protected function _list_columns($table = '')
 	{
-		return 'SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, NULL, FALSE);
+		return 'SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, null, FALSE);
 	}
 
 	// --------------------------------------------------------------------
@@ -466,7 +466,7 @@ class CI_DB_mysqli_driver extends CI_DB {
 	 */
 	public function field_data($table)
 	{
-		if (($query = $this->query('SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, NULL, FALSE))) === FALSE)
+		if (($query = $this->query('SHOW COLUMNS FROM '.$this->protect_identifiers($table, TRUE, null, FALSE))) === FALSE)
 		{
 			return FALSE;
 		}

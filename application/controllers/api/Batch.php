@@ -16,12 +16,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
             //date_default_timezone_set("Asia/Kolkata");
-            $this->load->model('Branch_model');
-            $this->load->model('Batch_model');
-            $this->load->model('SuperAdmin_model');
-            $this->load->model('Academy_model');
-            $this->load->model('Common_model');
-            $this->load->model('Batch_model');
+            $this->load->model('BranchModel');
+            $this->load->model('BatchModel');
+            $this->load->model('SuperAdminModel');
+            $this->load->model('AcademyModel');
+            $this->load->model('CommonModel');
+            $this->load->model('BatchModel');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
@@ -54,7 +54,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                        'end_time'=>$params['end_time'],
                     );
                  //   print_r($batchTimeTable);exit;
-                  if($this->Common_model->data_insert('batch_time',$batchTimeTable))
+                  if($this->CommonModel->data_insert('batch_time',$batchTimeTable))
                   {
                       $arr = array('Status' => "Success","msg" => "Assigned the Batch Time");
                   }else{
@@ -98,7 +98,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                          'end_time'=>$val['end_time'],
                         );
                         //print_r($batchTimeTable);exit;
-                        if($this->Common_model->data_update('batch_subjects',$batchTimeTable,array('id'=>$val['id'])))
+                        if($this->CommonModel->data_update('batch_subjects',$batchTimeTable,array('id'=>$val['id'])))
                         {
                             $all_assigned=true;
                         }else{
@@ -141,7 +141,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if($data = $this->Batch_model->fetchbatchbyClass($classID,$branchID)){
+                    if($data = $this->BatchModel->fetchbatchbyClass($classID,$branchID)){
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
                     } else {

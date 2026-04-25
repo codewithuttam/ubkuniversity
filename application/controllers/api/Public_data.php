@@ -15,20 +15,20 @@ class Public_data extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Academy_model');
-        $this->load->model('Common_model');
-        $this->load->model('Frontoffice_model');
-        $this->load->model('GeneralSetting_model');
-        $this->load->model('Student_model');
-        $this->load->model('FeesCollection_model');
-        $this->load->model('Library_model');
+        $this->load->model('AcademyModel');
+        $this->load->model('CommonModel');
+        $this->load->model('FrontofficeModel');
+        $this->load->model('GeneralSettingModel');
+        $this->load->model('StudentModel');
+        $this->load->model('FeesCollectionModel');
+        $this->load->model('LibraryModel');
     
-        $this->load->model('Attendace_model');
+        $this->load->model('AttendaceModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
         $this->load->helper('notification_helper');
-        $this->load->model('Notification_model');
-        $this->load->model('Exam_model');
+        $this->load->model('NotificationModel');
+        $this->load->model('ExamModel');
     }
     public function addenquiry()
     {
@@ -66,7 +66,7 @@ class Public_data extends CI_Controller
                             'status'         => 'active',
                             'fk_branchID' => $branchID
                         );
-                        if ($data = $this->Common_model->data_insert('enquiry', $userDetails)) {
+                        if ($data = $this->CommonModel->data_insert('enquiry', $userDetails)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => $data, "msg" => "Addmission enquiry data added Successfully");
                         } else {
@@ -99,7 +99,7 @@ class Public_data extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header);
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    if ($data = $this->Frontoffice_model->getSourceFrontOffice($branchID)) {
+                    if ($data = $this->FrontofficeModel->getSourceFrontOffice($branchID)) {
                         http_response_code('200');
                         echo json_encode($data);
                         exit;
@@ -131,7 +131,7 @@ class Public_data extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header);
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    if ($data = $this->Frontoffice_model->referencedropdown($branchID)) {
+                    if ($data = $this->FrontofficeModel->referencedropdown($branchID)) {
                         http_response_code('200');
                         echo json_encode($data);
                         exit;
@@ -162,7 +162,7 @@ class Public_data extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header);
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    if ($data = $this->Academy_model->classdropdownlist($branchID)) {
+                    if ($data = $this->AcademyModel->classdropdownlist($branchID)) {
                         http_response_code('200');
                         echo json_encode($data);
                         exit;
@@ -199,7 +199,7 @@ class Public_data extends CI_Controller
                 $class_id = $this->input->get('class_id');
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    if ($section_details = $this->Academy_model->searchsectionoftheClass($class_id, $branchID)) {
+                    if ($section_details = $this->AcademyModel->searchsectionoftheClass($class_id, $branchID)) {
                         echo json_encode($section_details);
                         exit;
                     } else {
@@ -229,7 +229,7 @@ class Public_data extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header);
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    if ($data = $this->Common_model->commonDropdown('categories', array("is_active" => "yes", "fk_branchID" => $branchID), 'id as value,category as label')) {
+                    if ($data = $this->CommonModel->commonDropdown('categories', array("is_active" => "yes", "fk_branchID" => $branchID), 'id as value,category as label')) {
                         http_response_code('200');
                         echo json_encode($data);
                         exit;
@@ -300,10 +300,10 @@ class Public_data extends CI_Controller
                     $params = $this->input->post();
                     $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchId);
                     $check_aadhaar_no = array('aadhaar_number' => $params['aadhaar_number'], 'created_by' => $branchId);
-                    if ($this->Common_model->checkIsExist('students', $check_uniqueadmission_no)) {
+                    if ($this->CommonModel->checkIsExist('students', $check_uniqueadmission_no)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
                         exit;
-                    } elseif ($this->Common_model->checkIsExist('students', $check_aadhaar_no)) {
+                    } elseif ($this->CommonModel->checkIsExist('students', $check_aadhaar_no)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'Aadhaar Number should be Unique'));
                         exit;
                     } else {
@@ -332,7 +332,7 @@ class Public_data extends CI_Controller
                             'is_active' => 'yes',
                             'created_by' => $branchId
                         );
-                        if ($inserted_id = $this->Common_model->data_insert('students', $student_data)) {
+                        if ($inserted_id = $this->CommonModel->data_insert('students', $student_data)) {
                             $student_login = array(
                                 'created_byadmin' => $branchId,
                                 'user_id' => $inserted_id,
@@ -359,9 +359,9 @@ class Public_data extends CI_Controller
                                 'section_id' => '',
                                 'admission_date' => $this->input->post('admission_date'),
                             );
-                            if ($this->Common_model->data_insert('student_session', $student_session)) {
-                                if ($this->Common_model->data_insert('student_history', $student_history)) {
-                                    if($this->Common_model->data_insert('users', $student_login)) {
+                            if ($this->CommonModel->data_insert('student_session', $student_session)) {
+                                if ($this->CommonModel->data_insert('student_history', $student_history)) {
+                                    if($this->CommonModel->data_insert('users', $student_login)) {
                                         http_response_code('200');
                                         $arr = array('Status' => "Success", 'data' => array('student_id' => $inserted_id), "msg" => "Student Admission Step 1 Basic Information Is Completed");
                                     }else{
@@ -411,7 +411,7 @@ class Public_data extends CI_Controller
                         'Profile_status' => 'Pending',
                         'steps' => 2,
                     );
-                    if ($this->Common_model->data_update('students', $student_data, array('id' => $params['student_id']))) {
+                    if ($this->CommonModel->data_update('students', $student_data, array('id' => $params['student_id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
                     } else {
@@ -454,9 +454,9 @@ class Public_data extends CI_Controller
                     $jwtData = $this->objOfJwt->DecodeToken($params['token']);
                     if ($jwtData['role'] == 'school') {
                         $branchID = $jwtData['branchID'];
-                        if ($student = $this->Student_model->checkStudentwithUser_name($params['user_name'], $branchID)) {
+                        if ($student = $this->StudentModel->checkStudentwithUser_name($params['user_name'], $branchID)) {
                             $studentID = $student[0]['user_id'];
-                            if ($data = $this->Student_model->checkStudentwithadd_dob($params['admission_number'], $params['dob'], $studentID, $branchID)) {
+                            if ($data = $this->StudentModel->checkStudentwithadd_dob($params['admission_number'], $params['dob'], $studentID, $branchID)) {
                                 //print_r($data) ;exit;
                                 $feesDetails = $this->getStudentFeesDetails($branchID, $studentID, $data[0]['class_id'], $data[0]['session_id']);
                                 echo json_encode($feesDetails);
@@ -487,17 +487,17 @@ class Public_data extends CI_Controller
         $fees_helper = new Fees_helper();
         $todayDate = Date("Y-m-d");
 
-        $latedata = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
+        $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
         $searchDate = date('Y-m-d');
 
         if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
             return array('Status' => "Success", "msg" => "Please enter all required fields");
         }
 
-        $session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+        $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
         $session_end = $session_details[0]['end_date'];
         $upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
-        $getStudentFeesDetailsData = $this->FeesCollection_model->getStudentFeesDetails($branchID, $student_id);
+        $getStudentFeesDetailsData = $this->FeesCollectionModel->getStudentFeesDetails($branchID, $student_id);
         $getStudentFeesDetails = array();
 
         foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
@@ -521,11 +521,11 @@ class Public_data extends CI_Controller
             array_push($getStudentFeesDetails, $emidata);
         }
 
-        $getStudentinformation = $this->FeesCollection_model->getStudentinformation($branchID, $student_id);
-        $getPaidRecipt = $this->FeesCollection_model->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
+        $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
+        $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
 
         foreach ($getPaidRecipt as $key => $receipt) {
-            $get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+            $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
             $getPaidRecipt[$key]["children"] = $get_paid;
         }
 
@@ -551,7 +551,7 @@ class Public_data extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header);
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    if ($data = $this->Common_model->commonDropdown('settings', array("fk_branchId" => $branchID), 'session_id')) {
+                    if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'session_id')) {
                         http_response_code('200');
                         echo json_encode($data);
                         exit;
@@ -585,7 +585,7 @@ class Public_data extends CI_Controller
                 $message = $this->input->get('message');
                 $student_id = $this->input->get('student_id');
                 $branchID = $this->input->get('branchID');
-                if ($student_token = $this->Notification_model->getpushNotificationStudentById($branchID, $student_id)) {
+                if ($student_token = $this->NotificationModel->getpushNotificationStudentById($branchID, $student_id)) {
                     if (count($student_token) > 0) {
                         pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
                     }
@@ -612,22 +612,22 @@ class Public_data extends CI_Controller
                 }
                 $currentDate = date('Y-m-d');
 
-                $notifications = $this->Notification_model->getNotificationsByPublishDate($currentDate, $branchID);
+                $notifications = $this->NotificationModel->getNotificationsByPublishDate($currentDate, $branchID);
                 foreach ($notifications as $notification) {
                     $title = $notification['title'];
                     $message = $notification['message'];
                     if ($notification['visible_parent'] == "yes") {
-                        $student_token = $this->Notification_model->getpushNotificationStudent($branchID);
+                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                         if (count($student_token) > 0) {
                             pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
                         }
                     }
 
                     if ($notification['visible_staff'] == "yes") {
-                        $roleID = $this->Notification_model->getstaffRole($notification['id']);
+                        $roleID = $this->NotificationModel->getstaffRole($notification['id']);
                         //print_r($roleID);
                         if (count($roleID) > 0) {
-                            $staff_token = $this->Notification_model->pushNotificationStaff($branchID, $roleID);
+                            $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $roleID);
                             if (count($staff_token) > 0) {
                                 pushnotificationCommunication($title, $message, $staff_token, 'NoticeBoard', $branchID);
                             }
@@ -661,7 +661,7 @@ class Public_data extends CI_Controller
                     'fk_branchID' => $this->input->post('fk_branchid'),
                     );
                 
-                if($this->Common_model->insert_attendance($data))
+                if($this->CommonModel->insert_attendance($data))
                 {
                     echo json_encode(array('log_id'=>$this->input->post('log_id')));
                 }
@@ -678,7 +678,7 @@ class Public_data extends CI_Controller
                     'outtime' => $this->input->post('outime'),
                     );
                 
-                if($this->Common_model->update_attendance($data))
+                if($this->CommonModel->update_attendance($data))
                 {
                     echo json_encode(array('log_id'=>$this->input->post('log_id')));
                     
@@ -737,7 +737,7 @@ class Public_data extends CI_Controller
                     $branchID =$this->input->get('branchID');
                     $dtNow =$this->input->get('dtNow');
                     $type =$this->input->get('type');
-                    $student_session = $this->Attendace_model->studentsessiondetails($student_session_id, $branchID);
+                    $student_session = $this->AttendaceModel->studentsessiondetails($student_session_id, $branchID);
                     $student_name = $student_session[0]['firstname'] . ' ' . $student_session[0]['lastname'];
                      if($type=='IN')
                      {
@@ -759,7 +759,7 @@ class Public_data extends CI_Controller
     {
         $branchID=40;
         $exam_date = '2025-09-02';
-        $getAbsentIStudentList = $this->Attendace_model->getAbsentIStudentList($exam_date, $branchID);
+        $getAbsentIStudentList = $this->AttendaceModel->getAbsentIStudentList($exam_date, $branchID);
         //print_r($getAbsentIStudentList);
     }
         
@@ -773,7 +773,7 @@ class Public_data extends CI_Controller
                     $attandance_date =$this->input->get('attandance_date');
                     $dtNow =$this->input->get('dtNow');
                     $type =$this->input->get('type');
-                    $student_session = $this->Attendace_model->studentsessiondetails($student_session_id, $branchID);
+                    $student_session = $this->AttendaceModel->studentsessiondetails($student_session_id, $branchID);
                     $student_name = $student_session[0]['firstname'] . ' ' . $student_session[0]['lastname'];
                     $section_id = $student_session[0]['section_id'];
                     $class_id = $student_session[0]['class_id'];

@@ -15,12 +15,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Dashboard_model');
-            $this->load->model('Notification_model');
-            $this->load->model('HumanResource_model');
+            $this->load->model('DashboardModel');
+            $this->load->model('NotificationModel');
+            $this->load->model('HumanResourceModel');
             $this->load->helper('Main_helper');
             $this->load->helper('notification_helper');
-            $this->load->model('Common_model');
+            $this->load->model('CommonModel');
         }
 
         
@@ -37,7 +37,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $branchID = $jwtData['branchID'];
                 if ($jwtData['role'] == 'principal') {
-                    $totalRows = $this->Common_model->getTotalRows("staff_leave_request",$branchID);
+                    $totalRows = $this->CommonModel->getTotalRows("staff_leave_request",$branchID);
                 if($totalRows > $perPage ){
                     $totalPages = ceil($totalRows / $perPage);
                 }else{
@@ -55,7 +55,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if($data = $this->HumanResource_model->fetchleaverequesttables($branchID,$offset,$perPage))
+                        if($data = $this->HumanResourceModel->fetchleaverequesttables($branchID,$offset,$perPage))
                         {
                             http_response_code('200');
                             $arr = array(
@@ -100,7 +100,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'status' => $params['status']
                     );
                     $staff_id=$params['staff_id'];
-                    $staff_token = $this->Notification_model->pushNotificationByStaffIds($branchID, $staff_id);
+                    $staff_token = $this->NotificationModel->pushNotificationByStaffIds($branchID, $staff_id);
                 
                     if($params['status']=='approved')
                     {
@@ -115,7 +115,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     {
                        pushnotificationCommunication($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
                     }
-                    if ($this->Common_model->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
+                    if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
                     } else {

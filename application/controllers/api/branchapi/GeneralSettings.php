@@ -14,9 +14,9 @@ class GeneralSettings extends CI_Controller
 	{
 		parent::__construct();
 		$this->objOfJwt = new CreatorJwt();;
-		$this->load->model('GeneralSetting_model');
-		$this->load->model('Branch_model');
-		$this->load->model('Common_model');
+		$this->load->model('GeneralSettingModel');
+		$this->load->model('BranchModel');
+		$this->load->model('CommonModel');
 	}
 
 	public function addfeesreceipt()
@@ -41,8 +41,8 @@ class GeneralSettings extends CI_Controller
 						'email_id' => $params['email'],
 						'note' => $params['note'],
 					);
-					if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('fee_receipt_info', $insert_array, $branchID)) {
-						if ($this->Common_model->data_update('branch', array('genrall_settings' => 'Complete'), array('branch_id' => $branchID))) {
+					if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_info', $insert_array, $branchID)) {
+						if ($this->CommonModel->data_update('branch', array('genrall_settings' => 'Complete'), array('branch_id' => $branchID))) {
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees added Successfully");
 						}
@@ -69,7 +69,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->GeneralSetting_model->generalsettingsData('fee_receipt_info', $branchID)) {
+				if ($data = $this->GeneralSettingModel->generalsettingsData('fee_receipt_info', $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees list");
 				} else {
@@ -134,7 +134,7 @@ class GeneralSettings extends CI_Controller
 					);
 
 					$json_file = $this->input->post('json_file');
-					if ($json = $this->Common_model->getimagebyID('json_file', 'settings', array('fk_branchId' => $branchID))) {
+					if ($json = $this->CommonModel->getimagebyID('json_file', 'settings', array('fk_branchId' => $branchID))) {
 						if ($json[0]['json_file'] != " " || $json[0]['json_file'] != null || !empty($json[0]['json_file'])) {
 							if ($json_file != $json[0]['json_file']) {
 								$fileToDelete = 'uploads/firebase-token/' . $json[0]['json_file'];
@@ -145,7 +145,7 @@ class GeneralSettings extends CI_Controller
 						}
 					}
 					$logo = $this->input->post('logo');
-					if ($image = $this->Common_model->getimagebyID('logo', 'settings', array('fk_branchId' => $branchID))) {
+					if ($image = $this->CommonModel->getimagebyID('logo', 'settings', array('fk_branchId' => $branchID))) {
 						if ($image[0]['logo'] != " " || $image[0]['logo'] != null || !empty($image[0]['logo'])) {
 							if ($logo != $image[0]['logo']) {
 								$fileToDelete = 'uploads/branch/logo/' . $image[0]['logo'];
@@ -155,8 +155,8 @@ class GeneralSettings extends CI_Controller
 							}
 						}
 					}
-					if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('settings', $insert_array, $branchID)) {
-						$inoutres = $this->GeneralSetting_model->inoutSetting($inOutSetting, $branchID);
+					if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('settings', $insert_array, $branchID)) {
+						$inoutres = $this->GeneralSettingModel->inoutSetting($inOutSetting, $branchID);
 						if ($inoutres) {
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => $data, 'inout_setting' => $inoutres, "msg" => "Organization settings added Successfully");
@@ -278,7 +278,7 @@ class GeneralSettings extends CI_Controller
 					// 	'fine_type' => $params['fine_type'],
 					// 	'fk_branchID' => $branchID
 					// );
-					if ($image = $this->Common_model->getimagebyID('fees_receipt_logo,principal_signature,manager_signature,stamp', 'fee_receipt_info', array('fk_branchId' => $branchID))) {
+					if ($image = $this->CommonModel->getimagebyID('fees_receipt_logo,principal_signature,manager_signature,stamp', 'fee_receipt_info', array('fk_branchId' => $branchID))) {
 						if ($image[0]['fees_receipt_logo'] != " " || $image[0]['fees_receipt_logo'] != null) {
 							if ($params['fees_receipt_logo'] != $image[0]['fees_receipt_logo']) {
 								$fileToDelete = 'uploads/branch/logo/' . $image[0]['fees_receipt_logo'];
@@ -312,17 +312,17 @@ class GeneralSettings extends CI_Controller
 							}
 						}
 					}
-					if ($data = $this->GeneralSetting_model->addFeesInfo($insert_array, $fees_recipt_settings, $branchID)) {
+					if ($data = $this->GeneralSettingModel->addFeesInfo($insert_array, $fees_recipt_settings, $branchID)) {
 						//echo 111111; exit;
-						if ($data = $this->GeneralSetting_model->fees_recipt_settings($fees_recipt_settings, $branchID)) {
+						if ($data = $this->GeneralSettingModel->fees_recipt_settings($fees_recipt_settings, $branchID)) {
 
-							//$manage_fine = $this->GeneralSetting_model->manage_fine($manage_fine, $branchID);
-							$updatedata = $this->Common_model->data_update('branch', array('genrall_settings' => 'Complete'), array("branch_id" => $branchID));
+							//$manage_fine = $this->GeneralSettingModel->manage_fine($manage_fine, $branchID);
+							$updatedata = $this->CommonModel->data_update('branch', array('genrall_settings' => 'Complete'), array("branch_id" => $branchID));
 							// echo $branchID;exit;
 
-							$get_branch_data = $this->Branch_model->getbranchDataFirstTimemulti($branchID);
+							$get_branch_data = $this->BranchModel->getbranchDataFirstTimemulti($branchID);
 							//print_r($get_branch_data); exit;
-							$genrall_settings = $this->Branch_model->genral_settings($branchID);
+							$genrall_settings = $this->BranchModel->genral_settings($branchID);
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => $get_branch_data, 'genrall_settings' => $genrall_settings, "msg" => "Organization settings added Successfully");
 						}
@@ -348,8 +348,8 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID))) {
-					$manage_fine = $this->Common_model->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
+				if ($data = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID))) {
+					$manage_fine = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, 'manage_fine' => $manage_fine);
 				} else {
@@ -375,7 +375,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->GeneralSetting_model->generalsettingsData('settings', $branchID)) {
+				if ($data = $this->GeneralSettingModel->generalsettingsData('settings', $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
 				} else {
@@ -406,16 +406,16 @@ class GeneralSettings extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->organizationsettingsDatas($branchID)) {
-					$board_name = $this->Common_model->fetch_all_table_new('affliated_boards', array('id' => $data[0]['affliated_board_id']));
+				if ($data = $this->GeneralSettingModel->organizationsettingsDatas($branchID)) {
+					$board_name = $this->CommonModel->fetch_all_table_new('affliated_boards', array('id' => $data[0]['affliated_board_id']));
 					if (count($board_name) > 0) {
 						$data[0]['board_name'] = $board_name[0]['name'];
 					} else {
 						$data[0]['board_name'] = '';
 					}
 
-					$inoutsettingsdata = $this->Common_model->fetch_all_table_new('inoutsettings', array('fk_adminid' => $branchID));
-					$notification_settingsdata = $this->Common_model->fetch_all_table_new('notification_settings', array('fk_branchID' => $branchID));
+					$inoutsettingsdata = $this->CommonModel->fetch_all_table_new('inoutsettings', array('fk_adminid' => $branchID));
+					$notification_settingsdata = $this->CommonModel->fetch_all_table_new('notification_settings', array('fk_branchID' => $branchID));
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, 'inout_setting' => $inoutsettingsdata, 'notification_settings' => $notification_settingsdata, "msg" => "Settings list");
 				} else {
@@ -442,7 +442,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->GeneralSetting_model->currencyDropdown()) {
+				if ($data = $this->GeneralSettingModel->currencyDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
 					exit;
@@ -470,7 +470,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->GeneralSetting_model->contrycodeDropdown()) {
+				if ($data = $this->GeneralSettingModel->contrycodeDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
 					exit;
@@ -498,7 +498,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->GeneralSetting_model->timezoneDropdown()) {
+				if ($data = $this->GeneralSettingModel->timezoneDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
 					exit;
@@ -526,7 +526,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->GeneralSetting_model->boardsDropdown()) {
+				if ($data = $this->GeneralSettingModel->boardsDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
 					exit;
@@ -563,7 +563,7 @@ class GeneralSettings extends CI_Controller
 						$branchID = $jwtData['branchID'];
 					}
 					$insert_array = array('name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Deactive', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
-					if ($data = $this->Common_model->data_insert('academy_years', $insert_array)) {
+					if ($data = $this->CommonModel->data_insert('academy_years', $insert_array)) {
 						$insert_array['id'] = $data;
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
@@ -609,8 +609,8 @@ class GeneralSettings extends CI_Controller
 					);
 					if ($params['session_id'] == '') {
 
-						if ($data = $this->Common_model->data_insert('academy_years', $insert_array)) {
-							$this->Common_model->data_update('settings', array('session_id' => $data), array('fk_branchId' => $branchID));
+						if ($data = $this->CommonModel->data_insert('academy_years', $insert_array)) {
+							$this->CommonModel->data_update('settings', array('session_id' => $data), array('fk_branchId' => $branchID));
 							$insert_array['id'] = $data;
 							http_response_code('200');
 							$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
@@ -620,7 +620,7 @@ class GeneralSettings extends CI_Controller
 						}
 					} else {
 						//echo 111; exit;
-						if ($data = $this->Common_model->data_update('academy_years', $insert_array, array('id' => $params['session_id']))) {
+						if ($data = $this->CommonModel->data_update('academy_years', $insert_array, array('id' => $params['session_id']))) {
 							$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
 						} else {
 							$arr = array('Status' => "Success", 'data' => [], "msg" => "Already updated ");
@@ -653,7 +653,7 @@ class GeneralSettings extends CI_Controller
 						'start_date' => $params['start_date'],
 						'end_date' => $params['end_date'],
 					);
-					if ($data = $this->Common_model->data_update('academy_years', $insert_array, array('id' => $params['id']))) {
+					if ($data = $this->CommonModel->data_update('academy_years', $insert_array, array('id' => $params['id']))) {
 						$insert_array['id'] = $params['id'];
 						http_response_code('200');
 						$arr = array(
@@ -684,7 +684,7 @@ class GeneralSettings extends CI_Controller
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($data = $this->Common_model->data_remove('academy_years', array("id" => $id))) {
+				if ($data = $this->CommonModel->data_remove('academy_years', array("id" => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
 				} else {
@@ -712,7 +712,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->Common_model->getdropdown('academy_years', $branchID, 'id', 'name')) {
+				if ($data = $this->CommonModel->getdropdown('academy_years', $branchID, 'id', 'name')) {
 					http_response_code('200');
 					echo json_encode($data);
 					exit;
@@ -747,7 +747,7 @@ class GeneralSettings extends CI_Controller
 					} else {
 						$branchID = $jwtData['branchID'];
 					}
-					if ($data = $this->GeneralSetting_model->updateSession($session, $branchID)) {
+					if ($data = $this->GeneralSettingModel->updateSession($session, $branchID)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
 					} else {
@@ -778,7 +778,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				$data = $this->Common_model->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID));
+				$data = $this->CommonModel->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID));
 				echo json_encode($data);
 			} catch (Exception $e) {
 				http_response_code(401);
@@ -801,7 +801,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->currentsessionModel($branchID)) {
+				if ($data = $this->GeneralSettingModel->currentsessionModel($branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
 				} else {
@@ -839,7 +839,7 @@ class GeneralSettings extends CI_Controller
 						'token' => $params['token'],
 						'automatic' => $params['automatic'],
 					);
-					if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
+					if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
 					} else {
@@ -894,7 +894,7 @@ class GeneralSettings extends CI_Controller
 							'automatic' => $params['automatic'],
 						);
 					}
-					if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
+					if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
 					} else {
@@ -920,7 +920,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->Common_model->fetchalldropdown('alert_period', $branchID)) {
+				if ($data = $this->CommonModel->fetchalldropdown('alert_period', $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data,);
 				} else {
@@ -959,7 +959,7 @@ class GeneralSettings extends CI_Controller
 						'fk_notice_alert' => $params['notice'],
 						'fk_promotion_alert' => $params['promotion'],
 					);
-					if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('sms_alert_setting', $insert_array, $branchID)) {
+					if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_alert_setting', $insert_array, $branchID)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
 					} else {
@@ -988,7 +988,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->generalsettingsData('sms_alert_setting', $branchID)) {
+				if ($data = $this->GeneralSettingModel->generalsettingsData('sms_alert_setting', $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
 				} else {
@@ -1016,7 +1016,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->generalsettingsData('sms_setting', $branchID)) {
+				if ($data = $this->GeneralSettingModel->generalsettingsData('sms_setting', $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
 				} else {
@@ -1052,7 +1052,7 @@ class GeneralSettings extends CI_Controller
 					'upfront_payment_months' =>  $params['upfront_payment_months']
 
 				);
-				if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('fee_receipt_setting', $insert_array, $branchID)) {
+				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_setting', $insert_array, $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Setting updated successfully.");
 				} else {
@@ -1078,7 +1078,7 @@ class GeneralSettings extends CI_Controller
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 				$branchID = $jwtData['ID'];
-				if ($data = $this->GeneralSetting_model->generalsettingsData('fee_receipt_setting', $branchID)) {
+				if ($data = $this->GeneralSettingModel->generalsettingsData('fee_receipt_setting', $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
 				} else {
@@ -1125,7 +1125,7 @@ class GeneralSettings extends CI_Controller
 					);
 					// print_r($office_shifts);
 					// exit;
-					if ($data = $this->Common_model->data_insert('office_shifts', $insert_array)) {
+					if ($data = $this->CommonModel->data_insert('office_shifts', $insert_array)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => $data, "msg" => "Shift added Successfully");
 					} else {
@@ -1172,7 +1172,7 @@ class GeneralSettings extends CI_Controller
 						'shift_end_from' => $params['shift_end_from'],
 						'shift_end_to' => $params['shift_end_to'],
 					);
-					if ($data = $this->Common_model->data_update('office_shifts', $insert_array, array('office_shift_id' => $id))) {
+					if ($data = $this->CommonModel->data_update('office_shifts', $insert_array, array('office_shift_id' => $id))) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Shift updated Successfully");
 					} else {
@@ -1206,7 +1206,7 @@ class GeneralSettings extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->getshiftData($id, $branchID)) {
+				if ($data = $this->GeneralSettingModel->getshiftData($id, $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
 				} else {
@@ -1230,7 +1230,7 @@ class GeneralSettings extends CI_Controller
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($data = $this->Common_model->data_remove('office_shifts', array("office_shift_id" => $id))) {
+				if ($data = $this->CommonModel->data_remove('office_shifts', array("office_shift_id" => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
 				} else {
@@ -1259,7 +1259,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->fetchshiftdropdown($branchID)) {
+				if ($data = $this->GeneralSettingModel->fetchshiftdropdown($branchID)) {
 					http_response_code('200');
 					echo json_encode($data);
 					exit;
@@ -1291,7 +1291,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				$totalRows = $this->Common_model->getTotalRows("office_shifts", $branchID);
+				$totalRows = $this->CommonModel->getTotalRows("office_shifts", $branchID);
 				if ($totalRows == 0) {
 					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				} else {
@@ -1300,7 +1300,7 @@ class GeneralSettings extends CI_Controller
 						$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 					} else {
 						$offset = ($page - 1) * $perPage;
-						if ($data = $this->GeneralSetting_model->fetchShifttable($branchID, $offset, $perPage)) {
+						if ($data = $this->GeneralSettingModel->fetchShifttable($branchID, $offset, $perPage)) {
 							http_response_code('200');
 							$arr = array(
 								'Status' => "Success",
@@ -1335,7 +1335,7 @@ class GeneralSettings extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 
-				if ($data = $this->GeneralSetting_model->getlatefine($branchID)) {
+				if ($data = $this->GeneralSettingModel->getlatefine($branchID)) {
 					http_response_code('200');
 					$arr = array(
 						'Status' => "Success",
@@ -1379,7 +1379,7 @@ class GeneralSettings extends CI_Controller
 						'fine_start_after_nodays' => $this->input->post('fine_start_after_nodays'),
 						'fine_type' => 'per_day'
 					);
-					if ($data = $this->GeneralSetting_model->addgeneralsettingsdata('manage_fine', $insert_array, $branchID)) {
+					if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('manage_fine', $insert_array, $branchID)) {
 						http_response_code('200');
 						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Late fine updated Successfully");
 					} else {
@@ -1424,7 +1424,7 @@ class GeneralSettings extends CI_Controller
 					'out_to' => $this->input->post('out_to'),
 					'fk_adminid' => $branchID,
 				);
-				if ($this->GeneralSetting_model->inpoutSettings($insert_array, $branchID)) {
+				if ($this->GeneralSettingModel->inpoutSettings($insert_array, $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "In Out Settings Updated");
 				} else {
@@ -1461,7 +1461,7 @@ class GeneralSettings extends CI_Controller
 					'about_data' => $params['about_data'],
 					'fk_branchID' => $branchID
 				);
-				if ($this->GeneralSetting_model->legal_page('about_us', $branchID, $data)) {
+				if ($this->GeneralSettingModel->legal_page('about_us', $branchID, $data)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success");
 				} else {
@@ -1496,7 +1496,7 @@ class GeneralSettings extends CI_Controller
 					'terms_data' => $params['terms_data'],
 					'fk_branchID' => $branchID
 				);
-				if ($this->GeneralSetting_model->legal_page('terms', $branchID, $data)) {
+				if ($this->GeneralSettingModel->legal_page('terms', $branchID, $data)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success");
 				} else {
@@ -1531,7 +1531,7 @@ class GeneralSettings extends CI_Controller
 					'privacy_data' => $params['privacy_data'],
 					'fk_branchID' => $branchID
 				);
-				if ($this->GeneralSetting_model->legal_page('privacy', $branchID, $data)) {
+				if ($this->GeneralSettingModel->legal_page('privacy', $branchID, $data)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success");
 				} else {
@@ -1562,7 +1562,7 @@ class GeneralSettings extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$page_name = $this->input->get('page_name');
-				if ($data = $this->Common_model->fetch_all_table_new($page_name, array('fk_branchID' => $branchID))) {
+				if ($data = $this->CommonModel->fetch_all_table_new($page_name, array('fk_branchID' => $branchID))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data);
 				} else {
@@ -1601,7 +1601,7 @@ class GeneralSettings extends CI_Controller
 					'type' => $this->input->post('type'),
 					'Amount' => $this->input->post('Amount')
 				);
-				if ($data = $this->Common_model->data_insert('setting_payroll_allowances_dedection', $arr)) {
+				if ($data = $this->CommonModel->data_insert('setting_payroll_allowances_dedection', $arr)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => [$arr]);
 				} else {
@@ -1640,7 +1640,7 @@ class GeneralSettings extends CI_Controller
 					'type' => $this->input->post('type'),
 					'Amount' => $this->input->post('Amount')
 				);
-				if ($data = $this->Common_model->data_update('setting_payroll_allowances_dedection', $arr, array('id' => $id))) {
+				if ($data = $this->CommonModel->data_update('setting_payroll_allowances_dedection', $arr, array('id' => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => [$arr]);
 				} else {
@@ -1672,7 +1672,7 @@ class GeneralSettings extends CI_Controller
 				}
 				$page = $this->input->get('page');
 				$perPage = $this->input->get('per_page');
-				$totalRows = $this->Common_model->getTotalRows("setting_payroll_allowances_dedection", $branchID);
+				$totalRows = $this->CommonModel->getTotalRows("setting_payroll_allowances_dedection", $branchID);
 				if ($totalRows == 0) {
 					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				} else {
@@ -1681,7 +1681,7 @@ class GeneralSettings extends CI_Controller
 						$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 					} else {
 						$offset = ($page - 1) * $perPage;
-						if ($data = $this->Common_model->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID))) {
+						if ($data = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID))) {
 							http_response_code('200');
 							$arr = array(
 								'Status' => "Success",
@@ -1718,7 +1718,7 @@ class GeneralSettings extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$id = $this->input->get('id');
-				if ($data = $this->Common_model->fetch_all_table_new('setting_payroll_allowances_dedection', array('id' => $id, 'fk_branchID' => $branchID,))) {
+				if ($data = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('id' => $id, 'fk_branchID' => $branchID,))) {
 					http_response_code('200');
 					$arr = array(
 						'Status' => "Success",
@@ -1754,8 +1754,8 @@ class GeneralSettings extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				$Allowances = $this->Common_model->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Allowances'));
-				$Dedection = $this->Common_model->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Dedection'));
+				$Allowances = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Allowances'));
+				$Dedection = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Dedection'));
 				http_response_code('200');
 				$arr = array(
 					'Status' => "Success",
@@ -1840,7 +1840,7 @@ class GeneralSettings extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->getSchoolAlldetailsForIDcard($branchID)) {
+				if ($data = $this->GeneralSettingModel->getSchoolAlldetailsForIDcard($branchID)) {
 					$arr = array(
 						'Status' => "Success",
 						'data' => $data,
@@ -1879,7 +1879,7 @@ class GeneralSettings extends CI_Controller
 					$staffID = $jwtData['ID'];
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->getmarkssheetTemplate()) {
+				if ($data = $this->GeneralSettingModel->getmarkssheetTemplate()) {
 					$arr = $data;
 				} else {
 					$arr = array();
@@ -1908,7 +1908,7 @@ class GeneralSettings extends CI_Controller
 				$class_ids = $this->input->post('class_id');
 				$temp_id = $this->input->post('temp_id');
 				$ui_id = $this->input->post('ui_id');
-				if ($this->GeneralSetting_model->assign_templete($class_ids, $temp_id, $ui_id)) {
+				if ($this->GeneralSettingModel->assign_templete($class_ids, $temp_id, $ui_id)) {
 					$arr = array('Status' => "Success");
 				} else {
 					$arr = array('Status' => "failed");
@@ -1938,7 +1938,7 @@ class GeneralSettings extends CI_Controller
 				} else {
 					$branchID = $jwtData['branchID'];
 				}
-				if ($data = $this->GeneralSetting_model->getassign_templete($branchID)) {
+				if ($data = $this->GeneralSettingModel->getassign_templete($branchID)) {
 					$arr = array('Status' => "Success", 'data' => $data);
 				} else {
 					$arr = array('Status' => "failed", 'data' => []);
@@ -1971,7 +1971,7 @@ class GeneralSettings extends CI_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$class_id = $this->input->get('class_id');
-				if ($data = $this->GeneralSetting_model->gettemplateDetailsByClassId($branchID, $class_id)) {
+				if ($data = $this->GeneralSettingModel->gettemplateDetailsByClassId($branchID, $class_id)) {
 					$arr = array('Status' => "Success", 'data' => $data);
 				} else {
 					$arr = array('Status' => "failed", 'data' => [], 'message' => 'Please Assign the Marksheet template the  Selected Class First');
@@ -1995,7 +1995,7 @@ class GeneralSettings extends CI_Controller
 			$header = $this->input->request_headers();
 			try {
 				$this->objOfJwt->DecodeToken($header['Authorization']);
-				if ($data = $this->Common_model->data_remove('assign_templete', array("id" => $id))) {
+				if ($data = $this->CommonModel->data_remove('assign_templete', array("id" => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
 				} else {
@@ -2016,7 +2016,7 @@ class GeneralSettings extends CI_Controller
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
 			try {
-				if ($this->Common_model->data_remove('setting_payroll_allowances_dedection', array('id' => $id))) {
+				if ($this->CommonModel->data_remove('setting_payroll_allowances_dedection', array('id' => $id))) {
 					$arr = array('Status' => "Success",  "msg" => "Data deleted Successfully");
 				} else {
 					$arr = array('Status' => "Failed",  "msg" => "sorry please try again");

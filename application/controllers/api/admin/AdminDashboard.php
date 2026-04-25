@@ -14,9 +14,9 @@ class AdminDashboard extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Report_model');
-        $this->load->model('Common_model');
-        $this->load->model('AdminDashboard_model');
+        $this->load->model('ReportModel');
+        $this->load->model('CommonModel');
+        $this->load->model('AdminDashboardModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
     }
@@ -32,8 +32,8 @@ class AdminDashboard extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    $expenseAmount = $this->Report_model->getincomeexpenseDonutChart($adminID);
-                    $incomeAmount = $this->Report_model->getincomeDonutChart($adminID);
+                    $expenseAmount = $this->ReportModel->getincomeexpenseDonutChart($adminID);
+                    $incomeAmount = $this->ReportModel->getincomeDonutChart($adminID);
                     $admission_report = [
                         [
                             "Income" => $incomeAmount['Income'],
@@ -76,7 +76,7 @@ class AdminDashboard extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    $admission_report = $this->Report_model->getstudentAttendenceforDonutChart($adminID);
+                    $admission_report = $this->ReportModel->getstudentAttendenceforDonutChart($adminID);
                     if (count($admission_report) > 0) {
                         $piechartdata = genratedonatforadmin($admission_report, array('rgba(255, 99, 132, 1)', 'rgba(54, 162, 235, 1)'));
                         echo json_encode($piechartdata);
@@ -112,7 +112,7 @@ class AdminDashboard extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    $admission_report = $this->AdminDashboard_model->getincomePiechart($adminID);
+                    $admission_report = $this->AdminDashboardModel->getincomePiechart($adminID);
                     if (!empty($admission_report)) {
                         $labels = array_column($admission_report, 'income_category');
                         $values = array_column($admission_report, 'total_amount');
@@ -152,7 +152,7 @@ class AdminDashboard extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    $admission_report = $this->AdminDashboard_model->getexpensePiechart($adminID);
+                    $admission_report = $this->AdminDashboardModel->getexpensePiechart($adminID);
                     if (!empty($admission_report)) {
                         $labels = array_column($admission_report, 'exp_category');
                         $values = array_column($admission_report, 'total_amount');
@@ -193,7 +193,7 @@ class AdminDashboard extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    $admission_report = $this->AdminDashboard_model->getsalarybarchart($adminID);
+                    $admission_report = $this->AdminDashboardModel->getsalarybarchart($adminID);
                     if (!empty($admission_report)) {
                         $graphData = genrateBarChart($admission_report, "Salary");
                         $arr = array('Status' => "Success", 'data' => $graphData);

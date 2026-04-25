@@ -9,9 +9,9 @@ class Homeworks extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Homework_model');
-        $this->load->model('Common_model');
-        $this->load->model('Notification_model');
+        $this->load->model('HomeworkModel');
+        $this->load->model('CommonModel');
+        $this->load->model('NotificationModel');
         $this->load->helper('notification_helper');
     }
     public function addHomework()
@@ -48,13 +48,13 @@ class Homeworks extends CI_Controller
                         'create_date' =>date('Y-m-d'),
                         'document' =>$params['file'],
                     );
-                    if ($result = $this->Common_model->data_insert('homework', $data)) {
+                    if ($result = $this->CommonModel->data_insert('homework', $data)) {
                         $push_notification_data = [];
                         $class_id=$params['class_id'];
                         $section_ids= $params['section_id'];
                         $title=$params['title'];
                         $message=$params['description'];
-                        $student_token= $this->Notification_model->getpushNotificationBydeviceTokenByClassSection($branchID,$class_id,[$section_ids]);
+                        $student_token= $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID,$class_id,[$section_ids]);
                         if(count($student_token)>0)
                         {
                             $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
@@ -112,7 +112,7 @@ class Homeworks extends CI_Controller
                     'batch_id' =>$params['batch_id'],    
                 );
                 
-                if ($result = $this->Common_model->data_update('homework',$data,array('id'=>$params['id']))) {
+                if ($result = $this->CommonModel->data_update('homework',$data,array('id'=>$params['id']))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework added Successfully");
                 } else {
@@ -147,7 +147,7 @@ class Homeworks extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                     $id= $this->input->get('id');  
-                if ($result = $this->Common_model->fetch_all_table_new('homework',array('id'=>$id))) {
+                if ($result = $this->CommonModel->fetch_all_table_new('homework',array('id'=>$id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework added Successfully");
                 } else {
@@ -180,7 +180,7 @@ class Homeworks extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($result = $this->Common_model->data_remove('homework',array('id'=>$id))) {
+                if ($result = $this->CommonModel->data_remove('homework',array('id'=>$id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework Deleted Successfully");
                 } else {
@@ -220,7 +220,7 @@ class Homeworks extends CI_Controller
                 $class_id=$this->input->get('class_id');
                 $section_id=$this->input->get('section_id');
                 $subject_id=$this->input->get('subject_id');
-                $totalRows = $this->Homework_model->fetchhomeworktablecountforstaff($staffID,$branchID,$class_id,$section_id,$subject_id); 
+                $totalRows = $this->HomeworkModel->fetchhomeworktablecountforstaff($staffID,$branchID,$class_id,$section_id,$subject_id); 
                 if($totalRows > $perPage ){
                     $totalPages = ceil($totalRows / $perPage);
                 }else{
@@ -237,7 +237,7 @@ class Homeworks extends CI_Controller
                         );
                     } else{ 
                         $offset = ($page - 1) * $perPage; 
-                        if($data = $this->Homework_model->fetchhomeworktablecountforstaff($staffID,$branchID,$class_id,$section_id,$subject_id,$perPage,$offset))
+                        if($data = $this->HomeworkModel->fetchhomeworktablecountforstaff($staffID,$branchID,$class_id,$section_id,$subject_id,$perPage,$offset))
                         {    
                             http_response_code('200');
                             $arr = array(
@@ -289,7 +289,7 @@ class Homeworks extends CI_Controller
                 $subject_id=$this->input->get('subject_id');
                 $date=$this->input->get('date');
 
-                $totalRows = $this->Homework_model->gethomeworklistByClassSectionBranchRow($staffID,$branchID,$class_id,$section_id,$subject_id,$date); 
+                $totalRows = $this->HomeworkModel->gethomeworklistByClassSectionBranchRow($staffID,$branchID,$class_id,$section_id,$subject_id,$date); 
                 if($totalRows > $perPage ){
                     $totalPages = ceil($totalRows / $perPage);
                 }else{
@@ -306,7 +306,7 @@ class Homeworks extends CI_Controller
                         );
                     } else{ 
                         $offset = ($page - 1) * $perPage; 
-                        if($data = $this->Homework_model->gethomeworklistByClassSectionBranch($staffID,$branchID,$class_id,$section_id,$subject_id,$perPage,$offset,$date))
+                        if($data = $this->HomeworkModel->gethomeworklistByClassSectionBranch($staffID,$branchID,$class_id,$section_id,$subject_id,$perPage,$offset,$date))
                         {    
                             http_response_code('200');
                             $arr = array(
@@ -351,13 +351,13 @@ class Homeworks extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                     $id = $this->input->get('homework_id');  
-                if ($result = $this->Homework_model->getStudentlistWhosubmitted($id)) {
+                if ($result = $this->HomeworkModel->getStudentlistWhosubmitted($id)) {
                     if(is_array($result) || isset($result))
                     {
                         foreach($result as $key => $value)
                         {
                             
-                            if ($submittedhomework = $this->Homework_model->getStudenthomeworklistWhosubmitted($value['id'])) {
+                            if ($submittedhomework = $this->HomeworkModel->getStudenthomeworklistWhosubmitted($value['id'])) {
                                 $result [$key]["submitted_homework"]= $submittedhomework;
                             }else{
                                 $result [$key]["submitted_homework"]= '';
@@ -455,7 +455,7 @@ class Homeworks extends CI_Controller
                         'number' => $params['number'],
                         'remark' => $params['remark']
                     );
-                    if ($this->Common_model->data_update('homework_evaluation',$data,array("id" => $params['id']))) {
+                    if ($this->CommonModel->data_update('homework_evaluation',$data,array("id" => $params['id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => [$data],"msg" => "homework marks added succesfully");
                     } else {

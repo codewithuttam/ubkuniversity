@@ -49,7 +49,7 @@ final class Str
         if (!is_string($converted)) {
             /** @var \GrahamCampbell\ResultType\Result<string, string> */
             return Error::create(
-                \sprintf('Conversion from encoding [%s] failed.', $encoding ?? 'NULL')
+                \sprintf('Conversion from encoding [%s] failed.', $encoding ?? 'null')
             );
         }
 

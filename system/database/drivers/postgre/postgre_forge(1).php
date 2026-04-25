@@ -68,11 +68,11 @@ class CI_DB_postgre_forge extends CI_DB_forge {
 	);
 
 	/**
-	 * NULL value representation in CREATE/ALTER TABLE statements
+	 * null value representation in CREATE/ALTER TABLE statements
 	 *
 	 * @var	string
 	 */
-	protected $_null = 'NULL';
+	protected $_null = 'null';
 
 	// --------------------------------------------------------------------
 
@@ -133,7 +133,7 @@ class CI_DB_postgre_forge extends CI_DB_forge {
 			if (isset($field[$i]['null']))
 			{
 				$sqls[] = $sql.' ALTER COLUMN '.$this->db->escape_identifiers($field[$i]['name'])
-					.(trim($field[$i]['null']) === $this->_null ? ' DROP NOT NULL' : ' SET NOT NULL');
+					.(trim($field[$i]['null']) === $this->_null ? ' DROP NOT null' : ' SET NOT null');
 			}
 
 			if ( ! empty($field[$i]['new_name']))
@@ -168,7 +168,7 @@ class CI_DB_postgre_forge extends CI_DB_forge {
 		// Reset field lengths for data types that don't support it
 		if (isset($attributes['CONSTRAINT']) && stripos($attributes['TYPE'], 'int') !== FALSE)
 		{
-			$attributes['CONSTRAINT'] = NULL;
+			$attributes['CONSTRAINT'] = null;
 		}
 
 		switch (strtoupper($attributes['TYPE']))

@@ -50,7 +50,7 @@ if (!defined('BASEPATH')) {
  * @param 	bool		$query_builder_override
  *				Determines if query builder should be used or not
  */
-function &DB($params = '', $query_builder_override = NULL)
+function &DB($params = '', $query_builder_override = null)
 {
 	// Load the DB config file if a DSN string wasn't passed
 	if (is_string($params) && strpos($params, '://') === FALSE)
@@ -135,7 +135,7 @@ function &DB($params = '', $query_builder_override = NULL)
 
 			foreach ($extra as $key => $val)
 			{
-				if (is_string($val) && in_array(strtoupper($val), array('TRUE', 'FALSE', 'NULL')))
+				if (is_string($val) && in_array(strtoupper($val), array('TRUE', 'FALSE', 'null')))
 				{
 					$val = var_export($val, TRUE);
 				}
@@ -154,7 +154,7 @@ function &DB($params = '', $query_builder_override = NULL)
 	// Load the DB classes. Note: Since the query builder class is optional
 	// we need to dynamically create a class that extends proper parent class
 	// based on whether we're using the query builder class or not.
-	if ($query_builder_override !== NULL)
+	if ($query_builder_override !== null)
 	{
 		$query_builder = $query_builder_override;
 	}

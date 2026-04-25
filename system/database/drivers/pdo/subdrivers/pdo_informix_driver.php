@@ -202,7 +202,7 @@ class CI_DB_pdo_informix_driver extends CI_DB_pdo_driver {
 					WHEN 6 THEN \'SERIAL\'
 					WHEN 7 THEN \'DATE\'
 					WHEN 8 THEN \'MONEY\'
-					WHEN 9 THEN \'NULL\'
+					WHEN 9 THEN \'null\'
 					WHEN 10 THEN \'DATETIME\'
 					WHEN 11 THEN \'BYTE\'
 					WHEN 12 THEN \'TEXT\'
@@ -224,7 +224,7 @@ class CI_DB_pdo_informix_driver extends CI_DB_pdo_driver {
 				"syscolumns"."collength" as "max_length",
 				CASE "sysdefaults"."type"
 					WHEN \'L\' THEN "sysdefaults"."default"
-					ELSE NULL
+					ELSE null
 				END AS "default"
 			FROM "syscolumns", "systables", "sysdefaults"
 			WHERE "syscolumns"."tabid" = "systables"."tabid"

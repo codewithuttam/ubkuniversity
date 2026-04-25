@@ -25,7 +25,7 @@ interface StrategyInterface
 {
     /**
      * Returns a slot for the given command used for clustering distribution or
-     * NULL when this is not possible.
+     * null when this is not possible.
      *
      * @param CommandInterface $command Command instance.
      *
@@ -34,7 +34,7 @@ interface StrategyInterface
     public function getSlot(CommandInterface $command);
 
     /**
-     * Returns a slot for the given key used for clustering distribution or NULL
+     * Returns a slot for the given key used for clustering distribution or null
      * when this is not possible.
      *
      * @param string $key Key string.

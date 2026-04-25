@@ -145,7 +145,7 @@ abstract class CI_DB_driver {
 	 *
 	 * @var	int
 	 */
-	public $port			= NULL;
+	public $port			= null;
 
 	/**
 	 * Persistent connection flag
@@ -514,7 +514,7 @@ abstract class CI_DB_driver {
 	 */
 	public function error()
 	{
-		return array('code' => NULL, 'message' => NULL);
+		return array('code' => null, 'message' => null);
 	}
 
 	// --------------------------------------------------------------------
@@ -605,10 +605,10 @@ abstract class CI_DB_driver {
 	 *
 	 * @param	string	$sql
 	 * @param	array	$binds = FALSE		An array of binding data
-	 * @param	bool	$return_object = NULL
+	 * @param	bool	$return_object = null
 	 * @return	mixed
 	 */
-	public function query($sql, $binds = FALSE, $return_object = NULL)
+	public function query($sql, $binds = FALSE, $return_object = null)
 	{
 		if ($sql === '')
 		{
@@ -741,8 +741,8 @@ abstract class CI_DB_driver {
 			$CR->num_rows		= $RES->num_rows();
 
 			// Reset these since cached objects can not utilize resource IDs.
-			$CR->conn_id		= NULL;
-			$CR->result_id		= NULL;
+			$CR->conn_id		= null;
+			$CR->result_id		= null;
 
 			$this->CACHE->write($sql, $CR);
 		}
@@ -1114,9 +1114,9 @@ abstract class CI_DB_driver {
 		{
 			return ($str === FALSE) ? 0 : 1;
 		}
-		elseif ($str === NULL)
+		elseif ($str === null)
 		{
-			return 'NULL';
+			return 'null';
 		}
 
 		return $str;
@@ -1222,7 +1222,7 @@ abstract class CI_DB_driver {
 			return 0;
 		}
 
-		$query = $this->query($this->_count_string.$this->escape_identifiers('numrows').' FROM '.$this->protect_identifiers($table, TRUE, NULL, FALSE));
+		$query = $this->query($this->_count_string.$this->escape_identifiers('numrows').' FROM '.$this->protect_identifiers($table, TRUE, null, FALSE));
 		if ($query->num_rows() === 0)
 		{
 			return 0;
@@ -1369,7 +1369,7 @@ abstract class CI_DB_driver {
 	 */
 	public function field_data($table)
 	{
-		$query = $this->query($this->_field_data($this->protect_identifiers($table, TRUE, NULL, FALSE)));
+		$query = $this->query($this->_field_data($this->protect_identifiers($table, TRUE, null, FALSE)));
 		return ($query) ? $query->field_data() : FALSE;
 	}
 
@@ -1454,7 +1454,7 @@ abstract class CI_DB_driver {
 			$values[] = $this->escape($val);
 		}
 
-		return $this->_insert($this->protect_identifiers($table, TRUE, NULL, FALSE), $fields, $values);
+		return $this->_insert($this->protect_identifiers($table, TRUE, null, FALSE), $fields, $values);
 	}
 
 	// --------------------------------------------------------------------
@@ -1499,7 +1499,7 @@ abstract class CI_DB_driver {
 			$fields[$this->protect_identifiers($key)] = $this->escape($val);
 		}
 
-		$sql = $this->_update($this->protect_identifiers($table, TRUE, NULL, FALSE), $fields);
+		$sql = $this->_update($this->protect_identifiers($table, TRUE, null, FALSE), $fields);
 		$this->_reset_write();
 		return $sql;
 	}
@@ -1538,7 +1538,7 @@ abstract class CI_DB_driver {
 	 */
 	protected function _has_operator($str)
 	{
-		return (bool) preg_match('/(<|>|!|=|\sIS NULL|\sIS NOT NULL|\sEXISTS|\sBETWEEN|\sLIKE|\sIN\s*\(|\s)/i', trim($str));
+		return (bool) preg_match('/(<|>|!|=|\sIS null|\sIS NOT null|\sEXISTS|\sBETWEEN|\sLIKE|\sIN\s*\(|\s)/i', trim($str));
 	}
 
 	// --------------------------------------------------------------------
@@ -1562,8 +1562,8 @@ abstract class CI_DB_driver {
 				'\s*(?:<|>|!)?=\s*',             // =, <=, >=, !=
 				'\s*<>?\s*',                     // <, <>
 				'\s*>\s*',                       // >
-				'\s+IS NULL',                    // IS NULL
-				'\s+IS NOT NULL',                // IS NOT NULL
+				'\s+IS null',                    // IS null
+				'\s+IS NOT null',                // IS NOT null
 				'\s+EXISTS\s*\(.*\)',        // EXISTS(sql)
 				'\s+NOT EXISTS\s*\(.*\)',    // NOT EXISTS(sql)
 				'\s+BETWEEN\s+',                 // BETWEEN value AND value
@@ -1808,7 +1808,7 @@ abstract class CI_DB_driver {
 	 * @param	bool
 	 * @return	string
 	 */
-	public function protect_identifiers($item, $prefix_single = FALSE, $protect_identifiers = NULL, $field_exists = TRUE)
+	public function protect_identifiers($item, $prefix_single = FALSE, $protect_identifiers = null, $field_exists = TRUE)
 	{
 		if ( ! is_bool($protect_identifiers))
 		{

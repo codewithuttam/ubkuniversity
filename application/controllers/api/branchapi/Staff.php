@@ -15,8 +15,8 @@ class Staff extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Staff_model');
-        $this->load->model('Common_model');
+        $this->load->model('StaffModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
     }
 
@@ -43,7 +43,7 @@ class Staff extends CI_Controller
                     $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
                 } else {
                     $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
-                    if ($data = $this->Common_model->checkIsExist('staff', $check_uniqueEmp)) {
+                    if ($data = $this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
                         exit;
                     } else {
@@ -72,7 +72,7 @@ class Staff extends CI_Controller
                             'is_active' => 1,
                             'steps' => '1'
                         );
-                        if ($staffID = $this->Staff_model->add_staff($data_insert, $branchID)) {
+                        if ($staffID = $this->StaffModel->add_staff($data_insert, $branchID)) {
                             $data_insert['ID'] = $staffID;
                             $data_insert['Password'] = $user_password;
                             http_response_code('200');
@@ -122,7 +122,7 @@ class Staff extends CI_Controller
                                 'to_date' => $value['to'],
                                 'image' => $value['image'],
                             );
-                            if ($subjectID = $this->Staff_model->addexperiance($data, $staffID)) {
+                            if ($subjectID = $this->StaffModel->addexperiance($data, $staffID)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -199,7 +199,7 @@ class Staff extends CI_Controller
                             'salary_type'    => $salary_type
                         );
                     }
-                    if ($this->Staff_model->add_payroll($data_insert, $allowance_dedection_array, $branchID, $staff_ID)) {
+                    if ($this->StaffModel->add_payroll($data_insert, $allowance_dedection_array, $branchID, $staff_ID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$params], "msg" => "Payroll added succesfully");
                     } else {
@@ -342,7 +342,7 @@ class Staff extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->getTotalRowsWithconduction('staff', array('fk_branchID'=>$branchID,'status'=>'Active'));
+                $totalRows = $this->CommonModel->getTotalRowsWithconduction('staff', array('fk_branchID'=>$branchID,'status'=>'Active'));
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -356,7 +356,7 @@ class Staff extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         //echo $offset; exit;
-                        if ($data = $this->Staff_model->stafflist($branchID, $offset, $perPage)) {
+                        if ($data = $this->StaffModel->stafflist($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -394,7 +394,7 @@ class Staff extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                $totalRows = $this->Staff_model->getTotalRowsofstaff($branchID, $RoleID);
+                $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID, $RoleID);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -408,7 +408,7 @@ class Staff extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Staff_model->fetchstafftable($branchID, $offset, $perPage, $RoleID)) {
+                        if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $RoleID)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -452,7 +452,7 @@ class Staff extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Staff_model->getTotalRowsofstaffbykeyword($branchID, $key);
+                $totalRows = $this->StaffModel->getTotalRowsofstaffbykeyword($branchID, $key);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -466,7 +466,7 @@ class Staff extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Staff_model->fetchstafftable($branchID, $offset, $perPage, $role = null, $key)) {
+                        if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $role = null, $key)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -516,10 +516,10 @@ class Staff extends CI_Controller
                 } else {
                     $check_uniqueEmail = array('email' => $email, 'fk_branchID' => $branchID);
                     $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
-                    if ($data = $this->Common_model->checkIsExistEdit('staff', $check_uniqueEmp, $id)) {
+                    if ($data = $this->CommonModel->checkIsExistEdit('staff', $check_uniqueEmp, $id)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
                         exit;
-                    } elseif ($data = $this->Common_model->checkIsExistEdit('staff', $check_uniqueEmail, $id)) {
+                    } elseif ($data = $this->CommonModel->checkIsExistEdit('staff', $check_uniqueEmail, $id)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'This Email ID Already Exist'));
                         exit;
                     } else {
@@ -544,8 +544,8 @@ class Staff extends CI_Controller
                             'blood_group'            => $params["bloodGroup"],
                         );
 
-                        if ($image = $this->Common_model->getimagebyID('image', 'staff', array('id' => $id))) {
-                            if ($image[0]['image'] != " " || $image[0]['image'] != NULL) {
+                        if ($image = $this->CommonModel->getimagebyID('image', 'staff', array('id' => $id))) {
+                            if ($image[0]['image'] != " " || $image[0]['image'] != null) {
                                 if ($params['file'] != $image[0]['image']) {
                                     $fileToDelete = 'uploads/staff/Profile_picture/' . $image[0]['image'];
                                     if (file_exists($fileToDelete)) {
@@ -555,7 +555,7 @@ class Staff extends CI_Controller
                             }
                         }
                         $checkUpdate = false;
-                        if ($staffID = $this->Common_model->data_update('staff', $data_insert, array('id' => $id))) {
+                        if ($staffID = $this->CommonModel->data_update('staff', $data_insert, array('id' => $id))) {
                             $checkUpdate = true;
                         }
 
@@ -600,10 +600,10 @@ class Staff extends CI_Controller
                         }
                         $staffID = $params['staff_id'];
                         $checkUpdate = false;
-                        // if($image = $this->Common_model->getimagebyID('image','staff_experince',array('fk_staffID'=>$staffID))){
+                        // if($image = $this->CommonModel->getimagebyID('image','staff_experince',array('fk_staffID'=>$staffID))){
                         //     if(count($image) > 0){
                         //         foreach($image as $doc){
-                        //             if($doc['image'] != " " || $doc['image'] != NULL){
+                        //             if($doc['image'] != " " || $doc['image'] != null){
                         //                 $fileToDelete = 'uploads/staff/document/' . $doc['image'];
                         //                 if (file_exists($fileToDelete)) {
                         //                     unlink($fileToDelete);
@@ -612,7 +612,7 @@ class Staff extends CI_Controller
                         //         }
                         //     }
                         // }
-                        $deleteID = $this->Staff_model->editexperiance($staffID);
+                        $deleteID = $this->StaffModel->editexperiance($staffID);
                         foreach ($params['experience'] as $key => $value) {
                             $data = array(
                                 'name' => $value['name'],
@@ -622,11 +622,11 @@ class Staff extends CI_Controller
                                 'fk_branchID' => $branchID,
                                 'fk_staffID' => $staffID,
                             );
-                            if ($subjectID = $this->Common_model->data_insert('staff_experince', $data)) {
+                            if ($subjectID = $this->CommonModel->data_insert('staff_experince', $data)) {
                                 $data = array(
                                     "steps" => "2"
                                 );
-                                $this->Common_model->data_update('staff', $data, array("id" => $staffID));
+                                $this->CommonModel->data_update('staff', $data, array("id" => $staffID));
                                 $checkUpdate = true;
                             }
                         }
@@ -695,7 +695,7 @@ class Staff extends CI_Controller
                         'salary_type'    => $salary_type
                     );
                 }
-                if ($data = $this->Staff_model->editpayroll($data_insert, $allowance_dedection_array, $id, $branchID)) {
+                if ($data = $this->StaffModel->editpayroll($data_insert, $allowance_dedection_array, $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => array('staff_id' => $id), "msg" => "Step 1 Basic Information updated");
                 } else {
@@ -729,7 +729,7 @@ class Staff extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Staff_model->fetchTeacherdropdown($branchID)) {
+                if ($data = $this->StaffModel->fetchTeacherdropdown($branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -761,7 +761,7 @@ class Staff extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Staff_model->getstaffdetails1($id, $branchID)) {
+                if ($data = $this->StaffModel->getstaffdetails1($id, $branchID)) {
                     http_response_code('200');
                     // $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees sdd type data");
                     echo json_encode($data);
@@ -795,7 +795,7 @@ class Staff extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Staff_model->getstaffdetails2($id, $branchID)) {
+                if ($data = $this->StaffModel->getstaffdetails2($id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -832,13 +832,13 @@ class Staff extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Staff_model->getstaffdetails3($id, $branchID)) {
-                    $allowances = $this->Staff_model->getStaffAllowances($id, 'Allowances');
-                    $dedection = $this->Staff_model->getStaffAllowances($id, 'Dedection');
+                if ($data = $this->StaffModel->getstaffdetails3($id, $branchID)) {
+                    $allowances = $this->StaffModel->getStaffAllowances($id, 'Allowances');
+                    $dedection = $this->StaffModel->getStaffAllowances($id, 'Dedection');
                     $arr = array('Status' => "Success", 'data' => $data, 'allowances' => $allowances, 'dedection' => $dedection);
                 } else {
-                    $allowances = $this->Common_model->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Allowances'));
-                    $dedection = $this->Common_model->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Dedection'));
+                    $allowances = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Allowances'));
+                    $dedection = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Dedection'));
                     $arr = array('Status' => "Failed", 'data' => [], 'allowances' => $allowances, 'dedection' => $dedection);
                 }
             } catch (Exception $e) {
@@ -886,7 +886,7 @@ class Staff extends CI_Controller
                             if (!empty($result)) {
                                 foreach ($result as $key => $val) {
                                     $check_uniqueEmp = array('employee_id' => $val['emp_number'], 'fk_branchID' => $branchID);
-                                    if ($data = $this->Common_model->checkIsExist('staff', $check_uniqueEmp)) {
+                                    if ($data = $this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
                                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
                                         exit;
                                     } else {
@@ -910,7 +910,7 @@ class Staff extends CI_Controller
                                             'fk_branchID'            => $branchID,
                                             'is_active'             => 1
                                         );
-                                        if ($staffID = $this->Staff_model->add_staff($data_insert, $branchID)) {
+                                        if ($staffID = $this->StaffModel->add_staff($data_insert, $branchID)) {
                                             $data_insert['ID'] = $staffID;
                                             $data_insert['Password'] = $user_password;
                                             http_response_code('200');
@@ -965,7 +965,7 @@ class Staff extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Staff_model->getLastStaffEMPnumber($branchID)) {
+                if ($data = $this->StaffModel->getLastStaffEMPnumber($branchID)) {
                     // print_r($data);exit;
                     $newEMPnumber = $data['employee_id'] + 1;
                     http_response_code('200');
@@ -1000,7 +1000,7 @@ class Staff extends CI_Controller
                     $newPassword = array(
                         'password' => password_hash($new_passwod, PASSWORD_DEFAULT),
                     );
-                    if ($this->Staff_model->updateStaffPassword($newPassword, $staff_id, $branchID)) {
+                    if ($this->StaffModel->updateStaffPassword($newPassword, $staff_id, $branchID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'message' => 'Password Updated');
                     } else {
@@ -1027,7 +1027,7 @@ class Staff extends CI_Controller
                 if ($jwtData['role'] == 'school') 
                 {
                     $arr=array('status'=>'Deactive');
-                    if($this->Common_model->data_update('staff',$arr,array('id'=>$staff_id)))
+                    if($this->CommonModel->data_update('staff',$arr,array('id'=>$staff_id)))
                     {
                       $arr = array('Status' => "Success", 'message' => 'Staff Deactivated Successfully');
                     }else{
@@ -1065,7 +1065,7 @@ class Staff extends CI_Controller
                 }
                 $branchID=4;
                 $staff_id=$this->input->get('staff_id');
-                if($data=$this->Staff_model->getStaffShiftByStaffId($staff_id)){
+                if($data=$this->StaffModel->getStaffShiftByStaffId($staff_id)){
                     $arr = $data;
                 }else{
 

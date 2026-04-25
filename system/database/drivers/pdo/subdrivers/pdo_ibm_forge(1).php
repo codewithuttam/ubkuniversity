@@ -134,8 +134,8 @@ class CI_DB_pdo_ibm_forge extends CI_DB_pdo_forge {
 		{
 			$field['unique'] = ' UNIQUE';
 
-			// UNIQUE must be used with NOT NULL
-			$field['null'] = ' NOT NULL';
+			// UNIQUE must be used with NOT null
+			$field['null'] = ' NOT null';
 		}
 	}
 

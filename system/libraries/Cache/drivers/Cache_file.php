@@ -203,7 +203,7 @@ class CI_Cache_file extends CI_Driver {
 	 * @param	string	user/filehits
 	 * @return	mixed	FALSE
 	 */
-	public function cache_info($type = NULL)
+	public function cache_info($type = null)
 	{
 		return get_dir_file_info($this->_cache_path);
 	}

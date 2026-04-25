@@ -15,8 +15,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();;
-            $this->load->model('IncomeExpense_model');
-            $this->load->model('Report_model');
+            $this->load->model('IncomeExpenseModel');
+            $this->load->model('ReportModel');
         }
 
         public function index()
@@ -33,10 +33,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $adminID = $jwtData['ID'];
                     if($jwtData['role'] = 'Admin'){
                         $academy_session_id = $params['session'];
-                        $session_details = $this->Report_model->getsessiondetails($academy_session_id);
+                        $session_details = $this->ReportModel->getsessiondetails($academy_session_id);
                         $start_date = $session_details[0]['start_date'];
                         $end_date = $session_details[0]['end_date'];
-                        if($report = $this->IncomeExpense_model->incomeexpenseReportforAdmin($academy_session_id,$start_date,$end_date,$adminID))
+                        if($report = $this->IncomeExpenseModel->incomeexpenseReportforAdmin($academy_session_id,$start_date,$end_date,$adminID))
                         {    
                             http_response_code('200');
                             $arr = array('Status' => "Success","data"=>$report);
@@ -72,10 +72,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         //             $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
         //             $adminID = $jwtData['ID'];
         //             if($jwtData['role'] = 'Admin'){
-        //                 $session_details = $this->Report_model->getsessiondetails($academy_session_id);
+        //                 $session_details = $this->ReportModel->getsessiondetails($academy_session_id);
         //                 $start_date = $session_details[0]['start_date'];
         //                 $end_date = $session_details[0]['end_date'];
-        //                 if($report = $this->IncomeExpense_model->incomeexpenseReportforAdmin($academy_session_id,$start_date,$end_date,$adminID))
+        //                 if($report = $this->IncomeExpenseModel->incomeexpenseReportforAdmin($academy_session_id,$start_date,$end_date,$adminID))
         //                 {    
         //                     http_response_code('200');
         //                     $arr = array('Status' => "Success","data"=>$report);

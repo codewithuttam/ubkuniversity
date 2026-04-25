@@ -1,6 +1,7 @@
 ##
 ## PHPExcel
-##
+##
+
 ## Copyright (c) 2006 - 2013 PHPExcel
 ##
 ## This library is free software; you can redistribute it and/or
@@ -432,7 +433,7 @@ SEARCH			= RICERCA			##	Rileva un valore di testo all'interno di un altro (non Ã
 SEARCHB			= CERCA.B			##	Rileva un valore di testo all'interno di un altro (non Ã¨ sensibile alle maiuscole e minuscole)
 SUBSTITUTE		= SOSTITUISCI			##	Sostituisce il nuovo testo al testo contenuto in una stringa
 T			= T				##	Converte gli argomenti in testo
-TEXT			= TESTO				##	Formatta un numero e lo converte in testo
+TEXT			= TEnull			##	Formatta un numero e lo converte in testo
 TRIM			= ANNULLA.SPAZI			##	Elimina gli spazi dal testo
 UPPER			= MAIUSC			##	Converte il testo in lettere maiuscole
 VALUE			= VALORE			##	Converte un argomento di testo in numero

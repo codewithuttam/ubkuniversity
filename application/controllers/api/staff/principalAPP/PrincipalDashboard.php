@@ -17,11 +17,11 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $this->objOfJwt = new CreatorJwt();
            // header('Content-Type: application/json'); 
             //date_default_timezone_set("Asia/Kolkata");
-            $this->load->model('Dashboard_model');
+            $this->load->model('DashboardModel');
             $this->load->helper('Main_helper');
-            $this->load->model('Common_model');
-            $this->load->model('Staff_model');
-            $this->load->model('Store_model');
+            $this->load->model('CommonModel');
+            $this->load->model('StaffModel');
+            $this->load->model('StoreModel');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
@@ -43,11 +43,11 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $active_session = $jwtData['active_session'];
-                    $data['student'] = $this->Dashboard_model->gettotalstudent($branchID,$active_session);
-                    $data['staff'] = $this->Dashboard_model->gettotalstaff($branchID);
-                    $data['student_present'] = $this->Dashboard_model->todayattendenceCount($branchID);
-                    $data['teacher_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID,$teacher = 3);
-                    $data['staff_present'] = $this->Dashboard_model->teacherAttendanceCount($branchID);
+                    $data['student'] = $this->DashboardModel->gettotalstudent($branchID,$active_session);
+                    $data['staff'] = $this->DashboardModel->gettotalstaff($branchID);
+                    $data['student_present'] = $this->DashboardModel->todayattendenceCount($branchID);
+                    $data['teacher_present'] = $this->DashboardModel->teacherAttendanceCount($branchID,$teacher = 3);
+                    $data['staff_present'] = $this->DashboardModel->teacherAttendanceCount($branchID);
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data);
                     //echo json_encode($arr);
@@ -78,8 +78,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     {
                         $ID = $jwtData['ID'];
                         $branch_id = $jwtData['branchID'];
-                        $totalIncome = $this->Dashboard_model->getIncomeAndFeeCollectionForBranch($branch_id);
-                        $totalExpense = $this->Dashboard_model->getExpenseForBranch($branch_id);
+                        $totalIncome = $this->DashboardModel->getIncomeAndFeeCollectionForBranch($branch_id);
+                        $totalExpense = $this->DashboardModel->getExpenseForBranch($branch_id);
                         $mergedData = [];
                         foreach ($totalIncome as $item) {
                             $month = $item['month'];
@@ -130,7 +130,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    if($data = $this->Staff_model->getstaffdetails1($staff_id,$branchID))
+                    if($data = $this->StaffModel->getstaffdetails1($staff_id,$branchID))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
@@ -158,7 +158,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     //$staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    if($data = $this->Store_model->list_product($branchID))
+                    if($data = $this->StoreModel->list_product($branchID))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data);
@@ -187,7 +187,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $branchID = $jwtData['branchID'];
                     //print_r($params);exit;
                     //echo json_encode($params);exit;
-                    if($this->Store_model->approve_product($params))
+                    if($this->StoreModel->approve_product($params))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'msg' => "Product approved successfully.");

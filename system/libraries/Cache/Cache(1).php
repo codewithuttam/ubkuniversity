@@ -69,7 +69,7 @@ class CI_Cache extends CI_Driver_Library {
 	 *
 	 * @var string
 	 */
-	protected $_cache_path = NULL;
+	protected $_cache_path = null;
 
 	/**
 	 * Reference to the driver

@@ -12,9 +12,9 @@ class Voucher extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         // header('Content-Type: application/json'); 
         //date_default_timezone_set("Asia/Kolkata");
-        $this->load->model('Accounts_model');
-        $this->load->model('Common_model');
-        $this->load->model('Voucher_model');
+        $this->load->model('AccountsModel');
+        $this->load->model('CommonModel');
+        $this->load->model('VoucherModel');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
         //header('Access-Control-Max-Age: 1000');
@@ -63,7 +63,7 @@ class Voucher extends CI_Controller
                         'optional_voucher'=> $this->input->post('optional_voucher'),
                     );
                  //  print_r($insert_array);
-                    if ($data = $this->Accounts_model->data_insert('vouchers', $insert_array)) {
+                    if ($data = $this->AccountsModel->data_insert('vouchers', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Voucher Type added Successfully");
@@ -123,7 +123,7 @@ class Voucher extends CI_Controller
                         'optional_voucher'=> $this->input->post('optional_voucher'),
                     );
                  //  print_r($insert_array);
-                    if ($data = $this->Common_model->data_update('vouchers', $insert_array,array('id'=>$id))) {
+                    if ($data = $this->CommonModel->data_update('vouchers', $insert_array,array('id'=>$id))) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Voucher Type Updated Successfully");
@@ -160,7 +160,7 @@ class Voucher extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdownaAll('voucher_type','id','name')) {
+                if ($data = $this->CommonModel->getdropdownaAll('voucher_type','id','name')) {
                     // print_r($data);exit;
                     http_response_code('200');
                    // $arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
@@ -198,7 +198,7 @@ class Voucher extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 
-                if ($data = $this->Common_model->getdropdownaAll('voucher_type','id','name')) {
+                if ($data = $this->CommonModel->getdropdownaAll('voucher_type','id','name')) {
                     // print_r($data);exit;
                     http_response_code('200');
                    // $arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
@@ -236,7 +236,7 @@ class Voucher extends CI_Controller
                 }
                 //prob
 
-                $totalRows = $this->Accounts_model->getTotalRows("vouchers", $company_id);
+                $totalRows = $this->AccountsModel->getTotalRows("vouchers", $company_id);
                  //echo   $totalRows; exit;
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -251,7 +251,7 @@ class Voucher extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
 
-                        if ($data = $this->Voucher_model->vouchers($company_id, $offset, $perPage)) {
+                        if ($data = $this->VoucherModel->vouchers($company_id, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -293,7 +293,7 @@ class Voucher extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                 $data= $this->Common_model->fetch_all_table_new('vouchers',array('id'=>$id,'fk_companyID'=>$company_id));
+                 $data= $this->CommonModel->fetch_all_table_new('vouchers',array('id'=>$id,'fk_companyID'=>$company_id));
                  $arr= array('status'=>'Success','data'=>$data);
                  echo json_encode($arr);
                 exit;

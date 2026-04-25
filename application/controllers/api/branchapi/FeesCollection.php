@@ -15,9 +15,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
             header('Content-Type: application/json'); 
-            $this->load->model('FeesCollection_model');
-            $this->load->model('Academy_model');
-            $this->load->model('Common_model');
+            $this->load->model('FeesCollectionModel');
+            $this->load->model('AcademyModel');
+            $this->load->model('CommonModel');
         }
     //----------------------------------------FeesType-------------------------------------------//
     public function addfeestype()
@@ -44,7 +44,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'fk_subject_id'=>$params['subject'],
                         'is_active' => 'yes'
                     );
-                    if ($data = $this->Common_model->data_insert('feetype',$insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('feetype',$insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $insert_array,"msg" => "Fees type added Successfully");
@@ -91,7 +91,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'code' => $params['code'],
                         'description' => $params['description'],
                     );
-                    if($data = $this->Common_model->data_update('feetype',$insert_array,array('id'=>$id))){
+                    if($data = $this->CommonModel->data_update('feetype',$insert_array,array('id'=>$id))){
                         $insert_array['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Fees type updated Successfully");
@@ -129,7 +129,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('feetype',$id,$branchID))
+                if ($data = $this->CommonModel->showalldata('feetype',$id,$branchID))
                 {    
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -155,7 +155,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $header= $this->input->request_headers();
             try{    
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($data = $this->Common_model->data_remove('feetype',array("id" => $id))){
+                if($data = $this->CommonModel->data_remove('feetype',array("id" => $id))){
                     http_response_code('200');
                     $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                 }else{
@@ -189,7 +189,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                if($data = $this->FeesCollection_model->getfeestype($branchID))
+                if($data = $this->FeesCollectionModel->getfeestype($branchID))
                 {
                     http_response_code('200');
                     echo json_encode($data);exit;
@@ -230,7 +230,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 }
                 if(isset($all)&&$all=='YES')
                 {
-                    if($data = $this->Common_model->fetchfrontofficeAllDdata('feetype',$branchID))
+                    if($data = $this->CommonModel->fetchfrontofficeAllDdata('feetype',$branchID))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
@@ -240,7 +240,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }
                     exit;
                 }else{
-                    $totalRows = $this->Common_model->getTotalRows("feetype", $branchID);
+                    $totalRows = $this->CommonModel->getTotalRows("feetype", $branchID);
                     if ($totalRows == 0) {
                         $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
                     } else {
@@ -253,7 +253,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             $arr = array('Status' => "Failed",'data' => [],'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->Common_model->fetchfrontofficetable('feetype', $branchID, $offset, $perPage)) {
+                            if ($data = $this->CommonModel->fetchfrontofficetable('feetype', $branchID, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -286,7 +286,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             try{    
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                if ($data = $this->FeesCollection_model->durationdata($params['id']))
+                if ($data = $this->FeesCollectionModel->durationdata($params['id']))
                 {    
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -336,7 +336,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'due_date' => $params['date'],
                         'amount'   =>  $params['amount'],
                     );
-                    if ($data = $this->Common_model->data_insert('fee_groups_feetype',$insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('fee_groups_feetype',$insert_array)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $insert_array,"msg" => "Fees master added Successfully");
                     } else {
@@ -380,7 +380,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'amount'   =>  $params['amount']
                     );
 
-                    if($data = $this->Common_model->data_update('fee_groups_feetype',$insert_array,array('id'=>$id))){
+                    if($data = $this->CommonModel->data_update('fee_groups_feetype',$insert_array,array('id'=>$id))){
                         $insert_array['id'] = $id;
                         $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Fees master updated Successfully");
                     } else {
@@ -415,7 +415,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('fee_groups_feetype',$id,$branchID))
+                if ($data = $this->CommonModel->showalldata('fee_groups_feetype',$id,$branchID))
                 {    
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -443,7 +443,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             try
             {    
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($data = $this->Common_model->data_remove('fee_groups_feetype',array("id" => $id))){
+                if($data = $this->CommonModel->data_remove('fee_groups_feetype',array("id" => $id))){
                     http_response_code('200');
                     $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                 }else{
@@ -484,10 +484,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $arr = array('Status' => "Success","msg" => REQUIRED_FIELD);
                     }else{
 
-                        $student_category= $this->FeesCollection_model->student_category($branchID,$class);
+                        $student_category= $this->FeesCollectionModel->student_category($branchID,$class);
                         foreach($student_category as $key=>$category)
                         {
-                            $data = $this->FeesCollection_model->fetchFeesmasterAllDdata($branchID,$category['student_cat_id'],$class,$active_session);
+                            $data = $this->FeesCollectionModel->fetchFeesmasterAllDdata($branchID,$category['student_cat_id'],$class,$active_session);
                             $student_category [$key]["child"]= $data;
                         }
                         http_response_code(200);
@@ -528,8 +528,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 if (empty($student_id)|| $student_id==0) {
                         $arr = array('Status' => "Success","msg" => REQUIRED_FIELD);
                     }else{
-                            $data = $this->FeesCollection_model->extraCurricularActivitiesFess($branchID,$class,$active_session,$student_cat_id); 
-                            $assigned_data = $this->Common_model->fetch_all_table_new('assign_extracurricular',array('fk_student_id'=>$student_id)); 
+                            $data = $this->FeesCollectionModel->extraCurricularActivitiesFess($branchID,$class,$active_session,$student_cat_id); 
+                            $assigned_data = $this->CommonModel->fetch_all_table_new('assign_extracurricular',array('fk_student_id'=>$student_id)); 
                             http_response_code(200);
                                $arr= array('data'=>$data,'assigned_data'=>$assigned_data);
                 }
@@ -567,7 +567,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                    if (empty($student_id)|| $student_id==0 ) {
                         $arr = array('Status' => "Success","msg" => REQUIRED_FIELD);
                     }else{
-                        if($this->FeesCollection_model->extracurricularFees($student_id,$fee_groups_feetype_id,$active_session))
+                        if($this->FeesCollectionModel->extracurricularFees($student_id,$fee_groups_feetype_id,$active_session))
                         {
                             http_response_code(200);
                                $arr= array('Status' => "Success", "msg"=>" Assigned Successfully");
@@ -648,7 +648,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'session_id'=> $session_id,
                         'fk_branchID'=>$branchID
                     );
-                    if ($data = $this->Common_model->data_insert('fees_discounts',$insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('fees_discounts',$insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $insert_array,"msg" => "Fees discount added Successfully");
@@ -695,7 +695,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'session_id'=>$params['session_id'],
                         'amount'=>$params['amount'],
                     );
-                    if ($data = $this->Common_model->data_update('fees_discounts',$set_array,array('id' => $id))) {
+                    if ($data = $this->CommonModel->data_update('fees_discounts',$set_array,array('id' => $id))) {
                         $set_array['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => [$set_array],"msg" => "Fees type updated Successfully");
@@ -731,7 +731,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->data_remove('fees_discounts',array('id'=>$id))) {
+                if ($data = $this->CommonModel->data_remove('fees_discounts',array('id'=>$id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees discount removed Successfully");
                 } else {
@@ -768,7 +768,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 }
                 if(isset($all)&&$all=='YES')
                 {
-                    if($data = $this->Common_model->fetchfrontofficeAllDdata('fees_discounts',$branchID))
+                    if($data = $this->CommonModel->fetchfrontofficeAllDdata('fees_discounts',$branchID))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,);
@@ -779,7 +779,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }
                     exit;
                 }else{
-                    $totalRows = $this->FeesCollection_model->fetchfeestotalRows($branchID);
+                    $totalRows = $this->FeesCollectionModel->fetchfeestotalRows($branchID);
                     if ($totalRows == 0) {
                         $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
                     } else {
@@ -789,7 +789,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if ($data = $this->FeesCollection_model->fetchfeesdiscountdata($branchID,$offset,$perPage)) {
+                            if ($data = $this->FeesCollectionModel->fetchfeesdiscountdata($branchID,$offset,$perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -829,7 +829,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('fees_discounts', $id,$branchID)) {
+                if ($data = $this->CommonModel->showalldata('fees_discounts', $id,$branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees discount data");
                 } else {
@@ -862,7 +862,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('fees_discounts',$branchID,'id','name')) {
+                if ($data = $this->CommonModel->getdropdown('fees_discounts',$branchID,'id','name')) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -908,7 +908,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'fk_branchID' => $branchID,
                         'is_active'   => 'yes'
                     );
-                    if ($data = $this->Common_model->data_insert('fee_groups',$insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('fee_groups',$insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $insert_array,"msg" => "Fees group added Successfully");
@@ -946,7 +946,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'name' => $params['name'],
                          'description' => $params['description'],
                     );
-                    if($data = $this->Common_model->data_update('fee_groups',$insert_array,array('id'=>$id))){
+                    if($data = $this->CommonModel->data_update('fee_groups',$insert_array,array('id'=>$id))){
                         $insert_array['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Feesgroup updated Successfully");
@@ -976,7 +976,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             try{    
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                if ($data = $this->Common_model->showalldata('fee_groups',$id,$branchID))
+                if ($data = $this->CommonModel->showalldata('fee_groups',$id,$branchID))
                 {    
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees type data");
@@ -1002,7 +1002,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             try
             {    
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($data = $this->Common_model->data_remove('fee_groups',array("id" => $id))){
+                if($data = $this->CommonModel->data_remove('fee_groups',array("id" => $id))){
                     http_response_code('200');
                     $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                 }else{
@@ -1029,7 +1029,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             try{
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                if($data = $this->Common_model->getdropdown('fee_groups',$branchID,'id','name'))
+                if($data = $this->CommonModel->getdropdown('fee_groups',$branchID,'id','name'))
                 {
                     http_response_code('200');
                     echo json_encode($data);exit;
@@ -1058,7 +1058,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                $totalRows = $this->Common_model->getTotalRows("fee_groups", $branchID);
+                $totalRows = $this->CommonModel->getTotalRows("fee_groups", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
                 } else {
@@ -1069,7 +1069,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
                         
-                        if ($data = $this->Common_model->fetchfrontofficetable('fee_groups', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('fee_groups', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

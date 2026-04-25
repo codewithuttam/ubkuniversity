@@ -14,8 +14,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Common_model');
-            $this->load->model('Branch_model');
+            $this->load->model('CommonModel');
+            $this->load->model('BranchModel');
             //header('Access-Control-Allow-Origin: *');
             //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
             //header('Access-Control-Max-Age: 1000');
@@ -42,7 +42,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }
                     $class_id=$this->input->get('class_id');
                     $section_id=$this->input->get('section_id');
-                   if($data= $this->Common_model->fetch_all_table_new('id_card',array('class'=>$class_id,'section'=>$section_id,'school_id'=>$branchID,'status' => 'active'))) 
+                   if($data= $this->CommonModel->fetch_all_table_new('id_card',array('class'=>$class_id,'section'=>$section_id,'school_id'=>$branchID,'status' => 'active'))) 
                     {
                         http_response_code('200');
                         $arr= array('Status'=>"Success",'data'=>$data);
@@ -74,7 +74,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $arr = array('status' => 400, 'message' => 'please enter password');
                 }else{ 
 
-                    if ($data = $this->Branch_model->BranchLogin($email)) {
+                    if ($data = $this->BranchModel->BranchLogin($email)) {
                         $storedHashedPassword = $data[0]['password'];
                         $branchID = $data[0]['branch_id'];
                         if (password_verify($password, $storedHashedPassword)) {
@@ -139,7 +139,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'mothers_name'=>$this->input->post('mother_name'),
                             'otherphone'=>$this->input->post('otherphone'),
                         );
-                        if($this->Common_model->data_insert('id_card',$idcard))  
+                        if($this->CommonModel->data_insert('id_card',$idcard))  
                         {
                             $arr = array('Status' => "Success");
                         }else{
@@ -183,7 +183,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'mothers_name'=>$this->input->post('mother_name'),
                             'otherphone'=>$this->input->post('otherphone'),
                         );
-                        if($this->Common_model->data_update('id_card',$idcard,array('id'=>$id)))  
+                        if($this->CommonModel->data_update('id_card',$idcard,array('id'=>$id)))  
                         {
                             $arr = array('Status' => "Success");
                         }else{
@@ -211,7 +211,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                      $branchID = $jwtData['branchID'];
                      $id=$this->input->get('id');
                 
-                        if($data=$this->Common_model->fetch_all_table_new('id_card',array('id'=>$id,'school_id'=>$branchID)))  
+                        if($data=$this->CommonModel->fetch_all_table_new('id_card',array('id'=>$id,'school_id'=>$branchID)))  
                         {
                             $arr = array('Status' => "Success",'data'=>$data);
                         }else{

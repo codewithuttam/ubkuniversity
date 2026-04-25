@@ -62,7 +62,7 @@ if ( ! function_exists('now'))
 	 * @param	string
 	 * @return	int
 	 */
-	function now($timezone = NULL)
+	function now($timezone = null)
 	{
 		if (empty($timezone))
 		{
@@ -142,10 +142,10 @@ if ( ! function_exists('standard_date'))
 	 * @example	date(DATE_W3C, $time); // a different format and time
 	 *
 	 * @param	string	$fmt = 'DATE_RFC822'	the chosen format
-	 * @param	int	$time = NULL		Unix timestamp
+	 * @param	int	$time = null		Unix timestamp
 	 * @return	string
 	 */
-	function standard_date($fmt = 'DATE_RFC822', $time = NULL)
+	function standard_date($fmt = 'DATE_RFC822', $time = null)
 	{
 		if (empty($time))
 		{

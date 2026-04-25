@@ -6,9 +6,9 @@ class Homeworksubbmission extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Homework_model');
-        $this->load->model('Common_model');
-        $this->load->model('Student_model');
+        $this->load->model('HomeworkModel');
+        $this->load->model('CommonModel');
+        $this->load->model('StudentModel');
         $this->load->helper('notification_helper');
     }
 
@@ -26,7 +26,7 @@ class Homeworksubbmission extends CI_Controller
                     $perPage = $this->input->get('per_page');
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    $totalRows = $this->Homework_model->getTotalRows('homework', $branchID, $studentID);
+                    $totalRows = $this->HomeworkModel->getTotalRows('homework', $branchID, $studentID);
                     $totalPages = ceil($totalRows / $perPage);
                     if ($page <= 0 || $page > $totalPages) {
                         $arr = array(
@@ -36,7 +36,7 @@ class Homeworksubbmission extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Homework_model->fetchhomeworklist($studentID, $offset, $perPage)) {
+                        if ($data = $this->HomeworkModel->fetchhomeworklist($studentID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -79,7 +79,7 @@ class Homeworksubbmission extends CI_Controller
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $params   = json_decode(file_get_contents('php://input'), true);
-                    $studentData = $this->Student_model->getstudentDetails($studentID, $branchID);
+                    $studentData = $this->StudentModel->getstudentDetails($studentID, $branchID);
                     if (!empty($params)) {
                         $date = date("Y-m-d");
                         $homeworkID = $params['id'];
@@ -90,15 +90,15 @@ class Homeworksubbmission extends CI_Controller
                             'status' => 'submitted'
                         );
 
-                        if ($homework_evaluation_id = $this->Common_model->data_insert('homework_evaluation', $data)) {
+                        if ($homework_evaluation_id = $this->CommonModel->data_insert('homework_evaluation', $data)) {
                             foreach ($params['files'] as $value) {
                                 $data1 = array(
                                     'homework_evaluation_id' => $homework_evaluation_id,
                                     'file    ' => $value,
                                 );
-                                $data = $this->Common_model->data_insert('submitted_homework', $data1);
+                                $data = $this->CommonModel->data_insert('submitted_homework', $data1);
                             }
-                            $homework = $this->Homework_model->gethomeworkdetails($homeworkID);
+                            $homework = $this->HomeworkModel->gethomeworkdetails($homeworkID);
                             $title = 'Homework Submission';
                             if (!empty($homework)) {
                                 $message = "Dear {$homework[0]['staff_name']},\n\n Your homework with title {$homework[0]['title']}, has been submitted successfully by " . $studentData[0]['firstname'] . ' ' . $studentData[0]['lastname'] . "from class: " . $studentData[0]['Class_name'] . "(" . $studentData[0]['section'] . ")";
@@ -142,7 +142,7 @@ class Homeworksubbmission extends CI_Controller
             try{
                 $this->objOfJwt->DecodeToken($header['authorization']);
                 $id = $this->input->get('homework_id');
-                if ($result = $this->Homework_model->gethomeworkFullDetails($id)) {
+                if ($result = $this->HomeworkModel->gethomeworkFullDetails($id)) {
                 
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $result,"msg" => "Homework Details");

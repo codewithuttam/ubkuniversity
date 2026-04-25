@@ -15,12 +15,12 @@ class Transport extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Transport_model');
-        $this->load->model('FeesCollection_model');
-        $this->load->model('Common_model');
-        $this->load->model('Student_model');
-        $this->load->model('Notification_model');
-        $this->load->model('Branch_model');
+        $this->load->model('TransportModel');
+        $this->load->model('FeesCollectionModel');
+        $this->load->model('CommonModel');
+        $this->load->model('StudentModel');
+        $this->load->model('NotificationModel');
+        $this->load->model('BranchModel');
         $this->load->helper('notification_helper');
         $this->load->helper('Main_helper');
     }
@@ -57,7 +57,7 @@ class Transport extends CI_Controller
                         'fk_branchID' => $branchID,
                         'is_active' => 'yes'
                     );
-                    if ($data = $this->Common_model->data_insert('transport_route', $inserteddata)) {
+                    if ($data = $this->CommonModel->data_insert('transport_route', $inserteddata)) {
                         $inserteddata['id'] = $data;
                         http_response_code('200');
                         $arr = array(
@@ -110,7 +110,7 @@ class Transport extends CI_Controller
                     );
                     //echo "<pre>";
                     //print_r($inserted_data);exit;
-                    if ($data = $this->Common_model->data_update('transport_route', $inserted_data, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('transport_route', $inserted_data, array('id' => $params['id']))) {
                         $inserted_data['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array(
@@ -153,7 +153,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if (isset($all) && $all == 'YES') {
-                    if ($data = $this->Common_model->fetch_all_table_new('transport_route', array('fk_branchID' => $branchID))) {
+                    if ($data = $this->CommonModel->fetch_all_table_new('transport_route', array('fk_branchID' => $branchID))) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -164,7 +164,7 @@ class Transport extends CI_Controller
                     }
                     exit;
                 } else {
-                    $totalRows = $this->Common_model->getTotalRows('transport_route', $branchID);
+                    $totalRows = $this->CommonModel->getTotalRows('transport_route', $branchID);
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -181,7 +181,7 @@ class Transport extends CI_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->Common_model->fetch_all_table_Pagination('transport_route', array('fk_branchID' => $branchID), $perPage, $offset)) {
+                            if ($data = $this->CommonModel->fetch_all_table_Pagination('transport_route', array('fk_branchID' => $branchID), $perPage, $offset)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -221,7 +221,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('transport_route', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('transport_route', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -245,7 +245,7 @@ class Transport extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('transport_route', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('transport_route', array("id" => $id))) {
                     http_response_code('200');
                     //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     $arr = new stdClass;
@@ -270,7 +270,7 @@ class Transport extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('vehicle_routes', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('vehicle_routes', array("id" => $id))) {
                     http_response_code('200');
                     //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     $arr = new stdClass;
@@ -319,7 +319,7 @@ class Transport extends CI_Controller
                         'seating_capacity' => $params['seating_capacity'],
                         'fk_branchID' => $branchID
                     );
-                    if ($data = $this->Common_model->data_insert('vehicles', $inserteddata)) {
+                    if ($data = $this->CommonModel->data_insert('vehicles', $inserteddata)) {
                         $inserteddata['id'] = $data;
                         http_response_code('200');
                         $arr = array(
@@ -372,7 +372,7 @@ class Transport extends CI_Controller
                         'seating_capacity' => $params['seating_capacity'],
                         'note' => $params['note']
                     );
-                    if ($data = $this->Common_model->data_update('vehicles', $inserted_data, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('vehicles', $inserted_data, array('id' => $params['id']))) {
                         $inserted_data['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array(
@@ -414,7 +414,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if (isset($all) && $all == 'YES') {
-                    if ($data = $this->Common_model->getTotalRows('vehicles', $branchID)) {
+                    if ($data = $this->CommonModel->getTotalRows('vehicles', $branchID)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -425,7 +425,7 @@ class Transport extends CI_Controller
                     }
                     exit;
                 } else {
-                    $totalRows = $this->Common_model->getTotalRows('vehicles', $branchID);
+                    $totalRows = $this->CommonModel->getTotalRows('vehicles', $branchID);
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -442,7 +442,7 @@ class Transport extends CI_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->Common_model->fetch_all_table_Pagination('vehicles', array('fk_branchID' => $branchID), $perPage, $offset)) {
+                            if ($data = $this->CommonModel->fetch_all_table_Pagination('vehicles', array('fk_branchID' => $branchID), $perPage, $offset)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -482,7 +482,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('vehicles', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('vehicles', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -506,7 +506,7 @@ class Transport extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('vehicles', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('vehicles', array("id" => $id))) {
                     http_response_code('200');
                     //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     $arr = new stdClass;
@@ -556,9 +556,9 @@ class Transport extends CI_Controller
                         'rootCost' => $params['rootCost'],
                         'status' => 'Active'
                     );
-                    if ($id_data = $this->FeesCollection_model->add_receipt_transctions($student_transport_routes)) {
-                        $branchName = $this->Branch_model->getBranchDetails($branchID);
-                        $student_token = $this->Notification_model->getpushNotificationStudentTransportAndNameById($branchID, $params['student_id']);
+                    if ($id_data = $this->FeesCollectionModel->add_receipt_transctions($student_transport_routes)) {
+                        $branchName = $this->BranchModel->getBranchDetails($branchID);
+                        $student_token = $this->NotificationModel->getpushNotificationStudentTransportAndNameById($branchID, $params['student_id']);
                         if (count($student_token) > 0) {
                             $title = "Transport Assiged";
                             $routeCost = $params['rootCost'];
@@ -578,7 +578,7 @@ class Transport extends CI_Controller
                                 "message" => $message,
                                 "title" => $title
                             );
-                            $notificationID = $this->Common_model->data_insert('notification_table', $notification_data);
+                            $notificationID = $this->CommonModel->data_insert('notification_table', $notification_data);
                         }
                         http_response_code('200');
                         $arr = array(
@@ -632,7 +632,7 @@ class Transport extends CI_Controller
                         'service_push' => $service_push_json,
                         'status' => 'Active',
                     );
-                    if ($data = $this->Common_model->data_update('student_transport_routes', $data, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('student_transport_routes', $data, array('id' => $params['id']))) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -668,7 +668,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Transport_model->getRouteAssignStudentdatabyID($id)) {
+                if ($data = $this->TransportModel->getRouteAssignStudentdatabyID($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -703,7 +703,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                  $active_session=$jwtData['active_session'];
-                $totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID, $sectionID,$keyword = NULL,$active_session);
+                $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID,$keyword = null,$active_session);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -721,7 +721,7 @@ class Transport extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Transport_model->fetchrouteStudentList($branchID, $offset, $perPage, $classID, $sectionID)) {
+                        if ($data = $this->TransportModel->fetchrouteStudentList($branchID, $offset, $perPage, $classID, $sectionID)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -757,7 +757,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $data = $this->Transport_model->getrouteDropdown($branchID);
+                $data = $this->TransportModel->getrouteDropdown($branchID);
                 echo json_encode($data);
                 exit;
             } catch (Exception $e) {
@@ -784,7 +784,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $data = $this->Transport_model->getVehicleDropdown($branchID, $route_id);
+                $data = $this->TransportModel->getVehicleDropdown($branchID, $route_id);
                 echo json_encode($data);
                 exit;
             } catch (Exception $e) {
@@ -812,10 +812,10 @@ class Transport extends CI_Controller
                 }
                 $i = 1;
                 //$j=1;
-                if ($routes = $this->Transport_model->getvehicle_list_routes($branchID)) {
+                if ($routes = $this->TransportModel->getvehicle_list_routes($branchID)) {
                     foreach ($routes as $key => $route) {
                         $routes[$key]['index'] = $i;
-                        $vehicle_data = $this->Transport_model->getassignedVehicleTable($branchID, $route['vehicle_id']);
+                        $vehicle_data = $this->TransportModel->getassignedVehicleTable($branchID, $route['vehicle_id']);
                         //$vehicle_data[$key]['index']=$j;
                         $routes[$key]['children'] = $vehicle_data;
                         $i++;
@@ -864,7 +864,7 @@ class Transport extends CI_Controller
                             'vehicle_id' => $vehicle_id
                         );
                     //    print_r($assign_vehicle_routes);
-                        if ($this->Common_model->data_insert('vehicle_routes', $assign_vehicle_routes)) {
+                        if ($this->CommonModel->data_insert('vehicle_routes', $assign_vehicle_routes)) {
                             $all_assign = true;
                             //exit;
                         } else {
@@ -907,7 +907,7 @@ class Transport extends CI_Controller
                 $route_id = $this->input->get('route_id');
                 $session_id = $this->input->get('session_id');
 
-                if ($data = $this->Transport_model->getchechkedVehicleData($branchID, $route_id)) {
+                if ($data = $this->TransportModel->getchechkedVehicleData($branchID, $route_id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -939,7 +939,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $route_id = $this->input->get('route_id');
-                if ($data = $this->Transport_model->getvehicleListByRouteId($branchID, $route_id)) {
+                if ($data = $this->TransportModel->getvehicleListByRouteId($branchID, $route_id)) {
                     http_response_code('200');
                     $arr = $data;
                 } else {
@@ -972,7 +972,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $route_id = $this->input->get('route_id');
-                if ($data = $this->Transport_model->getvehicleListByRouteIdwithCount($branchID, $route_id)) {
+                if ($data = $this->TransportModel->getvehicleListByRouteIdwithCount($branchID, $route_id)) {
                     http_response_code('200');
                     $arr = $data;
                 } else {
@@ -1020,7 +1020,7 @@ class Transport extends CI_Controller
                         'branch_id' => $branchID,
                     );
 
-                    if ($data = $this->Common_model->data_insert('drivers', $driver_data)) {
+                    if ($data = $this->CommonModel->data_insert('drivers', $driver_data)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",);
                     } else {
@@ -1070,8 +1070,8 @@ class Transport extends CI_Controller
                         'image' => $this->input->post('file')
                     );
                     $images = $this->input->post('image');
-                    if($image = $this->Common_model->getimagebyID('image','drivers',array('id'=>$driver_id))){
-                        if($image[0]['image'] != " " || $image[0]['image'] != NULL){
+                    if($image = $this->CommonModel->getimagebyID('image','drivers',array('id'=>$driver_id))){
+                        if($image[0]['image'] != " " || $image[0]['image'] != null){
                             if($images != $image[0]['image']){
                                 $fileToDelete = 'uploads/staff/document/' . $image[0]['image'];
                                 if (file_exists($fileToDelete)) {
@@ -1080,7 +1080,7 @@ class Transport extends CI_Controller
                             }
                         }
                     }
-                    if ($data = $this->Common_model->data_update('drivers', $driver_data, array('id' => $driver_id))) {
+                    if ($data = $this->CommonModel->data_update('drivers', $driver_data, array('id' => $driver_id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => [$driver_data]);
                     } else {
@@ -1115,7 +1115,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('drivers', array("id" => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('drivers', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "visitor book");
                     echo json_encode($arr);
@@ -1141,15 +1141,15 @@ class Transport extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($image = $this->Common_model->getimagebyID('image','drivers',array('id'=>$id))){
-                    if($image[0]['image'] != " " || $image[0]['image'] != NULL){
+                if($image = $this->CommonModel->getimagebyID('image','drivers',array('id'=>$id))){
+                    if($image[0]['image'] != " " || $image[0]['image'] != null){
                         $fileToDelete = 'uploads/staff/document/' . $image[0]['image'];
                         if (file_exists($fileToDelete)) {
                             unlink($fileToDelete);
                         } 
                     }
                 }
-                if ($data = $this->Common_model->data_remove('drivers', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('drivers', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -1181,7 +1181,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->commonDropdown('drivers', array("branch_id" => $branchID), 'id as value,name as label')) {
+                if ($data = $this->CommonModel->commonDropdown('drivers', array("branch_id" => $branchID), 'id as value,name as label')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -1215,7 +1215,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount("drivers", array("branch_id" => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount("drivers", array("branch_id" => $branchID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1228,7 +1228,7 @@ class Transport extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetch_all_table_Pagination("drivers", array("branch_id" => $branchID), $perPage, $offset)) {
+                        if ($data = $this->CommonModel->fetch_all_table_Pagination("drivers", array("branch_id" => $branchID), $perPage, $offset)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -1273,7 +1273,7 @@ class Transport extends CI_Controller
                     'type' => $this->input->post('type'),
                     'fk_branchID' => $branchID
                 );
-                if ($this->Transport_model->assignRouteTime($routeTimeTable)) {
+                if ($this->TransportModel->assignRouteTime($routeTimeTable)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "msg" => "Route Time Assigned Successfully", "data" => [$routeTimeTable]);
                 } else {
@@ -1314,7 +1314,7 @@ class Transport extends CI_Controller
                     'fk_branchID' => $branchID
                 );
                 $conduction = array('id' => $this->input->post('id'));
-                if ($this->Common_model->data_update('vehicle_routes', $routeTimeTable, $conduction)) {
+                if ($this->CommonModel->data_update('vehicle_routes', $routeTimeTable, $conduction)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => [$routeTimeTable], "msg" => "Route Time Assigned Successfully");
                 } else {
@@ -1347,7 +1347,7 @@ class Transport extends CI_Controller
                 }
 
                 $conduction = array('id' => $id);
-                if ($this->Common_model->data_remove('vehicle_routes', $conduction)) {
+                if ($this->CommonModel->data_remove('vehicle_routes', $conduction)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "msg" => "Route Time Assigned Successfully");
                 } else {
@@ -1379,7 +1379,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 //$branchID=55;
-                if ($data = $this->Transport_model->assignRouteTimeList($branchID)) {
+                if ($data = $this->TransportModel->assignRouteTimeList($branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $data);
                 } else {
@@ -1412,7 +1412,7 @@ class Transport extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('vehicle_routes', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('vehicle_routes', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -1453,7 +1453,7 @@ class Transport extends CI_Controller
                     $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 } else {
                     $all_assign = false;
-                    //$this->Transport_model->deleteaddedStopage($route_id);
+                    //$this->TransportModel->deleteaddedStopage($route_id);
                     foreach ($params['stoppage'] as $key => $stoppage) {
                         $assign_route_stoppage = array(
                             'fk_route_id' => $route_id,
@@ -1461,7 +1461,7 @@ class Transport extends CI_Controller
                             'pickup_time' => $stoppage['pickTime'],
                             'drop_time' => $stoppage['drop_time'],
                         );
-                        if ($this->Common_model->data_insert('route_stoppage', $assign_route_stoppage)) {
+                        if ($this->CommonModel->data_insert('route_stoppage', $assign_route_stoppage)) {
                             $all_assign = true;
                         } else {
                             $all_assign = false;
@@ -1504,7 +1504,7 @@ class Transport extends CI_Controller
                 $route_id = $this->input->get('route_id');
                 $session_id = $this->input->get('session_id');
 
-                if ($data = $this->Transport_model->getrouteStoppageDatabyRouteID($route_id)) {
+                if ($data = $this->TransportModel->getrouteStoppageDatabyRouteID($route_id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -1539,11 +1539,11 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $academy_session_id = $this->input->get("session_id");
-                $route = $this->Transport_model->getroute($branchID);
+                $route = $this->TransportModel->getroute($branchID);
                 $i = 1;
                 foreach ($route as $key => $routes) {
                     $route[$key]['index'] = $i;
-                    if ($stoppage = $this->Transport_model->getrouteStoppageDatabyRouteID($routes['id'])) {
+                    if ($stoppage = $this->TransportModel->getrouteStoppageDatabyRouteID($routes['id'])) {
                         $route[$key]["children"] = $stoppage;
                     }
                     $i++;
@@ -1583,7 +1583,7 @@ class Transport extends CI_Controller
                 }
 
                 $route_id = $this->input->get('route_id');
-                $data = $this->Transport_model->getstoppageDropdown($route_id);
+                $data = $this->TransportModel->getstoppageDropdown($route_id);
                 echo json_encode($data);
                 exit;
             } catch (Exception $e) {
@@ -1613,7 +1613,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $vehicle_id = $this->input->get("id");
-                $data = $this->Transport_model->getstudentListbyvehicleID($vehicle_id);
+                $data = $this->TransportModel->getstudentListbyvehicleID($vehicle_id);
                 if (count($data) > 0) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $data);
@@ -1654,7 +1654,7 @@ class Transport extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 //$branchID=36;
-                $totalRows = $this->Transport_model->searchTransportfeesByClassDueDaterow($branchID, $year_month, $class, $section_id);
+                $totalRows = $this->TransportModel->searchTransportfeesByClassDueDaterow($branchID, $year_month, $class, $section_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1672,7 +1672,7 @@ class Transport extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         //echo $offset;exit;
-                        $getFeesDue = $this->Transport_model->searchTransportfeesByClassDueDate($branchID, $year_month, $class, $section_id, $offset, $perPage);
+                        $getFeesDue = $this->TransportModel->searchTransportfeesByClassDueDate($branchID, $year_month, $class, $section_id, $offset, $perPage);
                         if (count($getFeesDue) > 0) {
                             $arr = array(
                                 'Status' => "Success", "data" => $getFeesDue, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
@@ -1742,11 +1742,11 @@ class Transport extends CI_Controller
                 // $branchID= $jwtData['branchID'];
 
                 $academy_session_id = $this->input->get("session_id");
-                $session_details = $this->Common_model->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                 $session_end = $session_details[0]['end_date'];
                 $session_start = $session_details[0]['start_date'];
 
-                $student_data = $this->Transport_model->studentDetailsByClassSection($class = '', $section = '', $student_id, $branchID, $academy_session_id);
+                $student_data = $this->TransportModel->studentDetailsByClassSection($class = '', $section = '', $student_id, $branchID, $academy_session_id);
 
                 foreach ($student_data as &$student) {
                     $total_transportfees_due = 0;
@@ -1759,23 +1759,23 @@ class Transport extends CI_Controller
                     }
                     $startyearMonth = substr($session_start, 0, 7);
                     $endyearMonth = substr($session_end, 0, 7);
-                    if ($paid_fees = $this->Transport_model->getStudentPaidTansportFees($student_id, $branchID, $endyearMonth, $startyearMonth)) {
+                    if ($paid_fees = $this->TransportModel->getStudentPaidTansportFees($student_id, $branchID, $endyearMonth, $startyearMonth)) {
                         foreach ($paid_fees as $keys => $receipt) {
                             $total_paid_amount += $receipt['amount'];
                         }
                         $student["paid"] = $paid_fees;
                     } else {
-                        $student["paid"] = NULL;
+                        $student["paid"] = null;
                     }
 
-                    if ($due_fees = $this->Transport_model->getStudentDueTansportFees($student_id, $branchID, $startyearMonth, $student_data[0]['rootCost'])) {
+                    if ($due_fees = $this->TransportModel->getStudentDueTansportFees($student_id, $branchID, $startyearMonth, $student_data[0]['rootCost'])) {
                         foreach ($due_fees as $keys => $due) {
                             $total_transportfees_due += $due['amount'];
                         }
                         $student["due"] = $due_fees;
                     }
 
-                    if ($upcoming = $this->Transport_model->getStudentupcomingTansportFeess($student_id, $branchID, $endyearMonth, $student_data[0]['rootCost'])) {
+                    if ($upcoming = $this->TransportModel->getStudentupcomingTansportFeess($student_id, $branchID, $endyearMonth, $student_data[0]['rootCost'])) {
                         foreach ($upcoming as $keys => $upcomings) {
                             $total_upcoming_amount += $upcomings['amount'];
                         }
@@ -1804,7 +1804,7 @@ class Transport extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('student_transport_routes', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('student_transport_routes', array("id" => $id))) {
                     http_response_code('200');
                     //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     $arr = new stdClass;

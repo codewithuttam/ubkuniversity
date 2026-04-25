@@ -17,8 +17,8 @@ if (!defined('BASEPATH')) {
             $this->objOfJwt = new CreatorJwt();
            // header('Content-Type: application/json'); 
             //date_default_timezone_set("Asia/Kolkata");
-            $this->load->model('Notification_model');
-            $this->load->model('Common_model');
+            $this->load->model('NotificationModel');
+            $this->load->model('CommonModel');
             $this->load->helper('notification_helper');
 
             //header('Access-Control-Allow-Origin: *');
@@ -60,16 +60,16 @@ if (!defined('BASEPATH')) {
                             );
                             
 
-                            if ($notificationID = $this->Common_model->data_insert('messages',$notficationData)){
+                            if ($notificationID = $this->CommonModel->data_insert('messages',$notficationData)){
                                     if(is_array($params['student_ids']) && isset($params['student_ids']) && !empty($params['student_ids'])){
                                         foreach ($params['student_ids'] as $val) {
                                             $roledata = array(
                                                 'message_id' => $notificationID,
                                                 'student_id' => $val
                                             );
-                                            if($this->Common_model->data_insert('individual_message', $roledata))
+                                            if($this->CommonModel->data_insert('individual_message', $roledata))
                                             {
-                                                $studentToken = $this->Notification_model->getstudenttokenbystudentID($val,$branchID);
+                                                $studentToken = $this->NotificationModel->getstudenttokenbystudentID($val,$branchID);
                                                 $status = true;
                                                 $allStudentTokens = $studentToken;
                                             }
@@ -97,7 +97,7 @@ if (!defined('BASEPATH')) {
                                                 );
                                             // }
                                             
-                                            $notificationID = $this->Common_model->data_insert('notification_table',$notification_data);
+                                            $notificationID = $this->CommonModel->data_insert('notification_table',$notification_data);
                                         }
                                         http_response_code('200');
                                          $arr = array('Status' => "Success",'data' => [$params],"msg" => "Notification send successfully");
@@ -144,7 +144,7 @@ if (!defined('BASEPATH')) {
                     $perPage = $this->input->get('per_page');
                     $class_id=$this->input->get('class_id');
                     $section_id=$this->input->get('section_id');
-                    $totalRows = $this->Notification_model->messagetecherApp($staffID,$branchID,$class_id,$section_id); 
+                    $totalRows = $this->NotificationModel->messagetecherApp($staffID,$branchID,$class_id,$section_id); 
                     if($totalRows > $perPage ){
                         $totalPages = ceil($totalRows / $perPage);
                     }else{
@@ -161,7 +161,7 @@ if (!defined('BASEPATH')) {
                         );
                     } else{ 
                         $offset = ($page - 1) * $perPage; 
-                        if($data = $this->Notification_model->messagetecherApp($staffID,$branchID,$class_id,$section_id,$perPage,$offset))
+                        if($data = $this->NotificationModel->messagetecherApp($staffID,$branchID,$class_id,$section_id,$perPage,$offset))
                         {    
                             http_response_code('200');
                             $arr = array(
@@ -201,7 +201,7 @@ if (!defined('BASEPATH')) {
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $id = $this->input->get('id');  
-                    if ($result = $this->Notification_model->getstudentsfromMessageId($id,$staffID)) {
+                    if ($result = $this->NotificationModel->getstudentsfromMessageId($id,$staffID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $result,"msg" => "Here is the student list");
                     } else {
@@ -233,7 +233,7 @@ if (!defined('BASEPATH')) {
                     $class_id = $this->input->get('class_id');
 
                     $data = array();
-                    if($data['student'] = $this->Notification_model->studentlistwithCount($branchID,$section_id,$class_id)){    
+                    if($data['student'] = $this->NotificationModel->studentlistwithCount($branchID,$section_id,$class_id)){    
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -268,7 +268,7 @@ if (!defined('BASEPATH')) {
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page'); 
-                    $totalRows = $this->Notification_model->getstaffNotification($branchID,$staffID);
+                    $totalRows = $this->NotificationModel->getstaffNotification($branchID,$staffID);
                     if($totalRows > $perPage ){
                         $totalPages = ceil($totalRows / $perPage);
                     }else{
@@ -286,7 +286,7 @@ if (!defined('BASEPATH')) {
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if($data = $this->Notification_model->getstaffNotification($branchID,$staffID,$offset,$perPage)){    
+                            if($data = $this->NotificationModel->getstaffNotification($branchID,$staffID,$offset,$perPage)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",

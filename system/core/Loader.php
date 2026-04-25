@@ -190,7 +190,7 @@ class CI_Loader {
 	 * @param	string	$object_name	An optional object name to assign to
 	 * @return	object
 	 */
-	public function library($library, $params = NULL, $object_name = NULL)
+	public function library($library, $params = null, $object_name = null)
 	{
 		if (empty($library))
 		{
@@ -213,9 +213,9 @@ class CI_Loader {
 			return $this;
 		}
 
-		if ($params !== NULL && ! is_array($params))
+		if ($params !== null && ! is_array($params))
 		{
-			$params = NULL;
+			$params = null;
 		}
 
 		$this->_ci_load_library($library, $params, $object_name);
@@ -376,13 +376,13 @@ class CI_Loader {
 	 * @return	object|bool	Database object if $return is set to TRUE,
 	 *					FALSE on failure, CI_Loader instance in any other case
 	 */
-	public function database($params = '', $return = FALSE, $query_builder = NULL)
+	public function database($params = '', $return = FALSE, $query_builder = null)
 	{
 		// Grab the super object
 		$CI =& get_instance();
 
 		// Do we even need to load the database class?
-		if ($return === FALSE && $query_builder === NULL && isset($CI->db) && is_object($CI->db) && ! empty($CI->db->conn_id))
+		if ($return === FALSE && $query_builder === null && isset($CI->db) && is_object($CI->db) && ! empty($CI->db->conn_id))
 		{
 			return FALSE;
 		}
@@ -412,7 +412,7 @@ class CI_Loader {
 	 * @param	bool	$return	Whether to return the DB Utilities class object or not
 	 * @return	object
 	 */
-	public function dbutil($db = NULL, $return = FALSE)
+	public function dbutil($db = null, $return = FALSE)
 	{
 		$CI =& get_instance();
 
@@ -444,7 +444,7 @@ class CI_Loader {
 	 * @param	bool	$return	Whether to return the DB Forge class object or not
 	 * @return	object
 	 */
-	public function dbforge($db = NULL, $return = FALSE)
+	public function dbforge($db = null, $return = FALSE)
 	{
 		$CI =& get_instance();
 		if ( ! is_object($db) OR ! ($db instanceof CI_DB))
@@ -563,11 +563,11 @@ class CI_Loader {
 	 * Check if a variable is set and retrieve it.
 	 *
 	 * @param	string	$key	Variable name
-	 * @return	mixed	The variable or NULL if not found
+	 * @return	mixed	The variable or null if not found
 	 */
 	public function get_var($key)
 	{
-		return isset($this->_ci_cached_vars[$key]) ? $this->_ci_cached_vars[$key] : NULL;
+		return isset($this->_ci_cached_vars[$key]) ? $this->_ci_cached_vars[$key] : null;
 	}
 
 	// --------------------------------------------------------------------
@@ -723,7 +723,7 @@ class CI_Loader {
 	 * @return	object|bool	Object or FALSE on failure if $library is a string
 	 *				and $object_name is set. CI_Loader instance otherwise.
 	 */
-	public function driver($library, $params = NULL, $object_name = NULL)
+	public function driver($library, $params = null, $object_name = null)
 	{
 		if (is_array($library))
 		{
@@ -1016,7 +1016,7 @@ class CI_Loader {
 	 * @param	string	$object_name	Optional object name to assign to
 	 * @return	void
 	 */
-	protected function _ci_load_library($class, $params = NULL, $object_name = NULL)
+	protected function _ci_load_library($class, $params = null, $object_name = null)
 	{
 		// Get the class name, and while we're at it trim any slashes.
 		// The directory path can be included as part of the class name,
@@ -1193,15 +1193,15 @@ class CI_Loader {
 	 * @param	string		$prefix		Class name prefix
 	 * @param	array|null|bool	$config		Optional configuration to pass to the class constructor:
 	 *						FALSE to skip;
-	 *						NULL to search in config paths;
+	 *						null to search in config paths;
 	 *						array containing configuration data
 	 * @param	string		$object_name	Optional object name to assign to
 	 * @return	void
 	 */
-	protected function _ci_init_library($class, $prefix, $config = FALSE, $object_name = NULL)
+	protected function _ci_init_library($class, $prefix, $config = FALSE, $object_name = null)
 	{
 		// Is there an associated config file for this class? Note: these should always be lowercase
-		if ($config === NULL)
+		if ($config === null)
 		{
 			// Fetch the config paths containing any package paths
 			$config_component = $this->_ci_get_component('config');

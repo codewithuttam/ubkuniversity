@@ -474,7 +474,7 @@ class FontMetrics
 
         /* Allow calling for various fonts in search path. Therefore not immediately
          * return replacement on non match.
-         * Only when called with NULL try replacement.
+         * Only when called with null try replacement.
          * When this is also missing there is really trouble.
          * If only the subtype fails, nevertheless return failure.
          * Only on checking the fallback font, check various subtypes on same font.

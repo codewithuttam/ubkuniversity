@@ -14,9 +14,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();;
-            $this->load->model('Student_model');
-            $this->load->model('Transport_model');
-            $this->load->model('Common_model');
+            $this->load->model('StudentModel');
+            $this->load->model('TransportModel');
+            $this->load->model('CommonModel');
              $this->load->helper('main_helper');
              $this->load->helper('fees_helper');
         }
@@ -45,8 +45,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $duration= $this->input->get("duration");
                     $session_start =$duration[0];
                     $session_end =$duration[1];
-                    $student_data = $this->Transport_model->studentDetailsByClassSection($class, $section, $student_id,$branchID,$academy_session_id);
-                    $session_details = $this->Common_model->fetch_all_table_new('academy_years',array('id'=>$academy_session_id));
+                    $student_data = $this->TransportModel->studentDetailsByClassSection($class, $section, $student_id,$branchID,$academy_session_id);
+                    $session_details = $this->CommonModel->fetch_all_table_new('academy_years',array('id'=>$academy_session_id));
                     $academic_session_end= $session_details[0]['end_date'];
                     foreach ($student_data as &$student) {
                         $total_transportfees_due = 0;
@@ -59,7 +59,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         }
                         $startyearMonth = substr($session_start, 0, 7);
                         $endyearMonth = substr($session_end, 0, 7);
-                        if ($paid_fees = $this->Transport_model->getStudentPaidTansportFees($student['student_id'], $branchID, $endyearMonth, $startyearMonth)) {
+                        if ($paid_fees = $this->TransportModel->getStudentPaidTansportFees($student['student_id'], $branchID, $endyearMonth, $startyearMonth)) {
                             foreach ($paid_fees as  $receipt) {
                                 $total_paid_amount += $receipt['amount'];
                             }
@@ -68,7 +68,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         }else{
                             $student["paid"] = null;
                         }
-                        if ($due_fees = $this->Transport_model->getStudentDueTansportFees($student['student_id'], $branchID,$startyearMonth,$student['rootCost'])) {
+                        if ($due_fees = $this->TransportModel->getStudentDueTansportFees($student['student_id'], $branchID,$startyearMonth,$student['rootCost'])) {
                             foreach ($due_fees as  $due) {
                                 $total_transportfees_due += $due['amount'];
                             }
@@ -78,7 +78,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         {
                             $endyearMonth = $academic_session_end;
                         }
-                        if ($upcoming = $this->Transport_model->getStudentupcomingTansportFeess($student['student_id'], $branchID,$endyearMonth,$student['rootCost'])) {
+                        if ($upcoming = $this->TransportModel->getStudentupcomingTansportFeess($student['student_id'], $branchID,$endyearMonth,$student['rootCost'])) {
                             foreach ($upcoming as $upcomings) {
                                 $total_upcoming_amount += $upcomings['amount'];
                             }

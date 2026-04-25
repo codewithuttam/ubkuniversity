@@ -142,7 +142,7 @@ class StreamConnection extends AbstractConnection
         }
 
         if (isset($parameters->persistent)) {
-            if (false !== $persistent = filter_var($parameters->persistent, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)) {
+            if (false !== $persistent = filter_var($parameters->persistent, FILTER_VALIDATE_BOOLEAN, FILTER_null_ON_FAILURE)) {
                 $flags |= STREAM_CLIENT_PERSISTENT;
 
                 if ($persistent === null) {
@@ -170,7 +170,7 @@ class StreamConnection extends AbstractConnection
         $flags = STREAM_CLIENT_CONNECT;
 
         if (isset($parameters->persistent)) {
-            if (false !== $persistent = filter_var($parameters->persistent, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)) {
+            if (false !== $persistent = filter_var($parameters->persistent, FILTER_VALIDATE_BOOLEAN, FILTER_null_ON_FAILURE)) {
                 $flags |= STREAM_CLIENT_PERSISTENT;
 
                 if ($persistent === null) {

@@ -14,8 +14,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('AdmissionReport_model');
-            $this->load->model('Common_model');
+            $this->load->model('AdmissionReportModel');
+            $this->load->model('CommonModel');
              $this->load->helper('main_helper');
              $this->load->helper('fees_helper');
         }
@@ -40,7 +40,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $section=   $this->input->get('section'); 
                     $duration=  $this->input->get('duration');
                     $student_id= $this->input->get("student_id");
-                    $admission_report = $this->AdmissionReport_model->AdmissionReports($branchID,$duration,$academy_session_id,$class,$section,$student_id);
+                    $admission_report = $this->AdmissionReportModel->AdmissionReports($branchID,$duration,$academy_session_id,$class,$section,$student_id);
                     if($admission_report)
                     {    $grand_total = count($admission_report);
                         http_response_code('200');
@@ -78,7 +78,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $section=   $this->input->get('section'); 
                     $duration=  $this->input->get('duration');
                     $student_id= $this->input->get("student_id");
-                    $admission_report = $this->AdmissionReport_model->medicalReport($branchID,$duration,$academy_session_id,$class,$section,$student_id);
+                    $admission_report = $this->AdmissionReportModel->medicalReport($branchID,$duration,$academy_session_id,$class,$section,$student_id);
                     if($admission_report)
                     {    $grand_total = count($admission_report);
                         http_response_code('200');
@@ -111,7 +111,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }else{
                         $branchID = $jwtData['branchID'];
                     }
-                    $admission_report = $this->AdmissionReport_model->MonthlyAdmissionCount($branchID);
+                    $admission_report = $this->AdmissionReportModel->MonthlyAdmissionCount($branchID);
                     
                     echo json_encode($admission_report);
                 }

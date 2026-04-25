@@ -30,7 +30,7 @@ class SourceTag extends Tag
     protected $startingLine = 1;
 
     /** 
-     * @var int|null The number of lines, relative to the starting line. NULL
+     * @var int|null The number of lines, relative to the starting line. null
      *     means "to the end".
      */
     protected $lineCount = null;
@@ -111,7 +111,7 @@ class SourceTag extends Tag
     /**
      * Returns the number of lines.
      *
-     * @return int|null The number of lines, relative to the starting line. NULL
+     * @return int|null The number of lines, relative to the starting line. null
      *     means "to the end".
      */
     public function getLineCount()
@@ -123,7 +123,7 @@ class SourceTag extends Tag
      * Sets the number of lines.
      * 
      * @param int|null $lineCount The new number of lines, relative to the
-     *     starting line. NULL means "to the end".
+     *     starting line. null means "to the end".
      * 
      * @return $this
      */

@@ -141,7 +141,7 @@ if ( ! function_exists('hash_pbkdf2'))
 			else
 			{
 				trigger_error('hash_pbkdf2() expects parameter 4 to be long, '.$type.' given', E_USER_WARNING);
-				return NULL;
+				return null;
 			}
 		}
 
@@ -165,7 +165,7 @@ if ( ! function_exists('hash_pbkdf2'))
 			else
 			{
 				trigger_error('hash_pbkdf2() expects parameter 5 to be long, '.$type.' given', E_USER_WARNING);
-				return NULL;
+				return null;
 			}
 		}
 
@@ -176,8 +176,8 @@ if ( ! function_exists('hash_pbkdf2'))
 		}
 
 		$hash_length = defined('MB_OVERLOAD_STRING')
-			? mb_strlen(hash($algo, NULL, TRUE), '8bit')
-			: strlen(hash($algo, NULL, TRUE));
+			? mb_strlen(hash($algo, null, TRUE), '8bit')
+			: strlen(hash($algo, null, TRUE));
 		empty($length) && $length = $hash_length;
 
 		// Pre-hash password inputs longer than the algorithm's block size

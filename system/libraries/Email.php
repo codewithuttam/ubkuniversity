@@ -477,10 +477,10 @@ class CI_Email {
 	 *
 	 * @param	string	$from
 	 * @param	string	$name
-	 * @param	string	$return_path = NULL	Return-Path
+	 * @param	string	$return_path = null	Return-Path
 	 * @return	CI_Email
 	 */
-	public function from($from, $name = '', $return_path = NULL)
+	public function from($from, $name = '', $return_path = null)
 	{
 		if (preg_match('/\<(.*)\>/', $from, $match))
 		{
@@ -699,11 +699,11 @@ class CI_Email {
 	 *
 	 * @param	string	$file	Can be local path, URL or buffered content
 	 * @param	string	$disposition = 'attachment'
-	 * @param	string	$newname = NULL
+	 * @param	string	$newname = null
 	 * @param	string	$mime = ''
 	 * @return	CI_Email
 	 */
-	public function attach($file, $disposition = '', $newname = NULL, $mime = '')
+	public function attach($file, $disposition = '', $newname = null, $mime = '')
 	{
 		if ($mime === '')
 		{
@@ -1121,7 +1121,7 @@ class CI_Email {
 	 * @param	int	line-length limit
 	 * @return	string
 	 */
-	public function word_wrap($str, $charlim = NULL)
+	public function word_wrap($str, $charlim = null)
 	{
 		// Set the character limit, if not already present
 		if (empty($charlim))
@@ -1362,7 +1362,7 @@ class CI_Email {
 			case 'html-attach':
 
 				$alt_boundary = uniqid('B_ALT_');
-				$last_boundary = NULL;
+				$last_boundary = null;
 
 				if ($this->_attachments_have_multipart('mixed'))
 				{
@@ -2475,7 +2475,7 @@ class CI_Email {
 	 * @param	int	$length
 	 * @return	string
 	 */
-	protected static function substr($str, $start, $length = NULL)
+	protected static function substr($str, $start, $length = null)
 	{
 		if (self::$func_overload)
 		{

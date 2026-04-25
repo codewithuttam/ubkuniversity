@@ -12,9 +12,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('GeneralSetting_model');
-            $this->load->model('Common_model');
-            $this->load->model('Academy_model');
+            $this->load->model('GeneralSettingModel');
+            $this->load->model('CommonModel');
+            $this->load->model('AcademyModel');
 
         }
 
@@ -38,7 +38,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'duration' => $params['duration'],
                             'description' => $params['description'],
                         );
-                        if ($data = $this->Common_model->data_insert('topics', $insert_array)){
+                        if ($data = $this->CommonModel->data_insert('topics', $insert_array)){
                             $insert_array['id'] = $data;
                             http_response_code('200');    
                             $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Module added Successfully");
@@ -79,7 +79,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'duration' => $params['duration'],
                             'description' => $params['description'],
                         );
-                        if($this->Common_model->data_update('topics',$insert_array,array('id'=>$params['id']))){
+                        if($this->CommonModel->data_update('topics',$insert_array,array('id'=>$params['id']))){
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => [$params],"msg" => "Module updated Successfully"
                             );
@@ -105,7 +105,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data = $this->Common_model->data_remove('topics',array("id" => $id))){
+                    if($data = $this->CommonModel->data_remove('topics',array("id" => $id))){
                         http_response_code('200');
                         $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     }else{
@@ -142,7 +142,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    $totalRows = $this->GeneralSetting_model->getTotalRowsofTopicstable($branchID,$module_id); 
+                    $totalRows = $this->GeneralSettingModel->getTotalRowsofTopicstable($branchID,$module_id); 
                     // echo $totalRows;exit;
                     if($totalRows > $perPage ){
                         $totalPages = ceil($totalRows / $perPage);
@@ -160,7 +160,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if($data = $this->GeneralSetting_model->getTotalRowsofTopicstable($branchID,$module_id,$offset,$perPage)){    
+                            if($data = $this->GeneralSettingModel->getTotalRowsofTopicstable($branchID,$module_id,$offset,$perPage)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -199,7 +199,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if ($data = $this->GeneralSetting_model->gettopicDatabyID($id))
+                    if ($data = $this->GeneralSettingModel->gettopicDatabyID($id))
                     {    
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,"msg" => "Here is your Topic data");
@@ -260,7 +260,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                             'duration' => $val['duration']
                                         );
                                         //print_r($arr_new);exit;
-                                        if($data=$this->Common_model->data_insert('topics',$topics_Data))
+                                        if($data=$this->CommonModel->data_insert('topics',$topics_Data))
                                         {
                                             http_response_code('200');
                                             $arr = array(
@@ -334,7 +334,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'title' => $params['title'],
                             'fk_branchID' =>$branchID,
                         );
-                        if ($data = $this->Common_model->data_insert('module', $insert_array)){
+                        if ($data = $this->CommonModel->data_insert('module', $insert_array)){
                             $insert_array['id'] = $data;
                             http_response_code('200');    
                             $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Module added Successfully");
@@ -381,7 +381,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'section' => $params['section'],
                             'title' => $params['title'],
                         );
-                        if($data = $this->Common_model->data_update('module',$insert_array,array('id'=>$params['id']))){
+                        if($data = $this->CommonModel->data_update('module',$insert_array,array('id'=>$params['id']))){
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => [$params],"msg" => "Module updated Successfully"
                             );
@@ -407,7 +407,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data = $this->Common_model->data_remove('module',array("id" => $id))){
+                    if($data = $this->CommonModel->data_remove('module',array("id" => $id))){
                         http_response_code('200');
                         $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     }else{
@@ -446,7 +446,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    $totalRows = $this->GeneralSetting_model->getTotalRowsofTopictable($branchID,$class,$subject,$section); 
+                    $totalRows = $this->GeneralSettingModel->getTotalRowsofTopictable($branchID,$class,$subject,$section); 
                     // echo $totalRows;exit;
                     if($totalRows > $perPage ){
                         $totalPages = ceil($totalRows / $perPage);
@@ -465,7 +465,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if($data = $this->GeneralSetting_model->getTotalRowsofTopictable($branchID,$class,$subject,$section,$offset,$perPage)){    
+                            if($data = $this->GeneralSettingModel->getTotalRowsofTopictable($branchID,$class,$subject,$section,$offset,$perPage)){    
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -504,7 +504,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if ($data = $this->Common_model->showalldata('module',$id,$branchID))
+                    if ($data = $this->CommonModel->showalldata('module',$id,$branchID))
                     {    
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $data,"msg" => "Here is your Topic data");
@@ -541,7 +541,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $class = $this->input->get('class_id');
                     $subject = $this->input->get('subject_id');
                     $section = $this->input->get('section_id');
-                    if($data = $this->GeneralSetting_model->getmoduleDropdown($branchID,$class,$subject,$section))
+                    if($data = $this->GeneralSettingModel->getmoduleDropdown($branchID,$class,$subject,$section))
                     {
                         http_response_code('200');
                         echo json_encode($data);exit;
@@ -576,7 +576,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $branchID = $jwtData['branchID'];
                     }
                     $module = $this->input->get('module');
-                    if($data = $this->GeneralSetting_model->gettopicsbyModeulID($module))
+                    if($data = $this->GeneralSettingModel->gettopicsbyModeulID($module))
                     {
                         http_response_code('200');
                         $arr = array('Status' => "Failed",'data' => $data,'msg' => "Topic data found.");
@@ -618,7 +618,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 $branchID = $jwtData['branchID'];
                             }
                             $all_assigned = false;
-                            if($data = $this->GeneralSetting_model->checkmoduleTimetable($params['module_id']))
+                            if($data = $this->GeneralSettingModel->checkmoduleTimetable($params['module_id']))
                             {
                                 foreach($params['topic'] as $key => $value)
                                 {
@@ -630,7 +630,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                         'staff_id' => $value['staff_id'],
                                         'date' => $value['date']
                                     );
-                                    if ($this->Common_model->data_insert('topic_timetable',$insert_array))
+                                    if ($this->CommonModel->data_insert('topic_timetable',$insert_array))
                                     {
                                         $all_assigned=true;
                                     }else{
@@ -684,7 +684,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             'title' => $params['title'],
                             'fk_branchID' => $branchID,
                         );
-                        if ($data = $this->Common_model->data_insert('topic_reminder', $insert_array)){
+                        if ($data = $this->CommonModel->data_insert('topic_reminder', $insert_array)){
                             $insert_array['id'] = $data;
                             http_response_code('200');    
                             $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Module added Successfully");
@@ -728,7 +728,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             $insert_array = array(
                                 'title' => $params['title'],
                             );
-                            if($data = $this->Common_model->data_update('topic_reminder',$insert_array,array('id'=>$params['id']))){
+                            if($data = $this->CommonModel->data_update('topic_reminder',$insert_array,array('id'=>$params['id']))){
                                 http_response_code('200');
                                 $arr = array('Status' => "Success",'data' => [$params],"msg" => "Module updated Successfully"
                                 );
@@ -754,7 +754,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $header= $this->input->request_headers();
                     try{    
                         $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                        if($data = $this->Common_model->data_remove('topic_reminder',array("id" => $id))){
+                        if($data = $this->CommonModel->data_remove('topic_reminder',array("id" => $id))){
                             http_response_code('200');
                             $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                         }else{
@@ -791,7 +791,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             $staffID = $jwtData['ID'];
                             $branchID = $jwtData['branchID'];
                         }
-                        $totalRows = $this->Common_model->fetch_all_table_RowCount('topic_reminder',array("fk_branchID" => $branchID)); 
+                        $totalRows = $this->CommonModel->fetch_all_table_RowCount('topic_reminder',array("fk_branchID" => $branchID)); 
                         // echo $totalRows;exit;
                         if($totalRows > $perPage ){
                             $totalPages = ceil($totalRows / $perPage);
@@ -809,7 +809,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 );
                             } else {
                                 $offset = ($page - 1) * $perPage;
-                                if($data = $this->Common_model->fetch_all_table_Pagination('topic_reminder',array("fk_branchID" => $branchID),$perPage,$offset)){    
+                                if($data = $this->CommonModel->fetch_all_table_Pagination('topic_reminder',array("fk_branchID" => $branchID),$perPage,$offset)){    
                                     http_response_code('200');
                                     $arr = array(
                                         'Status' => "Success",
@@ -848,7 +848,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             $staffID = $jwtData['ID'];
                             $branchID = $jwtData['branchID'];
                         }
-                        if ($data = $this->Common_model->showalldata('topic_reminder',$id,$branchID))
+                        if ($data = $this->CommonModel->showalldata('topic_reminder',$id,$branchID))
                         {    
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => $data,"msg" => "Here is your Topic data");
@@ -887,7 +887,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
                         }else{
                             $all_assigned=false;
-                            if ($this->GeneralSetting_model->existTopicReminder($branchID))
+                            if ($this->GeneralSettingModel->existTopicReminder($branchID))
                             {
                                 foreach($params['reminder_id'] as $value)
                                 {
@@ -898,7 +898,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                         'email' => $params['is_email'],
                                         'notification    ' => $params['is_push_notification'],
                                     );
-                                    if ($this->Common_model->data_insert('topic_reminder',$insert_array))
+                                    if ($this->CommonModel->data_insert('topic_reminder',$insert_array))
                                     {
                                         $all_assigned=true;
                                     }else{
@@ -942,7 +942,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
-                    if($data = $this->Academy_model->getteacher($branchID))
+                    if($data = $this->AcademyModel->getteacher($branchID))
                     {
                         http_response_code('200');
                         echo json_encode($data);exit;

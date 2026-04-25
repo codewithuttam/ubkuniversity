@@ -67,11 +67,11 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 	);
 
 	/**
-	 * NULL value representation in CREATE/ALTER TABLE statements
+	 * null value representation in CREATE/ALTER TABLE statements
 	 *
 	 * @var	string
 	 */
-	protected $_null		= 'NULL';
+	protected $_null		= 'null';
 
 	// --------------------------------------------------------------------
 
@@ -157,8 +157,8 @@ class CI_DB_pdo_firebird_forge extends CI_DB_pdo_forge {
 
 			if (isset($field[$i]['null']))
 			{
-				$sqls[] = 'UPDATE "RDB$RELATION_FIELDS" SET "RDB$NULL_FLAG" = '
-					.($field[$i]['null'] === TRUE ? 'NULL' : '1')
+				$sqls[] = 'UPDATE "RDB$RELATION_FIELDS" SET "RDB$null_FLAG" = '
+					.($field[$i]['null'] === TRUE ? 'null' : '1')
 					.' WHERE "RDB$FIELD_NAME" = '.$this->db->escape($field[$i]['name'])
 					.' AND "RDB$RELATION_NAME" = '.$this->db->escape($table);
 			}

@@ -14,8 +14,8 @@ class LibraryReport extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Common_model');
-        $this->load->model('Library_model');
+        $this->load->model('CommonModel');
+        $this->load->model('LibraryModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
     }
@@ -41,7 +41,7 @@ class LibraryReport extends CI_Controller
                     $section= $this->input->get("section");
                     $student_id= $this->input->get("student_id");
                     $duration= $this->input->get("duration");
-                    $libary_reports =  $this->Library_model->libraryReport($branchID,$academy_session_id,$student_id,$duration,$class,$section); 
+                    $libary_reports =  $this->LibraryModel->libraryReport($branchID,$academy_session_id,$student_id,$duration,$class,$section); 
                    
                     
                     if($libary_reports)

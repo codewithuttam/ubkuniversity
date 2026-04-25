@@ -7,7 +7,7 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('StudentApp_model');
+            $this->load->model('StudentAppModel');
         }
         public function StudentLogin()
         {
@@ -30,10 +30,10 @@
                 }elseif(empty($sub_domain)){
                     $arr = array('status' => 400, 'message' => 'please enter School code');
                 }else{
-                 if($schema_name = $this->StudentApp_model->getSchema($sub_domain)){
-                    if (!$this->StudentApp_model->connectTenantDatabase($schema_name)) {
+                 if($schema_name = $this->StudentAppModel->getSchema($sub_domain)){
+                    if (!$this->StudentAppModel->connectTenantDatabase($schema_name)) {
                         $arr = array('Status' => "Failed",'data' => [],"msg" => "Unable to connect school database");
-                    } elseif ($data = $this->StudentApp_model->studentLogin($user_id,$password,$sub_domain)) {
+                    } elseif ($data = $this->StudentAppModel->studentLogin($user_id,$password,$sub_domain)) {
                         if($data == 'nouser'){
                             $arr = array('Status' => "Failed",'data' => [],"msg" => "User not found");
                         }else{
@@ -79,7 +79,7 @@
                         "msg"=>"Please enter your username"
                     );
                 } else {
-                    if($studentDetails = $this->StudentApp_model->usernumbercheck($userNAME)){
+                    if($studentDetails = $this->StudentAppModel->usernumbercheck($userNAME)){
                         $arr= array(
                             'Status'=>"Success",
                             'data'=>$studentDetails,
@@ -119,7 +119,7 @@
                     if ($new_password == $new_password2)
                     {
                         $newPasswordArray = array('password' => $new_password2);
-                        if($data = $this->StudentApp_model->changepassword($userID, $newPasswordArray)){
+                        if($data = $this->StudentAppModel->changepassword($userID, $newPasswordArray)){
                             $arr= array(
                                 'Status'=>"Success",
                                 'data'=>$data,
@@ -167,7 +167,7 @@
                         $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                         $studentID = $jwtData['ID'];
                         $newPasswordArray = array('password' => $new_password2);
-                        if($data = $this->StudentApp_model->studentresetPassword($studentID,$newPasswordArray,$oldpassword))
+                        if($data = $this->StudentAppModel->studentresetPassword($studentID,$newPasswordArray,$oldpassword))
                         {    http_response_code('200');
                             $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Password Reset Successfuly");
                         } else {

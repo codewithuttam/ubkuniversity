@@ -6,8 +6,8 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Student_model');
-            $this->load->model('Notification_model');
+            $this->load->model('StudentModel');
+            $this->load->model('NotificationModel');
         }
 
         public function index()
@@ -25,7 +25,7 @@
                         $branchID = $jwtData['branchID'];
                         $page = $this->input->get('page');
                         $perPage = $this->input->get('per_page'); 
-                        $totalRows = $this->Notification_model->getstudentNotification($branchID,$studentID);
+                        $totalRows = $this->NotificationModel->getstudentNotification($branchID,$studentID);
                         if($totalRows > $perPage ){
                             $totalPages = ceil($totalRows / $perPage);
                         }else{
@@ -43,7 +43,7 @@
                             } else {
                                 $offset = ($page - 1) * $perPage;
                                 $header = $this->input->request_headers();
-                                if($data = $this->Notification_model->getstudentNotification($branchID,$studentID,$offset,$perPage)){    
+                                if($data = $this->NotificationModel->getstudentNotification($branchID,$studentID,$offset,$perPage)){    
                                     http_response_code('200');
                                     $arr = array(
                                         'Status' => "Success",

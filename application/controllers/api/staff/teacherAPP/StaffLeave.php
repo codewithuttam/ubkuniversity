@@ -14,8 +14,8 @@ class StaffLeave extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Common_model');
-        $this->load->model('HumanResource_model');
+        $this->load->model('CommonModel');
+        $this->load->model('HumanResourceModel');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
         //header('Access-Control-Max-Age: 1000');
@@ -33,7 +33,7 @@ class StaffLeave extends CI_Controller
             {
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $branchID = $jwtData['branchID'];
-                if($data = $this->Common_model->commonDropdown('leave_types',array("fk_branchID" => $branchID),"id as value,type as label"))
+                if($data = $this->CommonModel->commonDropdown('leave_types',array("fk_branchID" => $branchID),"id as value,type as label"))
                 {
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data);
@@ -62,7 +62,7 @@ class StaffLeave extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $branchID = $jwtData['branchID'];
                 $staffID = $jwtData['ID'];
-                if($data = $this->Staff_model->fetchleavetyperequest($staffID,$params['leave_type_id']))
+                if($data = $this->StaffModel->fetchleavetyperequest($staffID,$params['leave_type_id']))
                 {
                     http_response_code('200');
                     $arr = array(
@@ -117,12 +117,12 @@ class StaffLeave extends CI_Controller
                         'employee_remark' => $params['reason'],
                         'document_file' => $params['file']
                     );
-                    if ($data = $this->Common_model->data_insert('staff_leave_request', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('staff_leave_request', $insert_array)) {
                         $leave = array(
                             'staff_id' => $staffID,
                             'leave_type_id' =>$params['leave_type']
                         );
-                        if($this->Common_model->data_insert('staff_leave_details', $leave))
+                        if($this->CommonModel->data_insert('staff_leave_details', $leave))
                         {
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => $data,"msg" => "leave  added Successfully");
@@ -155,7 +155,7 @@ class StaffLeave extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $branchID = $jwtData['branchID'];
                 $staffID = $jwtData['ID'];
-                $totalRows = $this->HumanResource_model->fetchleaveapplytables($branchID,$staffID); 
+                $totalRows = $this->HumanResourceModel->fetchleaveapplytables($branchID,$staffID); 
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
@@ -168,7 +168,7 @@ class StaffLeave extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if($data = $this->HumanResource_model->fetchleaveapplytables($branchID,$staffID,$offset,$perPage))
+                        if($data = $this->HumanResourceModel->fetchleaveapplytables($branchID,$staffID,$offset,$perPage))
                         {    
                             http_response_code('200');
                             $arr = array(

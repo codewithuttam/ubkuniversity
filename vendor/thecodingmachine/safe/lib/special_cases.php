@@ -111,7 +111,7 @@ function apcu_fetch($key)
  *
  * When using the deprecated e modifier, this function escapes
  * some characters (namely ', ",
- * \ and NULL) in the strings that replace the
+ * \ and null) in the strings that replace the
  * backreferences. This is done to ensure that no syntax errors arise
  * from backreference usage with either single or double quotes (e.g.
  * 'strlen(\'$1\')+strlen("$2")'). Make sure you are
@@ -160,7 +160,7 @@ function preg_replace($pattern, $replacement, $subject, int $limit = -1, ?int &$
  * @param int $options options is a bitwise disjunction of the flags
  * OPENSSL_RAW_DATA and
  * OPENSSL_ZERO_PADDING.
- * @param string $iv A non-NULL Initialization Vector.
+ * @param string $iv A non-null Initialization Vector.
  * @param string $tag The authentication tag passed by reference when using AEAD cipher mode (GCM or CCM).
  * @param string $aad Additional authentication data.
  * @param int $tag_length The length of the authentication tag. Its value can be between 4 and 16 for GCM mode.
@@ -383,7 +383,7 @@ function fputcsv($stream, array $fields, string $separator = ",", string $enclos
  * unless the split would occur inside an enclosure.
  *
  * Omitting this parameter (or setting it to 0,
- * or NULL in PHP 8.0.0 or later) the maximum line length is not limited,
+ * or null in PHP 8.0.0 or later) the maximum line length is not limited,
  * which is slightly slower.
  * @param string $separator The optional separator parameter sets the field separator (one single-byte character only).
  * @param string $enclosure The optional enclosure parameter sets the field enclosure character (one single-byte character only).

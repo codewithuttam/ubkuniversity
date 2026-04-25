@@ -7,9 +7,9 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Notice_model');
-            $this->load->model('Common_model');
-            $this->load->model('Homework_model');
+            $this->load->model('NoticeModel');
+            $this->load->model('CommonModel');
+            $this->load->model('HomeworkModel');
         }
 
         public function noticelist()
@@ -27,14 +27,14 @@
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     $branchID = $jwtData['branchID'];
                     $studentID = $jwtData['ID'];
-                    $totalRows = $this->Notice_model->getTotalRows($table,$branchID,$studentID); 
+                    $totalRows = $this->NoticeModel->getTotalRows($table,$branchID,$studentID); 
                     $totalPages = ceil($totalRows / $perPage);
                     $header= $this->input->request_headers();
                     if ($page <= 0 || $page > $totalPages) {
                         $arr = array('Status' => "Failed",'data' => [],'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if($data = $this->Notice_model->fetchnoticelist($table,$branchID,$offset,$perPage,$studentID))
+                        if($data = $this->NoticeModel->fetchnoticelist($table,$branchID,$offset,$perPage,$studentID))
                         {
                             http_response_code('200');
                             $arr = array(

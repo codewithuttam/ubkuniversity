@@ -6,9 +6,9 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-            $this->load->model('Student_model');
-            $this->load->model('Transport_model');
-            $this->load->model('Common_model');
+            $this->load->model('StudentModel');
+            $this->load->model('TransportModel');
+            $this->load->model('CommonModel');
              $this->load->helper('main_helper');
         }
 
@@ -29,11 +29,11 @@
                         $branchID= $jwtData['branchID'];
 
                         $academy_session_id = $this->input->get("session_id");
-                        $session_details = $this->Common_model->fetch_all_table_new('academy_years',array('id'=>$academy_session_id));
+                        $session_details = $this->CommonModel->fetch_all_table_new('academy_years',array('id'=>$academy_session_id));
                         $session_end= $session_details[0]['end_date'];
                         $session_start= $session_details[0]['start_date'];
 
-                        $student_data = $this->Transport_model->studentDetailsByClassSection($class = '', $section = '', $student_id,$branchID,$academy_session_id);
+                        $student_data = $this->TransportModel->studentDetailsByClassSection($class = '', $section = '', $student_id,$branchID,$academy_session_id);
 
                         foreach ($student_data as &$student) {
                             $total_transportfees_due = 0;
@@ -46,7 +46,7 @@
                             }
                             $startyearMonth = substr($session_start, 0, 7);
                             $endyearMonth = substr($session_end, 0, 7);
-                            if ($paid_fees = $this->Transport_model->getStudentPaidTansportFees($student_id, $branchID, $endyearMonth, $startyearMonth)) {
+                            if ($paid_fees = $this->TransportModel->getStudentPaidTansportFees($student_id, $branchID, $endyearMonth, $startyearMonth)) {
                                 foreach ($paid_fees as $receipt) {
                                     $total_paid_amount += $receipt['amount'];
                                 }
@@ -55,14 +55,14 @@
                                 $student["paid"] = [];
                             }
 
-                            if ($due_fees = $this->Transport_model->getStudentDueTansportFees($student_id, $branchID,$startyearMonth,$student_data[0]['rootCost'])) {
+                            if ($due_fees = $this->TransportModel->getStudentDueTansportFees($student_id, $branchID,$startyearMonth,$student_data[0]['rootCost'])) {
                                 foreach ($due_fees as  $due) {
                                     $total_transportfees_due += $due['amount'];
                                 }
                                 $student["due"] = $due_fees;
                             }
 
-                            if ($upcoming = $this->Transport_model->getStudentupcomingTansportFeess($student_id, $branchID,$endyearMonth,$student_data[0]['rootCost'])) {
+                            if ($upcoming = $this->TransportModel->getStudentupcomingTansportFeess($student_id, $branchID,$endyearMonth,$student_data[0]['rootCost'])) {
                                 foreach ($upcoming as  $upcomings) {
                                     $total_upcoming_amount += $upcomings['amount'];
                                 }
@@ -102,7 +102,7 @@
                     {
                         $student_id =$jwtData['ID'];
                         $branchID =$jwtData['branchID'];
-                        if($data = $this->Transport_model->getStudentrouteDetails($student_id,$branchID))
+                        if($data = $this->TransportModel->getStudentrouteDetails($student_id,$branchID))
                         {
                             http_response_code('200');
                             $arr = array('Status' => "Success",'data' => $data,);

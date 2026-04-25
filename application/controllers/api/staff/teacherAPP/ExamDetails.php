@@ -17,10 +17,10 @@ class ExamDetails extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         // header('Content-Type: application/json'); 
         //date_default_timezone_set("Asia/Kolkata");
-        $this->load->model('Exam_model');
-        $this->load->model('Common_model');
-        $this->load->model('Attendace_model');
-        $this->load->model('Academy_model');
+        $this->load->model('ExamModel');
+        $this->load->model('CommonModel');
+        $this->load->model('AttendaceModel');
+        $this->load->model('AcademyModel');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
         //header('Access-Control-Max-Age: 1000');
@@ -46,12 +46,12 @@ class ExamDetails extends CI_Controller
     //                 $staffID = $jwtData['ID'];
     //                 $branchID = $jwtData['branchID'];
     //             }
-    //             $exam_type = $data = $this->Exam_model->getExamType();
+    //             $exam_type = $data = $this->ExamModel->getExamType();
     //             $exam_menu =array();
     //             foreach($exam_type as $key=>$val)
     //             {
     //                 $exam_menu[$key]['label']=$val['type_name'];
-    //                 $exam_menu[$key]['options']= $this->Exam_model->getExamdropdown($branchID,$class,$val['exam_type_id']);
+    //                 $exam_menu[$key]['options']= $this->ExamModel->getExamdropdown($branchID,$class,$val['exam_type_id']);
     //             }
     //                 http_response_code('200');
     //                 echo json_encode($exam_menu);exit;
@@ -83,7 +83,7 @@ class ExamDetails extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $sessionID = $jwtData['active_session'];
-                $exam_type = $this->Exam_model->getExamType();
+                $exam_type = $this->ExamModel->getExamType();
                 $exam_menu = array();
                 $index = 0;
                 // foreach ($exam_type as $key => $val) {
@@ -93,7 +93,7 @@ class ExamDetails extends CI_Controller
                 //     $exam_menu[$index]['labelStyle'] = array('color' => 'gray');
                 //     $index++;
 
-                    $options = $this->Exam_model->getExamdropdown($branchID, $class, null, $sessionID);
+                    $options = $this->ExamModel->getExamdropdown($branchID, $class, null, $sessionID);
                     // foreach ($options as $option) {
                     //     $exam_menu[$index]['label'] = $option['label'];
                     //     $exam_menu[$index]['value'] = $option['value'];
@@ -134,20 +134,20 @@ public function getstudentlistforExamAssesment()
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $exam_grade= $this->Common_model->fetch_all_table_new('exam_grade',array("fk_branchID" => $branchID));
-                $exam_schedules = $this->Exam_model->exam_schedulesNew($branchID, $section_id, $class_id, $subjectID, $examID, $staffID);
-                if ($data = $this->Exam_model->getexambyIDsubject($subjectID, $examID, $class_id)) {
+                $exam_grade= $this->CommonModel->fetch_all_table_new('exam_grade',array("fk_branchID" => $branchID));
+                $exam_schedules = $this->ExamModel->exam_schedulesNew($branchID, $section_id, $class_id, $subjectID, $examID, $staffID);
+                if ($data = $this->ExamModel->getexambyIDsubject($subjectID, $examID, $class_id)) {
                     if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type']=='Exam_wise') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getExamAssesmenttype($Assesment[0]['assesment_id']);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getExamAssesmenttype($Assesment[0]['assesment_id']);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
                             $data[0]["assesment"] = $Assesment;
                         }
                     } else if($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type']=='subject_wise') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getsubjectAssesmenttype($Assesment[0]['assesment_id'],$subjectID);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getsubjectAssesmenttype($Assesment[0]['assesment_id'],$subjectID);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
@@ -156,8 +156,8 @@ public function getstudentlistforExamAssesment()
                         
                     }
                     else if($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type']=='only_assessment') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getsubjectAssesmenttype($Assesment[0]['assesment_id'],$subjectID);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getsubjectAssesmenttype($Assesment[0]['assesment_id'],$subjectID);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
@@ -168,12 +168,12 @@ public function getstudentlistforExamAssesment()
                     
                     
                     else{
-                            $data[0]["assesment"] = NULL;
+                            $data[0]["assesment"] = null;
                     }
 
 
 
-                     $template_details=$this->Exam_model->templeteDetails_branch($class_id);
+                     $template_details=$this->ExamModel->templeteDetails_branch($class_id);
                     //  echo "<pre>";
                     //  print_r( $data);exit;
                        $data[0]["template_details"] = $template_details;
@@ -188,31 +188,31 @@ public function getstudentlistforExamAssesment()
                             }
                         }
                     }
-                    if ($studentdata = $this->Exam_model->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
+                    if ($studentdata = $this->ExamModel->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
                         //print_r($studentdata);
                           foreach ($studentdata as $key => $val) {
-                            // if ($attendance_data = $this->Attendace_model->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
+                            // if ($attendance_data = $this->AttendaceModel->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
                             //     $studentdata[$key]['attendance'] = $attendance_data[0]['type'];
                             // } else {
                             //     $studentdata[$key]['attendance'] = 'NO Attendance';
                             // }
-                        //     $student_marks = $this->Exam_model->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $section_id, $val['id']);
+                        //     $student_marks = $this->ExamModel->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $section_id, $val['id']);
 
                         //     if (count($student_marks) > 0) {
 
 
                                 if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type']=='Exam_wise') {
-                                    $practical_marks = $this->Exam_model->getpractical_marks($val['exam_type_marks_id']);
+                                    $practical_marks = $this->ExamModel->getpractical_marks($val['exam_type_marks_id']);
                                     $studentdata[$key]['assement_marks'] = $practical_marks;
                                     
                                 }
                                 else if($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type']=='subject_wise') {
-                                    $subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
+                                    $subject_assessment_marks = $this->ExamModel->getsubject_assessment_marks($val['exam_type_marks_id']);
                                     $studentdata[$key]['assement_marks'] = $subject_assessment_marks;
 
                                 }
                                 else if($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type']=='only_assessment') {
-                                    $subject_assessment_marks = $this->Exam_model->getsubject_assessment_marks($val['exam_type_marks_id']);
+                                    $subject_assessment_marks = $this->ExamModel->getsubject_assessment_marks($val['exam_type_marks_id']);
                                     $studentdata[$key]['assement_marks'] = $subject_assessment_marks;
                                     
 
@@ -291,21 +291,21 @@ public function getstudentlistforExamAssesment()
                     $branchID = $jwtData['branchID'];
                 }
 
-                $exam_schedules = $this->Exam_model->exam_schedulesNewV2($branchID, $class_id, $subjectID, $examID, $staffID);
+                $exam_schedules = $this->ExamModel->exam_schedulesNewV2($branchID, $class_id, $subjectID, $examID, $staffID);
 
-                if ($data = $this->Exam_model->getexambyIDsubject($subjectID, $examID, $class_id)) {
+                if ($data = $this->ExamModel->getexambyIDsubject($subjectID, $examID, $class_id)) {
                     //print_r($data);exit;
 
                     if ($data[0]['Isassessment'] == 'Yes') {
-                        if ($Assesment = $this->Exam_model->getExamAssesment($examID)) {
-                            $Assesment_type = $this->Exam_model->getExamAssesmenttype($data[0]['assessment_type']);
+                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $Assesment_type = $this->ExamModel->getExamAssesmenttype($data[0]['assessment_type']);
                             if ($Assesment_type) {
                                 $data[0]["assesment_type"] = $Assesment_type;
                             }
                             $data[0]["assesment"] = $Assesment;
                         }
                     } else {
-                        $data[0]["assesment"] = NULL;
+                        $data[0]["assesment"] = null;
                     }
                     foreach ($data as $key => &$dt) {
                         if (isset($data[$key + 1])) {
@@ -323,17 +323,17 @@ public function getstudentlistforExamAssesment()
                         }
                     }
 
-                    if ($studentdata = $this->Exam_model->getstudentlistV2($branchID, $class_id, $subjectID, $examID, $staffID,$session_id)) {
+                    if ($studentdata = $this->ExamModel->getstudentlistV2($branchID, $class_id, $subjectID, $examID, $staffID,$session_id)) {
                         foreach ($studentdata as $key => $val) {
-                            if ($attendance_data = $this->Attendace_model->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
+                            if ($attendance_data = $this->AttendaceModel->student_attendances_check($exam_schedules[0]['date_of_exam'], $val['student_session_id'], $branchID)) {
                                 $studentdata[$key]['attendance'] = $attendance_data[0]['type'];
                             } else {
                                 $studentdata[$key]['attendance'] = 'NO Attendance';
                             }
-                            $student_marks = $this->Exam_model->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $val['id']);
+                            $student_marks = $this->ExamModel->getexamStudentMarks($branchID, $examID, $class_id, $subjectID, $val['id']);
                             if (count($student_marks) > 0) {
 
-                                if ($practical_marks = $this->Exam_model->getpractical_marks($student_marks[0]['id'])) {
+                                if ($practical_marks = $this->ExamModel->getpractical_marks($student_marks[0]['id'])) {
                                     //print_r($practical_marks);
                                     $studentdata[$key]['assement_marks'] = $practical_marks;
                                 }
@@ -396,14 +396,14 @@ public function getstudentlistforExamAssesment()
                     $branchID = $jwtData['branchID'];
                 }
                 if ($exam_type == 'true') {
-                    if ($this->Exam_model->addfinalexamMarks($params, $branchID)) {
+                    if ($this->ExamModel->addfinalexamMarks($params, $branchID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                     }
                 } else {
-                    if ($this->Exam_model->addexamMarks($params, $branchID)) {
+                    if ($this->ExamModel->addexamMarks($params, $branchID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
                     } else {
@@ -462,7 +462,7 @@ public function getstudentlistforExamAssesment()
                     if($assessment_type=='Exam_wise' && $Isassessment=='Yes')
                     {
                         //echo 1111111; 
-                            if($this->Exam_model->addexamMarksV2($params, $branchID))
+                            if($this->ExamModel->addexamMarksV2($params, $branchID))
                             {
                                 http_response_code('200');
                                  $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
@@ -472,7 +472,7 @@ public function getstudentlistforExamAssesment()
                         
                     }else if($assessment_type=='subject_wise' && $Isassessment=='Yes'){
                        // echo 2222222; 
-                            if($this->Exam_model->addexamMarkssubjectwiseAssementV2($params, $branchID))
+                            if($this->ExamModel->addexamMarkssubjectwiseAssementV2($params, $branchID))
                             {
                                     http_response_code('200');
                                     $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
@@ -482,7 +482,7 @@ public function getstudentlistforExamAssesment()
                     
                     }else if($assessment_type=='only_assessment' && $Isassessment=='Yes'){
                         //echo 666666666; ;
-                            if($this->Exam_model->addexamMarkssubjectwiseAssementV2($params, $branchID))
+                            if($this->ExamModel->addexamMarkssubjectwiseAssementV2($params, $branchID))
                             {
                                     http_response_code('200');
                                     $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
@@ -493,7 +493,7 @@ public function getstudentlistforExamAssesment()
                     else 
                     {
                     //echo 5555555555; 
-                        if($this->Exam_model->addexamMarksMainSubject($params, $branchID))
+                        if($this->ExamModel->addexamMarksMainSubject($params, $branchID))
                             {
                                     http_response_code('200');
                                     $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
@@ -537,7 +537,7 @@ public function getstudentlistforExamAssesment()
     //                 $branchID = $jwtData['branchID'];
     //                }
 
-    //                   if($this->Exam_model->addexamMarks($params,$branchID))
+    //                   if($this->ExamModel->addexamMarks($params,$branchID))
     //                   {
     //                     http_response_code('200');
     //                     $arr= array('Status'=>"Success",'data'=>[],"msg"=>"Data Added Successfully!");
@@ -575,19 +575,19 @@ public function getstudentlistforExamAssesment()
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($subject_data = $this->Exam_model->getSubjectsAccordingtoExamid($branchID, $examID, $classID)) {
+                if ($subject_data = $this->ExamModel->getSubjectsAccordingtoExamid($branchID, $examID, $classID)) {
                     $mergedData = [];
                     $mergedData[] = array(
                         'label' => $subject_data['key'],
                         'options' => $subject_data['data'],
                     );
-                    // if($assesment = $this->Exam_model->getAssesmentAccordingtoExamid($examID)){
+                    // if($assesment = $this->ExamModel->getAssesmentAccordingtoExamid($examID)){
                     //     $mergedData[] = [
                     //         'label' => $assesment['key'],
                     //         'options' => $assesment['data'],
                     //     ];
                     // }
-                    // if($obsevation = $this->Exam_model->getObservationAccordingtoExamid($examID))
+                    // if($obsevation = $this->ExamModel->getObservationAccordingtoExamid($examID))
                     // {
                     //     $mergedData[] = [
                     //         'label' => $obsevation['key'],
@@ -628,7 +628,7 @@ public function getstudentlistforExamAssesment()
                 //print_r($this->input->get());exit;
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
-                if ($subject_data = $this->Exam_model->getTeacherSubjectsAccordingtoExamid($examID, $classID, $staffID,$section_id)) {
+                if ($subject_data = $this->ExamModel->getTeacherSubjectsAccordingtoExamid($examID, $classID, $staffID,$section_id)) {
                     $mergedData = [];
                     $mergedData[] = array(
                         'label' => $subject_data['key'],
@@ -669,7 +669,7 @@ public function getstudentlistforExamAssesment()
                 }
                 $examID = $this->input->get('exam_id');
                 $class_id = $this->input->get('class_id');
-                $arr = $this->Academy_model->getscholasticCategoryByClassId($branchID,$class_id);
+                $arr = $this->AcademyModel->getscholasticCategoryByClassId($branchID,$class_id);
                 echo json_encode($arr);
                 exit;
             } catch (Exception $e) {
@@ -701,13 +701,13 @@ public function getstudentlistforExamAssesment()
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $studentdata = $this->Exam_model->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
+                $studentdata = $this->ExamModel->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
                 foreach($studentdata as $key=>$student)
                 {
-                    $marks = $this->Exam_model->getCoscholasticMarks($branchID, $section_id, $class_id,$student['id'],$examID);
+                    $marks = $this->ExamModel->getCoscholasticMarks($branchID, $section_id, $class_id,$student['id'],$examID);
                     $studentdata[$key]['marks_data']=$marks;
                 }
-                $exam_details = $this->Exam_model->getcoscholasticListByCategoryId($CoScholastic_category_id,$class_id,$branchID);
+                $exam_details = $this->ExamModel->getcoscholasticListByCategoryId($CoScholastic_category_id,$class_id,$branchID);
                 $arr = array(
                             'Status' => "Success",
                             'exam_details' => $exam_details,
@@ -737,7 +737,7 @@ public function getstudentlistforExamAssesment()
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdropdown('gradecoscholastic', $branchID, 'id', 'grade_title')) {
+                if ($data = $this->CommonModel->getdropdown('gradecoscholastic', $branchID, 'id', 'grade_title')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -778,7 +778,7 @@ public function getstudentlistforExamAssesment()
                         echo json_encode($arr);
                         exit;
                     } else {
-                        $status=$this->Exam_model->assignCoscholasticMarks($data,$exam_data,$branchID);
+                        $status=$this->ExamModel->assignCoscholasticMarks($data,$exam_data,$branchID);
                         
                         $arr = array('Status' => "Success", 'data' => [], "msg" => "Data Inserted Successfully");
                         
@@ -815,7 +815,7 @@ public function getClassTeacherClassList()
                 }
                 // //$branchID=40;
                 // //$staffID=10;
-                    $class_list=$this->Exam_model->getClassTeacherClassList($staffID,$branchID);
+                    $class_list=$this->ExamModel->getClassTeacherClassList($staffID,$branchID);
                     if($class_list)
                     {
                         $arr = array('Status' => "Success", 'data' => $class_list, "msg" => "Data Inserted Successfully");
@@ -857,7 +857,7 @@ public function getClassTeacherClassList()
                     $branchID = $jwtData['branchID'];
                 }
             
-                if ($data = $this->Exam_model->getstudentListRemarks($section_id, $class_id, $exam,$branchID)) {
+                if ($data = $this->ExamModel->getstudentListRemarks($section_id, $class_id, $exam,$branchID)) {
                         $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data Inserted Successfully");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No student present");
@@ -907,7 +907,7 @@ public function getClassTeacherClassList()
                         'working_days'=>$params['working_days']
                     );
                     //print_r($remarksData); exit;
-                    if($data=$this->Exam_model->studentExamRemarks($remarksData))
+                    if($data=$this->ExamModel->studentExamRemarks($remarksData))
                     {
                         $arr = array(
                                 'Status' => "Success",

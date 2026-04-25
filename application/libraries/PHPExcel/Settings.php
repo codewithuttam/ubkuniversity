@@ -247,7 +247,7 @@ class PHPExcel_Settings
     /**
      * Return the Chart Rendering Library that PHPExcel is currently configured to use (e.g. jpgraph)
      *
-     * @return string|NULL Internal reference name of the Chart Rendering Library that PHPExcel is
+     * @return string|null Internal reference name of the Chart Rendering Library that PHPExcel is
      *    currently configured to use
      *    e.g. PHPExcel_Settings::CHART_RENDERER_JPGRAPH
      */
@@ -260,7 +260,7 @@ class PHPExcel_Settings
     /**
      * Return the directory path to the Chart Rendering Library that PHPExcel is currently configured to use
      *
-     * @return string|NULL Directory Path to the Chart Rendering Library that PHPExcel is
+     * @return string|null Directory Path to the Chart Rendering Library that PHPExcel is
      *     currently configured to use
      */
     public static function getChartRendererPath()
@@ -330,7 +330,7 @@ class PHPExcel_Settings
     /**
      * Return the PDF Rendering Library that PHPExcel is currently configured to use (e.g. dompdf)
      *
-     * @return string|NULL Internal reference name of the PDF Rendering Library that PHPExcel is
+     * @return string|null Internal reference name of the PDF Rendering Library that PHPExcel is
      *     currently configured to use
      *  e.g. PHPExcel_Settings::PDF_RENDERER_TCPDF,
      *  PHPExcel_Settings::PDF_RENDERER_DOMPDF
@@ -344,7 +344,7 @@ class PHPExcel_Settings
     /**
      * Return the directory path to the PDF Rendering Library that PHPExcel is currently configured to use
      *
-     * @return string|NULL Directory Path to the PDF Rendering Library that PHPExcel is
+     * @return string|null Directory Path to the PDF Rendering Library that PHPExcel is
      *        currently configured to use
      */
     public static function getPdfRendererPath()

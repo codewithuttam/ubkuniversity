@@ -398,7 +398,7 @@ class PHPExcel_ReferenceHelper
                     $coordinate = PHPExcel_Cell::stringFromColumnIndex($j) . $i;
                     $pSheet->removeConditionalStyles($coordinate);
                     if ($pSheet->cellExists($coordinate)) {
-                        $pSheet->getCell($coordinate)->setValueExplicit('', PHPExcel_Cell_DataType::TYPE_NULL);
+                        $pSheet->getCell($coordinate)->setValueExplicit('', PHPExcel_Cell_DataType::TYPE_null);
                         $pSheet->getCell($coordinate)->setXfIndex(0);
                     }
                 }
@@ -412,7 +412,7 @@ class PHPExcel_ReferenceHelper
                     $coordinate = PHPExcel_Cell::stringFromColumnIndex($i) . $j;
                     $pSheet->removeConditionalStyles($coordinate);
                     if ($pSheet->cellExists($coordinate)) {
-                        $pSheet->getCell($coordinate)->setValueExplicit('', PHPExcel_Cell_DataType::TYPE_NULL);
+                        $pSheet->getCell($coordinate)->setValueExplicit('', PHPExcel_Cell_DataType::TYPE_null);
                         $pSheet->getCell($coordinate)->setXfIndex(0);
                     }
                 }

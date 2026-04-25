@@ -72,7 +72,7 @@ class CI_Migration {
 	 *
 	 * @var string
 	 */
-	protected $_migration_path = NULL;
+	protected $_migration_path = null;
 
 	/**
 	 * Current migration version

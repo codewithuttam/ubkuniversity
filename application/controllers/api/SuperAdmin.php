@@ -15,10 +15,10 @@ class SuperAdmin extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('SuperAdmin_model');
-        $this->load->model('Common_model');
-        $this->load->model('Branch_model');
-        $this->load->model('Admin_invoice_model');
+        $this->load->model('SuperAdminModel');
+        $this->load->model('CommonModel');
+        $this->load->model('BranchModel');
+        $this->load->model('AdminInvoiceModel');
         $this->load->helper('main_helper');
         $this->load->helper('Generate_pdf_helper');
         $this->load->helper('Email_helper');
@@ -40,7 +40,7 @@ class SuperAdmin extends CI_Controller
                 $arr = array('status' => 400, 'message' => 'please enter password');
             } else {
 
-                if ($data = $this->SuperAdmin_model->superadminLogin($email)) {
+                if ($data = $this->SuperAdminModel->superadminLogin($email)) {
                     $storedHashedPassword = $data[0]['Password'];
                     $id = $data[0]['id'];
                     if (password_verify($password, $storedHashedPassword)) {
@@ -87,7 +87,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] = 'superadmin') {
-                    if ($states = $this->SuperAdmin_model->fetch_all_as('states', 'id as value, name as label, country_id')) {
+                    if ($states = $this->SuperAdminModel->fetch_all_as('states', 'id as value, name as label, country_id')) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $states);
                     } else {
@@ -138,14 +138,14 @@ class SuperAdmin extends CI_Controller
                         'created_by' => $id,
                         'fk_state_id' => !empty($params['state_id']) ? $params['state_id'] : ''
                     );
-                    if ($adminID = $this->SuperAdmin_model->addAdmin($userDetails)) {
+                    if ($adminID = $this->SuperAdminModel->addAdmin($userDetails)) {
                         foreach ($params['permission'] as $permissionID) {
                             $permissionData = array(
                                 'fk_admin_id' => $adminID,
                                 'menu_id' => $permissionID,
                                 'fk_superadmin_id' => $id
                             );
-                            $this->Common_model->data_insert('admin_permission', $permissionData);
+                            $this->CommonModel->data_insert('admin_permission', $permissionData);
                         }
                         $userDetails['id'] = $adminID;
                         http_response_code('200');
@@ -184,7 +184,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('admin', array("created_by" => $id));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('admin', array("created_by" => $id));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -201,10 +201,10 @@ class SuperAdmin extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetch_all_table_Pagination('admin', array("created_by" => $id), $perPage, $offset)) {
+                        if ($data = $this->CommonModel->fetch_all_table_Pagination('admin', array("created_by" => $id), $perPage, $offset)) {
                             foreach ($data as &$course) {
                                 $course['permission'] = array();
-                                if ($permission = $this->SuperAdmin_model->getadminPermissionwithValue($course['id'])) {
+                                if ($permission = $this->SuperAdminModel->getadminPermissionwithValue($course['id'])) {
                                     $course['permission'] = $permission;
                                 }
                             }
@@ -245,7 +245,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('admin', array("created_by" => $id));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('admin', array("created_by" => $id));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -262,10 +262,10 @@ class SuperAdmin extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetch_all_table_Pagination('admin', array("created_by" => $id), $perPage, $offset)) {
+                        if ($data = $this->CommonModel->fetch_all_table_Pagination('admin', array("created_by" => $id), $perPage, $offset)) {
                             foreach ($data as &$course) {
                                 $course['total_student'] = 0;
-                                if ($student_count = $this->SuperAdmin_model->getSchoolDataByAdminId($course['id'])) {
+                                if ($student_count = $this->SuperAdminModel->getSchoolDataByAdminId($course['id'])) {
                                     $course['total_student'] += $student_count;
                                 }
                             }
@@ -305,7 +305,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('admin', array("created_by" => $id, 'admin_type' => 'agent'));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('admin', array("created_by" => $id, 'admin_type' => 'agent'));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -322,10 +322,10 @@ class SuperAdmin extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetch_all_table_Pagination('admin', array("created_by" => $id, 'admin_type' => 'agent'), $perPage, $offset)) {
+                        if ($data = $this->CommonModel->fetch_all_table_Pagination('admin', array("created_by" => $id, 'admin_type' => 'agent'), $perPage, $offset)) {
                             foreach ($data as &$course) {
                                 $course['total_student'] = 0;
-                                if ($student_count = $this->SuperAdmin_model->getSchoolDataByAdminId($course['id'])) {
+                                if ($student_count = $this->SuperAdminModel->getSchoolDataByAdminId($course['id'])) {
                                     $course['total_student'] += $student_count;
                                 }
                             }
@@ -367,10 +367,10 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminid = $jwtData['ID'];
-                if ($data = $this->Common_model->getdatabyID('admin', array("id" => $id, "created_by" => $adminid))) {
+                if ($data = $this->CommonModel->getdatabyID('admin', array("id" => $id, "created_by" => $adminid))) {
                     foreach ($data as &$course) {
                         $course['permission'] = array();
-                        if ($permission = $this->SuperAdmin_model->getadminPermission($id)) {
+                        if ($permission = $this->SuperAdminModel->getadminPermission($id)) {
                             $course['permission'] = $permission;
                         }
                     }
@@ -421,15 +421,15 @@ class SuperAdmin extends CI_Controller
                         'status' => $params['status'],
                         'fk_state_id' => !empty($params['state_id']) ? $params['state_id'] : ''
                     );
-                    if ($data = $this->SuperAdmin_model->updateadmin($userDetails, $adminID, $id)) {
-                        $this->Common_model->data_remove('admin_permission', array("fk_admin_id" => $adminID));
+                    if ($data = $this->SuperAdminModel->updateadmin($userDetails, $adminID, $id)) {
+                        $this->CommonModel->data_remove('admin_permission', array("fk_admin_id" => $adminID));
                         foreach ($params['permission'] as $permissionID) {
                             $permissionData = array(
                                 'fk_admin_id' => $adminID,
                                 'menu_id' => $permissionID
                             );
                             // print_r($permissionData);exit;
-                            $this->Common_model->data_insert('admin_permission', $permissionData);
+                            $this->CommonModel->data_insert('admin_permission', $permissionData);
                         }
                         $params['id'] = $adminID;
                         http_response_code('200');
@@ -463,7 +463,7 @@ class SuperAdmin extends CI_Controller
             $params = $this->input->post();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->SuperAdmin_model->updatestatus($params['id'], $params['status'])) {
+                if ($data = $this->SuperAdminModel->updatestatus($params['id'], $params['status'])) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Status updated successfully");
                 } else {
@@ -554,7 +554,7 @@ class SuperAdmin extends CI_Controller
                     $insert_array = array(
                         'service_name' => $name,
                     );
-                    if ($data = $this->SuperAdmin_model->common_insert('services', $insert_array)) {
+                    if ($data = $this->SuperAdminModel->common_insert('services', $insert_array)) {
                         $arr = array(
                             'Status' => "Success",
                             'data' => $data,
@@ -587,7 +587,7 @@ class SuperAdmin extends CI_Controller
             $perPage = $this->input->get('per_page');
             $table = 'branch';
 
-            $totalRows = $this->SuperAdmin_model->getTotalRows($table);
+            $totalRows = $this->SuperAdminModel->getTotalRows($table);
             $totalPages = ceil($totalRows / $perPage);
 
             if ($page <= 0 || $page > $totalPages) {
@@ -599,7 +599,7 @@ class SuperAdmin extends CI_Controller
             } else {
                 $offset = ($page - 1) * $perPage;
 
-                $data = $this->SuperAdmin_model->fetchalltable($table, $offset, $perPage);
+                $data = $this->SuperAdminModel->fetchalltable($table, $offset, $perPage);
 
                 if ($data) {
                     $arr = array(
@@ -632,7 +632,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->SuperAdmin_model->fetchroledropdown()) {
+                if ($data = $this->SuperAdminModel->fetchroledropdown()) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -657,7 +657,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->SuperAdmin_model->fetchroledropdown()) {
+                if ($data = $this->SuperAdminModel->fetchroledropdown()) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -682,7 +682,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->SuperAdmin_model->fetchdropdownlist('menus')) {
+                if ($data = $this->SuperAdminModel->fetchdropdownlist('menus')) {
                     $arr = array(
                         'Status' => "Success",
                         'data' => $data,
@@ -763,7 +763,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
-                if ($data = $this->SuperAdmin_model->getadminDropdown($id)) {
+                if ($data = $this->SuperAdminModel->getadminDropdown($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -792,7 +792,7 @@ class SuperAdmin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $superAdminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
-                    $totalRows = $this->Common_model->fetch_all_table_RowCount("admin", array("created_by" => $superAdminID));
+                    $totalRows = $this->CommonModel->fetch_all_table_RowCount("admin", array("created_by" => $superAdminID));
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -805,7 +805,7 @@ class SuperAdmin extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->SuperAdmin_model->getadminData($superAdminID, $offset, $perPage)) {
+                            if ($data = $this->SuperAdminModel->getadminData($superAdminID, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -850,7 +850,7 @@ class SuperAdmin extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 }
-                if ($data = $this->SuperAdmin_model->getbranchData($adminID)) {
+                if ($data = $this->SuperAdminModel->getbranchData($adminID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -877,10 +877,10 @@ class SuperAdmin extends CI_Controller
             $id   = $this->input->get('id');
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->getdatabyID('admin', array("id" => $id))) {
-                    if ($schools = $this->Common_model->getdatabyID('branch', array("fk_admin_id" => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('admin', array("id" => $id))) {
+                    if ($schools = $this->CommonModel->getdatabyID('branch', array("fk_admin_id" => $id))) {
                         foreach ($schools  as $key => $dt) {
-                            $active_sessionData = $this->Branch_model->active_session($dt['branch_id']);
+                            $active_sessionData = $this->BranchModel->active_session($dt['branch_id']);
                             $active_session = $active_sessionData[0]['session_id'];
                             $schools[$key]['payments']    = $this->getbranchUpccomingPayment($dt['branch_id'], $active_session);
                         }
@@ -931,11 +931,11 @@ class SuperAdmin extends CI_Controller
     private function getbranchUpccomingPayment($branch_id, $active_session)
     {
 
-        $student_count = $this->SuperAdmin_model->getStudentCountBySchool($branch_id, $active_session);
-        $schools = $this->Common_model->getdatabyID('branch', array("branch_id" => $branch_id));
+        $student_count = $this->SuperAdminModel->getStudentCountBySchool($branch_id, $active_session);
+        $schools = $this->CommonModel->getdatabyID('branch', array("branch_id" => $branch_id));
         $per_student_cost = $schools[0]['per_student_cost'];
         if ($per_student_cost != null || $per_student_cost != 0) {
-            $academic_year = $this->Common_model->getdatabyID('academy_years', array("fk_branchID" => $branch_id, 'status' => 'Active'));
+            $academic_year = $this->CommonModel->getdatabyID('academy_years', array("fk_branchID" => $branch_id, 'status' => 'Active'));
             $end_date = new DateTime($academic_year[0]['end_date'] . ' +1 day');
             $start_date = new DateTime($schools[0]['start_date']);
             $interval = new DateInterval('P1M');
@@ -944,7 +944,7 @@ class SuperAdmin extends CI_Controller
             foreach ($paying_period as $payu) {
                 $paying_months[] = $payu->format('Y-m-d');
             }
-            if ($paid_payments = $this->SuperAdmin_model->existingPayments($branch_id)) {
+            if ($paid_payments = $this->SuperAdminModel->existingPayments($branch_id)) {
                 $monthly_schedule_payment_date = array_column($paid_payments, 'monthly_schedule_payment_date');
                 $paying_months = array_values(array_diff($paying_months, $monthly_schedule_payment_date));
             } else {
@@ -998,7 +998,7 @@ class SuperAdmin extends CI_Controller
                         'per_student_cost' => $this->input->post('per_student_cost'),
                         'admin_commission' => $this->input->post('admin_commission'),
                     );
-                    if ($this->Common_model->data_update('branch', $userDetails, array('branch_id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('branch', $userDetails, array('branch_id' => $params['id']))) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -1030,7 +1030,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branch_id = $this->input->get('branch_id');
-                if ($data = $this->Common_model->getdatabyID('branch', array("branch_id" => $branch_id))) {
+                if ($data = $this->CommonModel->getdatabyID('branch', array("branch_id" => $branch_id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -1061,7 +1061,7 @@ class SuperAdmin extends CI_Controller
                 } else {
                     $this->objOfJwt->DecodeToken($header['Authorization']);
                     $data = json_decode($params['data'], true);
-                    $adminData = $this->Admin_invoice_model->fetchAdminTable($params['admin_id']);
+                    $adminData = $this->AdminInvoiceModel->fetchAdminTable($params['admin_id']);
                     $params['client_transaction_id'] = time();
                     $discount_amount = !empty($params['amount']) ? (int) $params['amount'] : '';
                     if (collect_payment($adminData, $params['admin_id'], $data[0]['fk_branchID'], $params, $discount_amount, $data)) {
@@ -1624,7 +1624,7 @@ class SuperAdmin extends CI_Controller
                                 'status' => 'active',
                                 'notify_to' => $params['notify_to'],
                             );
-                            $adminID[] = $this->SuperAdmin_model->common_insert('branch_notification', $userDetails);
+                            $adminID[] = $this->SuperAdminModel->common_insert('branch_notification', $userDetails);
                         }
                         if (count($adminID) == count($branches)) {
                             $userDetails['id'] = $adminID;
@@ -1649,7 +1649,7 @@ class SuperAdmin extends CI_Controller
                             'status' => 'active',
                             'notify_to' => $params['notify_to'],
                         );
-                        if ($adminID = $this->SuperAdmin_model->common_insert('branch_notification', $userDetails)) {
+                        if ($adminID = $this->SuperAdminModel->common_insert('branch_notification', $userDetails)) {
                             $userDetails['id'] = $adminID;
                             http_response_code('200');
                             $arr = array(
@@ -1698,7 +1698,7 @@ class SuperAdmin extends CI_Controller
                         'notify_to' => $params['notify_to'],
                     );
 
-                    if ($adminID = $this->Common_model->data_update('branch_notification', $userDetails, array('id' => $params['id']))) {
+                    if ($adminID = $this->CommonModel->data_update('branch_notification', $userDetails, array('id' => $params['id']))) {
                         $userDetails['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -1734,7 +1734,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('branch_notification', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('branch_notification', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
                 } else {
@@ -1762,7 +1762,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'superadmin') {
-                    $totalRows = $this->SuperAdmin_model->getTotalRows("branch_notification");
+                    $totalRows = $this->SuperAdminModel->getTotalRows("branch_notification");
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -1775,7 +1775,7 @@ class SuperAdmin extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->SuperAdmin_model->fetchalltable('branch_notification', $offset, $perPage)) {
+                            if ($data = $this->SuperAdminModel->fetchalltable('branch_notification', $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -1818,7 +1818,7 @@ class SuperAdmin extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 }
-                if ($data = $this->Common_model->getdatabyID('branch_notification', array("id" => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('branch_notification', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -1851,7 +1851,7 @@ class SuperAdmin extends CI_Controller
                     $userDetails = array(
                         'status' => $params['status']
                     );
-                    if ($adminID = $this->Common_model->data_update('branch_notification', $userDetails, array('id' => $params['id']))) {
+                    if ($adminID = $this->CommonModel->data_update('branch_notification', $userDetails, array('id' => $params['id']))) {
                         $userDetails['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -1895,7 +1895,7 @@ class SuperAdmin extends CI_Controller
                         'description' => $params['description'],
                     );
 
-                    if ($adminID =  $this->SuperAdmin_model->common_insert('admin_expense_head', $userDetails)) {
+                    if ($adminID =  $this->SuperAdminModel->common_insert('admin_expense_head', $userDetails)) {
                         $userDetails['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -1940,7 +1940,7 @@ class SuperAdmin extends CI_Controller
                         'exp_category' => $params['expensehead'],
                         'description' => $params['description'],
                     );
-                    if ($data = $this->Common_model->data_update('admin_expense_head', $userDetails, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('admin_expense_head', $userDetails, array('id' => $params['id']))) {
                         $params['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -1973,7 +1973,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('admin_expense_head', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('admin_expense_head', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -2011,7 +2011,7 @@ class SuperAdmin extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 }
-                if ($data = $this->Common_model->getdatabyID('admin_expense_head', array("id" => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('admin_expense_head', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -2041,7 +2041,7 @@ class SuperAdmin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $superAdminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
-                    $totalRows = $this->SuperAdmin_model->getTotalRows("admin_expense_head");
+                    $totalRows = $this->SuperAdminModel->getTotalRows("admin_expense_head");
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -2054,7 +2054,7 @@ class SuperAdmin extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->SuperAdmin_model->fetchalltable('admin_expense_head', $offset, $perPage)) {
+                            if ($data = $this->SuperAdminModel->fetchalltable('admin_expense_head', $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -2089,7 +2089,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'superadmin') {
-                    if ($data = $this->SuperAdmin_model->getDropDownCommon('admin_expense_head', 'exp_category')) {
+                    if ($data = $this->SuperAdminModel->getDropDownCommon('admin_expense_head', 'exp_category')) {
                         $arr = array(
                             'Status' => "Success",
                             'data' => $data,
@@ -2125,11 +2125,11 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'superadmin') {
-                    if ($admins = $this->Common_model->getimagebyID('CONCAT("p_", id) as value, CONCAT("p_", id) as `key` ,name as title, id', 'admin', array('id !=' => 0))) {
+                    if ($admins = $this->CommonModel->getimagebyID('CONCAT("p_", id) as value, CONCAT("p_", id) as `key` ,name as title, id', 'admin', array('id !=' => 0))) {
                         // print_r($admins);
                         // exit;
                         foreach ($admins as &$dt) {
-                            $schools = $this->Common_model->getimagebyID('branch_id as value, branch_name as title, branch_id as key', 'branch', array('fk_admin_id' => $dt['id']));
+                            $schools = $this->CommonModel->getimagebyID('branch_id as value, branch_name as title, branch_id as key', 'branch', array('fk_admin_id' => $dt['id']));
                             $dt['children'] = $schools;
                         }
                         $arr = array(
@@ -2182,10 +2182,10 @@ class SuperAdmin extends CI_Controller
                         'payment_mode' => $params['payment_mode'],
                     );
 
-                    if ($expense_id =  $this->SuperAdmin_model->common_insert('admin_expenses', $userDetails)) {
+                    if ($expense_id =  $this->SuperAdminModel->common_insert('admin_expenses', $userDetails)) {
                         $userDetails['id'] = $expense_id;
                         $invoice_no = "UBK/EXP/" . $expense_id . "/2024";
-                        $invoice_update = $this->Common_model->data_update('admin_expenses', array('invoice_no' => $invoice_no), array('id' => $expense_id));
+                        $invoice_update = $this->CommonModel->data_update('admin_expenses', array('invoice_no' => $invoice_no), array('id' => $expense_id));
 
                         $client_id_array = explode(',', $params['admin_id']);
 
@@ -2194,7 +2194,7 @@ class SuperAdmin extends CI_Controller
                             foreach ($client_id_array as $cid) {
                                 if (strpos($cid, 'p_') !== false) {
                                     $agent_id = str_replace('p_', '', $cid);
-                                    $schools = $this->Common_model->getimagebyID('branch_id', 'branch', array('fk_admin_id' => $agent_id));
+                                    $schools = $this->CommonModel->getimagebyID('branch_id', 'branch', array('fk_admin_id' => $agent_id));
                                     if ($schools) {
                                         foreach ($schools as $dt) {
                                             $in_array = array(
@@ -2202,7 +2202,7 @@ class SuperAdmin extends CI_Controller
                                                 'fk_client_id' => $dt['branch_id']
                                             );
                                             // print_r($in_array);exit;
-                                            $this->SuperAdmin_model->common_insert('admin_expenses_invoice', $in_array);
+                                            $this->SuperAdminModel->common_insert('admin_expenses_invoice', $in_array);
                                         }
                                     }
                                 } else {
@@ -2210,7 +2210,7 @@ class SuperAdmin extends CI_Controller
                                         'fk_admin_expense_id' => $expense_id,
                                         'fk_client_id' => $cid
                                     );
-                                    $this->SuperAdmin_model->common_insert('admin_expenses_invoice', $in_array);
+                                    $this->SuperAdminModel->common_insert('admin_expenses_invoice', $in_array);
                                 }
                             }
                         } else {
@@ -2260,7 +2260,7 @@ class SuperAdmin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $superAdminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
-                    $totalRows = $this->SuperAdmin_model->getTotalRows("admin_expenses");
+                    $totalRows = $this->SuperAdminModel->getTotalRows("admin_expenses");
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -2273,11 +2273,11 @@ class SuperAdmin extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->SuperAdmin_model->fetchalltable('admin_expenses', $offset, $perPage)) {
+                            if ($data = $this->SuperAdminModel->fetchalltable('admin_expenses', $offset, $perPage)) {
                                 foreach ($data as &$dt) {
-                                    $clients = $this->Common_model->getimagebyID('fk_client_id', 'admin_expenses_invoice', array('fk_admin_expense_id' => $dt['id']));
+                                    $clients = $this->CommonModel->getimagebyID('fk_client_id', 'admin_expenses_invoice', array('fk_admin_expense_id' => $dt['id']));
                                     $dt['clients'] = array_column($clients, 'fk_client_id');
-                                    $expense_head = $this->Common_model->getimagebyID('exp_category, description', 'admin_expense_head', array('id' => $dt['exp_head_id']));
+                                    $expense_head = $this->CommonModel->getimagebyID('exp_category, description', 'admin_expense_head', array('id' => $dt['exp_head_id']));
                                     $dt['expense_head'] = $expense_head;
                                 }
 
@@ -2327,7 +2327,7 @@ class SuperAdmin extends CI_Controller
                         'description' => $params['description'],
                     );
 
-                    if ($adminID =  $this->SuperAdmin_model->common_insert('admin_income_head', $userDetails)) {
+                    if ($adminID =  $this->SuperAdminModel->common_insert('admin_income_head', $userDetails)) {
                         $userDetails['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -2367,7 +2367,7 @@ class SuperAdmin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $superAdminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
-                    $totalRows = $this->SuperAdmin_model->getTotalRows("admin_income_head");
+                    $totalRows = $this->SuperAdminModel->getTotalRows("admin_income_head");
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -2380,7 +2380,7 @@ class SuperAdmin extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->SuperAdmin_model->fetchalltable('admin_income_head', $offset, $perPage)) {
+                            if ($data = $this->SuperAdminModel->fetchalltable('admin_income_head', $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -2425,7 +2425,7 @@ class SuperAdmin extends CI_Controller
                         'income_category' => $params['incomehead'],
                         'description' => $params['description'],
                     );
-                    if ($data = $this->Common_model->data_update('admin_income_head', $userDetails, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('admin_income_head', $userDetails, array('id' => $params['id']))) {
                         $params['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -2470,7 +2470,7 @@ class SuperAdmin extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 }
-                if ($data = $this->Common_model->getdatabyID('admin_income_head', array("id" => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('admin_income_head', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -2497,7 +2497,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('admin_income_head', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('admin_income_head', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -2523,7 +2523,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'superadmin') {
-                    if ($data = $this->SuperAdmin_model->getDropDownCommon('admin_income_head', 'exp_category')) {
+                    if ($data = $this->SuperAdminModel->getDropDownCommon('admin_income_head', 'exp_category')) {
                         $arr = array(
                             'Status' => "Success",
                             'data' => $data,
@@ -2561,7 +2561,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->SuperAdmin_model->getAgentPaymentsPerSchool($id)) {
+                if ($data = $this->SuperAdminModel->getAgentPaymentsPerSchool($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -2648,7 +2648,7 @@ class SuperAdmin extends CI_Controller
                         'cat_heading' => $params['cat_heading'],
                     );
 
-                    if ($adminID =  $this->SuperAdmin_model->common_insert('info_category', $userDetails)) {
+                    if ($adminID =  $this->SuperAdminModel->common_insert('info_category', $userDetails)) {
                         $userDetails['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -2695,7 +2695,7 @@ class SuperAdmin extends CI_Controller
                     $userDetails = array(
                         'cat_heading' => $params['cat_heading'],
                     );
-                    if ($data = $this->Common_model->data_update('info_category', $userDetails, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('info_category', $userDetails, array('id' => $params['id']))) {
                         $params['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -2729,7 +2729,7 @@ class SuperAdmin extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'superadmin') {
-                    if ($data = $this->SuperAdmin_model->getDropDownCommon('info_category', 'cat_heading')) {
+                    if ($data = $this->SuperAdminModel->getDropDownCommon('info_category', 'cat_heading')) {
                         $arr = array(
                             'Status' => "Success",
                             'data' => $data,
@@ -2768,7 +2768,7 @@ class SuperAdmin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $superAdminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
-                    $totalRows = $this->SuperAdmin_model->getTotalRows("info_category");
+                    $totalRows = $this->SuperAdminModel->getTotalRows("info_category");
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -2781,7 +2781,7 @@ class SuperAdmin extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->SuperAdmin_model->fetchalltable('info_category', $offset, $perPage)) {
+                            if ($data = $this->SuperAdminModel->fetchalltable('info_category', $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -2828,7 +2828,7 @@ class SuperAdmin extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 }
-                if ($data = $this->Common_model->getdatabyID('info_category', array("id" => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('info_category', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -2855,7 +2855,7 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('info_category', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('info_category', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -2894,7 +2894,7 @@ class SuperAdmin extends CI_Controller
                         'video_link' => $params['video_link'],
                     );
 
-                    if ($adminID =  $this->SuperAdmin_model->common_insert('info_sub_category', $userDetails)) {
+                    if ($adminID =  $this->SuperAdminModel->common_insert('info_sub_category', $userDetails)) {
                         $userDetails['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -2943,7 +2943,7 @@ class SuperAdmin extends CI_Controller
                         'description' => $params['description'],
                         'video_link' => $params['video_link'],
                     );
-                    if ($data = $this->Common_model->data_update('info_sub_category', $userDetails, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('info_sub_category', $userDetails, array('id' => $params['id']))) {
                         $params['id'] = $adminID;
                         http_response_code('200');
                         $arr = array(
@@ -2989,7 +2989,7 @@ class SuperAdmin extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 }
-                if ($data = $this->Common_model->getdatabyID('info_sub_category', array("id" => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('info_sub_category', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
                 } else {
@@ -3020,7 +3020,7 @@ class SuperAdmin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $superAdminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
-                    $totalRows = $this->SuperAdmin_model->getTotalRows("info_sub_category");
+                    $totalRows = $this->SuperAdminModel->getTotalRows("info_sub_category");
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -3033,9 +3033,9 @@ class SuperAdmin extends CI_Controller
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->SuperAdmin_model->fetchalltable('info_sub_category', $offset, $perPage)) {
+                            if ($data = $this->SuperAdminModel->fetchalltable('info_sub_category', $offset, $perPage)) {
                                 foreach ($data as &$dt) {
-                                    $category = $this->Common_model->getdatabyID('info_category', array("id" => $dt['info_cat_id']));
+                                    $category = $this->CommonModel->getdatabyID('info_category', array("id" => $dt['info_cat_id']));
                                     $dt['cat_name'] = $category[0]['cat_heading'];
                                 }
                                 http_response_code('200');
@@ -3075,12 +3075,12 @@ class SuperAdmin extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 // $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
-                    $total_schools = $this->SuperAdmin_model->totalCount('branch') ?? 0;
-                    $total_agents = $this->SuperAdmin_model->totalCount('admin', ['admin_type' => 'agent']);
-                    $total_vendor = $this->SuperAdmin_model->totalCount('admin', ['admin_type' => 'vendor']);
-                    $total_active_students = $this->SuperAdmin_model->totalCount('students', ['is_active' => 'yes']);
-                    $income = $this->SuperAdmin_model->sumColumn('paying_monthly_payments', 'payment_amount');
-                    $total_active_schools = $this->SuperAdmin_model->totalCount('branch', ['status' => 'active']);
+                    $total_schools = $this->SuperAdminModel->totalCount('branch') ?? 0;
+                    $total_agents = $this->SuperAdminModel->totalCount('admin', ['admin_type' => 'agent']);
+                    $total_vendor = $this->SuperAdminModel->totalCount('admin', ['admin_type' => 'vendor']);
+                    $total_active_students = $this->SuperAdminModel->totalCount('students', ['is_active' => 'yes']);
+                    $income = $this->SuperAdminModel->sumColumn('paying_monthly_payments', 'payment_amount');
+                    $total_active_schools = $this->SuperAdminModel->totalCount('branch', ['status' => 'active']);
                     $expenditure = 0;
                     $total_attendence = 0;
                     $pending = 0;
@@ -3179,7 +3179,7 @@ class SuperAdmin extends CI_Controller
 
                     $p = json_decode(file_get_contents('php://input'), true);
                     $params = $p['arg'];
-                    if ($this->SuperAdmin_model->payingAgentCommission($params)) {
+                    if ($this->SuperAdminModel->payingAgentCommission($params)) {
                         $arr = array(
                             'Status' => "Success",
                             'data' => [],

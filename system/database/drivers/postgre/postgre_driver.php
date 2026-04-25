@@ -117,9 +117,9 @@ class CI_DB_postgre_driver extends CI_DB {
 
 			/* An empty password is valid!
 			 *
-			 * $db['password'] = NULL must be done in order to ignore it.
+			 * $db['password'] = null must be done in order to ignore it.
 			 */
-			$this->password === NULL OR $this->dsn .= "password='".$this->password."' ";
+			$this->password === null OR $this->dsn .= "password='".$this->password."' ";
 		}
 
 		$this->database === '' OR $this->dsn .= 'dbname='.$this->database.' ';
@@ -358,16 +358,16 @@ class CI_DB_postgre_driver extends CI_DB {
 	{
 		$v = $this->version();
 
-		$table	= (func_num_args() > 0) ? func_get_arg(0) : NULL;
-		$column	= (func_num_args() > 1) ? func_get_arg(1) : NULL;
+		$table	= (func_num_args() > 0) ? func_get_arg(0) : null;
+		$column	= (func_num_args() > 1) ? func_get_arg(1) : null;
 
-		if ($table === NULL && $v >= '8.1')
+		if ($table === null && $v >= '8.1')
 		{
 			$sql = 'SELECT LASTVAL() AS ins_id';
 		}
-		elseif ($table !== NULL)
+		elseif ($table !== null)
 		{
-			if ($column !== NULL && $v >= '8.0')
+			if ($column !== null && $v >= '8.0')
 			{
 				$sql = 'SELECT pg_get_serial_sequence(\''.$table."', '".$column."') AS seq";
 				$query = $this->query($sql);
@@ -491,7 +491,7 @@ class CI_DB_postgre_driver extends CI_DB {
 	 * @param	bool	$escape
 	 * @return	object
 	 */
-	public function order_by($orderby, $direction = '', $escape = NULL)
+	public function order_by($orderby, $direction = '', $escape = null)
 	{
 		$direction = strtoupper(trim($direction));
 		if ($direction === 'RANDOM')
@@ -570,7 +570,7 @@ class CI_DB_postgre_driver extends CI_DB {
 				.'ELSE '.$k.' END), ';
 		}
 
-		$this->where($val[$index]['field'].' IN('.implode(',', $ids).')', NULL, FALSE);
+		$this->where($val[$index]['field'].' IN('.implode(',', $ids).')', null, FALSE);
 
 		return 'UPDATE '.$table.' SET '.substr($cases, 0, -2).$this->_compile_wh('qb_where');
 	}

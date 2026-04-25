@@ -15,8 +15,8 @@ class DashBoard extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Marketing_model');
-        $this->load->model('Common_model');
+        $this->load->model('MarketingModel');
+        $this->load->model('CommonModel');
     }
 }
 

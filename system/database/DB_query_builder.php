@@ -283,7 +283,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	mixed
 	 * @return	CI_DB_query_builder
 	 */
-	public function select($select = '*', $escape = NULL)
+	public function select($select = '*', $escape = null)
 	{
 		if (is_string($select))
 		{
@@ -415,7 +415,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		$sql = $type.'('.$this->protect_identifiers(trim($select)).') AS '.$this->escape_identifiers(trim($alias));
 
 		$this->qb_select[] = $sql;
-		$this->qb_no_escape[] = NULL;
+		$this->qb_no_escape[] = null;
 
 		if ($this->qb_caching === TRUE)
 		{
@@ -482,7 +482,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 					$v = trim($v);
 					$this->_track_aliases($v);
 
-					$this->qb_from[] = $v = $this->protect_identifiers($v, TRUE, NULL, FALSE);
+					$this->qb_from[] = $v = $this->protect_identifiers($v, TRUE, null, FALSE);
 
 					if ($this->qb_caching === TRUE)
 					{
@@ -499,7 +499,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 				// in the protect_identifiers to know whether to add a table prefix
 				$this->_track_aliases($val);
 
-				$this->qb_from[] = $val = $this->protect_identifiers($val, TRUE, NULL, FALSE);
+				$this->qb_from[] = $val = $this->protect_identifiers($val, TRUE, null, FALSE);
 
 				if ($this->qb_caching === TRUE)
 				{
@@ -525,7 +525,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	string	whether not to try to escape identifiers
 	 * @return	CI_DB_query_builder
 	 */
-	public function join($table, $cond, $type = '', $escape = NULL)
+	public function join($table, $cond, $type = '', $escape = null)
 	{
 		if ($type !== '')
 		{
@@ -592,7 +592,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		// Do we want to escape the table name?
 		if ($escape === TRUE)
 		{
-			$table = $this->protect_identifiers($table, TRUE, NULL, FALSE);
+			$table = $this->protect_identifiers($table, TRUE, null, FALSE);
 		}
 
 		// Assemble the JOIN statement
@@ -620,7 +620,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool
 	 * @return	CI_DB_query_builder
 	 */
-	public function where($key, $value = NULL, $escape = NULL)
+	public function where($key, $value = null, $escape = null)
 	{
 		return $this->_wh('qb_where', $key, $value, 'AND ', $escape);
 	}
@@ -638,7 +638,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool
 	 * @return	CI_DB_query_builder
 	 */
-	public function or_where($key, $value = NULL, $escape = NULL)
+	public function or_where($key, $value = null, $escape = null)
 	{
 		return $this->_wh('qb_where', $key, $value, 'OR ', $escape);
 	}
@@ -660,7 +660,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	protected function _wh($qb_key, $key, $value = NULL, $type = 'AND ', $escape = NULL)
+	protected function _wh($qb_key, $key, $value = null, $type = 'AND ', $escape = null)
 	{
 		$qb_cache_key = ($qb_key === 'qb_having') ? 'qb_cache_having' : 'qb_cache_where';
 
@@ -678,7 +678,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 				? $this->_group_get_type('')
 				: $this->_group_get_type($type);
 
-			if ($v !== NULL)
+			if ($v !== null)
 			{
 				if ($escape === TRUE)
 				{
@@ -692,12 +692,12 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 			}
 			elseif ( ! $this->_has_operator($k))
 			{
-				// value appears not to have been set, assign the test to IS NULL
-				$k .= ' IS NULL';
+				// value appears not to have been set, assign the test to IS null
+				$k .= ' IS null';
 			}
 			elseif (preg_match('/\s*(!?=|<>|\sIS(?:\s+NOT)?\s)\s*$/i', $k, $match, PREG_OFFSET_CAPTURE))
 			{
-				$k = substr($k, 0, $match[0][1]).($match[1][0] === '=' ? ' IS NULL' : ' IS NOT NULL');
+				$k = substr($k, 0, $match[0][1]).($match[1][0] === '=' ? ' IS null' : ' IS NOT null');
 			}
 
 			${$qb_key} = array('condition' => $prefix.$k, 'value' => $v, 'escape' => $escape);
@@ -726,7 +726,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function where_in($key = NULL, $values = NULL, $escape = NULL)
+	public function where_in($key = null, $values = null, $escape = null)
 	{
 		return $this->_where_in($key, $values, FALSE, 'AND ', $escape);
 	}
@@ -744,7 +744,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function or_where_in($key = NULL, $values = NULL, $escape = NULL)
+	public function or_where_in($key = null, $values = null, $escape = null)
 	{
 		return $this->_where_in($key, $values, FALSE, 'OR ', $escape);
 	}
@@ -762,7 +762,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function where_not_in($key = NULL, $values = NULL, $escape = NULL)
+	public function where_not_in($key = null, $values = null, $escape = null)
 	{
 		return $this->_where_in($key, $values, TRUE, 'AND ', $escape);
 	}
@@ -780,7 +780,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function or_where_not_in($key = NULL, $values = NULL, $escape = NULL)
+	public function or_where_not_in($key = null, $values = null, $escape = null)
 	{
 		return $this->_where_in($key, $values, TRUE, 'OR ', $escape);
 	}
@@ -802,9 +802,9 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	protected function _where_in($key = NULL, $values = NULL, $not = FALSE, $type = 'AND ', $escape = NULL)
+	protected function _where_in($key = null, $values = null, $not = FALSE, $type = 'AND ', $escape = null)
 	{
-		if ($key === NULL OR $values === NULL)
+		if ($key === null OR $values === null)
 		{
 			return $this;
 		}
@@ -837,7 +837,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 
 		$where_in = array(
 			'condition' => $prefix.$key.$not.' IN('.implode(', ', $where_in).')',
-			'value' => NULL,
+			'value' => null,
 			'escape' => $escape
 		);
 
@@ -865,7 +865,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function like($field, $match = '', $side = 'both', $escape = NULL)
+	public function like($field, $match = '', $side = 'both', $escape = null)
 	{
 		return $this->_like($field, $match, 'AND ', $side, '', $escape);
 	}
@@ -884,7 +884,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function not_like($field, $match = '', $side = 'both', $escape = NULL)
+	public function not_like($field, $match = '', $side = 'both', $escape = null)
 	{
 		return $this->_like($field, $match, 'AND ', $side, 'NOT', $escape);
 	}
@@ -903,7 +903,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function or_like($field, $match = '', $side = 'both', $escape = NULL)
+	public function or_like($field, $match = '', $side = 'both', $escape = null)
 	{
 		return $this->_like($field, $match, 'OR ', $side, '', $escape);
 	}
@@ -922,7 +922,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function or_not_like($field, $match = '', $side = 'both', $escape = NULL)
+	public function or_not_like($field, $match = '', $side = 'both', $escape = null)
 	{
 		return $this->_like($field, $match, 'OR ', $side, 'NOT', $escape);
 	}
@@ -945,7 +945,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	protected function _like($field, $match = '', $type = 'AND ', $side = 'both', $not = '', $escape = NULL)
+	protected function _like($field, $match = '', $type = 'AND ', $side = 'both', $not = '', $escape = null)
 	{
 		if ( ! is_array($field))
 		{
@@ -989,7 +989,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 				$v .= sprintf($this->_like_escape_str, $this->_like_escape_chr);
 			}
 
-			$qb_where = array('condition' => "{$prefix} {$k} {$not} LIKE {$v}", 'value' => NULL, 'escape' => $escape);
+			$qb_where = array('condition' => "{$prefix} {$k} {$not} LIKE {$v}", 'value' => null, 'escape' => $escape);
 			$this->qb_where[] = $qb_where;
 			if ($this->qb_caching === TRUE)
 			{
@@ -1018,7 +1018,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		$prefix = (count($this->qb_where) === 0 && count($this->qb_cache_where) === 0) ? '' : $type;
 		$where = array(
 			'condition' => $prefix.$not.str_repeat(' ', ++$this->qb_where_group_count).' (',
-			'value' => NULL,
+			'value' => null,
 			'escape' => FALSE
 		);
 
@@ -1079,7 +1079,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		$this->qb_where_group_started = FALSE;
 		$where = array(
 			'condition' => str_repeat(' ', $this->qb_where_group_count--).')',
-			'value' => NULL,
+			'value' => null,
 			'escape' => FALSE
 		);
 
@@ -1125,7 +1125,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function group_by($by, $escape = NULL)
+	public function group_by($by, $escape = null)
 	{
 		is_bool($escape) OR $escape = $this->_protect_identifiers;
 
@@ -1168,7 +1168,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function having($key, $value = NULL, $escape = NULL)
+	public function having($key, $value = null, $escape = null)
 	{
 		return $this->_wh('qb_having', $key, $value, 'AND ', $escape);
 	}
@@ -1185,7 +1185,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function or_having($key, $value = NULL, $escape = NULL)
+	public function or_having($key, $value = null, $escape = null)
 	{
 		return $this->_wh('qb_having', $key, $value, 'OR ', $escape);
 	}
@@ -1200,7 +1200,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape
 	 * @return	CI_DB_query_builder
 	 */
-	public function order_by($orderby, $direction = '', $escape = NULL)
+	public function order_by($orderby, $direction = '', $escape = null)
 	{
 		$direction = strtoupper(trim($direction));
 
@@ -1307,7 +1307,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool
 	 * @return	CI_DB_query_builder
 	 */
-	public function set($key, $value = '', $escape = NULL)
+	public function set($key, $value = '', $escape = null)
 	{
 		$key = $this->_object_to_array($key);
 
@@ -1369,7 +1369,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	string	the offset clause
 	 * @return	CI_DB_result
 	 */
-	public function get($table = '', $limit = NULL, $offset = NULL)
+	public function get($table = '', $limit = null, $offset = null)
 	{
 		if ($table !== '')
 		{
@@ -1450,14 +1450,14 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	int	$offset
 	 * @return	CI_DB_result
 	 */
-	public function get_where($table = '', $where = NULL, $limit = NULL, $offset = NULL)
+	public function get_where($table = '', $where = null, $limit = null, $offset = null)
 	{
 		if ($table !== '')
 		{
 			$this->from($table);
 		}
 
-		if ($where !== NULL)
+		if ($where !== null)
 		{
 			$this->where($where);
 		}
@@ -1484,9 +1484,9 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape	Whether to escape values and identifiers
 	 * @return	int	Number of rows inserted or FALSE on failure
 	 */
-	public function insert_batch($table, $set = NULL, $escape = NULL, $batch_size = 100)
+	public function insert_batch($table, $set = null, $escape = null, $batch_size = 100)
 	{
-		if ($set === NULL)
+		if ($set === null)
 		{
 			if (empty($this->qb_set))
 			{
@@ -1554,7 +1554,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool
 	 * @return	CI_DB_query_builder
 	 */
-	public function set_insert_batch($key, $value = '', $escape = NULL)
+	public function set_insert_batch($key, $value = '', $escape = null)
 	{
 		$key = $this->_object_to_array_batch($key);
 
@@ -1622,7 +1622,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 
 		$sql = $this->_insert(
 			$this->protect_identifiers(
-				$this->qb_from[0], TRUE, NULL, FALSE
+				$this->qb_from[0], TRUE, null, FALSE
 			),
 			array_keys($this->qb_set),
 			array_values($this->qb_set)
@@ -1648,9 +1648,9 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool	$escape	Whether to escape values and identifiers
 	 * @return	bool	TRUE on success, FALSE on failure
 	 */
-	public function insert($table = '', $set = NULL, $escape = NULL)
+	public function insert($table = '', $set = null, $escape = null)
 	{
-		if ($set !== NULL)
+		if ($set !== null)
 		{
 			$this->set($set, '', $escape);
 		}
@@ -1714,9 +1714,9 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	array	an associative array of insert values
 	 * @return	bool	TRUE on success, FALSE on failure
 	 */
-	public function replace($table = '', $set = NULL)
+	public function replace($table = '', $set = null)
 	{
-		if ($set !== NULL)
+		if ($set !== null)
 		{
 			$this->set($set);
 		}
@@ -1736,7 +1736,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 			$table = $this->qb_from[0];
 		}
 
-		$sql = $this->_replace($this->protect_identifiers($table, TRUE, NULL, FALSE), array_keys($this->qb_set), array_values($this->qb_set));
+		$sql = $this->_replace($this->protect_identifiers($table, TRUE, null, FALSE), array_keys($this->qb_set), array_values($this->qb_set));
 
 		$this->_reset_write();
 		return $this->query($sql);
@@ -1820,12 +1820,12 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	int	$limit
 	 * @return	bool	TRUE on success, FALSE on failure
 	 */
-	public function update($table = '', $set = NULL, $where = NULL, $limit = NULL)
+	public function update($table = '', $set = null, $where = null, $limit = null)
 	{
 		// Combine any cached components with the current statements
 		$this->_merge_cache();
 
-		if ($set !== NULL)
+		if ($set !== null)
 		{
 			$this->set($set);
 		}
@@ -1835,7 +1835,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 			return FALSE;
 		}
 
-		if ($where !== NULL)
+		if ($where !== null)
 		{
 			$this->where($where);
 		}
@@ -1871,7 +1871,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 
 		if ($table !== '')
 		{
-			$this->qb_from = array($this->protect_identifiers($table, TRUE, NULL, FALSE));
+			$this->qb_from = array($this->protect_identifiers($table, TRUE, null, FALSE));
 		}
 		elseif ( ! isset($this->qb_from[0]))
 		{
@@ -1893,17 +1893,17 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	string	the where key
 	 * @return	int	number of rows affected or FALSE on failure
 	 */
-	public function update_batch($table, $set = NULL, $index = NULL, $batch_size = 100)
+	public function update_batch($table, $set = null, $index = null, $batch_size = 100)
 	{
 		// Combine any cached components with the current statements
 		$this->_merge_cache();
 
-		if ($index === NULL)
+		if ($index === null)
 		{
 			return ($this->db_debug) ? $this->display_error('db_must_use_index') : FALSE;
 		}
 
-		if ($set === NULL)
+		if ($set === null)
 		{
 			if (empty($this->qb_set_ub))
 			{
@@ -1934,7 +1934,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		$affected_rows = 0;
 		for ($i = 0, $total = count($this->qb_set_ub); $i < $total; $i += $batch_size)
 		{
-			if ($this->query($this->_update_batch($this->protect_identifiers($table, TRUE, NULL, FALSE), array_slice($this->qb_set_ub, $i, $batch_size), $index)))
+			if ($this->query($this->_update_batch($this->protect_identifiers($table, TRUE, null, FALSE), array_slice($this->qb_set_ub, $i, $batch_size), $index)))
 			{
 				$affected_rows += $this->affected_rows();
 			}
@@ -1982,7 +1982,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 				.'ELSE '.$k.' END, ';
 		}
 
-		$this->where($val[$index]['field'].' IN('.implode(',', $ids).')', NULL, FALSE);
+		$this->where($val[$index]['field'].' IN('.implode(',', $ids).')', null, FALSE);
 
 		return 'UPDATE '.$table.' SET '.substr($cases, 0, -2).$this->_compile_wh('qb_where');
 	}
@@ -1997,7 +1997,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool
 	 * @return	CI_DB_query_builder
 	 */
-	public function set_update_batch($key, $index = '', $escape = NULL)
+	public function set_update_batch($key, $index = '', $escape = null)
 	{
 		$key = $this->_object_to_array_batch($key);
 
@@ -2059,7 +2059,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		}
 		else
 		{
-			$table = $this->protect_identifiers($table, TRUE, NULL, FALSE);
+			$table = $this->protect_identifiers($table, TRUE, null, FALSE);
 		}
 
 		$sql = $this->_delete($table);
@@ -2092,7 +2092,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		}
 		else
 		{
-			$table = $this->protect_identifiers($table, TRUE, NULL, FALSE);
+			$table = $this->protect_identifiers($table, TRUE, null, FALSE);
 		}
 
 		$sql = $this->_truncate($table);
@@ -2132,7 +2132,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	public function get_compiled_delete($table = '', $reset = TRUE)
 	{
 		$this->return_delete_sql = TRUE;
-		$sql = $this->delete($table, '', NULL, $reset);
+		$sql = $this->delete($table, '', null, $reset);
 		$this->return_delete_sql = FALSE;
 		return $sql;
 	}
@@ -2150,7 +2150,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 	 * @param	bool
 	 * @return	mixed
 	 */
-	public function delete($table = '', $where = '', $limit = NULL, $reset_data = TRUE)
+	public function delete($table = '', $where = '', $limit = null, $reset_data = TRUE)
 	{
 		// Combine any cached components with the current statements
 		$this->_merge_cache();
@@ -2177,7 +2177,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 		}
 		else
 		{
-			$table = $this->protect_identifiers($table, TRUE, NULL, FALSE);
+			$table = $this->protect_identifiers($table, TRUE, null, FALSE);
 		}
 
 		if ($where !== '')
@@ -2341,7 +2341,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 				// is because until the user calls the from() function we don't know if there are aliases
 				foreach ($this->qb_select as $key => $val)
 				{
-					$no_escape = isset($this->qb_no_escape[$key]) ? $this->qb_no_escape[$key] : NULL;
+					$no_escape = isset($this->qb_no_escape[$key]) ? $this->qb_no_escape[$key] : null;
 					$this->qb_select[$key] = $this->protect_identifiers($val, FALSE, $no_escape);
 				}
 
@@ -2427,7 +2427,7 @@ abstract class CI_DB_query_builder extends CI_DB_driver {
 					//	1 => '(',		/* optional */
 					//	2 => 'test',		/* the field name */
 					//	3 => ' <= ',		/* $op */
-					//	4 => 'foo',		/* optional, if $op is e.g. 'IS NULL' */
+					//	4 => 'foo',		/* optional, if $op is e.g. 'IS null' */
 					//	5 => ')'		/* optional */
 					// );
 

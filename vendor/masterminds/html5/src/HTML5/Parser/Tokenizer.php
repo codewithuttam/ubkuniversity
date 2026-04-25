@@ -170,7 +170,7 @@ class Tokenizer
                         break;
                     }
 
-                    // NULL character
+                    // null character
                     if ("\00" === $tok) {
                         $this->parseError('Received null character.');
 
@@ -228,7 +228,7 @@ class Tokenizer
             return false;
         }
 
-        // NULL character
+        // null character
         if ("\00" === $tok) {
             $this->parseError('Received null character.');
         }
@@ -683,7 +683,7 @@ class Tokenizer
             return true;
         }
 
-        // Replace NULL with the replacement char.
+        // Replace null with the replacement char.
         if ("\0" == $tok) {
             $tok = UTF8Utils::FFFD;
         }
@@ -771,7 +771,7 @@ class Tokenizer
             return true;
         }
 
-        // NULL char: convert.
+        // null char: convert.
         if ("\0" === $tok) {
             $this->parseError('Unexpected null character in DOCTYPE.');
         }

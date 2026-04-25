@@ -14,11 +14,11 @@ class FessReports extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('FeesCollection_model');
-        $this->load->model('FeesReports_model');
-        $this->load->model('Common_model');
-        $this->load->model('Student_model');
-        $this->load->model('Store_model');
+        $this->load->model('FeesCollectionModel');
+        $this->load->model('FeesReportsModel');
+        $this->load->model('CommonModel');
+        $this->load->model('StudentModel');
+        $this->load->model('StoreModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
     }
@@ -47,14 +47,14 @@ class FessReports extends CI_Controller
 
                 $duration = $this->input->get("duration");
                 $i = 1;
-                $getPaidReciptReport = $this->FeesCollection_model->getFeesMasterPaidGroupReports($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
-                $admission_report = $this->FeesCollection_model->AdmissionFeesCollection($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
+                $getPaidReciptReport = $this->FeesCollectionModel->getFeesMasterPaidGroupReports($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
+                $admission_report = $this->FeesCollectionModel->AdmissionFeesCollection($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
                 $getPaidRecipt = array_merge($getPaidReciptReport, $admission_report);
                 foreach ($getPaidRecipt as $key => $receipt) {
                     $getPaidRecipt[$key]['index'] = $i;
-                    $get_paid = $this->FeesCollection_model->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-                    $geTransportPaid = $this->FeesCollection_model->geTransportPaid($receipt['fees_receipt_id'], $payment_mode);
-                    $getStorepaid  = $this->Store_model->getstudentSelling($academy_session_id, $branchID, $receipt['fees_receipt_id']);
+                    $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+                    $geTransportPaid = $this->FeesCollectionModel->geTransportPaid($receipt['fees_receipt_id'], $payment_mode);
+                    $getStorepaid  = $this->StoreModel->getstudentSelling($academy_session_id, $branchID, $receipt['fees_receipt_id']);
                     $mergeFeesTransport = array_merge($get_paid, $geTransportPaid);
                     $mergeFeesTransport_store = array_merge($mergeFeesTransport, $getStorepaid);
                     if (count($mergeFeesTransport_store) > 0) {
@@ -92,7 +92,7 @@ class FessReports extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $monthly_fees_collection = $this->FeesReports_model->monthlyFeesCollectionAmount($branchID);
+                $monthly_fees_collection = $this->FeesReportsModel->monthlyFeesCollectionAmount($branchID);
                 echo json_encode($monthly_fees_collection);
             } catch (Exception $e) {
                 http_response_code('401');
@@ -125,7 +125,7 @@ class FessReports extends CI_Controller
                 $duration = $this->input->get("duration");
                 $session_start = $duration[0];
                 $session_end = $duration[1];
-                $student_data = $this->Student_model->studentDetailsByClassSection($class, $section, $student_id, $branchID, $academy_session_id);
+                $student_data = $this->StudentModel->studentDetailsByClassSection($class, $section, $student_id, $branchID, $academy_session_id);
                 foreach ($student_data as $key => $students) {
                     $total_paid_amount = 0;
                     $total_upcoming = 0;
@@ -133,7 +133,7 @@ class FessReports extends CI_Controller
                     $upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFeesFeesReport($students['student_id'], $students['class_id'], $branchID, $session_start, $session_end, $academy_session_id);
 
                     $upcoming_feescount = count($upcoming_fees);
-                    if ($this->FeesCollection_model->searchStudentTransportfees($branchID, $students['student_id'])) {
+                    if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $students['student_id'])) {
                         $trasport_fees = $fees_helper->getTransportFeesDue($students['student_id'], $class, $branchID, $session_start, $session_end, $academy_session_id, $upcoming_feescount);
                         foreach ($trasport_fees as $trasportFees) {
                             array_push($upcoming_fees, $trasportFees);
@@ -143,8 +143,8 @@ class FessReports extends CI_Controller
                         return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
                     });
                     $student_id = $students['student_id'];
-                    $getPaidRecipt = $this->FeesCollection_model->getfeesMasterfees($branchID, $student_id, $academy_session_id, $session_start, $session_end);
-                    $payment_recipt_admission_data = $this->FeesCollection_model->getReciptDetailsAdmissionDetailsReport($student_id, $branchID);
+                    $getPaidRecipt = $this->FeesCollectionModel->getfeesMasterfees($branchID, $student_id, $academy_session_id, $session_start, $session_end);
+                    $payment_recipt_admission_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetailsReport($student_id, $branchID);
 
 
                     foreach ($upcoming_fees as  $upoming_amount) {

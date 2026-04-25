@@ -264,7 +264,7 @@ class SentinelReplication implements ReplicationInterface
 
         if (is_array($parameters)) {
             // NOTE: sentinels do not accept AUTH and SELECT commands so we must
-            // explicitly set them to NULL to avoid problems when using default
+            // explicitly set them to null to avoid problems when using default
             // parameters set via client options. Actually AUTH is supported for
             // sentinels starting with Redis 5 but we have to differentiate from
             // sentinels passwords and nodes passwords, this will be implemented

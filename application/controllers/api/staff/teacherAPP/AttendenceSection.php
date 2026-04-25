@@ -14,11 +14,11 @@ class AttendenceSection extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Staff_model');
-        $this->load->model('Common_model');
-        $this->load->model('Academy_model');
-        $this->load->model('Attendace_model');
-        $this->load->model('Student_model');
+        $this->load->model('StaffModel');
+        $this->load->model('CommonModel');
+        $this->load->model('AcademyModel');
+        $this->load->model('AttendaceModel');
+        $this->load->model('StudentModel');
         $this->load->helper('main_helper');
         $this->load->helper('notification_helper');
     }
@@ -34,7 +34,7 @@ class AttendenceSection extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
-                if ($data = $this->Academy_model->classDropdownaccordingTeacher($branchID, $staffID)) {
+                if ($data = $this->AcademyModel->classDropdownaccordingTeacher($branchID, $staffID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -61,7 +61,7 @@ class AttendenceSection extends CI_Controller
                 $branchID = $jwtData['branchID'];
                 $teacherID = $jwtData['ID'];
                 $classID = $this->input->get('class_id');
-                if ($section_details = $this->Academy_model->searchsectionoftheClassTeacher($teacherID, $classID, $branchID)) {
+                if ($section_details = $this->AcademyModel->searchsectionoftheClassTeacher($teacherID, $classID, $branchID)) {
                     $arr = array('Status' => "Success", 'data' => $section_details, "msg" => "section found");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No section found");
@@ -85,7 +85,7 @@ class AttendenceSection extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $branchID = $jwtData['branchID'];
                 $classID = $this->input->get('class_id');
-                if ($section_details = $this->Academy_model->searchsectionoftheClass($classID, $branchID)) {
+                if ($section_details = $this->AcademyModel->searchsectionoftheClass($classID, $branchID)) {
                     $arr = array('Status' => "Success", 'data' => $section_details, "msg" => "section found");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No section found");
@@ -113,7 +113,7 @@ class AttendenceSection extends CI_Controller
                 $params   = json_decode(file_get_contents('php://input'), true);
                 $section_id = $params['section_id'];
                 $class_id = $params['class_id'];
-                $student_details = $this->Student_model->studentdetailsTeacher($section_id, $class_id);
+                $student_details = $this->StudentModel->studentdetailsTeacher($section_id, $class_id);
                 if (!empty($student_details)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $student_details, "msg" => "here is the Students detail");
@@ -149,7 +149,7 @@ class AttendenceSection extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 } else {
-                    $arr = $this->Attendace_model->getAttendenceReportofstaffApp($staffID, $branchID, $month, $year, $sessionID);
+                    $arr = $this->AttendaceModel->getAttendenceReportofstaffApp($staffID, $branchID, $month, $year, $sessionID);
                     if (!empty($arr)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $arr, "msg" => "here is the Attendence Report");
@@ -183,16 +183,16 @@ class AttendenceSection extends CI_Controller
                 $class_id = $this->input->get('class_id');
                 $date = $this->input->get('date');
                 // /echo $date;exit;
-                if ($date == NULL && $date == "") {
+                if ($date == null && $date == "") {
                     $date = date('Y-m-d');
                 }
                 $session = $this->input->get('session_id');
                 $data = array();
-                if ($data['student'] = $this->Attendace_model->searchAttendenceClassSection($branchID, $date, $section_id, $class_id,$active_session)) {
-                    $data['sunday'] = $this->Attendace_model->sunday($date);
+                if ($data['student'] = $this->AttendaceModel->searchAttendenceClassSection($branchID, $date, $section_id, $class_id,$active_session)) {
+                    $data['sunday'] = $this->AttendaceModel->sunday($date);
                     $data['week_off'] = isweekDayOff($branchID, $date);
-                    $data['holiday'] = $this->Attendace_model->holiday($date, $session, $branchID);
-                    $data['total'] = $this->Attendace_model->studentpresentabsentdata($date, $branchID, $section_id, $class_id);
+                    $data['holiday'] = $this->AttendaceModel->holiday($date, $session, $branchID);
+                    $data['total'] = $this->AttendaceModel->studentpresentabsentdata($date, $branchID, $section_id, $class_id);
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -234,7 +234,7 @@ class AttendenceSection extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
-                $totalRows = $this->Student_model->getstudentTotalRows($branchID, $classID, $sectionID, null, $active_session);
+                $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, null, $active_session);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -248,7 +248,7 @@ class AttendenceSection extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Student_model->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $key = NULL, $active_session)) {
+                        if ($data = $this->StudentModel->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $key = null, $active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -290,7 +290,7 @@ class AttendenceSection extends CI_Controller
                 $class_id=$params['class_id'];
                 $section_id=$params['section_id'];
                 
-                if($this->Attendace_model->studentAttendanceByTeacher($attendancedate,$attendanceData,$staffID,$branchID,$class_id,$section_id)){
+                if($this->AttendaceModel->studentAttendanceByTeacher($attendancedate,$attendanceData,$staffID,$branchID,$class_id,$section_id)){
                     $arr = array('Status' => "Success","msg" => "Student attendence added");
                 }else{
                     $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
@@ -323,7 +323,7 @@ class AttendenceSection extends CI_Controller
                 $path = "notifiction";
                 $attendance_date=$date.' '. date('H:i:s');
                 foreach ($attendanceData as $val) {
-                    $student_session = $this->Attendace_model->studentsessiondetails($val['student_session_id'], $branchID);
+                    $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
                     $student_name = $val['full_name'];
                     $guardian_phone =$student_session[0]['guardian_phone'];
                         if ($val['attendence_type_id'] == '1') {
@@ -332,7 +332,7 @@ class AttendenceSection extends CI_Controller
                             $message_body = "Dear Parent today, Your child $student_name is Absent  at '" . $attendance_date  . "'";
                         }
                         $token = $student_session[0]['device_token'];
-                        if ($token != NULL || !empty($token)) {
+                        if ($token != null || !empty($token)) {
                              pushnotificationCommunication($title, $message_body, $token, $path, $branchID);
                         }
                         // sendWhatsapp($branchID,$message_body,$guardian_phone);
@@ -365,8 +365,8 @@ class AttendenceSection extends CI_Controller
                 }
                   $active_session= $jwtData['active_session'];
                   $student_id = $this->input->get('id');
-                  $subject_ids = $this->Academy_model->removeAssignStudentSubject($branchID, $student_id,$active_session);
-                  if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
+                  $subject_ids = $this->AcademyModel->removeAssignStudentSubject($branchID, $student_id,$active_session);
+                  if($arr= $this->AcademyModel->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
                   {
                     http_response_code('200');
                   }    else{
@@ -399,8 +399,8 @@ class AttendenceSection extends CI_Controller
                 }
                   $active_session= $jwtData['active_session'];
                   $student_id = $this->input->get('id');
-                  $studentBasicDetails=$this->Student_model->studentBasicDetails($student_id,$branchID);
-                if ($subject_data = $this->Academy_model->getstudentClasssubjectByStudentId($branchID, $student_id,$active_session)) {
+                  $studentBasicDetails=$this->StudentModel->studentBasicDetails($student_id,$branchID);
+                if ($subject_data = $this->AcademyModel->getstudentClasssubjectByStudentId($branchID, $student_id,$active_session)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $subject_data,"studentBasicDetails" => $studentBasicDetails);
                 } else {
@@ -437,14 +437,14 @@ class AttendenceSection extends CI_Controller
                 $student_id = $params['student_id'];
                 $subject_arr = $params['subject'];
                 $subject_ids = array_column($subject_arr, 'value');
-                if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
+                if($arr= $this->AcademyModel->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
                   {
-                        if($this->Academy_model->updateUnassignedSubject($arr,$student_id,$active_session))
+                        if($this->AcademyModel->updateUnassignedSubject($arr,$student_id,$active_session))
                         {
                             $arr = array('Status' => "Success");
                         }
                   }else{
-                        if($this->Academy_model->removeUnassignedSubject($student_id,$active_session))
+                        if($this->AcademyModel->removeUnassignedSubject($student_id,$active_session))
                         {
                                 $arr = array('Status' => "Success");
                         }

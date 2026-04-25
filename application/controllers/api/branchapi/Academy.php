@@ -9,13 +9,13 @@ class Academy extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Academy_model');
-        $this->load->model('Common_model');
-        $this->load->model('SuperAdmin_model');
-        $this->load->model('Exam_model');
-        $this->load->model('Student_model');
-        $this->load->model('Staff_model');
-        $this->load->model('Notification_model');
+        $this->load->model('AcademyModel');
+        $this->load->model('CommonModel');
+        $this->load->model('SuperAdminModel');
+        $this->load->model('ExamModel');
+        $this->load->model('StudentModel');
+        $this->load->model('StaffModel');
+        $this->load->model('NotificationModel');
         $this->load->helper('notification_helper');
 
     }
@@ -52,7 +52,7 @@ class Academy extends CI_Controller
                         'is_practical' => $is_practical,
                         'is_theory' => $is_theory,
                     );
-                    if ($data = $this->Common_model->data_insert('subjects', $data)) {
+                    if ($data = $this->CommonModel->data_insert('subjects', $data)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data, "msg" => "Subject added Successfully");
                     } else {
@@ -79,7 +79,7 @@ class Academy extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                if ($data = $this->Common_model->showalldata('subjects', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('subjects', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -111,7 +111,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->fetchsubjectlist($branchID)) {
+                if ($data = $this->AcademyModel->fetchsubjectlist($branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -145,7 +145,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Academy_model->getTotalRows('subjects', $branchID);
+                $totalRows = $this->AcademyModel->getTotalRows('subjects', $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -162,7 +162,7 @@ class Academy extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetchfrontofficetable('subjects', $branchID, $offset, $perPage)) {
+                        if ($data = $this->CommonModel->fetchfrontofficetable('subjects', $branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -219,7 +219,7 @@ class Academy extends CI_Controller
                         'is_practical' => $is_practical,
                         'is_theory' => $is_theory,
                     );
-                    if ($data = $this->Common_model->data_update('subjects', $insert_array, array('id' => $id))) {
+                    if ($data = $this->CommonModel->data_update('subjects', $insert_array, array('id' => $id))) {
                         $insert_array['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Section updated Successfully");
@@ -247,7 +247,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('subjects', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('subjects', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -292,7 +292,7 @@ class Academy extends CI_Controller
                         'section' => $params['section'],
                         'fk_branchID' => $branchID
                     );
-                    if ($inserted_id =  $this->Academy_model->addsection($branchID, $params['section'])) {
+                    if ($inserted_id =  $this->AcademyModel->addsection($branchID, $params['section'])) {
                         $arr = array(
                             'Status' => "Success",
                             'data' => array(
@@ -337,7 +337,7 @@ class Academy extends CI_Controller
                     $insert_array = array(
                         'section' => $params['section'],
                     );
-                    if ($data = $this->Common_model->data_update('sections', $insert_array, array('id' => $id))) {
+                    if ($data = $this->CommonModel->data_update('sections', $insert_array, array('id' => $id))) {
                         http_response_code('200');
                         $insert_array['id'] = $id;
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Data deleted Successfully");
@@ -365,7 +365,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('sections', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('sections', array("id" => $id))) {
                     http_response_code('200');
                     $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                 } else {
@@ -395,7 +395,7 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->classdropdownlist($branchID)) {
+                if ($data = $this->AcademyModel->classdropdownlist($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -430,7 +430,7 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->fetchalldropdown('sections', $branchID)) {
+                if ($data = $this->AcademyModel->fetchalldropdown('sections', $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
@@ -459,7 +459,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $class_id = $this->input->get('class_id');
-                if ($section_details = $this->Academy_model->searchsectionoftheClass($class_id, $branchID)) {
+                if ($section_details = $this->AcademyModel->searchsectionoftheClass($class_id, $branchID)) {
                     echo json_encode($section_details);
                     exit;
                 } else {
@@ -492,7 +492,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if (isset($all) && $all == 'YES') {
-                    if ($data = $this->Common_model->fetchfrontofficeAllDdata('sections', $branchID)) {
+                    if ($data = $this->CommonModel->fetchfrontofficeAllDdata('sections', $branchID)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -507,7 +507,7 @@ class Academy extends CI_Controller
                     }
                     exit;
                 } else {
-                    $totalRows = $this->Academy_model->getTotalRows('sections', $branchID);
+                    $totalRows = $this->AcademyModel->getTotalRows('sections', $branchID);
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -525,7 +525,7 @@ class Academy extends CI_Controller
                         } else {
                             $offset = ($page - 1) * $perPage;
                             $header = $this->input->request_headers();
-                            if ($data = $this->Common_model->fetchfrontofficetable('sections', $branchID, $offset, $perPage)) {
+                            if ($data = $this->CommonModel->fetchfrontofficetable('sections', $branchID, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -567,7 +567,7 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('sections', $params['id'], $branchID)) {
+                if ($data = $this->CommonModel->showalldata('sections', $params['id'], $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees sdd type data");
                 } else {
@@ -604,7 +604,7 @@ class Academy extends CI_Controller
                     if (empty($class) || empty($params['section'])) {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
                     } else {
-                        if ($classID = $this->Academy_model->addclass($branchID, $class)) {
+                        if ($classID = $this->AcademyModel->addclass($branchID, $class)) {
                             //echo $classID; exit;
                             //$all_add=false;
                             foreach ($params['section'] as $key => $value) {
@@ -613,7 +613,7 @@ class Academy extends CI_Controller
                                     'section_id' => $value,
                                     'is_active' => 'yes'
                                 );
-                                $this->SuperAdmin_model->common_insert('class_sections', $classsectiondata);
+                                $this->SuperAdminModel->common_insert('class_sections', $classsectiondata);
                             }
                             $arr = array('Status' => "Success", 'data' => $classsectiondata, "msg" => "class added successfully");
                         } else {
@@ -650,7 +650,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->showclassdata($params['id'], $branchID)) {
+                if ($data = $this->AcademyModel->showclassdata($params['id'], $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
                 } else {
@@ -680,7 +680,7 @@ class Academy extends CI_Controller
                         'class' => $params['name'],
                     );
                     $id = $params['id'];
-                     $this->Common_model->data_update('classes', $classsectiondata, array("id" => $id));
+                     $this->CommonModel->data_update('classes', $classsectiondata, array("id" => $id));
                     foreach ($params['section'] as  $value) {
 
                         $classsectiondata = array(
@@ -690,7 +690,7 @@ class Academy extends CI_Controller
                         );
                         $updatedSections[] = $classsectiondata;
                     }
-                    if ($this->Academy_model->updateclassSection($updatedSections, $id)) {
+                    if ($this->AcademyModel->updateclassSection($updatedSections, $id)) {
                         $classsectiondata['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$classsectiondata], "msg" => "Class updated Successfully");
@@ -728,7 +728,7 @@ class Academy extends CI_Controller
                 }
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
-                $totalRows = $this->Academy_model->getTotalRows('classes', $branchID);
+                $totalRows = $this->AcademyModel->getTotalRows('classes', $branchID);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -743,7 +743,7 @@ class Academy extends CI_Controller
                 } else {
                     $offset = ($page - 1) * $perPage;
                     $header = $this->input->request_headers();
-                    if ($data = $this->Academy_model->fetchclasstable($branchID, $offset, $perPage)) {
+                    if ($data = $this->AcademyModel->fetchclasstable($branchID, $offset, $perPage)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -776,7 +776,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Academy_model->deleteclass($id)) {
+                if ($data = $this->AcademyModel->deleteclass($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -817,7 +817,7 @@ class Academy extends CI_Controller
                         'category' => $params['title'],
                         'is_active' => 'yes'
                     );
-                    if ($data = $this->Common_model->data_insert('categories', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('categories', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Categories added Successfully");
@@ -851,7 +851,7 @@ class Academy extends CI_Controller
                     $insert_array = array(
                         'category' => $params['title'],
                     );
-                    if ($this->Common_model->data_update('categories', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('categories', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Category updated Successfully");
@@ -885,7 +885,7 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->showalldata('categories', $id, $branchID)) {
+                if ($data = $this->CommonModel->showalldata('categories', $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "category data");
                     echo json_encode($arr);
@@ -911,7 +911,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('categories', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('categories', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -943,7 +943,7 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount("categories", array("fk_branchID" => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount("categories", array("fk_branchID" => $branchID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -956,7 +956,7 @@ class Academy extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Common_model->fetch_all_table_Pagination('categories', array("fk_branchID" => $branchID), $perPage, $offset)) {
+                        if ($data = $this->CommonModel->fetch_all_table_Pagination('categories', array("fk_branchID" => $branchID), $perPage, $offset)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -991,7 +991,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Academy_model->categoryDropdown($branchID)) {
+                if ($data = $this->AcademyModel->categoryDropdown($branchID)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -1028,7 +1028,7 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($arr = $this->Academy_model->categoryDropdownNew($branchID)) {
+                if ($arr = $this->AcademyModel->categoryDropdownNew($branchID)) {
                     http_response_code('200');
                 } else {
                     http_response_code('200');
@@ -1076,7 +1076,7 @@ class Academy extends CI_Controller
                         'end_date' => $newEndDate,
                         'created_by' => $branchID,
                     );
-                    if ($data = $this->Academy_model->addholiday($holidaysData)) {
+                    if ($data = $this->AcademyModel->addholiday($holidaysData)) {
                         $holidaysData['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$holidaysData], "msg" => "Holiday Added Successfully");
@@ -1122,7 +1122,7 @@ class Academy extends CI_Controller
                         'end_date' => $newEndDate,
                         'created_by' => $branchID,
                     );
-                    if ($this->Academy_model->addholiday($holidaysData)) {
+                    if ($this->AcademyModel->addholiday($holidaysData)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $holidaysData, "msg" => "Holiday Added Successfully");
                     } else {
@@ -1163,7 +1163,7 @@ class Academy extends CI_Controller
                         'start_date' => $newStartDate,
                         'end_date' => $newEndDate,
                     );
-                    if ($this->Common_model->data_update('holidays', $holidaysData, array('id' => $id))) {
+                    if ($this->CommonModel->data_update('holidays', $holidaysData, array('id' => $id))) {
                         $holidaysData['id'] = $id;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$holidaysData], "msg" => "Holidays updated Successfully");
@@ -1190,7 +1190,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->fetch_all_table_new('holidays', array('id' => $id))) {
+                if ($data = $this->CommonModel->fetch_all_table_new('holidays', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Holidays updated Successfully");
                 } else {
@@ -1215,7 +1215,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->SuperAdmin_model->common_delete($id, 'holidays')) {
+                if ($data = $this->SuperAdminModel->common_delete($id, 'holidays')) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -1250,7 +1250,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Academy_model->getTotalRowsofholiday($branchID);
+                $totalRows = $this->AcademyModel->getTotalRowsofholiday($branchID);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -1260,7 +1260,7 @@ class Academy extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->Frontoffice_model->fetchenquirytable($branchID, $offset, $perPage)) {
+                        if ($data = $this->FrontofficeModel->fetchenquirytable($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -1301,10 +1301,10 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->getClass($branchID)) {
+                if ($data = $this->AcademyModel->getClass($branchID)) {
                     foreach ($data as $key => $val) {
                         $data[$key]['class_subject'] = array();
-                        if ($subject_data = $this->Academy_model->getClassSubject($val['id'])) {
+                        if ($subject_data = $this->AcademyModel->getClassSubject($val['id'])) {
                             array_push($data[$key]['class_subject'], $subject_data);
                         }
                     }
@@ -1339,10 +1339,10 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->getClass($branchID)) {
+                if ($data = $this->AcademyModel->getClass($branchID)) {
                     foreach ($data as $key => $val) {
                         $data[$key]['class_subject'] = array();
-                        if ($subject_data = $this->Academy_model->classSubjectdropdown($val['id'])) {
+                        if ($subject_data = $this->AcademyModel->classSubjectdropdown($val['id'])) {
                             array_push($data[$key]['class_subject'], $subject_data);
                         }
                     }
@@ -1379,7 +1379,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($subject_data = $this->Academy_model->getClassSubjectdropdown($branchID)) {
+                if ($subject_data = $this->AcademyModel->getClassSubjectdropdown($branchID)) {
                     http_response_code('200');
                     echo json_encode($subject_data);
                     exit;
@@ -1414,7 +1414,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($subject_data = $this->Academy_model->SubjectExtracurricular($branchID)) {
+                if ($subject_data = $this->AcademyModel->SubjectExtracurricular($branchID)) {
                     http_response_code('200');
                     echo json_encode($subject_data);
                     exit;
@@ -1450,7 +1450,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('holidays', array('created_by' => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('holidays', array('created_by' => $branchID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1467,7 +1467,7 @@ class Academy extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        $getFeesDue = $this->Common_model->fetch_all_table_Pagination('holidays', array('created_by' => $branchID), $perPage, $offset);
+                        $getFeesDue = $this->CommonModel->fetch_all_table_Pagination('holidays', array('created_by' => $branchID), $perPage, $offset);
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $getFeesDue, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
                     }
@@ -1503,7 +1503,7 @@ class Academy extends CI_Controller
                 $status = false;
                 if (count($subjectsarr) > 0) {
                     foreach ($subjectsarr as $subject_id) {
-                        $this->Academy_model->assign_class_subjects($branchID, $class_id, $subject_id);
+                        $this->AcademyModel->assign_class_subjects($branchID, $class_id, $subject_id);
                         $status = true;
                     }
                     if ($status) {
@@ -1544,7 +1544,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($subject_data = $this->Academy_model->getSubjectsbyclassNew($branchID)) {
+                if ($subject_data = $this->AcademyModel->getSubjectsbyclassNew($branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $subject_data, "msg" => "subjects found");
                 } else {
@@ -1577,7 +1577,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $class_id = $this->input->get('class_id');
-                if ($subject_data = $this->Academy_model->editSubjectsbyClass($branchID, $class_id)) {
+                if ($subject_data = $this->AcademyModel->editSubjectsbyClass($branchID, $class_id)) {
 
 
                     http_response_code('200');
@@ -1614,8 +1614,8 @@ class Academy extends CI_Controller
                 }
                   $active_session= $jwtData['active_session'];
                   $student_id = $this->input->get('id');
-                  $studentBasicDetails=$this->Student_model->studentBasicDetails($student_id,$branchID);
-                if ($subject_data = $this->Academy_model->getstudentClasssubjectByStudentId($branchID, $student_id,$active_session)) {
+                  $studentBasicDetails=$this->StudentModel->studentBasicDetails($student_id,$branchID);
+                if ($subject_data = $this->AcademyModel->getstudentClasssubjectByStudentId($branchID, $student_id,$active_session)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $subject_data,"studentBasicDetails" => $studentBasicDetails);
                 } else {
@@ -1649,8 +1649,8 @@ class Academy extends CI_Controller
                 }
                 $active_session= $jwtData['active_session'];
                   $student_id = $this->input->get('id');
-                  $subject_ids = $this->Academy_model->removeAssignStudentSubject($branchID, $student_id,$active_session);
-                  if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
+                  $subject_ids = $this->AcademyModel->removeAssignStudentSubject($branchID, $student_id,$active_session);
+                  if($arr= $this->AcademyModel->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids,$active_session))
                   {
                     http_response_code('200');
                   }    else{
@@ -1683,8 +1683,8 @@ class Academy extends CI_Controller
                 }
                 $subject = $this->input->post('subject');
                 $class_id = $this->input->post('class_id');
-                if ($subject_data = $this->Academy_model->updateAssignSubject($branchID, $class_id, $subject)) {
-                    $updatedSubjectData = $this->Academy_model->editSubjectsbyClass($branchID, $class_id);
+                if ($subject_data = $this->AcademyModel->updateAssignSubject($branchID, $class_id, $subject)) {
+                    $updatedSubjectData = $this->AcademyModel->editSubjectsbyClass($branchID, $class_id);
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $updatedSubjectData);
                 } else {
@@ -1725,22 +1725,22 @@ class Academy extends CI_Controller
                 $unassigned_subject=json_decode($subjectUncheck[0],true);
                 //print_r($unassigned_subject);exit;
 
-                if($this->Academy_model->updateUnassignedSubjectErp($student_id,$active_session,$unassigned_subject))
+                if($this->AcademyModel->updateUnassignedSubjectErp($student_id,$active_session,$unassigned_subject))
                 {
                     $arr = array('Status' => "Success");
                 }else{
                     $arr = array('Status' => "Failed");
                 }
                 echo json_encode($arr);
-                // if($arr= $this->Academy_model->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids))
+                // if($arr= $this->AcademyModel->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id,$subject_ids))
                 //   {
                 //     //print_r($arr); exit;
-                //         if($this->Academy_model->updateUnassignedSubject($arr,$student_id,$active_session))
+                //         if($this->AcademyModel->updateUnassignedSubject($arr,$student_id,$active_session))
                 //         {
                 //             $arr = array('Status' => "Success");
                 //         }
                 //   }else{
-                //         if($this->Academy_model->removeUnassignedSubject($student_id,$active_session))
+                //         if($this->AcademyModel->removeUnassignedSubject($student_id,$active_session))
                 //         {
                 //                 $arr = array('Status' => "Success");
                 //         }
@@ -1774,7 +1774,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($subject_data = $this->Academy_model->getSubjectsbyclass($branchID, $class)) {
+                if ($subject_data = $this->AcademyModel->getSubjectsbyclass($branchID, $class)) {
                     http_response_code('200');
                     echo json_encode($subject_data);
                     exit;
@@ -1805,7 +1805,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->getdaysDropdown()) {
+                if ($data = $this->AcademyModel->getdaysDropdown()) {
                     http_response_code('200');
                     echo json_encode($data);
                 } else {
@@ -1843,9 +1843,9 @@ class Academy extends CI_Controller
                 if (!empty($params)) {
                     if (!empty($params['session_id']) || !empty($params['teacher_id']) || !empty($params['section_id']) || isset($params['section_id']) || !empty($params['class_id']) || isset($params['subject_ids']) && is_array($params['subject_ids']) && !empty($params['subject_ids'])) {
                         $result = false;
-                        if ($insert_id = $this->Academy_model->insertClassTeacher($params['section_id'], $params['class_id'], $params['teacher_id'], $branchID, $params['isClassTeacher'])) {
+                        if ($insert_id = $this->AcademyModel->insertClassTeacher($params['section_id'], $params['class_id'], $params['teacher_id'], $branchID, $params['isClassTeacher'])) {
                             if (!empty($params['delete_subject']) && isset($params['delete_subject']) && is_array($params['delete_subject'])) {
-                                if ($this->Academy_model->deleteassignedSubject($params['delete_subject'], $params['session_id'], $params['class_id'], $params['section_id'], $params['teacher_id'])) {
+                                if ($this->AcademyModel->deleteassignedSubject($params['delete_subject'], $params['session_id'], $params['class_id'], $params['section_id'], $params['teacher_id'])) {
                                 } else {
                                     http_response_code('200');
                                     $arr = array(
@@ -1864,7 +1864,7 @@ class Academy extends CI_Controller
                                     'fk_staff_id' => $params['teacher_id'],
                                     'is_active' => 'Yes',
                                 );
-                                if ($this->Academy_model->insertTeacherSubjects($data)) {
+                                if ($this->AcademyModel->insertTeacherSubjects($data)) {
                                     $result = true;
                                 } else {
                                     $result = false;
@@ -1929,12 +1929,12 @@ class Academy extends CI_Controller
                 if (empty($class) || empty($teacher) || $class == 0 || $teacher == 0 || empty($section)) {
                     $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
                 } else {
-                    if ($this->Academy_model->getclassteacherdata($branchID, $teacher, $class, $section)) {
+                    if ($this->AcademyModel->getclassteacherdata($branchID, $teacher, $class, $section)) {
                         $classTeacher = "Yes";
                     } else {
                         $classTeacher = "No";
                     }
-                    if ($subjectdata = $this->Academy_model->getSubjectDetailsbyClassIDandTeacherID($branchID, $teacher, $class, $section, $session)) {
+                    if ($subjectdata = $this->AcademyModel->getSubjectDetailsbyClassIDandTeacherID($branchID, $teacher, $class, $section, $session)) {
                         $responseData = array(
                             "isClassTeacher" => $classTeacher,
                             "subject_ids" => $subjectdata
@@ -1947,7 +1947,7 @@ class Academy extends CI_Controller
                         $arr = array("Status" => "Failed", "data" => [], "message" => "no data found");
                     }
                     // $responseData = array("isClassTeacher" => $classTeacher);
-                    // if ($subjectdata = $this->Academy_model->getSubjectDetailsbyClassIDandTeacherID($branchID,$teacher,$class,$section,$session)) {
+                    // if ($subjectdata = $this->AcademyModel->getSubjectDetailsbyClassIDandTeacherID($branchID,$teacher,$class,$section,$session)) {
                     //     $responseData["subject_ids"] =  $subjectdata;
                     // }
                     // if(!empty($responseData))
@@ -1992,14 +1992,14 @@ class Academy extends CI_Controller
                 if (empty($class) || $class == 0) {
                     $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
                 } else {
-                    if ($teacherData = $this->Academy_model->getTeacherDetailsbyClassID($branchID, $class, $section_id)) {
+                    if ($teacherData = $this->AcademyModel->getTeacherDetailsbyClassID($branchID, $class, $section_id)) {
                         foreach ($teacherData as $key => $category) {
-                            if ($this->Academy_model->getclassteacherdata($branchID,  $category['id'], $class, $section_id)) {
+                            if ($this->AcademyModel->getclassteacherdata($branchID,  $category['id'], $class, $section_id)) {
                             $classTeacher = "Yes";
                         } else {
                             $classTeacher = "No";
                         }
-                            $data = $this->Academy_model->getTeacherDetailssubjectbyClassID($branchID, $category['id'], $class, $section_id);
+                            $data = $this->AcademyModel->getTeacherDetailssubjectbyClassID($branchID, $category['id'], $class, $section_id);
                             $teacherData[$key]['classTeacher'] = $classTeacher;
                             $teacherData[$key]["child"] = $data;
                         }
@@ -2037,7 +2037,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->data_remove('teacher_subjects', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('teacher_subjects', array("id" => $id))) {
                     $arr = array(
                         'Status' => "Success",
                         'data' => $data,
@@ -2078,18 +2078,18 @@ class Academy extends CI_Controller
                 }
                 $params = $this->input->post();
                 if (!empty($params['student_id'])) {
-                    if ($last_month = $this->Academy_model->getlastpaidmonthofStudent($params['student_id'], $branchID)) {
+                    if ($last_month = $this->AcademyModel->getlastpaidmonthofStudent($params['student_id'], $branchID)) {
                         $last_paid_month = $last_month['fee_collect_for'];
                     } else {
                         $last_paid_month = '';
                     }
-                    if ($school_consesion =  $this->Academy_model->getschoolconsetionofStudent($params['student_id'], $branchID)) {
+                    if ($school_consesion =  $this->AcademyModel->getschoolconsetionofStudent($params['student_id'], $branchID)) {
                         $school_consesion = $school_consesion['discount'];
                     } else {
                         $school_consesion = 'No';
                     }
-                    $active_session =  $this->Academy_model->getTotalWorkingdays($branchID);
-                    $week_off = $this->Academy_model->getweekendofBranch($branchID, $active_session['session_id']);
+                    $active_session =  $this->AcademyModel->getTotalWorkingdays($branchID);
+                    $week_off = $this->AcademyModel->getweekendofBranch($branchID, $active_session['session_id']);
                     $startDate = strtotime($active_session['start_date']);
                     $endDate = strtotime($active_session['end_date']);
 
@@ -2110,7 +2110,7 @@ class Academy extends CI_Controller
                         $workingDays = $totalDays;
                     }
                     $totalHolidayDays = 0;
-                    if ($total_holiday = $this->Academy_model->gettotalNumberofholidays($branchID, $active_session['session_id'])) {
+                    if ($total_holiday = $this->AcademyModel->gettotalNumberofholidays($branchID, $active_session['session_id'])) {
                         foreach ($total_holiday as $holiday) {
                             $startDate = strtotime($holiday['start_date']);
                             $endDate = strtotime($holiday['end_date']);
@@ -2124,7 +2124,7 @@ class Academy extends CI_Controller
                     }
                     $total_working_days = $workingDays - $totalHolidayDays;
                     $total_present = 0;
-                    if ($total_prsent = $this->Academy_model->getTotalPresent($params['student_id'], $branchID, $active_session['start_date'], $active_session['end_date'])) {
+                    if ($total_prsent = $this->AcademyModel->getTotalPresent($params['student_id'], $branchID, $active_session['start_date'], $active_session['end_date'])) {
                         $total_present = $total_prsent['total_present'];
                     }
                     $student_data = array(
@@ -2152,7 +2152,7 @@ class Academy extends CI_Controller
                         'character_remark' =>$this->input->post('character_remark'),
                     );
                     //print_r($student_data);exit;
-                    if ($this->Common_model->data_insert('transfer_certificate', $student_data)) {
+                    if ($this->CommonModel->data_insert('transfer_certificate', $student_data)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
                     } else {
@@ -2191,10 +2191,10 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $studentID = $this->input->get('student_id');
-                $first_class = $this->Academy_model->getfirstclassofStudent($studentID);
-                if ($data = $this->Academy_model->gettransferCertificatebyStudentID($studentID)) {
+                $first_class = $this->AcademyModel->getfirstclassofStudent($studentID);
+                if ($data = $this->AcademyModel->gettransferCertificatebyStudentID($studentID)) {
                     $data['first_class'] =  $first_class['first_class'];
-                    $data['subjects'] = $this->Academy_model->getclasssubjects($data['class_id']);
+                    $data['subjects'] = $this->AcademyModel->getclasssubjects($data['class_id']);
                     http_response_code('200');
                     echo json_encode($data);
                 } else {
@@ -2227,7 +2227,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Academy_model->getclasswithSectionValue($branchID)) {
+                if ($data = $this->AcademyModel->getclasswithSectionValue($branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "class section data");
                     echo json_encode($arr);
@@ -2282,7 +2282,7 @@ class Academy extends CI_Controller
                         'end_time_to' => $params['end_time_to'],
                         'end_time_from' => $params['end_time_from'],
                     );
-                    if ($data = $this->Common_model->data_insert('timegroups', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('timegroups', $insert_array)) {
                         $insert_array['id'] = $data;
                         // $assign = [];
                         // foreach ($params['classes_id'] as $dt) {
@@ -2291,14 +2291,14 @@ class Academy extends CI_Controller
                         //         'fk_timegroupId' => $data,
                         //         'fk_classId' => $dt
                         //     );
-                        //     $assign[] = $this->Common_model->data_insert('timegroup_assign', $insert);
+                        //     $assign[] = $this->CommonModel->data_insert('timegroup_assign', $insert);
                         // }
                         // if (count($params['classes_id']) == count($assign)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Time Group added Successfully");
                         // } else {
-                        //     $this->Common_model->data_remove('timegroup_assign', $insert_array, array('fk_timegroupId' => $params['id'], 'fk_branchID' => $branchID));
-                        //     $this->Common_model->data_remove('timegroups', $insert_array, array('id' => $params['id'], 'fk_branchID' => $branchID));
+                        //     $this->CommonModel->data_remove('timegroup_assign', $insert_array, array('fk_timegroupId' => $params['id'], 'fk_branchID' => $branchID));
+                        //     $this->CommonModel->data_remove('timegroups', $insert_array, array('id' => $params['id'], 'fk_branchID' => $branchID));
                         //     http_response_code('500');
                         //     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                         // }
@@ -2335,7 +2335,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Academy_model->getTimeGroupDropdown($branchID)) {
+                if ($data = $this->AcademyModel->getTimeGroupDropdown($branchID)) {
                     http_response_code('200');
                     echo json_encode(array('Status' => "Success", 'data' => $data, "msg" => PLEASE_TRY_AGAIN));
                     exit;
@@ -2371,7 +2371,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
                 //echo $totalRows; exit;
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -2390,14 +2390,14 @@ class Academy extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         //echo $offset; exit;
-                        $getTimeGroups = $this->Common_model->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
+                        $getTimeGroups = $this->CommonModel->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
 
                         // foreach ($getTimeGroups as &$dt) {
-                        //     $classes_id = $this->Common_model->getdatabyID('timegroup_assign', array('fk_timegroupId' => $dt['id'], 'fk_branchId' => $branchID));
+                        //     $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $dt['id'], 'fk_branchId' => $branchID));
                         //     foreach ($classes_id as $ci) {
                         //         $cId[] = $ci['fk_classId'];
                         //     }
-                        //     $classData = implode(", ", $this->Common_model->getNamesOnlyById($branchID, $cId, 'classes', 'class'));
+                        //     $classData = implode(", ", $this->CommonModel->getNamesOnlyById($branchID, $cId, 'classes', 'class'));
                         //     $dt['class_names'] = $classData;
                         //     $cId = [];
                         // }
@@ -2436,8 +2436,8 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
-                    // $classes_id = $this->Common_model->getdatabyID('timegroup_assign', array('fk_timegroupId' => $data[0]['id']));
+                if ($data = $this->CommonModel->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
+                    // $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $data[0]['id']));
                     // foreach ($classes_id as $cid) {
                     //     array_push($cid['fk_classId'], $fk_classes);
                     // }
@@ -2490,8 +2490,8 @@ class Academy extends CI_Controller
                         'end_time_from' => $params['end_time_from'],
                     );
                     $assign = [];
-                    // if ($this->Common_model->data_remove('timegroup_assign', $insert_array, array('fk_timegroupId' => $params['id'], 'fk_branchID' => $branchID))) {
-                    if ($data = $this->Common_model->data_update('timegroups', $insert_array, array('id' => $params['id'], 'fk_branchID' => $branchID))) {
+                    // if ($this->CommonModel->data_remove('timegroup_assign', $insert_array, array('fk_timegroupId' => $params['id'], 'fk_branchID' => $branchID))) {
+                    if ($data = $this->CommonModel->data_update('timegroups', $insert_array, array('id' => $params['id'], 'fk_branchID' => $branchID))) {
                         $insert_array['id'] = $params['id'];
                         // foreach ($params['classes_id'] as $dt) {
                         //     $insert = array(
@@ -2499,7 +2499,7 @@ class Academy extends CI_Controller
                         //         'fk_timegroupId' => $params['id'],
                         //         'fk_classId' => $dt
                         //     );
-                        //     $assign[] = $this->Common_model->data_insert('timegroup_assign', $insert);
+                        //     $assign[] = $this->CommonModel->data_insert('timegroup_assign', $insert);
                         // }
                         // if (count($params['classes_id']) == count($assign)) {
                         http_response_code('200');
@@ -2537,7 +2537,7 @@ class Academy extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                if ($data = $this->Common_model->data_remove('timegroups', array('id' => $id, 'fk_branchID' => $branchID))) {
+                if ($data = $this->CommonModel->data_remove('timegroups', array('id' => $id, 'fk_branchID' => $branchID))) {
                     $arr = array(
                         'Status' => "Success",
                         'data' => $data,
@@ -2589,10 +2589,10 @@ class Academy extends CI_Controller
                     $class_ids = $params['class_ids'];
                     $ids = [];
 
-                    $check_data = $this->Common_model->getdatabyID('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID));
+                    $check_data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID));
                     if ($check_data) {
                         foreach ($check_data as $d) {
-                            $this->Common_model->data_remove('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID, 'id' => $d['id']));
+                            $this->CommonModel->data_remove('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID, 'id' => $d['id']));
                         }
                     }
 
@@ -2602,7 +2602,7 @@ class Academy extends CI_Controller
                             'fk_timegroupId' => $params['timegroup_id'],
                             'fk_classId' => $dt,
                         );
-                        $ids[] = $this->Common_model->data_insert('timegroup_assign', $insert_array);
+                        $ids[] = $this->CommonModel->data_insert('timegroup_assign', $insert_array);
                     }
                     if (count($ids) == count($class_ids)) {
                         http_response_code('200');
@@ -2642,7 +2642,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
                 //echo $totalRows; exit;
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -2661,15 +2661,15 @@ class Academy extends CI_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         //echo $offset; exit;
-                        $getTimeGroups = $this->Common_model->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
+                        $getTimeGroups = $this->CommonModel->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
 
                         foreach ($getTimeGroups as &$dt) {
-                            $classes_id = $this->Common_model->getdatabyID('timegroup_assign', array('fk_timegroupId' => $dt['id'], 'fk_branchId' => $branchID));
+                            $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $dt['id'], 'fk_branchId' => $branchID));
                             if ($classes_id) {
                                 foreach ($classes_id as $ci) {
                                     $cId[] = $ci['fk_classId'];
                                 }
-                                $classData = implode(", ", $this->Common_model->getNamesOnlyById($branchID, $cId, 'classes', 'class'));
+                                $classData = implode(", ", $this->CommonModel->getNamesOnlyById($branchID, $cId, 'classes', 'class'));
                                 $dt['class_names'] = $classData;
                                 $cId = [];
                             }
@@ -2709,7 +2709,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('timegroup_assign', array('fk_timegroupId' => $id, 'fk_branchID' => $branchID))) {
+                if ($data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $id, 'fk_branchID' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
                     echo json_encode($arr);
@@ -2746,8 +2746,8 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $fk_classes = [];
-                if ($data_m = $this->Common_model->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
-                    $classes_id = $this->Common_model->getdatabyID('timegroup_assign', array('fk_timegroupId' => $data_m[0]['id'], 'fk_branchId' => $branchID));
+                if ($data_m = $this->CommonModel->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
+                    $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $data_m[0]['id'], 'fk_branchId' => $branchID));
                     foreach ($classes_id as $cid) {
                         array_push($fk_classes, $cid['fk_classId']);
                     }
@@ -2787,7 +2787,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($this->Academy_model->checkTimeSlotClash($branchID, $params['session_id'], $params['teacher_id'], $params['day'], $params['time_from'], $params['time_to'])) {
+                if ($this->AcademyModel->checkTimeSlotClash($branchID, $params['session_id'], $params['teacher_id'], $params['day'], $params['time_from'], $params['time_to'])) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => true, "msg" => "Success!");
                 } else {
@@ -2829,7 +2829,7 @@ class Academy extends CI_Controller
                     $section_id = $params['section_id'];
                     $session_id = $params['session_id'];
                     $days = $params['day'];
-                    if ($data = $this->Academy_model->addWeeklyTimeTableData($branchID, $session_id, $class_id, $section_id, $days, $params['args'])) {
+                    if ($data = $this->AcademyModel->addWeeklyTimeTableData($branchID, $session_id, $class_id, $section_id, $days, $params['args'])) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data, "msg" => "Time Table Successfullyu updated!");
                     } else {
@@ -2872,7 +2872,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Common_model->getdatabyID('time_table', array('session_id' => $session_id, 'fk_branchID' => $branchID, 'day' => $day, 'class_id' => $class_id, 'section_id' => $section_id))) {
+                if ($data = $this->CommonModel->getdatabyID('time_table', array('session_id' => $session_id, 'fk_branchID' => $branchID, 'day' => $day, 'class_id' => $class_id, 'section_id' => $section_id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
                     echo json_encode($arr);
@@ -2910,7 +2910,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($data = $this->Academy_model->gettechersSubject($branchID, $subject_id, $class_id, $section_id)) {
+                if ($data = $this->AcademyModel->gettechersSubject($branchID, $subject_id, $class_id, $section_id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
                     echo json_encode($arr);
@@ -2946,10 +2946,10 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $staff_data= $this->Staff_model->getstaffData_byid($teacher_id);
-                $Brand_info = $this->Exam_model->getbranchData($branchID, $session_id);    
-                //$receipt_info = $this->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                if ($data = $this->Academy_model->gettimetablebyteacherid($branchID,$teacher_id)) {
+                $staff_data= $this->StaffModel->getstaffData_byid($teacher_id);
+                $Brand_info = $this->ExamModel->getbranchData($branchID, $session_id);    
+                //$receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                if ($data = $this->AcademyModel->gettimetablebyteacherid($branchID,$teacher_id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,'staff_data'=>$staff_data,'Brand_info'=>$Brand_info, "msg" => "Fetched Successfully!");
                     echo json_encode($arr);
@@ -2988,7 +2988,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('notes', array('fk_branchID' => $branchID, 'class_id' => $class_id, 'section_id' => $section_id));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('notes', array('fk_branchID' => $branchID, 'class_id' => $class_id, 'section_id' => $section_id));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -3005,7 +3005,7 @@ class Academy extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($getNotesTabl = $this->Academy_model->getNotesTableByBranch($branchID, $class_id, $section_id, $perPage, $offset)) {
+                        if ($getNotesTabl = $this->AcademyModel->getNotesTableByBranch($branchID, $class_id, $section_id, $perPage, $offset)) {
 
                             http_response_code('200');
                             $arr = array('Status' => "Success", "data" => $getNotesTabl, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
@@ -3110,10 +3110,10 @@ class Academy extends CI_Controller
                         'fk_branchID' => $branchID,
                     );
                     $student_notify = [];
-                    if ($result = $this->Common_model->data_insert('notes', $data)) {
+                    if ($result = $this->CommonModel->data_insert('notes', $data)) {
                         $title = 'New Note Arrived!';
                         $message =  $params['title'];
-                        $student_token = $this->Notification_model->getpushNotificationStudent($branchID);
+                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                         $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", 'student_notify' => $student_notify);
@@ -3156,7 +3156,7 @@ class Academy extends CI_Controller
                         'title' => $title,
                         'fk_branchID' => $branchID,
                     );
-                    if ($result = $this->Common_model->data_insert('scholastic_category', $data)) {
+                    if ($result = $this->CommonModel->data_insert('scholastic_category', $data)) {
                         $arr = array('Status' => "Success", "msg" => " Added Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
@@ -3187,7 +3187,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $data = $this->Common_model->fetch_all_table_new('scholastic_category',array('fk_branchID'=>$branchID));
+                $data = $this->CommonModel->fetch_all_table_new('scholastic_category',array('fk_branchID'=>$branchID));
                 
                 $arr = array('Status' => "Success", "data" => $data);
                 echo json_encode($arr);
@@ -3216,7 +3216,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if($dropdown = $this->Common_model->getdropdown('scholastic_category',$branchID,'id','title'))
+                if($dropdown = $this->CommonModel->getdropdown('scholastic_category',$branchID,'id','title'))
                 {
                     $arr=$dropdown;
                 }else{
@@ -3248,7 +3248,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if($this->Academy_model->coscholasticCategoryDelete($id,$branchID))
+                if($this->AcademyModel->coscholasticCategoryDelete($id,$branchID))
                 {
                         $arr = array('Status' => "Success",);
                 }else{
@@ -3293,7 +3293,7 @@ class Academy extends CI_Controller
                         'skill' => $skill,
                         'fk_class_id' => $class_id,
                     );
-                    if ($result = $this->Common_model->data_insert('co_scholasticarea', $data)) {
+                    if ($result = $this->CommonModel->data_insert('co_scholasticarea', $data)) {
                         $arr = array('Status' => "Success", "msg" => " Added Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
@@ -3324,7 +3324,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if($data = $this->Academy_model->getcoscholastic($branchID))
+                if($data = $this->AcademyModel->getcoscholastic($branchID))
                 {
                     $arr = array('Status' => "Success", "data" => $data);
                 }else{
@@ -3349,7 +3349,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('co_scholasticarea', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('co_scholasticarea', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -3381,7 +3381,7 @@ class Academy extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $class_id=$this->input->get('class_id');
-                $arr = $this->Academy_model->getscholasticCategoryByClassId($branchID,$class_id);
+                $arr = $this->AcademyModel->getscholasticCategoryByClassId($branchID,$class_id);
                 echo json_encode($arr);
                 exit;
             } catch (Exception $e) {
@@ -3419,10 +3419,10 @@ class Academy extends CI_Controller
                         'subject_id' => $params['sub_id'],
                         'description' => $params['description'],
                     );
-                    if ($result = $this->Common_model->data_insert('syllabus', $data)) {
+                    if ($result = $this->CommonModel->data_insert('syllabus', $data)) {
                         $title = 'New Syllabus Arrived!';
                         $message =  $params['title'];
-                        $student_token = $this->Notification_model->getpushNotificationStudent($branchID);
+                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                         pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
@@ -3459,7 +3459,7 @@ class Academy extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Common_model->fetch_all_table_RowCount('syllabus', array('class_id' => $class_id));
+                $totalRows = $this->CommonModel->fetch_all_table_RowCount('syllabus', array('class_id' => $class_id));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -3476,7 +3476,7 @@ class Academy extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($getNotesTabl = $this->Academy_model->getsyllabusTable($class_id, $perPage, $offset)) {
+                        if ($getNotesTabl = $this->AcademyModel->getsyllabusTable($class_id, $perPage, $offset)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", "data" => $getNotesTabl, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
                         } else {
@@ -3506,7 +3506,7 @@ class Academy extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('syllabus', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('syllabus', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
