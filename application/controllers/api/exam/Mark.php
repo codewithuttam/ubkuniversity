@@ -16,10 +16,6 @@ class Mark extends CI_Controller
         $this->load->model('AttendaceModel');
         $this->load->model('AcademyModel');
         $this->load->helper('exam_helper');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
     }
 
     public function getstudentMarklist()
@@ -39,17 +35,15 @@ class Mark extends CI_Controller
                 $data = array();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $session_id = $this->input->get('session_id');
                 $totalRows = $this->AttendaceModel->getTotalRowsofstudent($branchID, $section_id, $class_id,$session_id);
-                if ($ID = $this->ExamModel->getstudent($section_id, $class_id, $branchID,$session_id)) {
+                if ($id = $this->ExamModel->getstudent($section_id, $class_id, $branchID,$session_id)) {
                     $studentID = array();
-                    foreach ($ID as $key => $val) {
+                    foreach ($id as $val) {
                         array_push($studentID, $val['id']);
                     }
                 } else {
@@ -58,8 +52,6 @@ class Mark extends CI_Controller
                 $totalmarks = $this->ExamModel->gettotalmarkNew($exam, $section_id, $branchID);
                 $class = $this->ExamModel->getclass($class_id);
                 $section = $this->ExamModel->getsection($section_id);
-                // echo $totalmarks;exit;
-                // print_r($studentID);exit;
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -231,7 +223,6 @@ class Mark extends CI_Controller
                 }
                 if($studentID = $this->ExamModel->getstudent($section_id, $class_id, $branchID,$session_id)){
                    
-                
                 $totalmarks = $this->ExamModel->gettotalmarkFinal($exam, $section_id, $branchID);
                 $class = $this->ExamModel->getclass($class_id);
                 $section = $this->ExamModel->getsection($section_id);
@@ -255,8 +246,6 @@ class Mark extends CI_Controller
                             $student['remarks'] = "";
                             $student['others'] = [];
                         }
-
-                        //print_r($remarksData);exit;
                         $student['fullmarks'] = $totalmarks;
                         $student['class'] = $class;
                         $student['section'] = $section;
@@ -299,22 +288,16 @@ class Mark extends CI_Controller
                 $data = array();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                //echo $studentID;exit;
                 if ($data['marks_details'] = $this->ExamModel->getStudentMarksdetails($branchID, $exam, $studentID)) {
-                    // print_r($data['marks_details']);
-                    // exit;
                     $attendanceData = [];
 
-                    foreach ($data['marks_details'] as $key => $value) {
+                    foreach ($data['marks_details'] as $value) {
                         $date = $value['date_of_exam'];
                         $student_session_id = $value['student_session_id'];
-
                         $attendance = "No";
                         $attendanceResult = $this->ExamModel->checkpresent($student_session_id, $date);
                         if ($attendanceResult !== false) {
@@ -332,15 +315,13 @@ class Mark extends CI_Controller
                     }
 
                     if ($grade = $this->ExamModel->getgrade($branchID)) {
-                        $grade = $grade;
+                       $grade=$grade;
                     } else {
                         $grade = null;
                     }
 
-
                     $data['student_info'] = $this->AttendaceModel->studentData($studentID);
                     $data['Brand_info'] = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                    //print_r($data);exit;
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -376,12 +357,9 @@ class Mark extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $examID = $this->input->get('exam_id');
                 $classID = $this->input->get('class_id');
-                $session_id = $this->input->get('session_id');
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($subject_data = $this->ExamModel->getSubjectsAccordingtoExamidNEW($branchID, $examID, $classID)) {
@@ -418,10 +396,8 @@ class Mark extends CI_Controller
                 $examID = $this->input->get('exam_id');
                 $classID = $this->input->get('class_id');
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($arr = $this->ExamModel->getExamSubject($branchID, $examID, $classID)) {
@@ -450,14 +426,10 @@ class Mark extends CI_Controller
             $session_id = $this->input->get('session_id');
             $header = $this->input->request_headers();
             try {
-                $data = array();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                // print_r($jwtData);exit;
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $overall_grade = [];
@@ -470,41 +442,26 @@ class Mark extends CI_Controller
                     if ($examDetails = $this->ExamModel->getExamDetails($branchID, $exam)) {
                         $assessment_type = $examDetails[0]['assessment_type'];
                         $assessment_id = $examDetails[0]['assessment_id'];
-
-                        //echo $assessment_type; exit;
                         if ($schedule = $this->ExamModel->getexamSceduleDetailsdetails($branchID, $exam, $studentID, $student_data[0]['class_id'], $student_data[0]['section_id'])) {
                             if ($grade = $this->ExamModel->getgrade($branchID)) {
                                 $grade = $grade;
                             } else {
                                 $grade = null;
                             }
-                            // print_r($schedule);exit;
                             foreach ($schedule as $key => $examSchedule) {
                                 if ($attendance_data = $this->AttendaceModel->student_attendances_check($examSchedule['date_of_exam'], $student_data[0]['student_session_id'], $branchID)) {
                                     $schedule[$key]['attendance'] = $attendance_data[0]['type'];
                                 } else {
                                     $schedule[$key]['attendance'] = 'Absent';
                                 }
-                                // if (!isset($schedule[$key]['total_marks'])) {
-                                //     $schedule[$key]['total_marks'] = 0;
-                                // }
                                 $schedule[$key]['main_subject_marks'] = 0;
                                 $schedule[$key]['grade'] = '';
-                                //$filtered_assessment_marks = [];
                                 $filtered_assessment_marks = $this->ExamModel->assement_heading($assessment_id);
                                 $student_marks = $this->ExamModel->getexamStudentMarks($branchID, $exam, $examSchedule['classes_id'], $examSchedule['subjects_id'], $examSchedule['fk_section_id'], $studentID);
                                 if (count($student_marks) > 0) {
 
                                     if ($assessment_type == 'Exam_wise') {
                                         if ($practical_marks = $this->ExamModel->getExamAssesmentmarks($student_marks[0]['id'])) {
-
-                                            // foreach ($practical_marks as $assessment) {
-                                            //     $filtered_assessment_marks[] = [
-                                            //         'id' => $assessment['id'],
-                                            //         'title' => $assessment['title'],
-                                            //         'max_marks' => $assessment['max_marks']
-                                            //     ];
-                                            // }
                                             $schedule[$key]['assement_marks'] = $practical_marks;
                                             $total_assessment_marks = 0;
                                             $total_assessment_fullmarks = 0;
@@ -520,7 +477,6 @@ class Mark extends CI_Controller
                                         $subjectwise_aseesment = $this->ExamModel->getExamSubjectskillsmarks($student_marks[0]['id']);
                                         //print_r($subjectwise_aseesment);exit;
 
-                                    } else {
                                     }
 
                                     // echo $student_marks[0]['exam_marks'];
@@ -533,7 +489,6 @@ class Mark extends CI_Controller
                                             }
                                         }
                                     }
-                                } else {
                                 }
                                 $total_marks += $schedule[$key]['main_subject_marks'];
                                 $out_of +=  $schedule[$key]['full_marks'];
@@ -625,18 +580,13 @@ class Mark extends CI_Controller
             try {
                 $data = array();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                // print_r($jwtData);exit;
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $session_id = $jwtData['active_session'];
-                // echo $exam_id; exit;
-                $data = $this->getstudentExammarks($branchID, $studentID, $exam_id, $session_id,$class_id,$section_id);
-                //print_r($data);exit;
+                $data = $this->getstudentExammarks($branchID, $studentID, $exam_id, $session_id);
 
                 $exam_type_id = @$data['exam_details'][0]['exam_type_id'];
 
@@ -647,15 +597,8 @@ class Mark extends CI_Controller
 
                 $previousExam = array();
                 if ($exam_type_id == 2) {
-                    //    echo 22222; exit;
                     if ($getpreviousExam = $this->ExamModel->getpreviousExamid($exam_id, $session_id, $branchID, $studentID)) {
-                        $previousExam = $this->getstudentExammarks($branchID, $studentID, $getpreviousExam[0]['exam_id'], $session_id,$class_id,$section_id);
-                        //print_r($previousExam['marks_details']);exit;
-                        //   $previousExam_exam_grade_percent= $previousExam['marks_details']['overall_grade_data']['grade_percent'];
-                        //   $main_exam_grade_percent = $data['marks_details']['overall_grade_data']['grade_percent'];
-                        //   $overall_grade_percent = ($previousExam_exam_grade_percent + $main_exam_grade_percent) / 2;
-                        //   $grade = calculateGrade($branchID, round($overall_grade_percent));
-                        //    $overall_grade = array('grade'=>$grade,'main_exam_grade_percent'=>$main_exam_grade_percent);
+                        $previousExam = $this->getstudentExammarks($branchID, $studentID, $getpreviousExam[0]['exam_id'], $session_id);
                     }
                 }
                 /*----------------GET Previous Exam Detials --------------------*/
@@ -663,9 +606,7 @@ class Mark extends CI_Controller
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
-            }
-            // print_r($arr);exit;
-            //echo json_encode($data);
+            };
             echo json_encode(array('Status' => "Success", 'data' => $data, 'previousExam' => $previousExam, 'exam_type' => $exam_type_id));
             exit;
         }
@@ -989,11 +930,7 @@ class Mark extends CI_Controller
                         'grade_percent'=>$total_marks_percent,
                         'total_marks'=>$total_marks,
                         'out_of'=>$out_of
-                    ); 
-
-
-                    //$exam_settings = $this->CommonModel->fetch_all_table_new('exam_settings', array('fk_branchID' => $branchID, 'exam_name_id' => $exam, 'class_id' => $student_data[0]['class_id'], 'section_id' => $student_data[0]['section_id']));
-                    // Noo Need to call for Every Student
+                    );
                     $exam_settings = $this->ExamModel->exam_settings( $branchID, $exam, $student_data[0]['class_id'], $student_data[0]['section_id']);
                     if ($remarksData =  $this->CommonModel->getdatabyID('student_exam_remarks', array("fk_student_id" => $studentID, "fk_exam_id" => $exam))) {
                         $remarks = $remarksData[0]['exam_remarks'];

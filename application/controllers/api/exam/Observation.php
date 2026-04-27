@@ -16,11 +16,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $this->load->model('CommonModel');
             $this->load->model('BranchModel');
             $this->load->model('AttendaceModel');
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
-
         }
 
         
@@ -31,19 +26,16 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header= $this->input->request_headers();
-            //$params   = json_decode(file_get_contents('php://input'), true);
             $params = $this->input->post();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
             }else{
-                try{    
+                try{
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if($jwtData['role'] == 'school')
                     {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     }else{
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $insert_array = array(
@@ -66,7 +58,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
                 }
             }
-            echo json_encode($arr);    
+            echo json_encode($arr);
         }
     }
 
@@ -83,10 +75,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if($jwtData['role'] == 'school')
                 {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 }else{
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->fetch_all_table_RowCount("observation_type", array("fk_branchID" => $branchID));
@@ -134,13 +124,13 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
             }else{
-                try{    
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                try{
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'title' => $params['title'],
                         'remarks' => $params['remarks']
                     );
-                    if($data = $this->CommonModel->data_update('observation_type',$insert_array,array('id'=>$params['id']))){
+                    if($this->CommonModel->data_update('observation_type',$insert_array,array('id'=>$params['id']))){
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Exam Type updated Successfully");
@@ -166,18 +156,16 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         } else {
             $header= $this->input->request_headers();
             $id   = $this->input->get('id');
-            try{    
+            try{
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if($jwtData['role'] == 'school')
                 {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 }else{
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->getdatabyID('observation_type',array("id" => $id,"fk_branchID" => $branchID),$branchID))
-                {    
+                {
                     http_response_code('200');
                     echo json_encode($data);exit;
                 } else {
@@ -200,14 +188,14 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         } else {
             $header= $this->input->request_headers();
             try
-            {    
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            {
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if($data = $this->CommonModel->data_remove('observation_type',array("id" => $id))){
                     http_response_code('200');
-                    $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
+                    $arr= array('Status'=>"Success",'data'=>$data,"msg"=>DELETE_SUCCESSFULL);
                 }else{
                     http_response_code('500');
-                    $arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
+                    $arr= array('Status'=>"Failed",'data'=>[],"msg"=>"PLEASE_TRY_AGAIN");
                 }
             }
             catch (Exception $e)
@@ -518,12 +506,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try
-                {    
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data1 = $this->CommonModel->data_remove('assesment',array("id" => $id))){
+                {
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
+                    if($this->CommonModel->data_remove('assesment',array("id" => $id))){
                         if($data2 = $this->CommonModel->data_remove('assesment_type',array("fk_assesment_id" => $id))){
                             http_response_code('200');
-                            $arr= array('Status'=>"Success",'data'=>$data2,"msg"=>"Data deleted Successfully");
+                            $arr= array('Status'=>"Success",'data'=>$data2,"msg"=>DELETE_SUCCESSFULL);
                         }else{
                             http_response_code('400');
                             $arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
