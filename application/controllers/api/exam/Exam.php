@@ -29,10 +29,8 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
@@ -64,7 +62,6 @@ class Exam extends CI_Controller
                             'start_date' => $params['start_date'],
                             'end_date' => $params['end_date'],
                             'fk_branchID' => $branchID,
-                            //'promoted_to'=>$params['promoted_to'],
                             'Isassessment' => 'No',
                             'session_id' => $active_session,
                             'observation' => "No",
@@ -109,14 +106,7 @@ class Exam extends CI_Controller
             $header = $this->input->request_headers();
             $params   = json_decode(file_get_contents('php://input'), true);
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+               $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($this->ExamModel->editExamSchedule($params)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => []);
@@ -144,10 +134,8 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $sessionID = $jwtData['active_session'];
@@ -169,8 +157,8 @@ class Exam extends CI_Controller
                             foreach ($data as $key => $exams) {
                                 $data[$key]['index'] = $i;
                                 $data[$key]['section'] = $this->ExamModel->getSectionByExamIdNew($exams['id'], $branchID);
-                                if ($Schedule = $this->ExamModel->getExamScheduleNew($exams['id'])) {
-                                    $data[$key]["children"] = array_values($Schedule);
+                                if ($schedule = $this->ExamModel->getExamScheduleNew($exams['id'])) {
+                                    $data[$key]["children"] = array_values($schedule);
                                 }
                                 $i++;
                             }
@@ -1218,10 +1206,8 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $arr = withpagination('gradecoscholastic', array("fk_branchID" => $branchID), $page, $perPage);
@@ -1251,10 +1237,8 @@ class Exam extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $insert_array = array(
@@ -1317,12 +1301,12 @@ class Exam extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'type_name' => $params['title'],
                         'remark' => $params['remark']
                     );
-                    if ($data = $this->CommonModel->data_update('exam_type', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('exam_type', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Exam Type updated Successfully");
@@ -1348,7 +1332,7 @@ class Exam extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('exam_type', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -1375,10 +1359,8 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->ExamModel->examdropdownexam_type($branchID)) {
@@ -1408,10 +1390,8 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->getdatabyID('exam_type', array("id" => $id, "fk_branchID" => $branchID), $branchID)) {
@@ -1442,24 +1422,22 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
 
                 $student_data = $this->ExamModel->getexamAllStudentList($branchID, $exam_id, $class_id, $section_id);
                 $all_student_markssheetArr = array();
-                foreach ($student_data as $key => $student) {
+                foreach ($student_data as  $student) {
 
-                    $Student_details = $this->StudentModel->studentDetailsMarksheet($student['student_id']);
+                    $student_details = $this->StudentModel->studentDetailsMarksheet($student['student_id']);
                     $markMainExam = $this->ExamModel->genratemarkExam($branchID, $exam_id, $class_id, $section_id, $student['student_id'], 'Main');
-                    $AdditionalExam = $this->ExamModel->genratemarkExam($branchID, $exam_id, $class_id, $section_id, $student['student_id'], 'Additional');
+                    $additionalExam = $this->ExamModel->genratemarkExam($branchID, $exam_id, $class_id, $section_id, $student['student_id'], 'Additional');
                     $single_student_array = array(
-                        'Student_details' => $Student_details,
+                        'Student_details' => $student_details,
                         'main_marks' => $markMainExam,
-                        'AdditionalExam' => $AdditionalExam,
+                        'AdditionalExam' => $additionalExam,
                     );
                     array_push($all_student_markssheetArr, $single_student_array);
                 }
@@ -1468,8 +1446,6 @@ class Exam extends CI_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-            //echo "<pre>";
-
         }
     }
     public function getClassforAssignMarksSheetType()
@@ -1482,10 +1458,8 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $class_ids =    $this->AcademyModel->getClassforAssignMarksSheetType($branchID);
@@ -1510,14 +1484,12 @@ class Exam extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $all_insert = false;
-                foreach ($class_id as $key => $class) {
+                foreach ($class_id as  $class) {
                     $assign_data = array(
                         'marksheet_name' => $this->input->post('marksheet_name'),
                         'fk_branch_id' => $branchID,

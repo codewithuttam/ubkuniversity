@@ -21,7 +21,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         }
 
         public function addgallery()
-        { 
+        {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -77,22 +77,14 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             
         }
         public function editgallery()
-        { 
+        {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($jwtData['role'] == 'school')
-                    {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    }else{
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
 
                     $params   = json_decode(file_get_contents('php://input'), true);
                     if (empty($params['image'])) {

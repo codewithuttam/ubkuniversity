@@ -871,7 +871,7 @@ class ExamModel extends CI_Model
         WHERE
             students.id IN (" . implode(",", $studentID) . ")
         GROUP BY
-            students.id
+            students.id, students.firstname, students.lastname, students.roll_no
         LIMIT " . $offset . ", " . $perPage
         );
         $result = $query->result_array();
@@ -901,7 +901,7 @@ class ExamModel extends CI_Model
         WHERE
             students.id IN (" . implode(",", $studentID) . ")
         GROUP BY
-            students.id
+            students.id, students.firstname, students.lastname, students.father_name, students.roll_no
         LIMIT " . $offset . ", " . $perPage
         );
 
@@ -930,7 +930,7 @@ class ExamModel extends CI_Model
         WHERE
             students.id IN (" . implode(",", $studentID) . ")
         GROUP BY
-            students.id"
+            students.id, students.firstname, students.lastname, students.father_name, students.roll_no"
 
         );
 

@@ -132,20 +132,13 @@ class Mark extends CI_Controller
                 $data = array();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $active_session = $jwtData['active_session'];
-                //$totalRows = $this->AttendaceModel->getTotalRowsofstudent($branchID, $section_id, $class_id);
                 $totalRows = $this->AttendaceModel->getTotalRowsofstudent($branchID, $section_id, $class_id,$session_id);
-                //echo $totalRows; exit;
                 if ($studentID = $this->ExamModel->getstudent($section_id, $class_id, $branchID,$session_id)) {
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No student present");
-                }
+                 
                 $totalmarks = $this->ExamModel->gettotalmarkFinal($exam, $section_id, $branchID);
                 $class = $this->ExamModel->getclass($class_id);
                 $section = $this->ExamModel->getsection($section_id);
@@ -165,7 +158,6 @@ class Mark extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        //$header = $this->input->request_headers();
                         if ($data = $this->ExamModel->searchstudentmarksNepal($branchID, $offset, $perPage, $exam, $studentID, $totalmarks)) {
 
                             $data = array_map(function ($student) use ($totalmarks, $class, $section, $exam, $studentID) {
@@ -178,7 +170,6 @@ class Mark extends CI_Controller
                                     $student['percentage'] = "---";
                                     $student['report'] = 'Report Not Generated';
                                 }
-                                //    print_r($student['id']);
                                 if ($remarksData =  $this->CommonModel->getdatabyID('student_exam_remarks', array("fk_student_id" => $student['id'], "fk_exam_id" => $exam))) {
                                     $student['remarks'] = $remarksData[0]['exam_remarks'];
                                     $student['others'] = $remarksData;
@@ -186,8 +177,6 @@ class Mark extends CI_Controller
                                     $student['remarks'] = "";
                                     $student['others'] = [];
                                 }
-
-                                //print_r($remarksData);exit;
                                 $student['fullmarks'] = $totalmarks;
                                 $student['class'] = $class;
                                 $student['section'] = $section;
@@ -209,6 +198,7 @@ class Mark extends CI_Controller
                             );
                         }
                     }
+                 }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
@@ -235,16 +225,13 @@ class Mark extends CI_Controller
                 $data = array();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($studentID = $this->ExamModel->getstudent($section_id, $class_id, $branchID,$session_id)) {
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No student present");
-                }
+                if($studentID = $this->ExamModel->getstudent($section_id, $class_id, $branchID,$session_id)){
+                   
+                
                 $totalmarks = $this->ExamModel->gettotalmarkFinal($exam, $section_id, $branchID);
                 $class = $this->ExamModel->getclass($class_id);
                 $section = $this->ExamModel->getsection($section_id);
@@ -289,6 +276,7 @@ class Mark extends CI_Controller
                         'msg' => NO_DATA_FOUND
                     );
                 }
+            }
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
