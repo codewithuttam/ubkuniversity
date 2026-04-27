@@ -29,7 +29,7 @@ class Parameters implements ParametersInterface
 
     /**
      * Set of connection parameters already filtered
-     * for NULL or 0-length string values.
+     * for null or 0-length string values.
      *
      * @var array
      */
@@ -44,7 +44,7 @@ class Parameters implements ParametersInterface
     }
 
     /**
-     * Filters parameters removing entries with NULL or 0-length string values.
+     * Filters parameters removing entries with null or 0-length string values.
      *
      * @params array $parameters Array of parameters to be filtered
      *

@@ -246,7 +246,7 @@ class PHPExcel_Shared_Font
      * @param     PHPExcel_Style_Font            $font            Font object
      * @param     PHPExcel_RichText|string    $cellText        Text to calculate width
      * @param     integer                        $rotation        Rotation angle
-     * @param     PHPExcel_Style_Font|NULL    $defaultFont    Font object
+     * @param     PHPExcel_Style_Font|null    $defaultFont    Font object
      * @return     integer        Column width
      */
     public static function calculateColumnWidth(PHPExcel_Style_Font $font, $cellText = '', $rotation = 0, PHPExcel_Style_Font $defaultFont = null)

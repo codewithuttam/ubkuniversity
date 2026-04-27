@@ -1,11 +1,13 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Groups extends CI_Controller
 {
@@ -13,12 +15,8 @@ class Groups extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Accounts_model');
-        $this->load->model('Common_model');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+        $this->load->model('AccountsModel');
+        $this->load->model('CommonModel');
     }
 
     // accounts group functionalities
@@ -27,13 +25,10 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            // print_r($params);exit;
-
             if (empty($params['group_name']) || empty($params['type']) || empty($params['sub_type'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
                 echo json_encode($arr);
@@ -41,28 +36,20 @@ class Groups extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'group_name' => $params['group_name'],
                         'type' => $params['type'],
                         'sub_type' => $params['sub_type']
                     );
-                    if ($data = $this->Common_model->data_insert('accounts_group', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('accounts_group', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Accounts Group added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -79,13 +66,10 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            // print_r($params);exit;
-
             if (empty($params['group_name']) || empty($params['ac_cat_id'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
                 echo json_encode($arr);
@@ -93,31 +77,22 @@ class Groups extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'group_name' => $params['group_name'],
                         'ac_cat_id' => $params['ac_cat_id'],
                         'is_sub_ledger' => $params['is_sub_ledger'],
                         'is_credit_debit' => $params['is_credit_debit'],
-                        // 'is_calculated' => $params['is_calculated'],
                         'purchase_invoice_method' => $params['purchase_invoice_method'],
                     );
-                    if ($data = $this->Common_model->data_insert('accounts_group_new', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('accounts_group_new', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Accounts Group added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -134,7 +109,7 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -144,28 +119,20 @@ class Groups extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'group_name' => $params['group_name'],
                         'type' => $params['type'],
                         'sub_type' => $params['sub_type']
                     );
-                    if ($data = $this->Common_model->data_update('accounts_group', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('accounts_group', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Group updated Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
@@ -181,7 +148,7 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -191,30 +158,21 @@ class Groups extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'group_name' => $params['group_name'],
                         'ac_cat_id' => $params['ac_cat_id'],
                         'is_sub_ledger' => $params['is_sub_ledger'],
                         'is_credit_debit' => $params['is_credit_debit'],
-                        // 'is_calculated' => $params['is_calculated'],
                         'purchase_invoice_method' => $params['purchase_invoice_method'],
                     );
-                    if ($data = $this->Common_model->data_update('accounts_group_new', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('accounts_group_new', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Group updated Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
@@ -230,23 +188,15 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->Common_model->getdatabyID('accounts_group', array('id' => $id))) {
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->CommonModel->getdatabyID('accounts_group', array('id' => $id))) {
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
@@ -265,23 +215,15 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->Common_model->getdatabyID('accounts_group_new', array('id' => $id))) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->CommonModel->getdatabyID('accounts_group_new', array('id' => $id))) {
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
@@ -300,13 +242,13 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('accounts_group', array("id" => $id))) {
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->CommonModel->data_remove('accounts_group', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -326,21 +268,14 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->Accounts_model->getdropdown('accounts_group', $company_id, 'id', 'group_name')) {
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->AccountsModel->getdropdown('accounts_group', $company_id, 'id', 'group_name')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -360,35 +295,28 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->Accounts_model->getTotalRows("accounts_group", $company_id);
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $totalRows = $this->AccountsModel->getTotalRows("accounts_group", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
                     $totalPages = 1;
                 }
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' =>NO_DATA_FOUND);
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' =>INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Accounts_model->fetchfrontofficetable('accounts_group', $company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->fetchfrontofficetable('accounts_group', $company_id, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -396,13 +324,13 @@ class Groups extends CI_Controller
                                 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
                 exit;
             }
             echo json_encode($arr);
@@ -413,37 +341,30 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->Accounts_model->getTotalRows("accounts_group_new", $company_id);
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $totalRows = $this->AccountsModel->getTotalRows("accounts_group_new", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
                     $totalPages = 1;
                 }
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Accounts_model->fetchfrontofficetable('accounts_group_new', $company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->fetchfrontofficetable('accounts_group_new', $company_id, $offset, $perPage)) {
                             foreach($data as &$dt){
-                                $ac_cat = $this->Common_model->getdatabyID('accounts_category', array('id' => $dt['ac_cat_id']));
+                                $ac_cat = $this->CommonModel->getdatabyID('accounts_category', array('id' => $dt['ac_cat_id']));
                                 $dt['ac_cat_name'] = $ac_cat[0]['cat_name'];
                             }
                             http_response_code('200');
@@ -453,13 +374,13 @@ class Groups extends CI_Controller
                                 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);
@@ -470,21 +391,14 @@ class Groups extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->Accounts_model->commonDropdown('accounts_category',array('fk_companyID' => 0), 'id as value, cat_name as label', array('fk_companyID' => $company_id))) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->AccountsModel->commonDropdown('accounts_category',array('fk_companyID' => 0), 'id as value, cat_name as label', array('fk_companyID' => $company_id))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;

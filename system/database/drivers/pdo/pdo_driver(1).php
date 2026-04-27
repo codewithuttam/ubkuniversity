@@ -35,7 +35,9 @@
  * @since	Version 2.1.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * PDO Database Adapter Class
@@ -91,7 +93,7 @@ class CI_DB_pdo_driver extends CI_DB {
 		elseif (preg_match('/([^:]+):/', $this->hostname, $match) && count($match) === 2)
 		{
 			$this->dsn = $this->hostname;
-			$this->hostname = NULL;
+			$this->hostname = null;
 			$this->subdriver = $match[1];
 			return;
 		}
@@ -113,7 +115,7 @@ class CI_DB_pdo_driver extends CI_DB {
 			}
 		}
 
-		$this->dsn = NULL;
+		$this->dsn = null;
 	}
 
 	// --------------------------------------------------------------------
@@ -259,7 +261,7 @@ class CI_DB_pdo_driver extends CI_DB {
 	 * @param	string	$name
 	 * @return	int
 	 */
-	public function insert_id($name = NULL)
+	public function insert_id($name = null)
 	{
 		return $this->conn_id->lastInsertId($name);
 	}

@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * Router Class
@@ -121,7 +123,7 @@ class CI_Router {
 	 * @param	array	$routing
 	 * @return	void
 	 */
-	public function __construct($routing = NULL)
+	public function __construct($routing = null)
 	{
 		$this->config =& load_class('Config', 'core');
 		$this->uri =& load_class('URI', 'core');
@@ -275,7 +277,7 @@ class CI_Router {
 			$segments[1] = 'index';
 		}
 
-		array_unshift($segments, NULL);
+		array_unshift($segments, null);
 		unset($segments[0]);
 		$this->uri->rsegments = $segments;
 	}

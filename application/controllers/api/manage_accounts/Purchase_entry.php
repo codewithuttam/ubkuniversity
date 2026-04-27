@@ -1,5 +1,7 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
@@ -13,8 +15,8 @@ class Purchase_entry extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Accounts_model');
-        $this->load->model('Common_model');
+        $this->load->model('AccountsModel');
+        $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         //header('Access-Control-Allow-Origin: *');
         //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
@@ -28,7 +30,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
@@ -69,7 +71,7 @@ class Purchase_entry extends CI_Controller
                         'receipt_date' => $params['date'],
                     );
                     // print_r($insert_array);exit;
-                    if ($data = $this->Common_model->data_insert('purchase_voucher', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('purchase_voucher', $insert_array)) {
                         $insert_array['id'] = $data;
 
                         $products = ($params['products']);
@@ -83,10 +85,10 @@ class Purchase_entry extends CI_Controller
                                 'rate' =>  $products[$i]['rate'],
                                 'total' =>  $products[$i]['total'],
                             );
-                            if ($this->Accounts_model->productqtyupdate('product', 'quantity', '+' . $products[$i]['qty'], array('id' => $products[$i]['fk_productID']))) {
-                                $this->Common_model->data_insert('purchase_voucher_invoice', $insert);
+                            if ($this->AccountsModel->productqtyupdate('product', 'quantity', '+' . $products[$i]['qty'], array('id' => $products[$i]['fk_productID']))) {
+                                $this->CommonModel->data_insert('purchase_voucher_invoice', $insert);
                             } else {
-                                $this->Common_model->data_remove('purchase_voucher', array("id" => $data));
+                                $this->CommonModel->data_remove('purchase_voucher', array("id" => $data));
                                 http_response_code('500');
                                 $arr = array('Status' => "Failed", 'data' => [$insert], "msg" => "Error Entering into Purchase");
                                 echo json_encode($arr);
@@ -97,7 +99,7 @@ class Purchase_entry extends CI_Controller
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Purchase Entry added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -114,7 +116,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -128,7 +130,7 @@ class Purchase_entry extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($company = $this->Accounts_model->getdatabyID('company_accounts', array('id' => $id))) {
+                if ($company = $this->AccountsModel->getdatabyID('company_accounts', array('id' => $id))) {
                     $fy_start = $company[0]['fy_start'];
                     $fy_end = $company[0]['fy_end'];
 
@@ -143,7 +145,7 @@ class Purchase_entry extends CI_Controller
                         } else {
                             $endDates = $endOfMonth;
                         }
-                        $purchase_records = $this->Accounts_model->getTransactionRecordMonthly('purchase_voucher', array('fk_companyID' => $id, 'receipt_date >=' => $currentDate->format('Y-m-d'), 'receipt_date <=' => $endDates), 'COALESCE(SUM(netamount), 0) AS total_netamount');
+                        $purchase_records = $this->AccountsModel->getTransactionRecordMonthly('purchase_voucher', array('fk_companyID' => $id, 'receipt_date >=' => $currentDate->format('Y-m-d'), 'receipt_date <=' => $endDates), 'COALESCE(SUM(netamount), 0) AS total_netamount');
 
                         if (number_format($purchase_records[0]['total_netamount'], 2) != 0) {
                             $data['end_date'] = $endDates;
@@ -179,7 +181,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -197,7 +199,7 @@ class Purchase_entry extends CI_Controller
                 $date = new DateTime($month_end);
                 $month_start = $date->modify('first day of this month')->format('Y-m-d');
 
-                if ($purchase_records = $this->Accounts_model->getTransactionDetailsByMonth('purchase_voucher', array('purchase_voucher.fk_companyID' => $company_id, 'receipt_date >=' => $month_start, 'receipt_date <=' => $month_end), 'purchase_voucher.*, l.name')) {
+                if ($purchase_records = $this->AccountsModel->getTransactionDetailsByMonth('purchase_voucher', array('purchase_voucher.fk_companyID' => $company_id, 'receipt_date >=' => $month_start, 'receipt_date <=' => $month_end), 'purchase_voucher.*, l.name')) {
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($purchase_records);
@@ -218,7 +220,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -233,11 +235,11 @@ class Purchase_entry extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data['purchase_table'] = $this->Accounts_model->getdatabyID('purchase_voucher', array('id' => $id, 'fk_companyID' => $company_id))) {
+                if ($data['purchase_table'] = $this->AccountsModel->getdatabyID('purchase_voucher', array('id' => $id, 'fk_companyID' => $company_id))) {
 
-                    $data['products_details'] = $this->Accounts_model->getProductDetailsByTransactionId('purchase_voucher_invoice', 'purchase_voucher_invoice.*,product.*', array('purchase_voucher_invoice.fk_purchaseID' => $id));
-                    $data['company_data'] = $this->Accounts_model->getLedgerDetailsByLedgerId('company_accounts', array('company_accounts.id' => $company_id));
-                    $data['ledger_data'] = $this->Accounts_model->getLedgerDetailsByLedgerId('ledger', array('ledger.id' => $data['purchase_table'][0]['fk_partyAC_id']));
+                    $data['products_details'] = $this->AccountsModel->getProductDetailsByTransactionId('purchase_voucher_invoice', 'purchase_voucher_invoice.*,product.*', array('purchase_voucher_invoice.fk_purchaseID' => $id));
+                    $data['company_data'] = $this->AccountsModel->getLedgerDetailsByLedgerId('company_accounts', array('company_accounts.id' => $company_id));
+                    $data['ledger_data'] = $this->AccountsModel->getLedgerDetailsByLedgerId('ledger', array('ledger.id' => $data['purchase_table'][0]['fk_partyAC_id']));
 
                     http_response_code('200');
                     echo json_encode($data);
@@ -260,7 +262,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
@@ -307,7 +309,7 @@ class Purchase_entry extends CI_Controller
                         'reference_no' => $params['reference_no'],
                     );
                     // print_r($insert_array);exit;
-                    if ($data = $this->Common_model->data_insert('purchase_entries', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('purchase_entries', $insert_array)) {
                         $insert_array['id'] = $data;
 
                         $products = ($params['products']);
@@ -320,8 +322,8 @@ class Purchase_entry extends CI_Controller
                                 'total' =>  $products[$i]['total'],
                                 'unitID' =>  $products[$i]['unitID'],
                             );
-                            if ($this->Accounts_model->productqtyupdate('product', 'quantity', '+' . $products[$i]['qty'], array('id' => $products[$i]['fk_productID']))) {
-                                $this->Common_model->data_insert('purchase_invoice', $insert);
+                            if ($this->AccountsModel->productqtyupdate('product', 'quantity', '+' . $products[$i]['qty'], array('id' => $products[$i]['fk_productID']))) {
+                                $this->CommonModel->data_insert('purchase_invoice', $insert);
                             } else {
                                 http_response_code('500');
                                 $arr = array('Status' => "Failed", 'data' => [$insert], "msg" => "Error Entering into Purchase");
@@ -333,7 +335,7 @@ class Purchase_entry extends CI_Controller
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Purchase Entry added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -350,7 +352,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -393,7 +395,7 @@ class Purchase_entry extends CI_Controller
                         'destination' => $params['destination'],
                         'reference_no' => $params['reference_no'],
                     );
-                    if ($data = $this->Common_model->data_update('purchase_entries', $insert_array, array('id' => $params['id'])) && $delete = $this->Common_model->data_remove('purchase_invoice', array('fk_purchaseID' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('purchase_entries', $insert_array, array('id' => $params['id'])) && $delete = $this->CommonModel->data_remove('purchase_invoice', array('fk_purchaseID' => $params['id']))) {
 
                         $products = $params['products'];
                         foreach ($products as $i => $product) {
@@ -405,7 +407,7 @@ class Purchase_entry extends CI_Controller
                                 'total' =>  $products[$i]['total'],
                                 'unitID' =>  $products[$i]['unitID'],
                             );
-                            $this->Common_model->data_insert('purchase_invoice', $insert);
+                            $this->CommonModel->data_insert('purchase_invoice', $insert);
                         }
 
                         $insert_array['id'] = $params['id'];
@@ -413,7 +415,7 @@ class Purchase_entry extends CI_Controller
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Group updated Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
@@ -429,7 +431,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -443,17 +445,17 @@ class Purchase_entry extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Accounts_model->getdatabyID('purchase_entries', array('id' => $id))) {
+                if ($data = $this->AccountsModel->getdatabyID('purchase_entries', array('id' => $id))) {
 
                     if ($data[0]['tax_type'] == 'gst') {
-                        $data['transaction_terms'] = $this->Accounts_model->gettaxdata($data[0]['fk_companyID'], 'purchase', 'yes');
+                        $data['transaction_terms'] = $this->AccountsModel->gettaxdata($data[0]['fk_companyID'], 'purchase', 'yes');
                         $data['transaction_terms']['tax_type'] = 'GST';
                     } else if ($data[0]['tax_type'] == 'igst') {
-                        $data['transaction_terms'] = $this->Accounts_model->gettaxdata($data[0]['fk_companyID'], 'purchase', 'no');
+                        $data['transaction_terms'] = $this->AccountsModel->gettaxdata($data[0]['fk_companyID'], 'purchase', 'no');
                         $data['transaction_terms']['tax_type'] = 'IGST';
                     }
 
-                    $check_data = $this->Accounts_model->checkTaxType($data[0]['fk_companyID'], $data[0]['fk_ledgerID']);
+                    $check_data = $this->AccountsModel->checkTaxType($data[0]['fk_companyID'], $data[0]['fk_ledgerID']);
                     $data['ledger_details'] = [
                         'ledger_pan' => $check_data[0]['pan_no'],
                         'opening_ledger_type' => $check_data[0]['type'],
@@ -462,9 +464,9 @@ class Purchase_entry extends CI_Controller
                         'tax_type' => 'other'
                     ];
 
-                    $products = $this->Accounts_model->getdatabyID('purchase_invoice', array('fk_purchaseID' => $id));
+                    $products = $this->AccountsModel->getdatabyID('purchase_invoice', array('fk_purchaseID' => $id));
                     foreach ($products as &$p) {
-                        $unit_name = $this->Accounts_model->getdataIDbyID($p['unitID'], 'unit', 'name');
+                        $unit_name = $this->AccountsModel->getdataIDbyID($p['unitID'], 'unit', 'name');
                         $p['unit_name'] = $unit_name[0]['name'];
                     }
                     $data['products'] = $products;
@@ -488,13 +490,13 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('purchase_entries', array("id" => $id)) && $delete = $this->Common_model->data_remove('purchase_invoice', array('fk_purchaseID' => $id))) {
+                if ($data = $this->CommonModel->data_remove('purchase_entries', array("id" => $id)) && $delete = $this->CommonModel->data_remove('purchase_invoice', array('fk_purchaseID' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -515,7 +517,7 @@ class Purchase_entry extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -530,23 +532,23 @@ class Purchase_entry extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Accounts_model->getTotalRows("purchase_entries", $company_id);
+                $totalRows = $this->AccountsModel->getTotalRows("purchase_entries", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
                     $totalPages = 1;
                 }
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Accounts_model->fetchfrontofficetable('purchase_entries', $company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->fetchfrontofficetable('purchase_entries', $company_id, $offset, $perPage)) {
 
                             foreach ($data as &$entry) {
-                                $ledger_detail = $this->Accounts_model->getdataIDbyID($entry['fk_ledgerID'], 'ledger_accounts', 'ac_name,pan_no,tax_number');
+                                $ledger_detail = $this->AccountsModel->getdataIDbyID($entry['fk_ledgerID'], 'ledger_accounts', 'ac_name,pan_no,tax_number');
                                 $entry['ledger_ac_name'] = $ledger_detail[0]['ac_name'];
                                 $entry['ledger_pan'] = $ledger_detail[0]['pan_no'];
                                 $entry['ledger_tax'] = $ledger_detail[0]['tax_number'];
@@ -559,13 +561,13 @@ class Purchase_entry extends CI_Controller
                                 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);
@@ -577,7 +579,7 @@ class Purchase_entry extends CI_Controller
 
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -593,21 +595,21 @@ class Purchase_entry extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                if ($products = $this->Accounts_model->getproductsdetailsbytransactionID('purchase_invoice pi', array('pi.fk_purchaseID' => $purchase_id))) {
+                if ($products = $this->AccountsModel->getproductsdetailsbytransactionID('purchase_invoice pi', array('pi.fk_purchaseID' => $purchase_id))) {
 
-                    $ledger_data = $this->Accounts_model->getledgerdetailsbytransactionID('purchase_entries pe', array('pe.id' => $purchase_id));
+                    $ledger_data = $this->AccountsModel->getledgerdetailsbytransactionID('purchase_entries pe', array('pe.id' => $purchase_id));
 
-                    $company_data = $this->Accounts_model->getcompanydetailsbyledgerID('company_accounts ca', array('la.id' => $ledger_data[0]['fk_ledgerID']));
+                    $company_data = $this->AccountsModel->getcompanydetailsbyledgerID('company_accounts ca', array('la.id' => $ledger_data[0]['fk_ledgerID']));
 
-                    $purchase_table_data = $this->Accounts_model->getdataIDbyID($purchase_id, 'purchase_entries', '*');
+                    $purchase_table_data = $this->AccountsModel->getdataIDbyID($purchase_id, 'purchase_entries', '*');
                     $tax_type = $purchase_table_data[0]['tax_type'];
 
                     if ($tax_type == 'gst') {
-                        $transaction_terms = $this->Accounts_model->gettaxdata($company_id, 'purchase', 'yes');
+                        $transaction_terms = $this->AccountsModel->gettaxdata($company_id, 'purchase', 'yes');
                     } else if ($tax_type == 'igst') {
-                        $transaction_terms = $this->Accounts_model->gettaxdata($company_id, 'purchase', 'no');
+                        $transaction_terms = $this->AccountsModel->gettaxdata($company_id, 'purchase', 'no');
                     } else {
-                        $transaction_terms = $this->Common_model->getdatabyID('transaction_terms', array('fk_companyID' => $company_id, 'type' => 'purchase'));
+                        $transaction_terms = $this->CommonModel->getdatabyID('transaction_terms', array('fk_companyID' => $company_id, 'type' => 'purchase'));
                     }
 
                     $data = [
@@ -621,7 +623,7 @@ class Purchase_entry extends CI_Controller
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$data], "msg" => "Invoice Data Fetched Successfully!");
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
                 echo json_encode($arr);
                 exit;
@@ -639,7 +641,7 @@ class Purchase_entry extends CI_Controller
         //$main_helper = new Main_helper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');

@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * CodeIgniter Session Memcached Driver
@@ -115,7 +117,7 @@ class CI_Session_memcached_driver extends CI_Session_driver implements SessionHa
 
 		if ( ! preg_match_all('#,?([^,:]+)\:(\d{1,5})(?:\:(\d+))?#', $this->_config['save_path'], $matches, PREG_SET_ORDER))
 		{
-			$this->_memcached = NULL;
+			$this->_memcached = null;
 			log_message('error', 'Session: Invalid Memcached save path format: '.$this->_config['save_path']);
 			return $this->_failure;
 		}
@@ -247,7 +249,7 @@ class CI_Session_memcached_driver extends CI_Session_driver implements SessionHa
 				return $this->_failure;
 			}
 
-			$this->_memcached = NULL;
+			$this->_memcached = null;
 			return $this->_success;
 		}
 
@@ -388,7 +390,7 @@ class CI_Session_memcached_driver extends CI_Session_driver implements SessionHa
 				return FALSE;
 			}
 
-			$this->_lock_key = NULL;
+			$this->_lock_key = null;
 			$this->_lock = FALSE;
 		}
 

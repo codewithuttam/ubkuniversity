@@ -2,7 +2,7 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 defined('BASEPATH') OR exit('No direct script access allowed');
 
@@ -52,6 +52,26 @@ defined('FOPEN_WRITE_CREATE')                   OR define('FOPEN_WRITE_CREATE', 
 defined('FOPEN_READ_WRITE_CREATE')              OR define('FOPEN_READ_WRITE_CREATE', 'a+b');
 defined('FOPEN_WRITE_CREATE_STRICT')            OR define('FOPEN_WRITE_CREATE_STRICT', 'xb');
 defined('FOPEN_READ_WRITE_CREATE_STRICT')       OR define('FOPEN_READ_WRITE_CREATE_STRICT', 'x+b');
+define('BAD_REQUEST','Bad request');
+define('REQUIRED_FIELD','please entered all required field');
+define('PLEASE_TRY_AGAIN','Sorry, please try again');
+define('NO_DATA_FOUND','No data found.');
+define('INVALID_PAGE_NUMBER','Invalid page number');
+define('INVALID_TOKEN','Invalid token');
+define('ASSESMENT_ADD_SUCCESSFULL','Assesment Added Succesfully');
+define('PRODUCT_ADDED_SUCCESSFULL','Product Added Succesfully');
+define('UPDATE_SUCCESSFULL','Updated successfully');
+define('DELETE_SUCCESSFULL','Data deleted Successfully');
+define('PAYMENT_SUCCESSFULL','Payment successfull');
+define('TRY_TO_UNAUTHORIZED_ACCESS','Try To unauthorized Access');
+define('INCORRECT_PASSWORD','Incorrect password');
+define('USER_NOT_FOUND','User not found');
+define('EXAM_NOT_FOUND','No Exam found');
+define('INVALID_BRANCH_ID','Invalid branch id');
+define('FIREBASE_JSON_FILE_NOT_UPLOADED','Firebase Json File not uploaded');
+define('NO_HOMWORK_FOUND','No Homework Found');
+define('HOMWORK_ADDED_SUCCESSFULL','Homework added Successfully');
+
 
 /*
 |--------------------------------------------------------------------------
@@ -88,25 +108,3 @@ defined('EXIT_USER_INPUT')     OR define('EXIT_USER_INPUT', 7); // invalid user 
 defined('EXIT_DATABASE')       OR define('EXIT_DATABASE', 8); // database error
 defined('EXIT__AUTO_MIN')      OR define('EXIT__AUTO_MIN', 9); // lowest automatically-assigned error code
 defined('EXIT__AUTO_MAX')      OR define('EXIT__AUTO_MAX', 125); // highest automatically-assigned error code
-
-
-
-/*
-
- const GOOGLE_WEB_CLIENT_ID = '769589364341-l1ohbjmoape871ng26b9u953olpn18mk.apps.googleusercontent.com';
-
-    const GOOGLE_WEB_CLIENT_SECRET = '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';
-
-    const GOOGLE_ACCESS_SCOPE = 'https://www.googleapis.com/auth/drive';
-
-    const AUTHORIZED_REDIRECT_URI = 'http://localhost/google_drive/callback.php';
-
-    const GOOGLE_OAUTH2_TOKEN_URI = 'https://oauth2.googleapis.com/token';
-
-    const GOOGLE_DRIVE_FILE_UPLOAD_URI = 'https://www.googleapis.com/upload/drive/v3/files';
-
-    const GOOGLE_DRIVE_FILE_META_URI = 'https://www.googleapis.com/drive/v3/files/';
-
-
-
-*/

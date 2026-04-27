@@ -299,14 +299,14 @@ class Sabberworm\CSS\CSSList\Document#4 (2) {
           private $selector =>
           string(4) "html"
           private $specificity =>
-          NULL
+          null
         }
         [1] =>
         class Sabberworm\CSS\Property\Selector#15 (2) {
           private $selector =>
           string(4) "body"
           private $specificity =>
-          NULL
+          null
         }
       }
       private $rules =>
@@ -355,7 +355,7 @@ class Sabberworm\CSS\CSSList\Document#4 (2) {
               private $selector =>
               string(4) "from"
               private $specificity =>
-              NULL
+              null
             }
           }
           private $rules =>
@@ -396,7 +396,7 @@ class Sabberworm\CSS\CSSList\Document#4 (2) {
               private $selector =>
               string(2) "to"
               private $specificity =>
-              NULL
+              null
             }
           }
           private $rules =>
@@ -478,7 +478,7 @@ class Sabberworm\CSS\CSSList\Document#4 (2) {
           private $selector =>
           string(7) "#header"
           private $specificity =>
-          NULL
+          null
         }
       }
       private $rules =>

@@ -35,7 +35,9 @@
  * @since	Version 1.4.1
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * oci8 Result Class
@@ -177,7 +179,7 @@ class CI_DB_oci8_result extends CI_DB_result {
 		if (is_resource($this->curs_id))
 		{
 			oci_cancel($this->curs_id);
-			$this->curs_id = NULL;
+			$this->curs_id = null;
 		}
 	}
 

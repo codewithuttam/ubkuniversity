@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * PHP ext/standard/password compatibility package
@@ -100,19 +102,19 @@ if ( ! function_exists('password_hash'))
 		if ($algo !== 1)
 		{
 			trigger_error('password_hash(): Unknown hashing algorithm: '.(int) $algo, E_USER_WARNING);
-			return NULL;
+			return null;
 		}
 
 		if (isset($options['cost']) && ($options['cost'] < 4 OR $options['cost'] > 31))
 		{
 			trigger_error('password_hash(): Invalid bcrypt cost parameter specified: '.(int) $options['cost'], E_USER_WARNING);
-			return NULL;
+			return null;
 		}
 
 		if (isset($options['salt']) && ($saltlen = ($func_overload ? mb_strlen($options['salt'], '8bit') : strlen($options['salt']))) < 22)
 		{
 			trigger_error('password_hash(): Provided salt is too short: '.$saltlen.' expecting 22', E_USER_WARNING);
-			return NULL;
+			return null;
 		}
 		elseif ( ! isset($options['salt']))
 		{
@@ -158,7 +160,7 @@ if ( ! function_exists('password_hash'))
 			}
 			elseif (function_exists('openssl_random_pseudo_bytes'))
 			{
-				$is_secure = NULL;
+				$is_secure = null;
 				$options['salt'] = openssl_random_pseudo_bytes(16, $is_secure);
 				if ($is_secure !== TRUE)
 				{

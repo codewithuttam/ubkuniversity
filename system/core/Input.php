@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * Input Class
@@ -174,11 +176,11 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	protected function _fetch_from_array(&$array, $index = NULL, $xss_clean = NULL)
+	protected function _fetch_from_array(&$array, $index = null, $xss_clean = null)
 	{
 		is_bool($xss_clean) OR $xss_clean = $this->_enable_xss;
 
-		// If $index is NULL, it means that the whole $array is requested
+		// If $index is null, it means that the whole $array is requested
 		isset($index) OR $index = array_keys($array);
 
 		// allow fetching multiple keys at once
@@ -214,13 +216,13 @@ class CI_Input {
 				}
 				else
 				{
-					return NULL;
+					return null;
 				}
 			}
 		}
 		else
 		{
-			return NULL;
+			return null;
 		}
 
 		return ($xss_clean === TRUE)
@@ -237,7 +239,7 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	public function get($index = NULL, $xss_clean = NULL)
+	public function get($index = null, $xss_clean = null)
 	{
 		return $this->_fetch_from_array($_GET, $index, $xss_clean);
 	}
@@ -251,7 +253,7 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	public function post($index = NULL, $xss_clean = NULL)
+	public function post($index = null, $xss_clean = null)
 	{
 		return $this->_fetch_from_array($_POST, $index, $xss_clean);
 	}
@@ -265,7 +267,7 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	public function post_get($index, $xss_clean = NULL)
+	public function post_get($index, $xss_clean = null)
 	{
 		return isset($_POST[$index])
 			? $this->post($index, $xss_clean)
@@ -281,7 +283,7 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	public function get_post($index, $xss_clean = NULL)
+	public function get_post($index, $xss_clean = null)
 	{
 		return isset($_GET[$index])
 			? $this->get($index, $xss_clean)
@@ -297,7 +299,7 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	public function cookie($index = NULL, $xss_clean = NULL)
+	public function cookie($index = null, $xss_clean = null)
 	{
 		return $this->_fetch_from_array($_COOKIE, $index, $xss_clean);
 	}
@@ -311,7 +313,7 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	public function server($index, $xss_clean = NULL)
+	public function server($index, $xss_clean = null)
 	{
 		return $this->_fetch_from_array($_SERVER, $index, $xss_clean);
 	}
@@ -327,7 +329,7 @@ class CI_Input {
 	 * @param	bool	$xss_clean	Whether to apply XSS filtering
 	 * @return	mixed
 	 */
-	public function input_stream($index = NULL, $xss_clean = NULL)
+	public function input_stream($index = null, $xss_clean = null)
 	{
 		// Prior to PHP 5.6, the input stream can only be read once,
 		// so we'll need to check if we have already done that first.
@@ -359,7 +361,7 @@ class CI_Input {
 	 * @param	bool		$httponly	Whether to only makes the cookie accessible via HTTP (no javascript)
 	 * @return	void
 	 */
-	public function set_cookie($name, $value = '', $expire = '', $domain = '', $path = '/', $prefix = '', $secure = NULL, $httponly = NULL)
+	public function set_cookie($name, $value = '', $expire = '', $domain = '', $path = '/', $prefix = '', $secure = null, $httponly = null)
 	{
 		if (is_array($name))
 		{
@@ -388,11 +390,11 @@ class CI_Input {
 			$path = config_item('cookie_path');
 		}
 
-		$secure = ($secure === NULL && config_item('cookie_secure') !== NULL)
+		$secure = ($secure === null && config_item('cookie_secure') !== null)
 			? (bool) config_item('cookie_secure')
 			: (bool) $secure;
 
-		$httponly = ($httponly === NULL && config_item('cookie_httponly') !== NULL)
+		$httponly = ($httponly === null && config_item('cookie_httponly') !== null)
 			? (bool) config_item('cookie_httponly')
 			: (bool) $httponly;
 
@@ -436,7 +438,7 @@ class CI_Input {
 		{
 			foreach (array('HTTP_X_FORWARDED_FOR', 'HTTP_CLIENT_IP', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP') as $header)
 			{
-				if (($spoof = $this->server($header)) !== NULL)
+				if (($spoof = $this->server($header)) !== null)
 				{
 					// Some proxies typically list the whole chain of IP
 					// addresses through which the client has reached us.
@@ -445,7 +447,7 @@ class CI_Input {
 
 					if ( ! $this->valid_ip($spoof))
 					{
-						$spoof = NULL;
+						$spoof = null;
 					}
 					else
 					{
@@ -565,7 +567,7 @@ class CI_Input {
 				$which = FILTER_FLAG_IPV6;
 				break;
 			default:
-				$which = NULL;
+				$which = null;
 				break;
 		}
 
@@ -577,9 +579,9 @@ class CI_Input {
 	/**
 	 * Fetch User Agent string
 	 *
-	 * @return	string|null	User Agent string or NULL if it doesn't exist
+	 * @return	string|null	User Agent string or null if it doesn't exist
 	 */
-	public function user_agent($xss_clean = NULL)
+	public function user_agent($xss_clean = null)
 	{
 		return $this->_fetch_from_array($_SERVER, 'HTTP_USER_AGENT', $xss_clean);
 	}
@@ -758,7 +760,7 @@ class CI_Input {
 		// If header is already defined, return it immediately
 		if ( ! empty($this->headers))
 		{
-			return $this->_fetch_from_array($this->headers, NULL, $xss_clean);
+			return $this->_fetch_from_array($this->headers, null, $xss_clean);
 		}
 
 		// In Apache, you can simply call apache_request_headers()
@@ -783,7 +785,7 @@ class CI_Input {
 			}
 		}
 
-		return $this->_fetch_from_array($this->headers, NULL, $xss_clean);
+		return $this->_fetch_from_array($this->headers, null, $xss_clean);
 	}
 
 	// --------------------------------------------------------------------
@@ -795,7 +797,7 @@ class CI_Input {
 	 *
 	 * @param	string		$index		Header name
 	 * @param	bool		$xss_clean	Whether to apply XSS filtering
-	 * @return	string|null	The requested header on success or NULL on failure
+	 * @return	string|null	The requested header on success or null on failure
 	 */
 	public function get_request_header($index, $xss_clean = FALSE)
 	{
@@ -814,7 +816,7 @@ class CI_Input {
 
 		if ( ! isset($headers[$index]))
 		{
-			return NULL;
+			return null;
 		}
 
 		return ($xss_clean === TRUE)

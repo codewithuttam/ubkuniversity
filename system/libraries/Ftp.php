@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * FTP Class
@@ -261,7 +263,7 @@ class CI_FTP {
 	 * @param	int	$permissions
 	 * @return	bool
 	 */
-	public function mkdir($path, $permissions = NULL)
+	public function mkdir($path, $permissions = null)
 	{
 		if ($path === '' OR ! $this->_is_conn())
 		{
@@ -281,7 +283,7 @@ class CI_FTP {
 		}
 
 		// Set file permissions if needed
-		if ($permissions !== NULL)
+		if ($permissions !== null)
 		{
 			$this->chmod($path, (int) $permissions);
 		}
@@ -300,7 +302,7 @@ class CI_FTP {
 	 * @param	int	$permissions
 	 * @return	bool
 	 */
-	public function upload($locpath, $rempath, $mode = 'auto', $permissions = NULL)
+	public function upload($locpath, $rempath, $mode = 'auto', $permissions = null)
 	{
 		if ( ! $this->_is_conn())
 		{
@@ -336,7 +338,7 @@ class CI_FTP {
 		}
 
 		// Set file permissions if needed
-		if ($permissions !== NULL)
+		if ($permissions !== null)
 		{
 			$this->chmod($rempath, (int) $permissions);
 		}

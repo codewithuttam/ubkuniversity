@@ -171,7 +171,7 @@ abstract class PHPExcel_Reader_Abstract implements PHPExcel_Reader_IReader
      *
      * @param mixed $value
      *        This should be either an array of worksheet names to be loaded, or a string containing a single worksheet name.
-     *        If NULL, then it tells the Reader to read all worksheets in the workbook
+     *        If null, then it tells the Reader to read all worksheets in the workbook
      *
      * @return PHPExcel_Reader_IReader
      */

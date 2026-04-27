@@ -559,7 +559,7 @@ class PHPExcel_Calculation_Statistical
                      (((($d[1] * $q + $d[2]) * $q + $d[3]) * $q + $d[4]) * $q + 1);
         }
         //    If 0 < p < 1, return a null value
-        return PHPExcel_Calculation_Functions::NULL();
+        return PHPExcel_Calculation_Functions::null();
     }
 
 

@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * CodeIgniter Smiley Helpers
@@ -195,7 +197,7 @@ if ( ! function_exists('parse_smileys'))
 	 * @param	array
 	 * @return	string
 	 */
-	function parse_smileys($str = '', $image_url = '', $smileys = NULL)
+	function parse_smileys($str = '', $image_url = '', $smileys = null)
 	{
 		if ($image_url === '' OR ( ! is_array($smileys) && FALSE === ($smileys = _get_smiley_array())))
 		{

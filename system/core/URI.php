@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * URI Class
@@ -167,7 +169,7 @@ class CI_URI {
 				}
 			}
 
-			$this->segments[0] = NULL;
+			$this->segments[0] = null;
 			// Populate the segments array
 			foreach (explode('/', trim($this->uri_string, '/')) as $val)
 			{
@@ -342,7 +344,7 @@ class CI_URI {
 	 * @param	mixed		$no_result	What to return if the segment index is not found
 	 * @return	mixed
 	 */
-	public function segment($n, $no_result = NULL)
+	public function segment($n, $no_result = null)
 	{
 		return isset($this->segments[$n]) ? $this->segments[$n] : $no_result;
 	}
@@ -362,7 +364,7 @@ class CI_URI {
 	 * @param	mixed		$no_result	What to return if the segment index is not found
 	 * @return	mixed
 	 */
-	public function rsegment($n, $no_result = NULL)
+	public function rsegment($n, $no_result = null)
 	{
 		return isset($this->rsegments[$n]) ? $this->rsegments[$n] : $no_result;
 	}
@@ -445,7 +447,7 @@ class CI_URI {
 		{
 			return (count($default) === 0)
 				? array()
-				: array_fill_keys($default, NULL);
+				: array_fill_keys($default, null);
 		}
 
 		$segments = array_slice($this->$segment_array(), ($n - 1));
@@ -460,7 +462,7 @@ class CI_URI {
 			}
 			else
 			{
-				$retval[$seg] = NULL;
+				$retval[$seg] = null;
 				$lastval = $seg;
 			}
 
@@ -473,7 +475,7 @@ class CI_URI {
 			{
 				if ( ! array_key_exists($val, $retval))
 				{
-					$retval[$val] = NULL;
+					$retval[$val] = null;
 				}
 			}
 		}

@@ -44,7 +44,7 @@ interface OptionsInterface
     public function defined($option);
 
     /**
-     * Checks if the given option has been set and does not evaluate to NULL.
+     * Checks if the given option has been set and does not evaluate to null.
      *
      * @param string $option Name of the option
      *

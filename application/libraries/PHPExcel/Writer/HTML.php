@@ -316,7 +316,7 @@ class PHPExcel_Writer_HTML extends PHPExcel_Writer_Abstract implements PHPExcel_
     }
 
     /**
-     * Write all sheets (resets sheetIndex to NULL)
+     * Write all sheets (resets sheetIndex to null)
      */
     public function writeAllSheets()
     {

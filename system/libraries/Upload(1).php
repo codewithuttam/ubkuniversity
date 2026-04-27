@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * File Uploading Class
@@ -137,7 +139,7 @@ class CI_Upload {
 	 *
 	 * @var	int
 	 */
-	public $file_size = NULL;
+	public $file_size = null;
 
 	/**
 	 * Filename extension
@@ -186,14 +188,14 @@ class CI_Upload {
 	 *
 	 * @var	int
 	 */
-	public $image_width = NULL;
+	public $image_width = null;
 
 	/**
 	 * Image height
 	 *
 	 * @var	int
 	 */
-	public $image_height = NULL;
+	public $image_height = null;
 
 	/**
 	 * Image type
@@ -387,7 +389,7 @@ class CI_Upload {
 				// We can't track numeric iterations, only full field names are accepted
 				if (($field = trim($matches[0][$i], '[]')) === '' OR ! isset($_file[$field]))
 				{
-					$_file = NULL;
+					$_file = null;
 					break;
 				}
 
@@ -594,7 +596,7 @@ class CI_Upload {
 	 * @param	string	$index
 	 * @return	mixed
 	 */
-	public function data($index = NULL)
+	public function data($index = null)
 	{
 		$data = array(
 				'file_name'		=> $this->file_name,
@@ -615,7 +617,7 @@ class CI_Upload {
 
 		if ( ! empty($index))
 		{
-			return isset($data[$index]) ? $data[$index] : NULL;
+			return isset($data[$index]) ? $data[$index] : null;
 		}
 
 		return $data;

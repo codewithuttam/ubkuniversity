@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * Migration Class
@@ -70,7 +72,7 @@ class CI_Migration {
 	 *
 	 * @var string
 	 */
-	protected $_migration_path = NULL;
+	protected $_migration_path = null;
 
 	/**
 	 * Current migration version

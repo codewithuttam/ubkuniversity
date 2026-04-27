@@ -1,5 +1,7 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 if (!function_exists('jwt_get_authorization_header')) {
     function jwt_get_authorization_header()
@@ -42,7 +44,10 @@ if (!function_exists('jwt_validate_token')) {
             $token = jwt_get_authorization_header();
         }
 
+        //echo $token;exit;
         $payload = $CI->creatorjwt->DecodeToken($token);
+       
+
 
         foreach ($requiredClaims as $claim) {
             if (!array_key_exists($claim, $payload) || $payload[$claim] === '' || $payload[$claim] === null) {
@@ -50,6 +55,7 @@ if (!function_exists('jwt_validate_token')) {
             }
         }
 
+        //print_r( $payload);exit;
         return $payload;
     }
 }

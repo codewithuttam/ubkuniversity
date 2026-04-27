@@ -35,7 +35,9 @@
  * @since	Version 1.3.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * SQLite Forge Class
@@ -61,11 +63,11 @@ class CI_DB_sqlite_forge extends CI_DB_forge {
 	protected $_unsigned		= FALSE;
 
 	/**
-	 * NULL value representation in CREATE/ALTER TABLE statements
+	 * null value representation in CREATE/ALTER TABLE statements
 	 *
 	 * @var	string
 	 */
-	protected $_null		= 'NULL';
+	protected $_null		= 'null';
 
 	// --------------------------------------------------------------------
 

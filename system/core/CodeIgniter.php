@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * System Initialization File
@@ -122,7 +124,7 @@ if ( ! is_php('5.4'))
 			{
 				if (isset($GLOBALS[$var]) && ! in_array($var, $_protected, TRUE))
 				{
-					$GLOBALS[$var] = NULL;
+					$GLOBALS[$var] = null;
 				}
 			}
 		}
@@ -308,7 +310,7 @@ if ( ! is_php('5.4'))
  *  Instantiate the routing class and set the routing
  * ------------------------------------------------------
  */
-	$RTR =& load_class('Router', 'core', isset($routing) ? $routing : NULL);
+	$RTR =& load_class('Router', 'core', isset($routing) ? $routing : null);
 
 /*
  * ------------------------------------------------------

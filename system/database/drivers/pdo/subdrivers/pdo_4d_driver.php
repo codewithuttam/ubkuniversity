@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * PDO 4D Database Adapter Class
@@ -145,7 +147,7 @@ class CI_DB_pdo_4d_driver extends CI_DB_pdo_driver {
 	 */
 	protected function _field_data($table)
 	{
-		return 'SELECT * FROM '.$this->protect_identifiers($table, TRUE, NULL, FALSE).' LIMIT 1';
+		return 'SELECT * FROM '.$this->protect_identifiers($table, TRUE, null, FALSE).' LIMIT 1';
 	}
 
 	// --------------------------------------------------------------------

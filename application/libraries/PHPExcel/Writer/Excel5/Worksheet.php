@@ -419,7 +419,7 @@ class PHPExcel_Writer_Excel5_Worksheet extends PHPExcel_Writer_Excel5_BIFFwriter
             } else {
                 switch ($cell->getDatatype()) {
                     case PHPExcel_Cell_DataType::TYPE_STRING:
-                    case PHPExcel_Cell_DataType::TYPE_NULL:
+                    case PHPExcel_Cell_DataType::TYPE_null:
                         if ($cVal === '' || $cVal === null) {
                             $this->writeBlank($row, $column, $xfIndex);
                         } else {
@@ -2961,7 +2961,7 @@ class PHPExcel_Writer_Excel5_Worksheet extends PHPExcel_Writer_Excel5_BIFFwriter
     private static function mapErrorCode($errorCode)
     {
         switch ($errorCode) {
-            case '#NULL!':
+            case '#null!':
                 return 0x00;
             case '#DIV/0!':
                 return 0x07;

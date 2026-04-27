@@ -35,7 +35,9 @@
  * @since	Version 2.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * CodeIgniter Caching Class
@@ -67,7 +69,7 @@ class CI_Cache extends CI_Driver_Library {
 	 *
 	 * @var string
 	 */
-	protected $_cache_path = NULL;
+	protected $_cache_path = null;
 
 	/**
 	 * Reference to the driver

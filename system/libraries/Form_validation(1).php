@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * Form Validation Class
@@ -242,7 +244,7 @@ class CI_Form_validation {
 			'errors'	=> $errors,
 			'is_array'	=> $is_array,
 			'keys'		=> $indexes,
-			'postdata'	=> NULL,
+			'postdata'	=> null,
 			'error'		=> ''
 		);
 
@@ -562,11 +564,11 @@ class CI_Form_validation {
 	{
 		if (is_array($array) && isset($keys[$i]))
 		{
-			return isset($array[$keys[$i]]) ? $this->_reduce_array($array[$keys[$i]], $keys, ($i+1)) : NULL;
+			return isset($array[$keys[$i]]) ? $this->_reduce_array($array[$keys[$i]], $keys, ($i+1)) : null;
 		}
 
-		// NULL must be returned for empty fields
-		return ($array === '') ? NULL : $array;
+		// null must be returned for empty fields
+		return ($array === '') ? null : $array;
 	}
 
 	// --------------------------------------------------------------------
@@ -580,11 +582,11 @@ class CI_Form_validation {
 	{
 		foreach ($this->_field_data as $field => $row)
 		{
-			if ($row['postdata'] !== NULL)
+			if ($row['postdata'] !== null)
 			{
 				if ($row['is_array'] === FALSE)
 				{
-					isset($_POST[$field]) && $_POST[$field] = is_array($row['postdata']) ? NULL : $row['postdata'];
+					isset($_POST[$field]) && $_POST[$field] = is_array($row['postdata']) ? null : $row['postdata'];
 				}
 				else
 				{
@@ -621,7 +623,7 @@ class CI_Form_validation {
 	 * @param	int
 	 * @return	mixed
 	 */
-	protected function _execute($row, $rules, $postdata = NULL, $cycles = 0)
+	protected function _execute($row, $rules, $postdata = null, $cycles = 0)
 	{
 		// If the $_POST data is an array we will run a recursive call
 		//
@@ -662,7 +664,7 @@ class CI_Form_validation {
 				// somebody messing with the form on the client side, so we'll just consider
 				// it an empty field
 				$postdata = is_array($this->_field_data[$row['field']]['postdata'])
-					? NULL
+					? null
 					: $this->_field_data[$row['field']]['postdata'];
 			}
 
@@ -698,7 +700,7 @@ class CI_Form_validation {
 
 			// Ignore empty, non-required inputs with a few exceptions ...
 			if (
-				($postdata === NULL OR $postdata === '')
+				($postdata === null OR $postdata === '')
 				&& $callback === FALSE
 				&& $callable === FALSE
 				&& ! in_array($rule, array('required', 'isset', 'matches'), TRUE)

@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * CodeIgniter Download Helpers
@@ -67,7 +69,7 @@ if ( ! function_exists('force_download'))
 		{
 			return;
 		}
-		elseif ($data === NULL)
+		elseif ($data === null)
 		{
 			if ( ! @is_file($filename) OR ($filesize = @filesize($filename)) === FALSE)
 			{
@@ -121,7 +123,7 @@ if ( ! function_exists('force_download'))
 			$filename = implode('.', $x);
 		}
 
-		if ($data === NULL && ($fp = @fopen($filepath, 'rb')) === FALSE)
+		if ($data === null && ($fp = @fopen($filepath, 'rb')) === FALSE)
 		{
 			return;
 		}
@@ -141,7 +143,7 @@ if ( ! function_exists('force_download'))
 		header('Cache-Control: private, no-transform, no-store, must-revalidate');
 
 		// If we have raw data - just dump it
-		if ($data !== NULL)
+		if ($data !== null)
 		{
 			exit($data);
 		}

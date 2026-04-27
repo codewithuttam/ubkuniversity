@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * Output Class
@@ -234,10 +236,10 @@ class CI_Output {
 	 * Set Content-Type Header
 	 *
 	 * @param	string	$mime_type	Extension of the file we're outputting
-	 * @param	string	$charset	Character set (default: NULL)
+	 * @param	string	$charset	Character set (default: null)
 	 * @return	CI_Output
 	 */
-	public function set_content_type($mime_type, $charset = NULL)
+	public function set_content_type($mime_type, $charset = null)
 	{
 		if (strpos($mime_type, '/') === FALSE)
 		{
@@ -308,7 +310,7 @@ class CI_Output {
 
 		if (empty($headers) OR empty($header))
 		{
-			return NULL;
+			return null;
 		}
 
 		// Count backwards, in order to get the last matching header
@@ -320,7 +322,7 @@ class CI_Output {
 			}
 		}
 
-		return NULL;
+		return null;
 	}
 
 	// --------------------------------------------------------------------
@@ -600,7 +602,7 @@ class CI_Output {
 		{
 			$output = gzencode($output);
 
-			if ($this->get_header('content-type') === NULL)
+			if ($this->get_header('content-type') === null)
 			{
 				$this->set_content_type($this->mime_type);
 			}
@@ -825,7 +827,7 @@ class CI_Output {
 	 * @param	int	$length
 	 * @return	string
 	 */
-	protected static function substr($str, $start, $length = NULL)
+	protected static function substr($str, $start, $length = null)
 	{
 		if (self::$func_overload)
 		{

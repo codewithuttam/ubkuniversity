@@ -1,5 +1,7 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
@@ -13,18 +15,14 @@ class Ledgers extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Accounts_model');
-        $this->load->model('Common_model');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+        $this->load->model('AccountsModel');
+        $this->load->model('CommonModel');
     }
     public function addLedgerNew()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();;exit;
@@ -35,15 +33,7 @@ class Ledgers extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
                     $maintain_bilbybill =  isset($params['maintain_bilbybill']) && !empty($params['maintain_bilbybill']) ? $params['maintain_bilbybill'] : 'not_required';
                     $bank_details =  isset($params['bank_details']) && !empty($params['bank_details']) ? json_encode($params['bank_details']) : '';
                     $tax_information =  isset($params['tax_information']) && !empty($params['tax_information']) ? json_encode($params['tax_information']) : '';
@@ -68,14 +58,13 @@ class Ledgers extends CI_Controller
                         'tax_registration_details' => $tax_registration_details,
                         'ledger_type' => $this->input->post('ledger_type')
                     );
-                    //  print_r($insert_array);
-                    if ($data = $this->Accounts_model->data_insert('ledger', $insert_array)) {
+                    if ($data = $this->AccountsModel->data_insert('ledger', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -92,13 +81,10 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            // print_r($params);exit;
-
             if (empty($params['name']) || empty($params['ledger_under'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
                 echo json_encode($arr);
@@ -106,15 +92,7 @@ class Ledgers extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $maintain_bilbybill =  isset($params['maintain_bilbybill']) && !empty($params['maintain_bilbybill']) ? $params['maintain_bilbybill'] : 'not_required';
                     $bank_details =  isset($params['bank_details']) && !empty($params['bank_details']) ? json_encode($params['bank_details']) : '';
                     $tax_information =  isset($params['tax_information']) && !empty($params['tax_information']) ? json_encode($params['tax_information']) : '';
@@ -139,13 +117,13 @@ class Ledgers extends CI_Controller
                         'tax_registration_details' => $tax_registration_details,
                         'ledger_type' => $this->input->post('ledger_type')
                     );
-                    if ($data = $this->Accounts_model->data_update('ledger', $insert_array, array('id' => $params['id']))) {
+                    if ($this->AccountsModel->data_update('ledger', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger updated Successfully");
+                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => UPDATE_SUCCESSFULL);
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -162,27 +140,19 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
-                if ($data = $this->Accounts_model->ledgerdropdownNew($company_id)) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->AccountsModel->ledgerdropdownNew($company_id)) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -199,27 +169,19 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->Accounts_model->getledgerdatabyidNew($id)) {
+                  $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->AccountsModel->getledgerdatabyidNew($id)) {
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -234,29 +196,20 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($account_type_id = $this->Accounts_model->getTransactionAccountData($company_id, array('sundry_creditors', 'sundry_debtors'))) {
-                    $data = $this->Accounts_model->transactionAccountsDropdown('ledger', array_column($account_type_id, 'id'), 'id as value, name as label, ledger.*', $company_id);
-
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($account_type_id = $this->AccountsModel->getTransactionAccountData($company_id, array('sundry_creditors', 'sundry_debtors'))) {
+                    $data = $this->AccountsModel->transactionAccountsDropdown('ledger', array_column($account_type_id, 'id'), 'id as value, name as label, ledger.*', $company_id);
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -267,34 +220,26 @@ class Ledgers extends CI_Controller
         }
     }
 
-
     public function getTransactionLedgerDropdown()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             $ac_category = $this->input->get('ac_category');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($account_type_id = $this->Accounts_model->getTransactionAccountData($company_id, array($ac_category))) {
-                    $data = $this->Accounts_model->transactionAccountsDropdown('ledger', array_column($account_type_id, 'id'), 'id as value, name as label, ledger.*', $company_id);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($account_type_id = $this->AccountsModel->getTransactionAccountData($company_id, array($ac_category))) {
+                    $data = $this->AccountsModel->transactionAccountsDropdown('ledger', array_column($account_type_id, 'id'), 'id as value, name as label, ledger.*', $company_id);
 
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -309,28 +254,21 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($account_type_id = $this->Accounts_model->getTransactionAccountData($company_id, array('taxes'))) {
-                    $data = $this->Accounts_model->transactionAccountsDropdown('ledger', array_column($account_type_id, 'id'), 'id as value, name as label, ledger.*', $company_id);
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($account_type_id = $this->AccountsModel->getTransactionAccountData($company_id, array('taxes'))) {
+                    $data = $this->AccountsModel->transactionAccountsDropdown('ledger', array_column($account_type_id, 'id'), 'id as value, name as label, ledger.*', $company_id);
 
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -345,27 +283,20 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             $ledger_type = $this->input->get('ledger_type');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->Accounts_model->getDropdownBycondition($company_id, array('ledger_type' => $ledger_type), 'ledger', 'id as value, name as label,ledger.*')) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->AccountsModel->getDropdownBycondition($company_id, array('ledger_type' => $ledger_type), 'ledger', 'id as value, name as label,ledger.*')) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -381,13 +312,10 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            // print_r($params);exit;
-
             if (empty($params['ac_name']) || empty($params['ac_category']) || empty($params['group_id']) || empty($params['pan_no']) || empty($params['tax_number']) || empty($params['phone']) || empty($params['address'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
                 echo json_encode($arr);
@@ -395,15 +323,7 @@ class Ledgers extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'ac_name' => $params['ac_name'],
@@ -417,33 +337,33 @@ class Ledgers extends CI_Controller
                         'state_id' => $params['state_id'],
                         'country_id' => $params['country_id'],
                     );
-                    $check_pan = $this->Accounts_model->commonChecks('ledger_accounts', array('pan_no' => $params['pan_no']));
-                    $check_tax_no = $this->Accounts_model->commonChecks('ledger_accounts', array('tax_number' => $params['tax_number']));
-                    $check_phone = $this->Accounts_model->commonChecks('ledger_accounts', array('phone' => $params['phone']));
+                    $check_pan = $this->AccountsModel->commonChecks('ledger_accounts', array('pan_no' => $params['pan_no']));
+                    $check_tax_no = $this->AccountsModel->commonChecks('ledger_accounts', array('tax_number' => $params['tax_number']));
+                    $check_phone = $this->AccountsModel->commonChecks('ledger_accounts', array('phone' => $params['phone']));
 
                     if ($check_pan === true) {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "An Account using this PAN Number Already exists!");
                         echo json_encode($arr);
                         exit;
-                    } else if ($check_tax_no === true) {
+                    } elseif ($check_tax_no === true) {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "An Account using this Tax Number Already exists!");
                         echo json_encode($arr);
                         exit;
-                    } else if ($check_phone === true) {
+                    } elseif ($check_phone === true) {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "An Account using this Phone Number Already exists!");
                         echo json_encode($arr);
                         exit;
                     } else {
-                        if ($data = $this->Common_model->data_insert('ledger_accounts', $insert_array)) {
+                        if ($data = $this->CommonModel->data_insert('ledger_accounts', $insert_array)) {
                             $insert_array['id'] = $data;
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger added Successfully");
                         } else {
                             http_response_code('500');
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                            $arr = array('Status' => "Failed", 'data' => [], "msg" =>PLEASE_TRY_AGAIN);
                         }
                         echo json_encode($arr);
                         exit;
@@ -461,25 +381,17 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $params   = $this->input->post();
 
             if (empty($params['ac_name']) || empty($params['ac_category']) || empty($params['group_id']) || empty($params['pan_no']) || empty($params['tax_number']) || empty($params['phone']) || empty($params['address'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
+                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'ac_name' => $params['ac_name'],
@@ -493,33 +405,33 @@ class Ledgers extends CI_Controller
                         'state_id' => $params['state_id'],
                         'country_id' => $params['country_id'],
                     );
-                    $check_pan = $this->Accounts_model->commonChecks('ledger_accounts', array('pan_no' => $params['pan_no']));
-                    $check_tax_no = $this->Accounts_model->commonChecks('ledger_accounts', array('tax_number' => $params['tax_number']));
-                    $check_phone = $this->Accounts_model->commonChecks('ledger_accounts', array('phone' => $params['phone']));
+                    $check_pan = $this->AccountsModel->commonChecks('ledger_accounts', array('pan_no' => $params['pan_no']));
+                    $check_tax_no = $this->AccountsModel->commonChecks('ledger_accounts', array('tax_number' => $params['tax_number']));
+                    $check_phone = $this->AccountsModel->commonChecks('ledger_accounts', array('phone' => $params['phone']));
 
                     if ($check_pan === true) {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "An Account using this PAN Number Already exists!");
                         echo json_encode($arr);
                         exit;
-                    } else if ($check_tax_no === true) {
+                    } elseif ($check_tax_no === true) {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "An Account using this Tax Number Already exists!");
                         echo json_encode($arr);
                         exit;
-                    } else if ($check_phone === true) {
+                    } elseif ($check_phone === true) {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "An Account using this Phone Number Already exists!");
                         echo json_encode($arr);
                         exit;
                     } else {
-                        if ($data = $this->Common_model->data_update('ledger_accounts', $insert_array, array('id' => $params['id']))) {
+                        if ($this->CommonModel->data_update('ledger_accounts', $insert_array, array('id' => $params['id']))) {
                             $insert_array['id'] = $params['id'];
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger updated Successfully");
                         } else {
                             http_response_code('500');
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                            $arr = array('Status' => "Failed", 'data' => [], "msg" =>PLEASE_TRY_AGAIN);
                         }
                     }
                 } catch (Exception $e) {
@@ -536,27 +448,19 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->Common_model->getdatabyID('ledger_accounts', array('id' => $id))) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->CommonModel->getdatabyID('ledger_accounts', array('id' => $id))) {
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -571,18 +475,18 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('ledger_accounts', array("id" => $id))) {
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->CommonModel->data_remove('ledger_accounts', array("id" => $id))) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
                 } else {
                     http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -597,23 +501,15 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             $ledger_type = $this->input->get('type');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
-                if ($data = $this->Accounts_model->getdropdownbyclause('ledger_accounts', $company_id, 'id', 'ac_name', 'ac_category', array($ledger_type, 'both'))) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->AccountsModel->getdropdownbyclause('ledger_accounts', $company_id, 'id', 'ac_name', 'ac_category', array($ledger_type, 'both'))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -633,22 +529,14 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
-                if ($data = $this->Accounts_model->getdropdownbyclause('ledger_accounts', $company_id, 'id', 'ac_name', 'ac_category', array('vendor', 'both', 'customer'))) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($data = $this->AccountsModel->getdropdownbyclause('ledger_accounts', $company_id, 'id', 'ac_name', 'ac_category', array('vendor', 'both', 'customer'))) {
                     http_response_code('200');
                     echo json_encode($data);
                     exit;
@@ -669,7 +557,7 @@ class Ledgers extends CI_Controller
 
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -678,28 +566,21 @@ class Ledgers extends CI_Controller
             $type = $this->input->get('type');
 
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $company_tax = $this->Accounts_model->getdataIDbyID($company_id, 'company_accounts', 'is_gst');
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $company_tax = $this->AccountsModel->getdataIDbyID($company_id, 'company_accounts', 'is_gst');
                 $company_gst = $company_tax[0]['is_gst'];
 
                 if ($company_gst == 'yes') {
-                    $check_data = $this->Accounts_model->checkTaxType($company_id, $ledger_id);
+                    $check_data = $this->AccountsModel->checkTaxType($company_id, $ledger_id);
                     $check_pan = $check_data[0]['pan_no'];
                     $check_type = $check_data[0]['type'];
                     $check_amount = $check_data[0]['amount'];
 
                     if ($check_data[0]['company_state'] == $check_data[0]['ledger_state']) {
-                        $data['transaction_terms'] = $this->Accounts_model->gettaxdata($company_id, $type, 'yes');
+                        $data['transaction_terms'] = $this->AccountsModel->gettaxdata($company_id, $type, 'yes');
                         $tax_type = 'GST';
                     } else {
-                        $data['transaction_terms'] = $this->Accounts_model->gettaxdata($company_id, $type, 'no');
+                        $data['transaction_terms'] = $this->AccountsModel->gettaxdata($company_id, $type, 'no');
                         $tax_type = 'IGST';
                     }
                     $data['ledger_details'] = [
@@ -710,9 +591,9 @@ class Ledgers extends CI_Controller
                     ];
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$data], "msg" => "Terms & Ledger Data Fetched Successfully!");
-                } else if ($company_gst == 'no') {
+                } elseif ($company_gst == 'no') {
 
-                    $check_data = $this->Accounts_model->checkTaxType($company_id, $ledger_id);
+                    $check_data = $this->AccountsModel->checkTaxType($company_id, $ledger_id);
                     $data['ledger_details'] = [
                         'ledger_pan' => $check_data[0]['pan_no'],
                         'opening_ledger_type' => $check_data[0]['type'],
@@ -720,11 +601,11 @@ class Ledgers extends CI_Controller
                         'is_gst' => 'no',
                         'tax_type' => 'other'
                     ];
-                    $data['transaction_terms'] = $this->Common_model->getdatabyID('transaction_terms', array('fk_companyID' => $company_id, 'type' => $type));
+                    $data['transaction_terms'] = $this->CommonModel->getdatabyID('transaction_terms', array('fk_companyID' => $company_id, 'type' => $type));
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$data], "msg" => "Ledger Data Fetched Successfully");
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
                 echo json_encode($arr);
                 exit;
@@ -741,24 +622,15 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
-
-                $totalRows = $this->Accounts_model->getTotalRows("ledger_accounts", $company_id);
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $totalRows = $this->AccountsModel->getTotalRows("ledger_accounts", $company_id);
 
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -766,14 +638,14 @@ class Ledgers extends CI_Controller
                     $totalPages = 1;
                 }
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
 
-                        if ($data = $this->Accounts_model->ledgertable($company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->ledgertable($company_id, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -781,13 +653,13 @@ class Ledgers extends CI_Controller
                                 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);
@@ -800,7 +672,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
@@ -833,13 +705,13 @@ class Ledgers extends CI_Controller
                         'city' => $params['city'],
                         'tax_number' => $params['tax_number'],
                     );
-                    if ($data = $this->Common_model->data_insert('sub_ledger_accounts', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('sub_ledger_accounts', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Sub-Ledger added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -856,7 +728,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -885,13 +757,13 @@ class Ledgers extends CI_Controller
                         'city' => $params['city'],
                         'tax_number' => $params['tax_number'],
                     );
-                    if ($data = $this->Common_model->data_update('sub_ledger_accounts', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('sub_ledger_accounts', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Sub-Ledger updated Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
@@ -907,7 +779,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -921,7 +793,7 @@ class Ledgers extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('sub_ledger_accounts', array('id' => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('sub_ledger_accounts', array('id' => $id))) {
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
@@ -942,13 +814,13 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('sub_ledger_accounts', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('sub_ledger_accounts', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -968,7 +840,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -985,7 +857,7 @@ class Ledgers extends CI_Controller
                 $company_id   = $this->input->get('company_id');
                 if (!empty($ledger_id)) {
                     //prob
-                    if ($data = $this->Accounts_model->getdropdownbyledger($ledger_id, $company_id)) {
+                    if ($data = $this->AccountsModel->getdropdownbyledger($ledger_id, $company_id)) {
                         http_response_code('200');
                         echo json_encode($data);
                         exit;
@@ -994,7 +866,7 @@ class Ledgers extends CI_Controller
                     }
                 } else {
                     //prob
-                    if ($data = $this->Accounts_model->getdropdown('sub_ledger_accounts', $company_id, 'id', 'sub_name')) {
+                    if ($data = $this->AccountsModel->getdropdown('sub_ledger_accounts', $company_id, 'id', 'sub_name')) {
                         http_response_code('200');
                         echo json_encode($data);
                         exit;
@@ -1015,7 +887,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -1031,24 +903,24 @@ class Ledgers extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 //prob
-                $totalRows = $this->Accounts_model->getTotalRows("sub_ledger_accounts", $company_id);
+                $totalRows = $this->AccountsModel->getTotalRows("sub_ledger_accounts", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
                     $totalPages = 1;
                 }
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
                         //prob
-                        if ($data = $this->Accounts_model->fetchsubledgertable($company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->fetchsubledgertable($company_id, $offset, $perPage)) {
 
                             foreach ($data as &$entry) {
-                                $ledger_detail = $this->Accounts_model->getdataIDbyID($entry['fk_ledgerID'], 'ledger_accounts', 'ac_name,pan_no,tax_number');
+                                $ledger_detail = $this->AccountsModel->getdataIDbyID($entry['fk_ledgerID'], 'ledger_accounts', 'ac_name,pan_no,tax_number');
                                 $entry['ledger_ac_name'] = $ledger_detail[0]['ac_name'];
                                 $entry['ledger_pan'] = $ledger_detail[0]['pan_no'];
                                 $entry['ledger_tax'] = $ledger_detail[0]['tax_number'];
@@ -1061,13 +933,13 @@ class Ledgers extends CI_Controller
                                 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);
@@ -1080,7 +952,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $params   = $this->input->post();
@@ -1109,13 +981,13 @@ class Ledgers extends CI_Controller
                         'type' => $params['type'],
                         'amount' => $params['amount'],
                     );
-                    if ($data = $this->Common_model->data_insert('opening_ledgers', $insert_array)) {
+                    if ($data = $this->CommonModel->data_insert('opening_ledgers', $insert_array)) {
                         $insert_array['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger Opened added Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
                     exit;
@@ -1132,7 +1004,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -1157,13 +1029,13 @@ class Ledgers extends CI_Controller
                         'type' => $params['type'],
                         'amount' => $params['amount'],
                     );
-                    if ($data = $this->Common_model->data_update('opening_ledgers', $insert_array, array('id' => $params['id']))) {
+                    if ($data = $this->CommonModel->data_update('opening_ledgers', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger updated Successfully");
                     } else {
                         http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, please try again");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
@@ -1179,7 +1051,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -1193,7 +1065,7 @@ class Ledgers extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->Common_model->getdatabyID('opening_ledgers', array('id' => $id))) {
+                if ($data = $this->CommonModel->getdatabyID('opening_ledgers', array('id' => $id))) {
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
@@ -1214,7 +1086,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
             $page = $this->input->get('page');
@@ -1231,7 +1103,7 @@ class Ledgers extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $totalRows = $this->Accounts_model->getTotalRows("opening_ledgers", $company_id);
+                $totalRows = $this->AccountsModel->getTotalRows("opening_ledgers", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -1241,13 +1113,13 @@ class Ledgers extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data1111 found.");
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => "Invalid page number.");
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->Accounts_model->fetchopeningledgertable($company_id, $offset, $perPage)) {
+                        if ($data = $this->AccountsModel->fetchopeningledgertable($company_id, $offset, $perPage)) {
 
                             foreach ($data as &$entry) {
-                                $ledger_detail = $this->Accounts_model->getdataIDbyID($entry['fk_ledgerID'], 'ledger_accounts', 'ac_name,pan_no,tax_number');
+                                $ledger_detail = $this->AccountsModel->getdataIDbyID($entry['fk_ledgerID'], 'ledger_accounts', 'ac_name,pan_no,tax_number');
                                 $entry['ledger_ac_name'] = $ledger_detail[0]['ac_name'];
                                 $entry['ledger_pan'] = $ledger_detail[0]['pan_no'];
                                 $entry['ledger_tax'] = $ledger_detail[0]['tax_number'];
@@ -1266,7 +1138,7 @@ class Ledgers extends CI_Controller
                 }
             } catch (Exception $e) {
                 http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => 'Invalid or expired token.'));
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
             echo json_encode($arr);
@@ -1277,13 +1149,13 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->Common_model->data_remove('opening_ledgers', array("id" => $id))) {
+                if ($data = $this->CommonModel->data_remove('opening_ledgers', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {
@@ -1307,7 +1179,7 @@ class Ledgers extends CI_Controller
 
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -1327,7 +1199,7 @@ class Ledgers extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 //prob
-                if ($data = $this->Accounts_model->getTransactionReports('purchase_entries pe', $company_id, $ledger_id, $start_date, $end_date, $search)) {
+                if ($data = $this->AccountsModel->getTransactionReports('purchase_entries pe', $company_id, $ledger_id, $start_date, $end_date, $search)) {
 
                     foreach ($data as &$entry) {
                         if ($entry['opening_ledger_type'] == 'credit') {
@@ -1336,9 +1208,9 @@ class Ledgers extends CI_Controller
                             $entry['opening_credit_amt'] = 0;
                         }
                         // if (empty($ledger_id)) {
-                        //     $entry['product_data'] =  $this->Accounts_model->getTotalRows('purchase_invoice', $company_id);
+                        //     $entry['product_data'] =  $this->AccountsModel->getTotalRows('purchase_invoice', $company_id);
                         // }else{
-                        //     $entry['product_data'] =  $this->Accounts_model->getTotalRows('purchase_invoice', $company_id, array('')
+                        //     $entry['product_data'] =  $this->AccountsModel->getTotalRows('purchase_invoice', $company_id, array('')
                         // }
                     }
 
@@ -1346,7 +1218,7 @@ class Ledgers extends CI_Controller
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -1361,7 +1233,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -1383,7 +1255,7 @@ class Ledgers extends CI_Controller
                 $data = [];
                 $total = 0;
                 //prob
-                if ($response = $this->Accounts_model->getTransactionEntryDetails('purchase_entries', array('fk_ledgerID' => $ledger_id, 'fk_companyID' => $company_id), $search, $start_date, $end_date)) {
+                if ($response = $this->AccountsModel->getTransactionEntryDetails('purchase_entries', array('fk_ledgerID' => $ledger_id, 'fk_companyID' => $company_id), $search, $start_date, $end_date)) {
 
                     foreach ($response as $key => $res) {
                         $total += $response[$key]['total_amount'];
@@ -1405,7 +1277,7 @@ class Ledgers extends CI_Controller
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -1423,7 +1295,7 @@ class Ledgers extends CI_Controller
 
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -1443,7 +1315,7 @@ class Ledgers extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 //prob
-                if ($data = $this->Accounts_model->getTransactionReports('sell_entries pe', $company_id, $ledger_id, $start_date, $end_date, $search)) {
+                if ($data = $this->AccountsModel->getTransactionReports('sell_entries pe', $company_id, $ledger_id, $start_date, $end_date, $search)) {
 
                     foreach ($data as &$entry) {
                         if ($entry['opening_ledger_type'] == 'credit') {
@@ -1456,7 +1328,7 @@ class Ledgers extends CI_Controller
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -1471,7 +1343,7 @@ class Ledgers extends CI_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -1493,7 +1365,7 @@ class Ledgers extends CI_Controller
                 $data = [];
                 $total = 0;
                 //prob
-                if ($response = $this->Accounts_model->getTransactionEntryDetails('sell_entries', array('fk_ledgerID' => $ledger_id, 'fk_companyID' => $company_id), $search, $start_date, $end_date)) {
+                if ($response = $this->AccountsModel->getTransactionEntryDetails('sell_entries', array('fk_ledgerID' => $ledger_id, 'fk_companyID' => $company_id), $search, $start_date, $end_date)) {
 
                     foreach ($response as $key => $res) {
                         $total += $response[$key]['total_amount'];
@@ -1515,7 +1387,7 @@ class Ledgers extends CI_Controller
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -1533,7 +1405,7 @@ class Ledgers extends CI_Controller
 
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
@@ -1550,7 +1422,7 @@ class Ledgers extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 //prob
-                if ($data = $this->Accounts_model->getTransactionReports('sell_entries pe', $company_id, $ledger_id, array('is_default' => '1'))) {
+                if ($data = $this->AccountsModel->getTransactionReports('sell_entries pe', $company_id, $ledger_id, array('is_default' => '1'))) {
 
                     foreach ($data as &$entry) {
                         if ($entry['opening_ledger_type'] == 'credit') {
@@ -1564,7 +1436,7 @@ class Ledgers extends CI_Controller
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');

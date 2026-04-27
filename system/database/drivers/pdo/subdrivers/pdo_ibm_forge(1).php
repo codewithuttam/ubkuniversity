@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * PDO IBM DB2 Forge Class
@@ -132,8 +134,8 @@ class CI_DB_pdo_ibm_forge extends CI_DB_pdo_forge {
 		{
 			$field['unique'] = ' UNIQUE';
 
-			// UNIQUE must be used with NOT NULL
-			$field['null'] = ' NOT NULL';
+			// UNIQUE must be used with NOT null
+			$field['null'] = ' NOT null';
 		}
 	}
 

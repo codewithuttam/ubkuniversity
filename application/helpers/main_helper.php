@@ -5,9 +5,11 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED  
 */
 
-if (!defined('BASEPATH')) exit('No direct script access allowed');
-if (!function_exists('get_random_password')) {
-	function get_random_password($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false)
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+if (!function_exists('getRandomPassword')) {
+	function getRandomPassword($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false)
 	{
 		$charset = 'abcdefghijklmnopqrstuvwxyz';
 		if ($use_upper_case) {
@@ -33,7 +35,7 @@ if (!function_exists('genrateGraphData')) {
 	{
 		$labels = array();
 		$graph_value = array();
-		foreach ($data as $key => $val) {
+		foreach ($data as $val) {
 			/// print_r($val);
 			array_push($labels, date('D', strtotime($val['date'])));
 			array_push($graph_value, $val['admission_enquiry']);
@@ -115,11 +117,8 @@ if (!function_exists('genratevsgraphApp')) {
 
 		foreach ($data as $key => $val) {
 			$monthName = date('M', mktime(0, 0, 0, $val['month'], 1));
-			//  array_push($labels, $monthName);
 			$income = $val['issue_books'];
 			$expense = $val['return_books'];
-			// array_push($issue_data, $val['issue_books']);
-			// array_push($return_data, $val['return_books']);
 
 			$datasets = [
 				[
@@ -152,7 +151,7 @@ if (!function_exists('genratevsgraphweelky')) {
 		$issue_data = array();
 		$return_data = array();
 
-		foreach ($data as $key => $val) {
+		foreach ($data as $val) {
 			array_push($labels, date('D', strtotime($val['date'])));
 			array_push($issue_data, $val['issue_books']);
 			array_push($return_data, $val['return_books']);
@@ -186,11 +185,11 @@ if (!function_exists('genratevsgraphweelky')) {
 if (!function_exists('transactionreceiptNumber')) {
 	function transactionreceiptNumber($branchID)
 	{
-		$CI = get_instance();
-		$CI->load->model('Common_model');
+		$ci = get_instance();
+		$ci->load->model('CommonModel');
 		$str_result = '0123456789';
 		$random_str = substr(str_shuffle($str_result), 0, 8);
-		$receipt_info = $CI->Common_model->fetch_all_table_new('settings', array('fk_branchID' => $branchID));
+		$receipt_info = $ci->CommonModel->fetch_all_table_new('settings', array('fk_branchID' => $branchID));
 		return  $receipt_info[0]['trans_id_prefix'] . '/' . $random_str . '/' . date('d-m-Y');
 		//return $receipt_settings;
 	}
@@ -199,12 +198,11 @@ if (!function_exists('voucherNumber')) {
 	function voucherNumber($branchID)
 	{
 		$CI = get_instance();
-		$CI->load->model('Common_model');
+		$CI->load->model('CommonModel');
 		$str_result = '0123456789';
 		$random_str = substr(str_shuffle($str_result), 0, 8);
-		$receipt_info = $CI->Common_model->fetch_all_table_new('settings', array('fk_branchID' => $branchID));
+		$receipt_info = $CI->CommonModel->fetch_all_table_new('settings', array('fk_branchID' => $branchID));
 		return  $receipt_info[0]['trans_id_prefix'] . '/' . $random_str . '/' . date('d-m-Y');
-		//return $receipt_settings;
 	}
 }
 
@@ -230,9 +228,9 @@ if (!function_exists('getmenuandsubmenu_ofbranch')) {
 		$labels = array();
 		$graph_value = array();
 		$CI = get_instance();
-		$menu_data =  $CI->Menu_model->getMenuList();
-		foreach ($menu_data as $menu_key => $menu) {
-			if ($sub_menu_data = $CI->Menu_model->getSubmenulist($menu['menu_id'])) {
+		$menu_data =  $CI->MenuModel->getMenuList();
+		foreach ($menu_data as  $menu) {
+			if ($sub_menu_data = $CI->MenuModel->getSubmenulist($menu['menu_id'])) {
 				foreach ($sub_menu_data as $sub_menu) {
 					array_push($menu_data, $sub_menu);
 				}
@@ -351,8 +349,8 @@ if (!function_exists('staff_attendance_monthly_value')) {
 	{
 		$CI = get_instance();
 		//echo 1111; exit;
-		$CI->load->model('Staff_model');
-		$get_data = $CI->Staff_model->getstaffAttendencecount($attendance_date, $staffID, $branchID);
+		$CI->load->model('StaffModel');
+		$get_data = $CI->StaffModel->getstaffAttendencecount($attendance_date, $staffID, $branchID);
 		// if($get_data > 0): $get_data = true; else: $get_data = false; endif;
 		return $get_data;
 	}
@@ -362,13 +360,13 @@ if (!function_exists('getnew_Admission_Number')) {
 	function getnew_Admission_Number($branchID)
 	{
 		$CI = get_instance();
-		$CI->load->model('GeneralSetting_model');
+		$CI->load->model('GeneralSettingModel');
 
-		if ($data = $CI->GeneralSetting_model->getlastaddmissionNumber($branchID)) {
+		if ($data = $CI->GeneralSettingModel->getlastaddmissionNumber($branchID)) {
 			//print_r($data);exit;
 			$admissionNumber = @explode('/', $data);
 			$newnumber = @$admissionNumber[1] + 1;
-			if ($prefix =  $CI->GeneralSetting_model->getadmissionPrefix($branchID)) {
+			if ($prefix =  $CI->GeneralSettingModel->getadmissionPrefix($branchID)) {
 				$currentYear = date('Y');
 				$newAdmissionNumber = $prefix->admission_prefix . '/' . $newnumber . '/' . $currentYear;
 				return $newAdmissionNumber;
@@ -376,7 +374,7 @@ if (!function_exists('getnew_Admission_Number')) {
 				return false;
 			}
 		} else {
-			if ($prefix =  $CI->GeneralSetting_model->getadmissionPrefix($branchID)) {
+			if ($prefix =  $CI->GeneralSettingModel->getadmissionPrefix($branchID)) {
 				$currentYear = date('Y');
 				$newAdmissionNumber = $prefix->admission_prefix . '/' . $prefix->admission_no_prefix . '/' . $currentYear;
 				//echo $newAdmissionNumber;exit;
@@ -391,14 +389,14 @@ if (!function_exists('getnew_invoice_Number')) {
 	function getnew_invoice_Number($branchID, $type)
 	{
 		$CI = get_instance();
-		$CI->load->model('Accounts_model');
+		$CI->load->model('AccountsModel');
 
-		if ($data = $CI->Accounts_model->getlastinvoiceNumber($branchID, $type)) {
+		if ($data = $CI->AccountsModel->getlastinvoiceNumber($branchID, $type)) {
 			// echo $data;exit;
 			$admissionNumber = @explode('/', $data);
 			// print_r($admissionNumber); exit;
 			$newnumber = @$admissionNumber[3] + 1;
-			if ($prefix =  $CI->Accounts_model->getcompanyInitial($branchID)) {
+			if ($prefix =  $CI->AccountsModel->getcompanyInitial($branchID)) {
 				$currentYear = date('Y');
 				$newAdmissionNumber = $prefix[0]['initial_name'] . '/GST/' . $currentYear . '/' . $newnumber;
 				return $newAdmissionNumber;
@@ -406,7 +404,7 @@ if (!function_exists('getnew_invoice_Number')) {
 				return false;
 			}
 		} else {
-			if ($prefix =  $CI->Accounts_model->getcompanyInitial($branchID)) {
+			if ($prefix =  $CI->AccountsModel->getcompanyInitial($branchID)) {
 				$currentYear = date('Y');
 				$newAdmissionNumber = $prefix[0]['initial_name'] . '/GST/' . $currentYear . '/' . '1';
 				//echo $newAdmissionNumber;exit;
@@ -421,14 +419,14 @@ if (!function_exists('whatsapp_notify')) {
 	function whatsapp_notify($branchID, $type)
 	{
 		$CI = get_instance();
-		$CI->load->model('Common_model');
+		$CI->load->model('CommonModel');
 
-		if ($data = $CI->Accounts_model->getlastinvoiceNumber($branchID, $type)) {
+		if ($data = $CI->AccountsModel->getlastinvoiceNumber($branchID, $type)) {
 			// echo $data;exit;
 			$admissionNumber = @explode('/', $data);
 			// print_r($admissionNumber); exit;
 			$newnumber = @$admissionNumber[3] + 1;
-			if ($prefix =  $CI->Accounts_model->getcompanyInitial($branchID)) {
+			if ($prefix =  $CI->AccountsModel->getcompanyInitial($branchID)) {
 				$currentYear = date('Y');
 				$newAdmissionNumber = $prefix[0]['initial_name'] . '/GST/' . $currentYear . '/' . $newnumber;
 				return $newAdmissionNumber;
@@ -436,7 +434,7 @@ if (!function_exists('whatsapp_notify')) {
 				return false;
 			}
 		} else {
-			if ($prefix =  $CI->Accounts_model->getcompanyInitial($branchID)) {
+			if ($prefix =  $CI->AccountsModel->getcompanyInitial($branchID)) {
 				$currentYear = date('Y');
 				$newAdmissionNumber = $prefix[0]['initial_name'] . '/GST/' . $currentYear . '/' . '1';
 				//echo $newAdmissionNumber;exit;
@@ -451,15 +449,15 @@ if (!function_exists('receiptNumber')) {
 	function receiptNumber($branchID)
 	{
 		$CI = get_instance();
-		$CI->load->model('Common_model');
-		$CI->load->model('GeneralSetting_model');
+		$CI->load->model('CommonModel');
+		$CI->load->model('GeneralSettingModel');
 
-		$receipt_info = $CI->Common_model->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+		$receipt_info = $CI->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 		//print_r($receipt_info);exit;
 		$prefix = $receipt_info[0]['receipt_prefix'];
 		$start_number = $receipt_info[0]['recipt_start_number'];
 		if ($prefix) {
-			if ($data = $CI->GeneralSetting_model->getlastreceiptNumber($branchID)) {
+			if ($data = $CI->GeneralSettingModel->getlastreceiptNumber($branchID)) {
 				//echo $data;exit;
 				preg_match('/([A-Za-z]+)([0-9]+)/', $data, $matches);
 				$numberPart = @$matches[2];
@@ -483,8 +481,8 @@ if (!function_exists('student_attendance_monthly_value')) {
 	function student_attendance_monthly_value($attendance_date, $student_session_ID, $branchID)
 	{
 		$CI = get_instance();
-		$CI->load->model('Attendace_model');
-		$get_data = $CI->Attendace_model->getstudentAttendencecount($attendance_date, $student_session_ID, $branchID);
+		$CI->load->model('AttendaceModel');
+		$get_data = $CI->AttendaceModel->getstudentAttendencecount($attendance_date, $student_session_ID, $branchID);
 		if ($get_data > 0) : $get_data = 1;
 		else : $get_data = 0;
 		endif;
@@ -496,8 +494,8 @@ if (!function_exists('student_attendance_monthly_in_outData')) {
 	{
 
 		$CI = get_instance();
-		$CI->load->model('Attendace_model');
-		$get_data = $CI->Attendace_model->getstaffAttendence($attendance_date, $student_session_ID, $branchID);
+		$CI->load->model('AttendaceModel');
+		$get_data = $CI->AttendaceModel->getstaffAttendence($attendance_date, $student_session_ID, $branchID);
 		//print_r($get_data);
 		return $get_data;
 	}
@@ -508,11 +506,11 @@ if (!function_exists('staff_attendance_monthly_in_outData')) {
 	{
 
 		$CI = get_instance();
-		$CI->load->model('Staff_model');
-		if ($get_data = $CI->Staff_model->getstaffAttendence($attendance_date, $staffID, $branchID)) {
+		$CI->load->model('StaffModel');
+		if ($get_data = $CI->StaffModel->getstaffAttendence($attendance_date, $staffID, $branchID)) {
 			return $get_data;
 		} else {
-			return NULL;
+			return null;
 		}
 		//print_r($get_data);
 	}
@@ -600,8 +598,8 @@ if (!function_exists('time_difference')) {
 		$startDateTime = new DateTime($startime);
 		$endDateTime = new DateTime($endtime);
 		$interval = $startDateTime->diff($endDateTime);
-		$minutesDifference = ($interval->h * 60) + $interval->i;
-		return $minutesDifference;
+		return  ($interval->h * 60) + $interval->i;
+
 	}
 }
 
@@ -656,12 +654,11 @@ if (!function_exists('totalworksecondtohours')) {
 if (!function_exists('no_late_halfdays')) {
 	function no_late_halfdays($checkinlate_time_mins, $intimeineterval)
 	{
-		// echo $checkinlate_time_mins;echo $intimeineterval;
 		if ($checkinlate_time_mins <= $intimeineterval || $checkinlate_time_mins >= 60) {
 			return 'PRESENT';
-		} else if ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
+		} elseif ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
 			return 'LATE';
-		} else if ($checkinlate_time_mins > 60) {
+		} elseif ($checkinlate_time_mins > 60) {
 			return 'HALF';
 		}
 	}
@@ -676,14 +673,6 @@ if (!function_exists('no_late_halfdaysstudent')) {
 		} else if ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
 			return 'LATE';
 		}
-		// else if($checkinlate_time_mins>60)
-		// {
-		// 	return 'HALF';
-		// }
-		// else if($checkinlate_time_mins>90)
-		// {
-		// 	return '<div><span class="badge badge-light-success">'.lang('Attendance.attendance_present').'</span><span class="badge badge-light-danger">H</span></div>';
-		// }
 	}
 }
 
@@ -692,7 +681,7 @@ if (!function_exists('late_halfdayAttendance')) {
 	{
 		if ($checkinlate_time_mins > $intimeineterval && $checkinlate_time_mins <= 60) {
 			return 'LATE';
-		} else if ($checkinlate_time_mins > 60) {
+		} elseif ($checkinlate_time_mins > 60) {
 			return 'HALF';
 		}
 	}
@@ -709,13 +698,13 @@ if (!function_exists('weekdaysoff')) {
 	function weekdaysoff($attedance_date, $branchID)
 	{
 		$CI = get_instance();
-		$CI->load->model('Attendace_model');
+		$CI->load->model('AttendaceModel');
 		$timestamp = strtotime($attedance_date);
 		$attendance_days = date('l', $timestamp);
-		$data = $CI->Attendace_model->weekly_off_days($branchID);
+		$data = $CI->AttendaceModel->weekly_off_days($branchID);
 		$weekdays = $data->weekly_off;
 		$weekdays_arr = json_decode($weekdays, true);
-		if (in_array($attendance_days, $weekdays_arr)) {
+		if(in_array($attendance_days, $weekdays_arr)) {
 			return true;
 		} else {
 			return false;
@@ -726,10 +715,10 @@ if (!function_exists('checkHolidays')) {
 	function checkHolidays($branchID, $attedance_date)
 	{
 		$CI = get_instance();
-		$CI->load->model('Attendace_model');
+		$CI->load->model('AttendaceModel');
 		$timestamp = strtotime($attedance_date);
 		$attendance_days = date('l', $timestamp);
-		$holidaylist = $CI->Attendace_model->getholidaylist($branchID);
+		$holidaylist = $CI->AttendaceModel->getholidaylist($branchID);
 		foreach ($holidaylist as $holiday) {
 
 			$attedance_date = date('Y-m-d', strtotime($attedance_date));
@@ -748,10 +737,10 @@ if (!function_exists('checkEmployeeLeave')) {
 	function checkEmployeeLeave($branchID, $attedance_date, $employee_id)
 	{
 		$CI = get_instance();
-		$CI->load->model('Staff_model');
+		$CI->load->model('StaffModel');
 		$timestamp = strtotime($attedance_date);
 		$attendance_days = date('l', $timestamp);
-		$leavelist = $CI->Staff_model->getleaveDetails($branchID, $employee_id);
+		$leavelist = $CI->StaffModel->getleaveDetails($branchID, $employee_id);
 		foreach ($leavelist as $leave) {
 
 			$attedance_date = date('Y-m-d', strtotime($attedance_date));
@@ -768,8 +757,8 @@ if (!function_exists('weekDayOff')) {
 	function weekDayOff($branchID, $start, $realEnd)
 	{
 		$CI = get_instance();
-		$CI->load->model('GeneralSetting_model');
-		$getweekoff = $CI->GeneralSetting_model->getweekoff($branchID);
+		$CI->load->model('GeneralSettingModel');
+		$getweekoff = $CI->GeneralSettingModel->getweekoff($branchID);
 		$format = 'Y-m-d';
 		$weekoffBranch =  json_decode($getweekoff[0]['weekly_off'], true); //["Sunday","Saturday"];
 		$array_weekoff = array();
@@ -791,8 +780,8 @@ if (!function_exists('isweekDayOff')) {
 	{
 		//return true;
 		$CI = get_instance();
-		$CI->load->model('GeneralSetting_model');
-		$getweekoff = $CI->GeneralSetting_model->getweekoff($branchID);
+		$CI->load->model('GeneralSettingModel');
+		$getweekoff = $CI->GeneralSettingModel->getweekoff($branchID);
 		$format = 'Y-m-d';
 		$weekoffBranch =  json_decode($getweekoff[0]['weekly_off'], true); //["Sunday","Saturday"];
 		$dayname = date('l', strtotime($date));
@@ -808,7 +797,7 @@ if (!function_exists('collect_payment')) {
 	{
 		//return true;
 		$CI = get_instance();
-		$CI->load->model('SuperAdmin_model');
+		$CI->load->model('SuperAdminModel');
 		$receipt_date = new DateTime($params['receipt_date']);
 		$formatted_date = $receipt_date->format('m/y');
 		$rand=rand(1000,9999);
@@ -846,7 +835,7 @@ if (!function_exists('collect_payment')) {
 			$insert_array['gst_type'] = 'out_state';
 			$insert_array['grand_total'] = $grand_total;
 		}
-		if ($CI->SuperAdmin_model->paymonthlyBill($insert_array, $data)) {
+		if ($CI->SuperAdminModel->paymonthlyBill($insert_array, $data)) {
 			 $invoice_data = array_merge(['admin' => $adminData[0]], ['total_payment' => $insert_array], ['monthly_payments' => $data]);
 		 	 send_invoice($invoice_data);		    
 			 return  true;				

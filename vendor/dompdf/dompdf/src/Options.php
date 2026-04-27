@@ -214,7 +214,7 @@ class Options
      * This will be used to filter which resources can be loaded in combination with
      * isRemoteEnabled. If isRemoteEnabled is FALSE, then this will have no effect.
      *
-     * Leave to NULL to allow any remote host.
+     * Leave to null to allow any remote host.
      *
      * @var array|null
      */

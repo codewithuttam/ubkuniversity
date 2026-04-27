@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * PDO MySQL Forge Class
@@ -98,11 +100,11 @@ class CI_DB_pdo_mysql_forge extends CI_DB_pdo_forge {
 	);
 
 	/**
-	 * NULL value representation in CREATE/ALTER TABLE statements
+	 * null value representation in CREATE/ALTER TABLE statements
 	 *
 	 * @var	string
 	 */
-	protected $_null = 'NULL';
+	protected $_null = 'null';
 
 	// --------------------------------------------------------------------
 

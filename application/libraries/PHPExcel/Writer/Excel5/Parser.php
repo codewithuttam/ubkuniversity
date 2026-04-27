@@ -774,7 +774,7 @@ class PHPExcel_Writer_Excel5_Parser
     private function convertError($errorCode)
     {
         switch ($errorCode) {
-            case '#NULL!':
+            case '#null!':
                 return pack("C", 0x00);
             case '#DIV/0!':
                 return pack("C", 0x07);

@@ -253,7 +253,7 @@ class PHPExcel_Calculation
     public static $localeBoolean = array(
         'TRUE'  => 'TRUE',
         'FALSE' => 'FALSE',
-        'NULL'  => 'NULL'
+        'null'  => 'null'
     );
 
     /**
@@ -266,7 +266,7 @@ class PHPExcel_Calculation
     private static $excelConstants = array(
         'TRUE'  => true,
         'FALSE' => false,
-        'NULL'  => null
+        'null'  => null
     );
 
      //    PHPExcel functions
@@ -2094,7 +2094,7 @@ class PHPExcel_Calculation
      *
      * @access    public
      * @param   PHPExcel $workbook  Injected workbook for working with a PHPExcel object,
-     *                                    or NULL to create a standalone claculation engine
+     *                                    or null to create a standalone claculation engine
      * @return PHPExcel_Calculation
      */
     public static function getInstance(PHPExcel $workbook = null)
@@ -2321,7 +2321,7 @@ class PHPExcel_Calculation
             //    initialise language/locale settings
             self::$localeFunctions = array();
             self::$localeArgumentSeparator = ',';
-            self::$localeBoolean = array('TRUE' => 'TRUE', 'FALSE' => 'FALSE', 'NULL' => 'NULL');
+            self::$localeBoolean = array('TRUE' => 'TRUE', 'FALSE' => 'FALSE', 'null' => 'null');
             //    Default is English, if user isn't requesting english, then read the necessary data from the locale files
             if ($locale != 'en_us') {
                 //    Search for a file with a list of function names for locale
@@ -3019,7 +3019,7 @@ class PHPExcel_Calculation
             }
 
             if ($value === null) {
-                return 'a NULL value';
+                return 'a null value';
             } elseif (is_float($value)) {
                 $typeString = 'a floating point number';
             } elseif (is_int($value)) {
@@ -3296,7 +3296,7 @@ class PHPExcel_Calculation
                 //    If we've a comma when we're expecting an operand, then what we actually have is a null operand;
                 //        so push a null onto the stack
                 if (($expectingOperand) || (!$expectingOperator)) {
-                    $output[] = array('type' => 'NULL Value', 'value' => self::$excelConstants['NULL'], 'reference' => null);
+                    $output[] = array('type' => 'null Value', 'value' => self::$excelConstants['null'], 'reference' => null);
                 }
                 // make sure there was a function
                 $d = $stack->last(2);
@@ -3432,7 +3432,7 @@ class PHPExcel_Calculation
                 ++$index;
             } elseif ($opCharacter == ')') {    // miscellaneous error checking
                 if ($expectingOperand) {
-                    $output[] = array('type' => 'NULL Value', 'value' => self::$excelConstants['NULL'], 'reference' => null);
+                    $output[] = array('type' => 'null Value', 'value' => self::$excelConstants['null'], 'reference' => null);
                     $expectingOperand = false;
                     $expectingOperator = true;
                 } else {

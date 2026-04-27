@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * CodeIgniter URL Helpers
@@ -61,7 +63,7 @@ if ( ! function_exists('site_url'))
 	 * @param	string	$protocol
 	 * @return	string
 	 */
-	function site_url($uri = '', $protocol = NULL)
+	function site_url($uri = '', $protocol = null)
 	{
 		return get_instance()->config->site_url($uri, $protocol);
 	}
@@ -82,7 +84,7 @@ if ( ! function_exists('base_url'))
 	 * @param	string	$protocol
 	 * @return	string
 	 */
-	function base_url($uri = '', $protocol = NULL)
+	function base_url($uri = '', $protocol = null)
 	{
 		return get_instance()->config->base_url($uri, $protocol);
 	}
@@ -529,7 +531,7 @@ if ( ! function_exists('redirect'))
 	 * @param	int	$code	HTTP Response status code
 	 * @return	void
 	 */
-	function redirect($uri = '', $method = 'auto', $code = NULL)
+	function redirect($uri = '', $method = 'auto', $code = null)
 	{
 		if ( ! preg_match('#^(\w+:)?//#i', $uri))
 		{

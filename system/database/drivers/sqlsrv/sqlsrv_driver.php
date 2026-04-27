@@ -35,7 +35,9 @@
  * @since	Version 2.0.3
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * SQLSRV Database Adapter Class
@@ -103,7 +105,7 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 		parent::__construct($params);
 
 		// This is only supported as of SQLSRV 3.0
-		if ($this->scrollable === NULL)
+		if ($this->scrollable === null)
 		{
 			$this->scrollable = defined('SQLSRV_CURSOR_CLIENT_BUFFERED')
 				? SQLSRV_CURSOR_CLIENT_BUFFERED
@@ -190,7 +192,7 @@ class CI_DB_sqlsrv_driver extends CI_DB {
 	{
 		return ($this->scrollable === FALSE OR $this->is_write_type($sql))
 			? sqlsrv_query($this->conn_id, $sql)
-			: sqlsrv_query($this->conn_id, $sql, NULL, array('Scrollable' => $this->scrollable));
+			: sqlsrv_query($this->conn_id, $sql, null, array('Scrollable' => $this->scrollable));
 	}
 
 	// --------------------------------------------------------------------

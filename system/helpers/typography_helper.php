@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * CodeIgniter Typography Helpers
@@ -97,7 +99,7 @@ if ( ! function_exists('entity_decode'))
 	 * @param	string
 	 * @return	string
 	 */
-	function entity_decode($str, $charset = NULL)
+	function entity_decode($str, $charset = null)
 	{
 		return get_instance()->security->entity_decode($str, $charset);
 	}

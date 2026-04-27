@@ -46,16 +46,16 @@ class File_Iterator extends FilterIterator
      * @param array    $exclude
      * @param string   $basepath
      */
-    public function __construct(Iterator $iterator, array $suffixes = array(), array $prefixes = array(), array $exclude = array(), $basepath = NULL)
+    public function __construct(Iterator $iterator, array $suffixes = array(), array $prefixes = array(), array $exclude = array(), $basepath = null)
     {
         $exclude = array_filter(array_map('realpath', $exclude));
 
-        if ($basepath !== NULL) {
+        if ($basepath !== null) {
             $basepath = realpath($basepath);
         }
 
         if ($basepath === FALSE) {
-            $basepath = NULL;
+            $basepath = null;
         } else {
             foreach ($exclude as &$_exclude) {
                 $_exclude = str_replace($basepath, '', $_exclude);
@@ -79,7 +79,7 @@ class File_Iterator extends FilterIterator
         $filename = $current->getFilename();
         $realpath = $current->getRealPath();
 
-        if ($this->basepath !== NULL) {
+        if ($this->basepath !== null) {
             $realpath = str_replace($this->basepath, '', $realpath);
         }
 

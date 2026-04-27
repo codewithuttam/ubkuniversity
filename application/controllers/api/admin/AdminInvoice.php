@@ -1,67 +1,46 @@
 <?php
-if (!defined('BASEPATH')) exit('No direct script access allowed');
+if(!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class AdminInvoice extends CI_Controller
 {
     public function __construct()
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        $this->load->model('Admin_invoice_model');
-        $this->load->model('Common_model');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+        $this->load->model('AdminInvoiceModel');
+        $this->load->model('CommonModel');
     }
-
-
     public function invoice()
     {
        
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
             $header = $this->input->request_headers();
             $receipt_id = $this->input->get('receipt_id');
-           
-
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                  $branch_id = $this->input->get('branch_id');
-                    if ($invoiceDataRecord = $this->Admin_invoice_model->fetchPayingMonthlyPayments($adminID, $receipt_id)) {
-                        //print_r();
+                    if ($invoiceDataRecord = $this->AdminInvoiceModel->fetchPayingMonthlyPayments($adminID, $receipt_id)) {
                         $invoiceData['order_details'] = $invoiceDataRecord;
                         if(isset($branch_id) && $branch_id!='')
                         {
-                          
-                            $buyer_details = $this->Admin_invoice_model->getbuyerDetails($branch_id);
-                           // print_r($buyer_details);exit;
-
-                           /*
-                           fee_receipt_info
-                           
-                           
-                           
-                           
-                           */
+                            $buyer_details = $this->AdminInvoiceModel->getbuyerDetails($branch_id);
                         }else{
-                            $buyer_details = $this->Admin_invoice_model->fetchAdminTable($invoiceDataRecord[0]['fk_admin_id']);
+                            $buyer_details = $this->AdminInvoiceModel->fetchAdminTable($invoiceDataRecord[0]['fk_admin_id']);
                         }
-                      
-                       
-                        // echo "<pre>";
-                        // print_r($invoiceDataRecord);exit;
                         $invoiceData['buyer_details'] = $buyer_details[0];
-                        $monthly_payments = $this->Admin_invoice_model->fetchMonthlyPaymentsInvoiceTable($receipt_id);
+                        $monthly_payments = $this->AdminInvoiceModel->fetchMonthlyPaymentsInvoiceTable($receipt_id);
                         $invoiceData['order_details'][0]['monthly_payments'] = $monthly_payments;
 
                         if ($buyer_details[0]['fk_state_id'] == 28) {

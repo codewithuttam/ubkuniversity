@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
 */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * CodeIgniter Session Files Driver
@@ -169,7 +171,7 @@ class CI_Session_files_driver extends CI_Session_driver implements SessionHandle
 	{
 		// This might seem weird, but PHP 5.6 introduces session_reset(),
 		// which re-reads session data
-		if ($this->_file_handle === NULL)
+		if ($this->_file_handle === null)
 		{
 			$this->_file_new = ! file_exists($this->_file_path.$session_id);
 
@@ -183,7 +185,7 @@ class CI_Session_files_driver extends CI_Session_driver implements SessionHandle
 			{
 				log_message('error', "Session: Unable to obtain lock for file '".$this->_file_path.$session_id."'.");
 				fclose($this->_file_handle);
-				$this->_file_handle = NULL;
+				$this->_file_handle = null;
 				return $this->_failure;
 			}
 
@@ -298,7 +300,7 @@ class CI_Session_files_driver extends CI_Session_driver implements SessionHandle
 			flock($this->_file_handle, LOCK_UN);
 			fclose($this->_file_handle);
 
-			$this->_file_handle = $this->_file_new = $this->_session_id = NULL;
+			$this->_file_handle = $this->_file_new = $this->_session_id = null;
 		}
 
 		return $this->_success;
@@ -328,7 +330,7 @@ class CI_Session_files_driver extends CI_Session_driver implements SessionHandle
 
 			return $this->_success;
 		}
-		elseif ($this->_file_path !== NULL)
+		elseif ($this->_file_path !== null)
 		{
 			clearstatcache();
 			if (file_exists($this->_file_path.$session_id))

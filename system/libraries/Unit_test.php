@@ -35,7 +35,9 @@
  * @since	Version 1.3.1
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * Unit Testing Class
@@ -78,14 +80,14 @@ class CI_Unit_test {
 	 *
 	 * @var	string
 	 */
-	protected $_template = NULL;
+	protected $_template = null;
 
 	/**
 	 * Template rows
 	 *
 	 * @var	string
 	 */
-	protected $_template_rows = NULL;
+	protected $_template_rows = null;
 
 	/**
 	 * List of visible test items
@@ -366,12 +368,12 @@ class CI_Unit_test {
 	 */
 	protected function _parse_template()
 	{
-		if ($this->_template_rows !== NULL)
+		if ($this->_template_rows !== null)
 		{
 			return;
 		}
 
-		if ($this->_template === NULL OR ! preg_match('/\{rows\}(.*?)\{\/rows\}/si', $this->_template, $match))
+		if ($this->_template === null OR ! preg_match('/\{rows\}(.*?)\{\/rows\}/si', $this->_template, $match))
 		{
 			$this->_default_template();
 			return;

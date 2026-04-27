@@ -105,7 +105,7 @@ class Validator
                     return false;
                 }
 
-                return \filter_var($value, \FILTER_VALIDATE_BOOLEAN, \FILTER_NULL_ON_FAILURE) !== null;
+                return \filter_var($value, \FILTER_VALIDATE_BOOLEAN, \FILTER_null_ON_FAILURE) !== null;
             },
             'is not a boolean'
         );

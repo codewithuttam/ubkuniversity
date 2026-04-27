@@ -439,8 +439,8 @@ class PHPExcel_Reader_Gnumeric extends PHPExcel_Reader_Abstract implements PHPEx
                     $type = PHPExcel_Cell_DataType::TYPE_FORMULA;
                 } else {
                     switch ($ValueType) {
-                        case '10':        //    NULL
-                            $type = PHPExcel_Cell_DataType::TYPE_NULL;
+                        case '10':        //    null
+                            $type = PHPExcel_Cell_DataType::TYPE_null;
                             break;
                         case '20':        //    Boolean
                             $type = PHPExcel_Cell_DataType::TYPE_BOOL;

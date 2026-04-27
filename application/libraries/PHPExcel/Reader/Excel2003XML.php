@@ -613,7 +613,7 @@ class PHPExcel_Reader_Excel2003XML extends PHPExcel_Reader_Abstract implements P
                         }
                         if (isset($cell->Data)) {
                             $cellValue = $cellData = $cell->Data;
-                            $type = PHPExcel_Cell_DataType::TYPE_NULL;
+                            $type = PHPExcel_Cell_DataType::TYPE_null;
                             $cellData_ss = $cellData->attributes($namespaces['ss']);
                             if (isset($cellData_ss['Type'])) {
                                 $cellDataType = $cellData_ss['Type'];
@@ -623,7 +623,7 @@ class PHPExcel_Reader_Excel2003XML extends PHPExcel_Reader_Abstract implements P
                                     const TYPE_FORMULA        = 'f';
                                     const TYPE_NUMERIC        = 'n';
                                     const TYPE_BOOL            = 'b';
-                                    const TYPE_NULL            = 'null';
+                                    const TYPE_null            = 'null';
                                     const TYPE_INLINE        = 'inlineStr';
                                     const TYPE_ERROR        = 'e';
                                     */

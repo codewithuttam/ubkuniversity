@@ -35,7 +35,9 @@
  * @since	Version 3.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * PHP ext/standard compatibility package
@@ -67,9 +69,9 @@ if ( ! function_exists('array_column'))
 	 * @param	mixed	$index_key
 	 * @return	array
 	 */
-	function array_column(array $array, $column_key, $index_key = NULL)
+	function array_column(array $array, $column_key, $index_key = null)
 	{
-		if ( ! in_array($type = gettype($column_key), array('integer', 'string', 'NULL'), TRUE))
+		if ( ! in_array($type = gettype($column_key), array('integer', 'string', 'null'), TRUE))
 		{
 			if ($type === 'double')
 			{
@@ -86,7 +88,7 @@ if ( ! function_exists('array_column'))
 			}
 		}
 
-		if ( ! in_array($type = gettype($index_key), array('integer', 'string', 'NULL'), TRUE))
+		if ( ! in_array($type = gettype($index_key), array('integer', 'string', 'null'), TRUE))
 		{
 			if ($type === 'double')
 			{
@@ -106,7 +108,7 @@ if ( ! function_exists('array_column'))
 		$result = array();
 		foreach ($array as &$a)
 		{
-			if ($column_key === NULL)
+			if ($column_key === null)
 			{
 				$value = $a;
 			}
@@ -119,7 +121,7 @@ if ( ! function_exists('array_column'))
 				continue;
 			}
 
-			if ($index_key === NULL OR ! array_key_exists($index_key, $a))
+			if ($index_key === null OR ! array_key_exists($index_key, $a))
 			{
 				$result[] = $value;
 			}
@@ -162,7 +164,7 @@ if ( ! function_exists('hex2bin'))
 			else
 			{
 				trigger_error('hex2bin() expects parameter 1 to be string, '.$type.' given', E_USER_WARNING);
-				return NULL;
+				return null;
 			}
 		}
 

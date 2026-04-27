@@ -82,7 +82,7 @@ class CustomClass extends \RuntimeException implements \Prophecy\Doubler\Generat
 public $name;
 private $email;
 
-public static function getName(array $fullname = NULL, \ReflectionClass $class): string {
+public static function getName(array $fullname = null, \ReflectionClass $class): string {
 return $this->name;
 }
 protected  function getEmail( $default = 'ever.zet@gmail.com') {
@@ -132,7 +132,7 @@ PHP;
 namespace  {
 class CustomClass extends \RuntimeException implements \Prophecy\Doubler\Generator\MirroredInterface {
 
-public  function getName(array &$fullname = NULL) {
+public  function getName(array &$fullname = null) {
 return $this->name;
 }
 

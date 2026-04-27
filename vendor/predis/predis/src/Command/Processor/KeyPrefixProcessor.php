@@ -232,11 +232,11 @@ class KeyPrefixProcessor implements ProcessorInterface
      *   - Predis\Command\CommandInterface (command instance)
      *   - String (prefix)
      *
-     * When the callback argument is omitted or NULL, the previously
+     * When the callback argument is omitted or null, the previously
      * associated handler for the specified command ID is removed.
      *
      * @param string $commandID The ID of the command to be handled.
-     * @param mixed  $callback  A valid callable object or NULL.
+     * @param mixed  $callback  A valid callable object or null.
      *
      * @throws InvalidArgumentException
      */
@@ -252,7 +252,7 @@ class KeyPrefixProcessor implements ProcessorInterface
 
         if (!is_callable($callback)) {
             throw new InvalidArgumentException(
-                'Callback must be a valid callable object or NULL'
+                'Callback must be a valid callable object or null'
             );
         }
 

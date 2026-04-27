@@ -35,7 +35,9 @@
  * @since	Version 1.0.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * Image Manipulation class
@@ -1560,7 +1562,7 @@ class CI_Image_lib {
 		{
 			case 1	:	imagegif($resource);
 				break;
-			case 2	:	imagejpeg($resource, NULL, $this->quality);
+			case 2	:	imagejpeg($resource, null, $this->quality);
 				break;
 			case 3	:	imagepng($resource);
 				break;

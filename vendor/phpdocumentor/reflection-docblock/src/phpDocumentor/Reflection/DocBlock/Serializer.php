@@ -43,7 +43,7 @@ class Serializer
      *     repeated.
      * @param string   $indentString    The string to indent the comment with.
      * @param bool     $indentFirstLine Whether to indent the first line.
-     * @param int|null $lineLength      The max length of a line or NULL to
+     * @param int|null $lineLength      The max length of a line or null to
      *     disable line wrapping.
      */
     public function __construct(
@@ -136,7 +136,7 @@ class Serializer
      * Sets the length of each line in the serialization. Content will be
      * wrapped within this limit.
      * 
-     * @param int|null $lineLength The length of each line. NULL to disable line
+     * @param int|null $lineLength The length of each line. null to disable line
      *     wrapping altogether.
      * 
      * @return $this This serializer object.
@@ -150,7 +150,7 @@ class Serializer
     /**
      * Gets the line length.
      * 
-     * @return int|null The length of each line or NULL if line wrapping is
+     * @return int|null The length of each line or null if line wrapping is
      *     disabled.
      */
     public function getLineLength()

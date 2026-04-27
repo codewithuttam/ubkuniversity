@@ -35,7 +35,9 @@
  * @since	Version 2.1.0
  * @filesource
  */
-defined('BASEPATH') OR exit('No direct script access allowed');
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
 
 /**
  * PDO Result Class
@@ -134,7 +136,7 @@ class CI_DB_pdo_result extends CI_DB_result {
 				$retval[$i]			= new stdClass();
 				$retval[$i]->name		= $field['name'];
 				$retval[$i]->type		= isset($field['native_type']) ? $field['native_type'] : null;
-				$retval[$i]->max_length		= ($field['len'] > 0) ? $field['len'] : NULL;
+				$retval[$i]->max_length		= ($field['len'] > 0) ? $field['len'] : null;
 				$retval[$i]->primary_key	= (int) ( ! empty($field['flags']) && in_array('primary_key', $field['flags'], TRUE));
 			}
 

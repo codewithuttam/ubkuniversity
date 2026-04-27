@@ -1210,7 +1210,7 @@ class PHPExcel_Worksheet implements PHPExcel_IComparable
     {
         $cell = $this->cellCollection->addCacheData(
             $pCoordinate,
-            new PHPExcel_Cell(null, PHPExcel_Cell_DataType::TYPE_NULL, $this)
+            new PHPExcel_Cell(null, PHPExcel_Cell_DataType::TYPE_null, $this)
         );
         $this->cellCollectionIsSorted = false;
 
@@ -1474,7 +1474,7 @@ class PHPExcel_Worksheet implements PHPExcel_IComparable
      * @param $pValue PHPExcel_Style_Conditional[]
      * @return PHPExcel_Worksheet
      */
-    public function setConditionalStyles($pCoordinate = 'A1', $pValue=NULL)
+    public function setConditionalStyles($pCoordinate = 'A1', $pValue=null)
     {
         $this->conditionalStylesCollection[strtoupper($pCoordinate)] = $pValue;
         return $this;
@@ -1694,14 +1694,14 @@ class PHPExcel_Worksheet implements PHPExcel_IComparable
             // create upper left cell if it does not already exist
             $upperLeft = $aReferences[0];
             if (!$this->cellExists($upperLeft)) {
-                $this->getCell($upperLeft)->setValueExplicit(null, PHPExcel_Cell_DataType::TYPE_NULL);
+                $this->getCell($upperLeft)->setValueExplicit(null, PHPExcel_Cell_DataType::TYPE_null);
             }
 
             // Blank out the rest of the cells in the range (if they exist)
             $count = count($aReferences);
             for ($i = 1; $i < $count; $i++) {
                 if ($this->cellExists($aReferences[$i])) {
-                    $this->getCell($aReferences[$i])->setValueExplicit(null, PHPExcel_Cell_DataType::TYPE_NULL);
+                    $this->getCell($aReferences[$i])->setValueExplicit(null, PHPExcel_Cell_DataType::TYPE_null);
                 }
             }
         } else {
@@ -2503,7 +2503,7 @@ class PHPExcel_Worksheet implements PHPExcel_IComparable
                             );
                         }
                     } else {
-                        // Cell holds a NULL
+                        // Cell holds a null
                         $returnValue[$rRef][$cRef] = $nullValue;
                     }
                 } else {

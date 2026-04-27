@@ -102,14 +102,14 @@ class MessageFormatter implements MessageFormatterInterface
                                 $response->getStatusCode(),
                                 $response->getReasonPhrase()
                             )."\r\n".$this->headers($response)
-                            : 'NULL';
+                            : 'null';
                         break;
                     case 'req_body':
                         $result = $request->getBody()->__toString();
                         break;
                     case 'res_body':
                         if (!$response instanceof ResponseInterface) {
-                            $result = 'NULL';
+                            $result = 'null';
                             break;
                         }
 
@@ -148,7 +148,7 @@ class MessageFormatter implements MessageFormatterInterface
                     case 'res_version':
                         $result = $response
                             ? $response->getProtocolVersion()
-                            : 'NULL';
+                            : 'null';
                         break;
                     case 'host':
                         $result = $request->getHeaderLine('Host');
@@ -157,13 +157,13 @@ class MessageFormatter implements MessageFormatterInterface
                         $result = \gethostname();
                         break;
                     case 'code':
-                        $result = $response ? $response->getStatusCode() : 'NULL';
+                        $result = $response ? $response->getStatusCode() : 'null';
                         break;
                     case 'phrase':
-                        $result = $response ? $response->getReasonPhrase() : 'NULL';
+                        $result = $response ? $response->getReasonPhrase() : 'null';
                         break;
                     case 'error':
-                        $result = $error ? $error->getMessage() : 'NULL';
+                        $result = $error ? $error->getMessage() : 'null';
                         break;
                     default:
                         // handle prefixed dynamic headers
@@ -172,7 +172,7 @@ class MessageFormatter implements MessageFormatterInterface
                         } elseif (\strpos($matches[1], 'res_header_') === 0) {
                             $result = $response
                                 ? $response->getHeaderLine(\substr($matches[1], 11))
-                                : 'NULL';
+                                : 'null';
                         }
                 }
 

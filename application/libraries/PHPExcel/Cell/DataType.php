@@ -33,7 +33,7 @@ class PHPExcel_Cell_DataType
     const TYPE_FORMULA  = 'f';
     const TYPE_NUMERIC  = 'n';
     const TYPE_BOOL     = 'b';
-    const TYPE_NULL     = 'null';
+    const TYPE_null     = 'null';
     const TYPE_INLINE   = 'inlineStr';
     const TYPE_ERROR    = 'e';
 
@@ -43,7 +43,7 @@ class PHPExcel_Cell_DataType
      * @var array
      */
     private static $errorCodes = array(
-        '#NULL!'  => 0,
+        '#null!'  => 0,
         '#DIV/0!' => 1,
         '#VALUE!' => 2,
         '#REF!'   => 3,
@@ -107,7 +107,7 @@ class PHPExcel_Cell_DataType
         $pValue = (string) $pValue;
 
         if (!array_key_exists($pValue, self::$errorCodes)) {
-            $pValue = '#NULL!';
+            $pValue = '#null!';
         }
 
         return $pValue;

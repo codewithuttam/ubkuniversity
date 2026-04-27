@@ -171,7 +171,7 @@ class PHPExcel_Calculation_FormulaParser
         $index    = 1;
         $value    = '';
 
-        $ERRORS             = array("#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A");
+        $ERRORS             = array("#null!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A");
         $COMPARATORS_MULTI     = array(">=", "<=", "<>");
 
         while ($index < $formulaLength) {
