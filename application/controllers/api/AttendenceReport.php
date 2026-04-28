@@ -65,7 +65,6 @@ class AttendenceReport extends CI_Controller
                     }, $days);
                     $all_attendance = array();
                     $attendanceRecords = $this->AttendaceModel->searchAttendanceByMonthOptimized($section_id, $class_id, $startDate, $endDate, $branchID);
-                    //normalizing the records, by date and student id
                     $attendanceData = [];
                     foreach ($attendanceRecords as $record) {
                         $studentId = $record['student_id'];
@@ -273,10 +272,8 @@ class AttendenceReport extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
 
@@ -398,11 +395,9 @@ class AttendenceReport extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-
                 $month = $this->input->get('month');
                 $year = $this->input->get('year');
                 $student_id = $this->input->get('student_id');
-
                 $sessionID = $this->input->get('session_id');
                 if (empty($year) || empty($month) || empty($student_id) || empty($sessionID)) {
                     $arr = array('Status' => "Failed", "msg" => "Please enter all required field");
@@ -437,7 +432,7 @@ class AttendenceReport extends CI_Controller
                         $total_absent = 0;
                         $total_present = 0;
                         $reportData = array();
-                        foreach ($period as $key => $val) {
+                        foreach ($period as  $val) {
                             $attendance_date = $val->format('Y-m-d');
                             $get_day = strtotime($attendance_date);
                             $day = date('l', $get_day);

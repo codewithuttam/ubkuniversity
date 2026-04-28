@@ -5,10 +5,9 @@ if (!defined('BASEPATH')) {
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-use phpDocumentor\Reflection\Types\Integer;
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class Purchase_entry extends CI_Controller
 {
     public function __construct()
@@ -18,14 +17,7 @@ class Purchase_entry extends CI_Controller
         $this->load->model('AccountsModel');
         $this->load->model('CommonModel');
         $this->load->helper('main_helper');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
     }
-
-    //purchase entries new
-
     public function addPurchaseEntryNew()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -34,8 +26,6 @@ class Purchase_entry extends CI_Controller
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            //print_r($params);exit;
 
             if (empty($params['invoice_no']) || empty($params['fk_partyAC_id']) || empty($params['fk_purchase_ledger_id']) || empty($params['amount']) || empty($params['date']) || empty($params['netamount']) || empty($params['products'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please Enter all required field");
@@ -44,14 +34,7 @@ class Purchase_entry extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'fk_partyAC_id' => $params['fk_partyAC_id'],
@@ -65,12 +48,9 @@ class Purchase_entry extends CI_Controller
                         'tax_amount' => $params['tax_amount'],
                         'fk_roundOff_ledger_id' => isset($params['fk_roundOff_ledger_id']) ? $params['fk_roundOff_ledger_id'] : 0,
                         'round_off_amount' => $params['round_off_amount'],
-                        // 'discount' => $params['discount'],
-                        // 'disc_af_tax' => $params['disc_af_tax'],
                         'notes' => $params['notes'],
                         'receipt_date' => $params['date'],
                     );
-                    // print_r($insert_array);exit;
                     if ($data = $this->CommonModel->data_insert('purchase_voucher', $insert_array)) {
                         $insert_array['id'] = $data;
 
@@ -122,14 +102,7 @@ class Purchase_entry extends CI_Controller
             $header = $this->input->request_headers();
             $id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($company = $this->AccountsModel->getdatabyID('company_accounts', array('id' => $id))) {
                     $fy_start = $company[0]['fy_start'];
                     $fy_end = $company[0]['fy_end'];
@@ -166,7 +139,7 @@ class Purchase_entry extends CI_Controller
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -188,24 +161,16 @@ class Purchase_entry extends CI_Controller
             $company_id = $this->input->get('company_id');
             $month_end = $this->input->get('month_end');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $date = new DateTime($month_end);
                 $month_start = $date->modify('first day of this month')->format('Y-m-d');
 
                 if ($purchase_records = $this->AccountsModel->getTransactionDetailsByMonth('purchase_voucher', array('purchase_voucher.fk_companyID' => $company_id, 'receipt_date >=' => $month_start, 'receipt_date <=' => $month_end), 'purchase_voucher.*, l.name')) {
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($purchase_records);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -227,14 +192,7 @@ class Purchase_entry extends CI_Controller
             $id = $this->input->get('id');
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data['purchase_table'] = $this->AccountsModel->getdatabyID('purchase_voucher', array('id' => $id, 'fk_companyID' => $company_id))) {
 
                     $data['products_details'] = $this->AccountsModel->getProductDetailsByTransactionId('purchase_voucher_invoice', 'purchase_voucher_invoice.*,product.*', array('purchase_voucher_invoice.fk_purchaseID' => $id));
@@ -245,7 +203,7 @@ class Purchase_entry extends CI_Controller
                     echo json_encode($data);
                     exit;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -266,9 +224,6 @@ class Purchase_entry extends CI_Controller
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            //print_r($params);exit;
-
             if (empty($params['fk_ledgerID']) || empty($params['bill_no']) || empty($params['products']) || empty($params['amount']) || empty($params['date']) || empty($params['total_amount'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please Enter all required field");
                 echo json_encode($arr);
@@ -276,22 +231,11 @@ class Purchase_entry extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'fk_ledgerID' => $params['fk_ledgerID'],
-                        // 'fk_productID' => $params['fk_productID'],
                         'bill_no' => $params['bill_no'],
-                        // 'qty' => $params['qty'],
-                        // 'unitID' => $params['unitID'],
-                        // 'rate' => $params['rate'],
                         'invoice_no' => $params['invoice_no'],
                         'amount' => $params['amount'],
                         'tax' => number_format($params['tax'], 2),
@@ -308,7 +252,6 @@ class Purchase_entry extends CI_Controller
                         'destination' => $params['destination'],
                         'reference_no' => $params['reference_no'],
                     );
-                    // print_r($insert_array);exit;
                     if ($data = $this->CommonModel->data_insert('purchase_entries', $insert_array)) {
                         $insert_array['id'] = $data;
 
@@ -357,28 +300,15 @@ class Purchase_entry extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
             if (empty($params['fk_ledgerID'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_companyID' => $params['fk_companyID'],
                         'fk_ledgerID' => $params['fk_ledgerID'],
-                        // 'fk_productID' => $params['fk_productID'],
                         'bill_no' => $params['bill_no'],
-                        // 'qty' => $params['qty'],
-                        // 'unitID' => $params['unitID'],
-                        // 'rate' => $params['rate'],
                         'invoice_no' => $params['invoice_no'],
                         'amount' => $params['amount'],
                         'tax' => number_format($params['tax'], 2),
@@ -437,20 +367,14 @@ class Purchase_entry extends CI_Controller
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+
                 if ($data = $this->AccountsModel->getdatabyID('purchase_entries', array('id' => $id))) {
 
                     if ($data[0]['tax_type'] == 'gst') {
                         $data['transaction_terms'] = $this->AccountsModel->gettaxdata($data[0]['fk_companyID'], 'purchase', 'yes');
                         $data['transaction_terms']['tax_type'] = 'GST';
-                    } else if ($data[0]['tax_type'] == 'igst') {
+                    } elseif ($data[0]['tax_type'] == 'igst') {
                         $data['transaction_terms'] = $this->AccountsModel->gettaxdata($data[0]['fk_companyID'], 'purchase', 'no');
                         $data['transaction_terms']['tax_type'] = 'IGST';
                     }
@@ -471,7 +395,6 @@ class Purchase_entry extends CI_Controller
                     }
                     $data['products'] = $products;
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
@@ -495,7 +418,7 @@ class Purchase_entry extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('purchase_entries', array("id" => $id)) && $delete = $this->CommonModel->data_remove('purchase_invoice', array('fk_purchaseID' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -524,14 +447,8 @@ class Purchase_entry extends CI_Controller
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+   
                 $totalRows = $this->AccountsModel->getTotalRows("purchase_entries", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -586,15 +503,7 @@ class Purchase_entry extends CI_Controller
             $purchase_id = $this->input->get('id');
             $company_id = $this->input->get('company_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($products = $this->AccountsModel->getproductsdetailsbytransactionID('purchase_invoice pi', array('pi.fk_purchaseID' => $purchase_id))) {
 
                     $ledger_data = $this->AccountsModel->getledgerdetailsbytransactionID('purchase_entries pe', array('pe.id' => $purchase_id));
@@ -606,7 +515,7 @@ class Purchase_entry extends CI_Controller
 
                     if ($tax_type == 'gst') {
                         $transaction_terms = $this->AccountsModel->gettaxdata($company_id, 'purchase', 'yes');
-                    } else if ($tax_type == 'igst') {
+                    } elseif ($tax_type == 'igst') {
                         $transaction_terms = $this->AccountsModel->gettaxdata($company_id, 'purchase', 'no');
                     } else {
                         $transaction_terms = $this->CommonModel->getdatabyID('transaction_terms', array('fk_companyID' => $company_id, 'type' => 'purchase'));
@@ -638,7 +547,6 @@ class Purchase_entry extends CI_Controller
 
     public function getPurchaseInvoiceNumber()
     {
-        //$main_helper = new Main_helper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -648,7 +556,6 @@ class Purchase_entry extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
                     if ($admission_number = getnew_invoice_Number($company_id, 'purchase')) {
                         $arr = array('Status' => "Success", 'data' => $admission_number, "msg" => "Here is the new admission number");
                         echo json_encode($arr, JSON_UNESCAPED_SLASHES);

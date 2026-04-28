@@ -7,7 +7,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
 ® ALL RIGHT RESERVED  
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Company extends CI_Controller
 {
@@ -17,10 +17,6 @@ class Company extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('AccountsModel');
         $this->load->model('CommonModel');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
     }
     public function addcompany()
     {
@@ -40,10 +36,8 @@ class Company extends CI_Controller
 
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $insert_array = array(
@@ -177,15 +171,7 @@ class Company extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required fields");
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'initial_name' => $params['initial_name'],
                         'name' => $params['name'],
@@ -204,8 +190,7 @@ class Company extends CI_Controller
                         'branch_name' => $params['branch_name'],
                         'ifsc_code' => $params['ifsc_code']
                     );
-                    // print_r($insert_array);exit;
-                    if ($data = $this->CommonModel->data_update('company_accounts', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('company_accounts', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Your Company updated Successfully");
@@ -233,20 +218,8 @@ class Company extends CI_Controller
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->getdatabyID('company_accounts', array('id' => $id))) {
-                    // print_r($data);exit;
-                    http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
-                    echo json_encode($data);
-                    exit;
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($arr = $this->CommonModel->getdatabyID('company_accounts', array('id' => $id))) {
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
@@ -268,7 +241,7 @@ class Company extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('company_accounts', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -296,16 +269,12 @@ class Company extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->CommonModel->getdropdown('company_accounts', $branchID, 'id', 'name')) {
+                if ($arr = $this->CommonModel->getdropdown('company_accounts', $branchID, 'id', 'name')) {
                     http_response_code('200');
-                    echo json_encode($data);
-                    exit;
                 } else {
                     $arr = array();
                 }
@@ -330,10 +299,8 @@ class Company extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->getTotalRows("company_accounts", $branchID);
@@ -385,14 +352,7 @@ class Company extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->AccountsModel->getcountrydropdown('country_code', 'id', 'name')) {
                     http_response_code('200');
                     echo json_encode($data);
@@ -419,14 +379,7 @@ class Company extends CI_Controller
             $header = $this->input->request_headers();
             $c_id = $this->input->get('c_id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->AccountsModel->getcountrydropdown('states', 'id', 'name', array('country_id' => $c_id))) {
                     http_response_code('200');
                     echo json_encode($data);

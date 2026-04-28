@@ -5,9 +5,9 @@ if (!defined('BASEPATH')) {
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Ledgers extends CI_Controller
 {
@@ -25,15 +25,16 @@ class Ledgers extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
-            $params   = $this->input->post();;exit;
+            $params   = $this->input->post();;
+            exit;
             if (empty($params['name']) || empty($params['ledger_under'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
+                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 echo json_encode($arr);
                 exit;
             } else {
                 try {
                     $header = $this->input->request_headers();
-                     $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $maintain_bilbybill =  isset($params['maintain_bilbybill']) && !empty($params['maintain_bilbybill']) ? $params['maintain_bilbybill'] : 'not_required';
                     $bank_details =  isset($params['bank_details']) && !empty($params['bank_details']) ? json_encode($params['bank_details']) : '';
                     $tax_information =  isset($params['tax_information']) && !empty($params['tax_information']) ? json_encode($params['tax_information']) : '';
@@ -86,7 +87,7 @@ class Ledgers extends CI_Controller
         } else {
             $params   = $this->input->post();
             if (empty($params['name']) || empty($params['ledger_under'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
+                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 echo json_encode($arr);
                 exit;
             } else {
@@ -163,8 +164,6 @@ class Ledgers extends CI_Controller
         }
     }
 
-
-    //                     
     public function getledgerdatabyidNew()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -175,7 +174,7 @@ class Ledgers extends CI_Controller
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                  $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->AccountsModel->getledgerdatabyidNew($id)) {
                     http_response_code('200');
                     echo json_encode($data);
@@ -260,7 +259,7 @@ class Ledgers extends CI_Controller
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($account_type_id = $this->AccountsModel->getTransactionAccountData($company_id, array('taxes'))) {
                     $data = $this->AccountsModel->transactionAccountsDropdown('ledger', array_column($account_type_id, 'id'), 'id as value, name as label, ledger.*', $company_id);
 
@@ -306,8 +305,6 @@ class Ledgers extends CI_Controller
             echo json_encode($arr);
         }
     }
-
-    /*---------old Leger Delete Once Complete the new---------------------*/
     public function addledger()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -363,7 +360,7 @@ class Ledgers extends CI_Controller
                             $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger added Successfully");
                         } else {
                             http_response_code('500');
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" =>PLEASE_TRY_AGAIN);
+                            $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                         }
                         echo json_encode($arr);
                         exit;
@@ -431,7 +428,7 @@ class Ledgers extends CI_Controller
                             $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger updated Successfully");
                         } else {
                             http_response_code('500');
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" =>PLEASE_TRY_AGAIN);
+                            $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                         }
                     }
                 } catch (Exception $e) {
@@ -480,7 +477,7 @@ class Ledgers extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('ledger_accounts', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
@@ -566,7 +563,7 @@ class Ledgers extends CI_Controller
             $type = $this->input->get('type');
 
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $company_tax = $this->AccountsModel->getdataIDbyID($company_id, 'company_accounts', 'is_gst');
                 $company_gst = $company_tax[0]['is_gst'];
 
@@ -629,7 +626,7 @@ class Ledgers extends CI_Controller
             $header = $this->input->request_headers();
             $company_id = $this->input->get('company_id');
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $totalRows = $this->AccountsModel->getTotalRows("ledger_accounts", $company_id);
 
                 if ($totalRows > $perPage) {
@@ -676,25 +673,15 @@ class Ledgers extends CI_Controller
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            // print_r($params);exit;
 
             if (empty($params['fk_ledgerID']) || empty($params['sub_name']) || empty($params['tax_number']) || empty($params['pan_no'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
+                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 echo json_encode($arr);
                 exit;
             } else {
                 try {
                     $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_ledgerID' => $params['fk_ledgerID'],
                         'fk_companyID' => $params['fk_companyID'],
@@ -738,15 +725,7 @@ class Ledgers extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_ledgerID' => $params['fk_ledgerID'],
                         'fk_companyID' => $params['fk_companyID'],
@@ -757,7 +736,7 @@ class Ledgers extends CI_Controller
                         'city' => $params['city'],
                         'tax_number' => $params['tax_number'],
                     );
-                    if ($data = $this->CommonModel->data_update('sub_ledger_accounts', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('sub_ledger_accounts', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Sub-Ledger updated Successfully");
@@ -785,17 +764,10 @@ class Ledgers extends CI_Controller
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                
                 if ($data = $this->CommonModel->getdatabyID('sub_ledger_accounts', array('id' => $id))) {
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
@@ -819,7 +791,7 @@ class Ledgers extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('sub_ledger_accounts', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -845,18 +817,10 @@ class Ledgers extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $ledger_id = $this->input->get('ledger_id');
                 $company_id   = $this->input->get('company_id');
                 if (!empty($ledger_id)) {
-                    //prob
                     if ($data = $this->AccountsModel->getdropdownbyledger($ledger_id, $company_id)) {
                         http_response_code('200');
                         echo json_encode($data);
@@ -865,7 +829,6 @@ class Ledgers extends CI_Controller
                         $arr = array();
                     }
                 } else {
-                    //prob
                     if ($data = $this->AccountsModel->getdropdown('sub_ledger_accounts', $company_id, 'id', 'sub_name')) {
                         http_response_code('200');
                         echo json_encode($data);
@@ -894,15 +857,7 @@ class Ledgers extends CI_Controller
             $company_id = $this->input->get('company_id');
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $totalRows = $this->AccountsModel->getTotalRows("sub_ledger_accounts", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -916,7 +871,6 @@ class Ledgers extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        //prob
                         if ($data = $this->AccountsModel->fetchsubledgertable($company_id, $offset, $perPage)) {
 
                             foreach ($data as &$entry) {
@@ -945,9 +899,6 @@ class Ledgers extends CI_Controller
             echo json_encode($arr);
         }
     }
-
-    //opening ledger account functionalities
-
     public function openledgeraccount()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -956,9 +907,6 @@ class Ledgers extends CI_Controller
             exit;
         } else {
             $params   = $this->input->post();
-            // $params = json_decode(file_get_contents('php://input'), true);
-            // print_r($params);exit;
-
             if (empty($params['fk_ledgerID']) || empty($params['type']) || empty($params['amount'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
                 echo json_encode($arr);
@@ -966,15 +914,7 @@ class Ledgers extends CI_Controller
             } else {
                 try {
                     $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'fk_ledgerID' => $params['fk_ledgerID'],
                         'fk_companyID' => $params['fk_companyID'],
@@ -1014,22 +954,15 @@ class Ledgers extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
 
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
                     $insert_array = array(
                         'fk_ledgerID' => $params['fk_ledgerID'],
                         'fk_companyID' => $params['fk_companyID'],
                         'type' => $params['type'],
                         'amount' => $params['amount'],
                     );
-                    if ($data = $this->CommonModel->data_update('opening_ledgers', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('opening_ledgers', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Ledger updated Successfully");
@@ -1057,17 +990,9 @@ class Ledgers extends CI_Controller
             $header = $this->input->request_headers();
             $id   = $this->input->get('id');
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->getdatabyID('opening_ledgers', array('id' => $id))) {
                     http_response_code('200');
-                    //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
                     exit;
                 } else {
@@ -1094,15 +1019,7 @@ class Ledgers extends CI_Controller
             $company_id = $this->input->get('company_id');
 
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                // print_r($jwtData);exit;
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $totalRows = $this->AccountsModel->getTotalRows("opening_ledgers", $company_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -1154,7 +1071,7 @@ class Ledgers extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+               $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('opening_ledgers', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -1170,10 +1087,6 @@ class Ledgers extends CI_Controller
             echo json_encode($arr);
         }
     }
-
-
-    //vendor ledger reports
-
     public function vendorledgerreports()
     {
 
@@ -1190,28 +1103,15 @@ class Ledgers extends CI_Controller
             $search = $this->input->get('search');
 
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->AccountsModel->getTransactionReports('purchase_entries pe', $company_id, $ledger_id, $start_date, $end_date, $search)) {
 
                     foreach ($data as &$entry) {
                         if ($entry['opening_ledger_type'] == 'credit') {
                             $entry['opening_debit_amt'] = 0;
-                        } else if ($entry['opening_ledger_type'] == 'debit') {
+                        } elseif ($entry['opening_ledger_type'] == 'debit') {
                             $entry['opening_credit_amt'] = 0;
                         }
-                        // if (empty($ledger_id)) {
-                        //     $entry['product_data'] =  $this->AccountsModel->getTotalRows('purchase_invoice', $company_id);
-                        // }else{
-                        //     $entry['product_data'] =  $this->AccountsModel->getTotalRows('purchase_invoice', $company_id, array('')
-                        // }
                     }
 
                     http_response_code('200');
@@ -1244,17 +1144,9 @@ class Ledgers extends CI_Controller
             $search = $this->input->get('search');
 
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $data = [];
                 $total = 0;
-                //prob
                 if ($response = $this->AccountsModel->getTransactionEntryDetails('purchase_entries', array('fk_ledgerID' => $ledger_id, 'fk_companyID' => $company_id), $search, $start_date, $end_date)) {
 
                     foreach ($response as $key => $res) {
@@ -1288,8 +1180,6 @@ class Ledgers extends CI_Controller
         }
     }
 
-    //customer ledger reports
-
     public function customerledgerreports()
     {
 
@@ -1306,21 +1196,13 @@ class Ledgers extends CI_Controller
             $search = $this->input->get('search');
 
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->AccountsModel->getTransactionReports('sell_entries pe', $company_id, $ledger_id, $start_date, $end_date, $search)) {
 
                     foreach ($data as &$entry) {
                         if ($entry['opening_ledger_type'] == 'credit') {
                             $entry['opening_debit_amt'] = 0;
-                        } else if ($entry['opening_ledger_type'] == 'debit') {
+                        } elseif ($entry['opening_ledger_type'] == 'debit') {
                             $entry['opening_credit_amt'] = 0;
                         }
                     }
@@ -1354,14 +1236,7 @@ class Ledgers extends CI_Controller
             $search = $this->input->get('search');
 
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $data = [];
                 $total = 0;
                 //prob
@@ -1413,21 +1288,13 @@ class Ledgers extends CI_Controller
             $ledger_id = $this->input->get('ledger_id');
 
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //prob
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->AccountsModel->getTransactionReports('sell_entries pe', $company_id, $ledger_id, array('is_default' => '1'))) {
 
                     foreach ($data as &$entry) {
                         if ($entry['opening_ledger_type'] == 'credit') {
                             $entry['opening_debit_amt'] = 0;
-                        } else if ($entry['opening_ledger_type'] == 'debit') {
+                        } elseif ($entry['opening_ledger_type'] == 'debit') {
                             $entry['opening_credit_amt'] = 0;
                         }
                     }
@@ -1446,7 +1313,5 @@ class Ledgers extends CI_Controller
             echo json_encode($arr);
         }
     }
-
-
-    /*---------EMD HERE old Leger Delete Once Complete the new END HERE---------------------*/
 }
+
