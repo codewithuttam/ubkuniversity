@@ -37,10 +37,8 @@ class HumanResource extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $insert_array = array(
@@ -77,18 +75,11 @@ class HumanResource extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'designation' => $params['title'],
                     );
-                    if ($data = $this->CommonModel->data_update('staff_designation', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('staff_designation', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
@@ -117,10 +108,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->showalldata('staff_designation', $id, $branchID)) {
@@ -147,7 +136,7 @@ class HumanResource extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('staff_designation', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -174,10 +163,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->getdropdown('staff_designation', $branchID, 'id', 'designation')) {
@@ -208,10 +195,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->getTotalRows("staff_designation", $branchID);
@@ -255,18 +240,15 @@ class HumanResource extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            //$params   = json_decode(file_get_contents('php://input'), true);
-            $params = $_POST;
+            $params = $this->input->post();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $insert_array = array(
@@ -304,10 +286,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->getTotalRows("department", $branchID);
@@ -356,11 +336,11 @@ class HumanResource extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'department_name' => $params['title'],
                     );
-                    if ($data = $this->CommonModel->data_update('department', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('department', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Department updated Successfully");
@@ -386,7 +366,7 @@ class HumanResource extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('department', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -413,10 +393,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->getdropdown('department', $branchID, 'id', 'department_name')) {
@@ -446,10 +424,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->showalldata('department', $id, $branchID)) {
@@ -482,10 +458,8 @@ class HumanResource extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $insert_array = array(
@@ -522,23 +496,15 @@ class HumanResource extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'type' => $params['title']
                     );
-                    if ($data = $this->CommonModel->data_update('leave_types', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('leave_types', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         echo json_encode([$insert_array]);
                         exit;
-                        //$arr = array('Status' => "Success",'data' => $insert_array,"msg" => "Leave type updated Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
@@ -564,10 +530,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->getTotalRows("leave_types", $branchID);
@@ -621,7 +585,7 @@ class HumanResource extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('leave_types', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -649,10 +613,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->showalldata('leave_types', $id, $branchID)) {
@@ -682,10 +644,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->getdropdown('leave_types', $branchID, 'id', 'type')) {
@@ -718,10 +678,8 @@ class HumanResource extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $datetime1 = new DateTime($params['from_date']);
@@ -730,7 +688,7 @@ class HumanResource extends CI_Controller
                     $total_days = $interval->days + 1;
                     $staff_id = $this->input->post('staffID');
                     $insert_array = array(
-                        'staff_id' =>$staff_id,
+                        'staff_id' => $staff_id,
                         'leave_type_id' => $params['leave_type'],
                         'leave_from' => $params['from_date'],
                         'leave_to' => $params['to_date'],
@@ -763,32 +721,6 @@ class HumanResource extends CI_Controller
             echo json_encode($arr);
         }
     }
-
-    // public function deleteLeaveRequest()
-    // {
-    //     $method = $this->input->server('REQUEST_METHOD');
-    //     if ($method != 'DELETE') {
-    //         echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-    //     } else {
-    //         $header= $this->input->request_headers();
-    //         try{    
-    //             $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-    //             if($data = $this->CommonModel->data_remove('leave_types',array("id" => $id))){
-    //                 http_response_code('200');
-    //                 $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
-    //             }else{
-    //                 http_response_code('500');
-    //                 $arr= array('Status'=>"Failed",'data'=>[],"msg"=>"sorry please try again");
-    //             }
-    //         }
-    //         catch (Exception $e)
-    //         {
-    //             http_response_code('401');
-    //             echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-    //         }
-    //         echo json_encode($arr);
-    //     }
-    // }
     public function LeaveTable()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -801,10 +733,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
@@ -862,10 +792,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
@@ -918,16 +846,9 @@ class HumanResource extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             // $params   = json_decode(file_get_contents('php://input'), true);
-            $params = $_POST;
+            $params = $this->input->post();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $insert_array = array(
                     'status' => $params['status']
                 );
@@ -966,13 +887,9 @@ class HumanResource extends CI_Controller
                 $month = $this->input->get('month');
                 $year_month = $year . '-' . $month;
                 $session = $this->input->get('session');
-                $curDateMonth = date("Y-m");
-
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $staffdata = $this->HumanResourceModel->getstaffpayrolllist($role, $branchID, $year_month);
@@ -980,13 +897,11 @@ class HumanResource extends CI_Controller
                     $arr = array();
                 } else {
                     //$payroleDetails = array();
-                    foreach ($staffdata as $key=> $val) {
-                        if($payrole_helper->getStaffPayroleByMonth($month, $year, $val['id'], $session, $branchID))
-                        {
-                            $staffdata[$key]['status']='paid';
-
-                        }else{
-                            $staffdata[$key]['status']='due';
+                    foreach ($staffdata as $key => $val) {
+                        if ($payrole_helper->getStaffPayroleByMonth($month, $year, $val['id'], $session, $branchID)) {
+                            $staffdata[$key]['status'] = 'paid';
+                        } else {
+                            $staffdata[$key]['status'] = 'due';
                         }
                     }
                     http_response_code('200');
@@ -1018,10 +933,8 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->HumanResourceModel->getstaffpayrolldetails($id, $branchID, $year, $month)) {
@@ -1067,37 +980,32 @@ class HumanResource extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-        
+
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $postData   = json_decode(file_get_contents('php://input'), true);
-                    
-                    
-                    $params = $postData['arg'];
-                   //echo json_encode($params);exit;
-                
+                $params = $postData['arg'];
+
                 if (empty($params['id']) || empty($params['Total_Payable_Amount']) || empty($params['year']) || empty($params['month'])) {
                     http_response_code('200');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     echo json_encode($arr);
                     exit;
                 }
-                $monthName = date('m',strtotime($params['month']));
+                $monthName = date('m', strtotime($params['month']));
                 //echo $nmonth; exit;
-                 $payroll_dedection= isset($params['payroll_dedection']) ? $params['payroll_dedection'] : 0;
-                 $absent_deduction =isset($params['Total_absent_dedection']) ? $params['Total_absent_dedection'] : 0;
-                 $total_absent =isset($params['no_of_absent']) ? $params['no_of_absent'] : 0;
-                 $TotalFulldayWorking =isset($params['Total_Fullday_Working']) ? $params['Total_Fullday_Working'] : 0;
-            
-                
-                 $insert_array = array(
+                $payroll_dedection = isset($params['payroll_dedection']) ? $params['payroll_dedection'] : 0;
+                $absent_deduction = isset($params['Total_absent_dedection']) ? $params['Total_absent_dedection'] : 0;
+                $total_absent = isset($params['no_of_absent']) ? $params['no_of_absent'] : 0;
+                $TotalFulldayWorking = isset($params['Total_Fullday_Working']) ? $params['Total_Fullday_Working'] : 0;
+
+
+                $insert_array = array(
                     'fk_branchID' => $branchID,
                     'staff_id' => $params['id'],
                     'total_absent' => $total_absent,
@@ -1114,7 +1022,6 @@ class HumanResource extends CI_Controller
                     'payment_date' => date('Y-m-d'),
                     'note' => $params['notes']
                 );
-                //print_r($insert_array);exit;
                 $expense_head = $this->HumanResourceModel->getexpenseHead($branchID);
                 $voucher = voucherNumber($branchID);
                 $invoice = voucherNumber($branchID);
@@ -1139,7 +1046,7 @@ class HumanResource extends CI_Controller
                     'trans_type' => 'Debit',
                     'type' => $jwtData['role'],
                     'fk_branchID' => $branchID,
-                    'remarks'=>'salary Payament  '.$params['full_name'],
+                    'remarks' => 'salary Payament  ' . $params['full_name'],
                     'transaction_date' => date('Y-m-d')
                 );
                 if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
@@ -1207,28 +1114,26 @@ class HumanResource extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 //print_r($jwtData);exit;
                 $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                 $session_start = $session_details[0]['start_date'];
                 $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $id));
-                if(empty($staffDetails)){
+                if (empty($staffDetails)) {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
                     http_response_code('200');
                     echo json_encode($arr);
                     exit;
-                } 
+                }
                 $joiningYearMonth = date('Y-m', strtotime($staffDetails[0]['date_of_joining']));
                 $sessionYearMonth = date('Y-m', strtotime($session_start));
-                
+
                 if ($joiningYearMonth >= $sessionYearMonth) {
                     $session_start = $staffDetails[0]['date_of_joining'];
-                } 
+                }
                 $today_date = new DateTime();
                 $end_date = new DateTime($session_start);
 
@@ -1239,7 +1144,7 @@ class HumanResource extends CI_Controller
                     $year = $date->format('Y');
                     $month = $date->format('m');
                     $payrole = $payrole_helper->getStaffPayrole($month, $year, $id, $academy_session_id, $branchID);
-                    array_push($staffpayRole,$payrole);
+                    array_push($staffpayRole, $payrole);
                 }
                 http_response_code('200');
                 echo json_encode($staffpayRole);
@@ -1258,8 +1163,8 @@ class HumanResource extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-                $params = json_decode(file_get_contents('php://input'), true);
-                $payslipId =$params['payslipId'];
+            $params = json_decode(file_get_contents('php://input'), true);
+            $payslipId = $params['payslipId'];
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -1270,15 +1175,14 @@ class HumanResource extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                if($payslip_data= $this->HumanResourceModel->payslip($payslipId))
-                {   
-                    $payslip_data[0]['allowances']=$this->CommonModel->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Allowances'));
-                
-                    $payslip_data[0]['Dedection']=$this->CommonModel->fetch_all_table_new('staff_payroll_breakup',array('fk_staff_payslip_id'=>$payslipId,'type'=>'Dedection'))  ;
+                if ($payslip_data = $this->HumanResourceModel->payslip($payslipId)) {
+                    $payslip_data[0]['allowances'] = $this->CommonModel->fetch_all_table_new('staff_payroll_breakup', array('fk_staff_payslip_id' => $payslipId, 'type' => 'Allowances'));
+
+                    $payslip_data[0]['Dedection'] = $this->CommonModel->fetch_all_table_new('staff_payroll_breakup', array('fk_staff_payslip_id' => $payslipId, 'type' => 'Dedection'));
                 }
 
                 http_response_code('200');
-                $arr = array('Status' => "Success",'data'=>$payslip_data,'receipt_info' => $receipt_info);
+                $arr = array('Status' => "Success", 'data' => $payslip_data, 'receipt_info' => $receipt_info);
                 echo json_encode($arr);
                 exit;
             } catch (Exception $e) {

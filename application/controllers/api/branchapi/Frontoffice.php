@@ -468,10 +468,8 @@ class Frontoffice extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $visitors = array(
@@ -516,7 +514,7 @@ class Frontoffice extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $visitors = array(
                         'purpose' => $params['purpose'],
                         'name' => $params['name'],
@@ -564,9 +562,8 @@ class Frontoffice extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            //$id = $params['id'];
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($image = $this->CommonModel->getimagebyID('image', 'visitors_book', array('id' => $id))) {
                     if (!empty($image[0]['image'])) {
                         $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
@@ -601,15 +598,13 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->frontofficeData('visitors_book', $params['id'], $branchID)) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "visitor book");
+                    $arr = array('Status' => "Success", 'data' => $data);
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
@@ -702,7 +697,6 @@ class Frontoffice extends CI_Controller
                         'call_type' => $params['call_type'],
                         'fk_branchID' => $branchID
                     );
-                    //print_r($calls);exit;
                     if ($this->FrontofficeModel->common_insert_frontoffice('general_calls', $calls)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $calls, "msg" => "call log data added Successfully");
@@ -767,7 +761,7 @@ class Frontoffice extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->FrontofficeModel->common_delete($id, 'general_calls')) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -825,10 +819,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->FrontofficeModel->getTotalRows($table, $branchID);
@@ -886,10 +878,8 @@ class Frontoffice extends CI_Controller
                     }
                     $jwtData = $this->objOfJwt->DecodeToken($auth);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
                     } else {
-                        $staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
                         $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
                     }
                     if ($branchID <= 0) {
@@ -904,7 +894,7 @@ class Frontoffice extends CI_Controller
                     $title = isset($params['title']) ? trim($params['title']) : '';
                     if ($title === '') {
                         http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "title required"));
+                        echo json_encode(array("status" => false, "message" => REQUIRED_FIELD));
                         exit;
                     }
                     if (strlen($title) > 255) {
@@ -944,7 +934,7 @@ class Frontoffice extends CI_Controller
                         'fk_branchID' => $branchID
                     );
 
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
+                    if ($this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "Postal dispatch data added Successfully");
                     } else {
@@ -973,7 +963,7 @@ class Frontoffice extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $dispatch = array(
                         'reference_no' => $params['refernce'],
                         'to_title' => $params['title'],
@@ -985,7 +975,7 @@ class Frontoffice extends CI_Controller
                         'image' => $params['image'],
                     );
                     if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
-                        if ($image[0]['image'] != " " || $image[0]['image'] != null) {
+                        if($image[0]['image'] != " " || $image[0]['image'] != null) {
                             if ($params['image'] != $image[0]['image']) {
                                 $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
                                 if (file_exists($fileToDelete)) {
@@ -1016,10 +1006,9 @@ class Frontoffice extends CI_Controller
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
                     if ($image[0]['image'] != " " || $image[0]['image'] != null) {
                         $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
@@ -1054,10 +1043,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->frontofficeData('dispatch_receive', $params['id'], $branchID)) {
@@ -1089,10 +1076,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->FrontofficeModel->getTotalRowsofrecivedispatch($table, $branchID, $type);
@@ -1146,10 +1131,8 @@ class Frontoffice extends CI_Controller
                     }
                     $jwtData = $this->objOfJwt->DecodeToken($auth);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
                     } else {
-                        $staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
                         $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
                     }
                     if ($branchID <= 0) {
@@ -1203,7 +1186,7 @@ class Frontoffice extends CI_Controller
                         'image' => $image,
                         'fk_branchID' => $branchID
                     );
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
+                    if ($this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $dispatch, "msg" => "postal recive added successfully");
                     } else {
@@ -1224,14 +1207,14 @@ class Frontoffice extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   =  $this->input->post(); //json_decode(file_get_contents('php://input'), true);
+            $params   =  $this->input->post();
             $id = $params['id'];
             $header = $this->input->request_headers();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $dispatch = array(
                         'reference_no' => $params['refernce'],
                         'to_title' => $params['title'],
@@ -1253,7 +1236,7 @@ class Frontoffice extends CI_Controller
                             }
                         }
                     }
-                    if ($data = $this->FrontofficeModel->update_frontoffice('dispatch_receive', $dispatch, array('id' => $params['id']))) {
+                    if ($this->FrontofficeModel->update_frontoffice('dispatch_receive', $dispatch, array('id' => $params['id']))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "Postal receive data updated Successfully");
                     } else {
@@ -1283,10 +1266,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->FrontofficeModel->getTotalRowsofrecivedispatch($table, $branchID, $type);
@@ -1338,10 +1319,8 @@ class Frontoffice extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $complaint = array(
@@ -1384,7 +1363,7 @@ class Frontoffice extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $complaint = array(
                         'complaint_type' => $params['complain_type'],
                         'name' => $params['complain_by_name'],
@@ -1398,7 +1377,6 @@ class Frontoffice extends CI_Controller
                     );
                     if ($images = $this->CommonModel->getimagebyID('image', 'complaint', array('id' => $id))) {
                         if ($images[0]['image'] != '') {
-                            //echo 1111111; exit;
                             if ($params['file'] != $images[0]['image']) {
                                 $fileToDelete = 'uploads/branch/frontoffice/' . $images[0]['image'];
                                 if (file_exists($fileToDelete)) {
@@ -1433,10 +1411,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->FrontofficeModel->getTotalRows('complaint', $branchID);
@@ -1484,10 +1460,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->frontofficeData('complaint', $params['id'], $branchID)) {
@@ -1514,7 +1488,7 @@ class Frontoffice extends CI_Controller
         } else {
             try {
                 $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($image = $this->CommonModel->getimagebyID('image', 'complaint', array('id' => $id))) {
                     if ($image[0]['image'] != " " || $image[0]['image'] != null) {
                         $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
@@ -1554,10 +1528,8 @@ class Frontoffice extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $complaint = array(
@@ -1592,19 +1564,12 @@ class Frontoffice extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
                     $complaint = array(
                         'source' => $params['title'],
                         'description' => $params['description'],
                     );
-                    if ($data = $this->FrontofficeModel->update_frontoffice('source', $complaint, array('id' => $id))) {
+                    if ($this->FrontofficeModel->update_frontoffice('source', $complaint, array('id' => $id))) {
                         $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "source updated Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
@@ -1624,10 +1589,9 @@ class Frontoffice extends CI_Controller
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->FrontofficeModel->common_delete($id, 'source')) {
                     http_response_code('200');
                     $arr = array(
@@ -1658,10 +1622,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->frontofficeData('source', $params['id'], $branchID)) {
@@ -1691,10 +1653,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->FrontofficeModel->getTotalRows('source', $branchID);
@@ -1747,10 +1707,8 @@ class Frontoffice extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
 
@@ -1791,15 +1749,7 @@ class Frontoffice extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
-
+                  $this->objOfJwt->DecodeToken($header['Authorization']);
                     $complaint = array(
                         'complaint_type' => $params['title'],
                         'description' => $params['description'],
@@ -1829,11 +1779,9 @@ class Frontoffice extends CI_Controller
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            //$params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
-            //$id = $params['id'];
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->FrontofficeModel->common_delete($id, 'complaint_type')) {
                     http_response_code('200');
                     $arr = array(
@@ -1864,10 +1812,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->FrontofficeModel->getTotalRows('complaint_type', $branchID);
@@ -1919,10 +1865,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->frontofficeData('complaint_type', $params['id'], $branchID)) {
@@ -1946,15 +1890,12 @@ class Frontoffice extends CI_Controller
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->complaint_type($branchID)) {
@@ -1989,10 +1930,8 @@ class Frontoffice extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $complaint = array(
@@ -2001,7 +1940,6 @@ class Frontoffice extends CI_Controller
                         'fk_branchID' => $branchID
                     );
                     if ($data = $this->CommonModel->data_insert('reference', $complaint)) {
-                        //$complaint['id'] = $data;
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data, "msg" => "reference added Successfully");
                     } else {
@@ -2029,19 +1967,12 @@ class Frontoffice extends CI_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $complaint = array(
                         'reference' => $params['title'],
                         'description' => $params['description'],
                     );
-                    if ($data = $this->FrontofficeModel->update_frontoffice('reference', $complaint, array('id' => $id))) {
+                    if ($this->FrontofficeModel->update_frontoffice('reference', $complaint, array('id' => $id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "reference updated Successfully");
                     } else {
@@ -2062,12 +1993,10 @@ class Frontoffice extends CI_Controller
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            //$params = $_POST;
             $header = $this->input->request_headers();
-            //$id = $params['id'];
+
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->FrontofficeModel->common_delete($id, 'reference')) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -2095,10 +2024,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->FrontofficeModel->getTotalRows('reference', $branchID);
@@ -2143,10 +2070,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->frontofficeData('reference', $params['id'], $branchID)) {
@@ -2174,10 +2099,8 @@ class Frontoffice extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->FrontofficeModel->referencedropdown($branchID)) {
@@ -2204,7 +2127,6 @@ class Frontoffice extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $params = $this->input->post();
-            //$params = $_POST;
             $header = $this->input->request_headers();
             if (empty($params['name'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -2212,10 +2134,8 @@ class Frontoffice extends CI_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $complaint = array(
@@ -2223,7 +2143,7 @@ class Frontoffice extends CI_Controller
                         'description' => $params['description'],
                         'fk_branchID' => $branchID
                     );
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('visitors_purpose', $complaint)) {
+                    if ($this->FrontofficeModel->common_insert_frontoffice('visitors_purpose', $complaint)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $complaint, "msg" => "visitors purpose added Successfully");
                     } else {
@@ -2289,9 +2209,9 @@ class Frontoffice extends CI_Controller
                         'visitors_purpose' => $title,
                         'description' => $description,
                     );
-                    if ($data = $this->FrontofficeModel->update_frontoffice('visitors_purpose', $complaint, array('id' => $id, 'fk_branchID' => $branchID))) {
+                    if ($this->FrontofficeModel->common_update_frontoffice('visitors_purpose', $complaint, array('id' => $id, 'fk_branchID' => $branchID))) {
                         http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => array('id' => $id), "msg" => "visitors purpose updated Successfully");
+                        $arr = array('Status' => "Success", 'data' => $complaint, "msg" => "visitors purpose updated Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }

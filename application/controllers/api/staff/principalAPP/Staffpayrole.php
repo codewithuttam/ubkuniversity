@@ -20,10 +20,6 @@ class Staffpayrole extends CI_Controller
         $this->load->model('CommonModel');
         $this->load->model('BranchModel');
         $this->load->helper('main_helper');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
     }
     public function index()
     {
@@ -33,7 +29,7 @@ class Staffpayrole extends CI_Controller
         } else {
             $header= $this->input->request_headers();
             try
-            {    
+            {
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
@@ -42,8 +38,6 @@ class Staffpayrole extends CI_Controller
                 $month = $this->input->get('month');
                 $sessionID = $this->input->get('session');
                 $base = date("$year-$month");
-                $curDateMonth = date("Y-m");
-                //echo base_url();exit;
                 if($activeDA = $this->HumanResourceModel->getactiveDAdetails($branchID))
                 {
                     $activeDApercentage = $activeDA[0]['da_percentage'];
@@ -122,7 +116,6 @@ class Staffpayrole extends CI_Controller
     }
     public function getRoledropdownforBranch()
         {
-            //echo 111; exit;
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -130,11 +123,8 @@ class Staffpayrole extends CI_Controller
                 $header= $this->input->request_headers();
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                    $staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    ///print_r($jwtData);
-                    // if($jwtData['role'] == 'staff')
-                    // {
+
                         if ($data = $this->BranchModel->getroletabelforBranch($branchID)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => $data);
@@ -143,10 +133,6 @@ class Staffpayrole extends CI_Controller
                             http_response_code('400');
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
-                    // }else{
-                    //     http_response_code(401);
-                    //     $arr = array('Status' => "failed", 'msg'=>'Try To unauthorized Access');
-                    // }
                     echo json_encode($arr);exit;
                 } catch (Exception $e) {
                     http_response_code(401);
@@ -207,4 +193,3 @@ class Staffpayrole extends CI_Controller
             }
         }
 }
-?>

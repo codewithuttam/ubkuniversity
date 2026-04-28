@@ -5,26 +5,17 @@ if (!defined('BASEPATH')) {
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class Login extends CI_Controller
 {
     public function __construct()
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        // header('Content-Type: application/json'); 
-        //date_default_timezone_set("Asia/Kolkata");
         $this->load->model('StaffModel');
         $this->load->model('PrincipalModel');
-
-        //$this->load->model('Api_lab_model');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
-
     }
     public function index()
     {
@@ -33,8 +24,6 @@ class Login extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $params   = json_decode(file_get_contents('php://input'), true);
-            //$params = $_POST;
-            //print_r($params);exit;
             $phone = $params['phone'];
             $password = $params['password'];
             if (empty($phone)) {
@@ -97,7 +86,6 @@ class Login extends CI_Controller
             echo json_encode($arr);exit;
         } else {
             $params   = json_decode(file_get_contents('php://input'), true);
-            //$params = $_POST;
             $email = isset($params['email']) ? $params['email'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
             $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
@@ -175,4 +163,4 @@ class Login extends CI_Controller
         }
     }
 }
-?>
+

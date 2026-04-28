@@ -1527,18 +1527,14 @@ class Transport extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
-            //$params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $academy_session_id = $this->input->get("session_id");
                 $route = $this->TransportModel->getroute($branchID);
                 $i = 1;
                 foreach ($route as $key => $routes) {
@@ -1548,8 +1544,7 @@ class Transport extends CI_Controller
                     }
                     $i++;
                 }
-                //exit;
-                if (count($route) > 0) {
+                if (!empty($route)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $route);
                 } else {
@@ -1573,15 +1568,7 @@ class Transport extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 $route_id = $this->input->get('route_id');
                 $data = $this->TransportModel->getstoppageDropdown($route_id);
                 echo json_encode($data);
@@ -1601,17 +1588,9 @@ class Transport extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
-            //$params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $vehicle_id = $this->input->get("id");
                 $data = $this->TransportModel->getstudentListbyvehicleID($vehicle_id);
                 if (count($data) > 0) {
@@ -1645,15 +1624,12 @@ class Transport extends CI_Controller
                 $year_month = $this->input->get('date');
                 $class = $this->input->get('class_id');
                 $section_id = $this->input->get('section_id');
-                $academy_session_id = $this->input->get('session_id');
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
+
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                //$branchID=36;
                 $totalRows = $this->TransportModel->searchTransportfeesByClassDueDaterow($branchID, $year_month, $class, $section_id);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -1671,7 +1647,6 @@ class Transport extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        //echo $offset;exit;
                         $getFeesDue = $this->TransportModel->searchTransportfeesByClassDueDate($branchID, $year_month, $class, $section_id, $offset, $perPage);
                         if (count($getFeesDue) > 0) {
                             $arr = array(
@@ -1690,36 +1665,6 @@ class Transport extends CI_Controller
             }
         }
     }
-    public function collectTransportFees()
-    {
-        // $method = $this->input->server('REQUEST_METHOD');
-        // if ($method != 'GET') {
-        //     echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-        // } else {
-        //     $header= $this->input->request_headers();
-        //     try
-        //     {    
-        //         $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-        //         $student_id = 433;
-        //         if($jwtData['role'] == 'school')
-        //         {
-        //             $staffID = '';
-        //             $branchID = $jwtData['ID'];
-        //         }else{
-        //             $staffID = $jwtData['ID'];
-        //             $branchID = $jwtData['branchID'];
-        //         }
-        $branchID = 36;
-        $student_id = 1;
-
-        //     }
-        //     catch (Exception $e){
-        //     http_response_code('401');
-        //     echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-        //     }
-
-        // }
-    }
     public function getStudentTransportFeesDetails()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -1732,15 +1677,11 @@ class Transport extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $student_id = $this->input->get('student_id');
-                // $branchID= $jwtData['branchID'];
-
                 $academy_session_id = $this->input->get("session_id");
                 $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                 $session_end = $session_details[0]['end_date'];
@@ -1787,7 +1728,7 @@ class Transport extends CI_Controller
                 }
                 http_response_code('200');
                 $arr = array('Status' => "Success", "data" => $student_data);
-                echo json_encode($arr); //exit;
+                echo json_encode($arr); 
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
@@ -1803,10 +1744,9 @@ class Transport extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('student_transport_routes', array("id" => $id))) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($this->CommonModel->data_remove('student_transport_routes', array("id" => $id))) {
                     http_response_code('200');
-                    //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
                     $arr = new stdClass;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");

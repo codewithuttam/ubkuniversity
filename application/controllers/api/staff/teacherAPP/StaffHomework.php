@@ -129,8 +129,6 @@ class StaffHomework extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
                 $id = $this->input->get('id');
                 if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id))) {
                     http_response_code('200');
@@ -285,15 +283,11 @@ class StaffHomework extends CI_Controller
                 if (empty($params) || !is_array($params)) {
                     $arr = array('Status' => "Failed", 'data' => array(), "msg" => "Sorry, no updates were made. Please try again.");
                 }
+                 $this->objOfJwt->DecodeToken($header['authorization']);
+                 $successCount = 0;
+                 $failedCount = 0;
 
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-
-                $successCount = 0;
-                $failedCount = 0;
-
-                foreach ($params as $key => $val) {
+                foreach ($params as  $val) {
                     $id = $val['id'];
                     $data = array(
                         'number' => $val['number'],

@@ -7,7 +7,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
-    require APPPATH . '/libraries/CreatorJwt.php';
+    require_once APPPATH . '/libraries/CreatorJwt.php';
  
     class Message extends CI_Controller
     {
@@ -15,16 +15,9 @@ if (!defined('BASEPATH')) {
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-           // header('Content-Type: application/json'); 
-            //date_default_timezone_set("Asia/Kolkata");
             $this->load->model('NotificationModel');
             $this->load->model('CommonModel');
             $this->load->helper('notification_helper');
-
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
         }
 
         public function index()
@@ -35,15 +28,14 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try
-                {    
+                {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $params   = json_decode(file_get_contents('php://input'), true);
-                    //print_r($params);exit;
                     if ($params !== null) {
                         if(empty($params['message']) || empty($params['title'])){
-                            $arr= array('Status'=>"Failed",'data'=>[],"msg"=>"please enter all data field");
+                            $arr= array('Status'=>"Failed",'data'=>[],"msg"=>REQUIRED_FIELD);
                             echo json_encode($arr);exit;
                         }else{
                             $status = false;
@@ -85,32 +77,24 @@ if (!defined('BASEPATH')) {
                                     {
                                         foreach($allStudentTokens as $value)
                                         {
-                                            // if($value['device_token']!='')
-                                            // {
-                                                 pushnotification($title,$message_body,$value['device_token'],$path,$branchID);
-                                                $notification_data = array(
-                                                    "student_id" => $value['id'],
-                                                    "fk_branchID" => $branchID,
-                                                    "type" => 'student',
-                                                    "message" => $message_body,
-                                                    "title" => $title
-                                                );
-                                            // }
-                                            
+                                            pushnotification($title,$message_body,$value['device_token'],$path,$branchID);
+                                            $notification_data = array(
+                                                "student_id" => $value['id'],
+                                                "fk_branchID" => $branchID,
+                                                "type" => 'student',
+                                                "message" => $message_body,
+                                                "title" => $title
+                                            );
                                             $notificationID = $this->CommonModel->data_insert('notification_table',$notification_data);
                                         }
                                         http_response_code('200');
                                          $arr = array('Status' => "Success",'data' => [$params],"msg" => "Notification send successfully");
                                          echo json_encode($arr);exit;
                                     }
-                                    
-                            
-                                    
                                 }else{
                                     http_response_code('400');
                                     $arr= array('Status'=>"Failed",'data'=>[],"msg"=>"Sorry please try again");
-                                }    
-                                
+                                }
                             }else{
                                 http_response_code('400');
                                 $arr= array('Status'=>"Failed",'data'=>[],"msg"=>"Sorry please try again");
@@ -162,7 +146,7 @@ if (!defined('BASEPATH')) {
                     } else{ 
                         $offset = ($page - 1) * $perPage; 
                         if($data = $this->NotificationModel->messagetecherApp($staffID,$branchID,$class_id,$section_id,$perPage,$offset))
-                        {    
+                        {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -176,7 +160,7 @@ if (!defined('BASEPATH')) {
                                     'data' => [],
                                     'msg' => NO_DATA_FOUND
                                 );
-                            } 
+                            }
                         }
                     }
                     echo json_encode($arr);exit;
@@ -199,8 +183,7 @@ if (!defined('BASEPATH')) {
                 try{
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    $id = $this->input->get('id');  
+                    $id = $this->input->get('id');
                     if ($result = $this->NotificationModel->getstudentsfromMessageId($id,$staffID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success",'data' => $result,"msg" => "Here is the student list");
@@ -227,7 +210,6 @@ if (!defined('BASEPATH')) {
                 $header= $this->input->request_headers();
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $section_id = $this->input->get('section_id');
                     $class_id = $this->input->get('class_id');
@@ -308,4 +290,4 @@ if (!defined('BASEPATH')) {
             echo json_encode($arr);exit;
         }
     }
-?>
+

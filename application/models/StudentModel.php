@@ -201,11 +201,8 @@ class StudentModel extends CI_Model
         }
         $this->db->where('students.is_active', 'yes');
         $this->db->limit($perPage, $offset);
-        //if ($active_session !== null) {
-            $this->db->where('student_session.session_id', $active_session);
-        //}
+        $this->db->where('student_session.session_id', $active_session);
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
@@ -216,20 +213,22 @@ class StudentModel extends CI_Model
 
     public function fetchstudenttableforList($branchID, $offset, $perPage, $classID = null, $sectionID = null, $keyword = null, $active_session = null)
     {
+       
         $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,student_session.current_status');
         $this->db->from('students');
-        $this->db->where('students.created_by', $branchID);
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
         $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
         $this->db->join('categories', 'categories.id = students.category_id', 'left');
+     
         if ($classID !== null) {
             $this->db->where('student_session.class_id', $classID);
         }
         if ($sectionID != '' || $sectionID != null) {
             $this->db->where('student_session.section_id', $sectionID);
         }
+          
         if ($keyword !== null) {
             $this->db->group_start();
             $this->db->like('students.admission_no', $keyword, false);
@@ -1127,8 +1126,6 @@ class StudentModel extends CI_Model
     public function promotestudent($active_session, $session_id, $class_id, $students, $branchID)
     {
         $this->db->trans_begin();
-        //print_r($students); exit;
-
         $this->db->select('readmission_charges');
         $this->db->from('settings');
         $this->db->where('fk_branchId', $branchID);
@@ -1146,7 +1143,6 @@ class StudentModel extends CI_Model
             if ($no_row == 1) {
                 $student_data= $query->result_array();
                 $student_session_id =$student_data[0]['id'];
-            //    echo  $student_session_id; exit;
                 $student_session = array(
                     'student_id' => $value['student_id'],
                 );
@@ -1165,11 +1161,6 @@ class StudentModel extends CI_Model
                     $student_session['is_active'] = 'no';
                     $student_status['is_active'] = 'no';
                 }
-
-                //'section_id' => $value['section_id'],
-
-
-
                 if ($value['next_session_status'] == 'Continue') {
                     $student_status['roll_no'] = $value['roll_no'];
                 }
@@ -1187,8 +1178,6 @@ class StudentModel extends CI_Model
                     'yearly_result' => $value['current_result'],
                     'next_session_status' => $value['next_session_status'],
                 );
-
-                //print_r($student_session); exit;
                 if ($value['next_session_status'] == 'Continue') {
                     $status_arr = ['current_status' => 'Promoted'];
                     $student_history['section_id'] = $value['section_id'];
@@ -1219,18 +1208,10 @@ class StudentModel extends CI_Model
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {
-            $ID = $query->row()->id;
-            if ($this->db->update('student_authorized_persons', $arr, array('id' => $ID))) {
-                return true;
-            } else {
-                return false;
-            }
+            $id = $query->row()->id;
+            return $this->db->update('student_authorized_persons', $arr, array('id' => $id));
         } else {
-            if ($this->db->insert('student_authorized_persons', $arr)) {
-                return true;
-            } else {
-                return false;
-            }
+            return $this->db->insert('student_authorized_persons', $arr);
         }
     }
     public function studentAuthorizedPersonslist($student_ids)
@@ -1253,8 +1234,6 @@ class StudentModel extends CI_Model
         $this->db->join('student_authorized_persons', 'student_authorized_persons.id = student_gatepass.requested_by_id');
         $this->db->where('students.created_by', $branchID);
         $this->db->where('student_gatepass.status', 'New');
-
-        //$this->db->where('DATE(student_gatepass.date_time)',date('Y-m-d'));
         $this->db->order_by('student_gatepass.id', 'DESC');
         $query = $this->db->get();
         return $query->result_array();
@@ -1271,7 +1250,6 @@ class StudentModel extends CI_Model
     }
     public function studentGatePassList($branchID, $perPage, $offset)
     {
-        //echo 1111;
         $this->db->select('student_gatepass.id as student_gatepass_id,  students.firstname,students.lastname,students.roll_no,students.admission_no,students.father_name,students.mother_name,students.father_phone,classes.class as class_name,sections.section as section_name,student_authorized_persons.full_name as authorized_persons_fullname,student_authorized_persons.relation as authorized_persons_relation,student_authorized_persons.mobile_no as authorized_persons_mobile_no,student_authorized_persons.biometric_verification,student_authorized_persons.notes as authorized_persons_notes,student_authorized_persons.govt_id_no,student_authorized_persons.govt_id_file,student_gatepass.date_time as genrated_date_time,student_gatepass.reason,student_gatepass.expected_return_date_time,student_gatepass.status');
         $this->db->from('student_gatepass');
         $this->db->join('students', 'students.id = student_gatepass.fk_student_id');

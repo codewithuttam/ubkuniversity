@@ -996,7 +996,6 @@ class Staff extends CI_Controller
                     $params   = json_decode(file_get_contents('php://input'), true);
                     $staff_id = $params['staff_id'];
                     $new_passwod = $params['new_passwod'];
-                    //print_r($_POST); exit;
                     $newPassword = array(
                         'password' => password_hash($new_passwod, PASSWORD_DEFAULT),
                     );
@@ -1055,15 +1054,7 @@ class Staff extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $branchID=4;
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $staff_id=$this->input->get('staff_id');
                 if($data=$this->StaffModel->getStaffShiftByStaffId($staff_id)){
                     $arr = $data;

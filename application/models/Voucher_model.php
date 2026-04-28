@@ -20,7 +20,6 @@ class VoucherModel extends CI_Model
         $this->db->where('vouchers.fk_companyID', $company_id);
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
-        //echo $this->
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();

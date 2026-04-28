@@ -45,7 +45,7 @@ class Library extends CI_Controller
                     }
                     $barcode = $params['barcode'];
                     if ($params['barcode'] == '') {
-                        $barcode = generate_barcode();
+                        $barcode = generateBarcode();
                     }
                     $data = array(
                         'book_title' => $params['title'],
@@ -122,7 +122,7 @@ class Library extends CI_Controller
                                 foreach ($result as $key => $val) {
                                     $barcode = $val['barcode'];
                                     if ($val['barcode'] == '') {
-                                        $barcode = generate_barcode();
+                                        $barcode = generateBarcode();
                                     }
                                     $books = array(
                                         'book_title' => $val['title'],

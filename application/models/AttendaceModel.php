@@ -537,7 +537,7 @@ class AttendaceModel extends CI_Model
         }
         return ($dateSun);
     }
-    public function searchAttendanceByMonth($batchID, $section_id, $class_id, $attDate, $branchID, $student_session_id)
+    public function searchAttendanceByMonth( $section_id, $class_id, $attDate, $branchID, $student_session_id)
     {
         $this->db->select('student_attendences.attendence_type_id,student_attendences.date as attendance_date,students.id as Student_id,attendence_type.type,attendence_type.short_type,student_attendences.intime,student_attendences.outtime');
         $this->db->join('student_session', 'student_session.student_id = students.id');

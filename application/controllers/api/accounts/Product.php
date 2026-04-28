@@ -42,7 +42,7 @@ class Product extends CI_Controller
                     }
                     $barcode = $params['barcode'];
                     if ($params['barcode'] == '') {
-                        $barcode = generate_barcode();
+                        $barcode = generateBarcode();
                     }
                     $insert_array = array(
                         'name' => $params['name'],
@@ -97,7 +97,7 @@ class Product extends CI_Controller
                     }
                     $barcode = $params['barcode'];
                     if ($params['barcode'] == '') {
-                        $barcode = generate_barcode();
+                        $barcode = generateBarcode();
                     }
                     $set_array = array(
                         'name' => $params['name'],

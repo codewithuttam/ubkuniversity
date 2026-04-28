@@ -1,13 +1,13 @@
-<?php 
+<?php
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class StaffLeave extends CI_Controller
 {
     public function __construct()
@@ -16,10 +16,7 @@ class StaffLeave extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('CommonModel');
         $this->load->model('HumanResourceModel');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
+     
     }
 
     public function leavetypeDropdown()
