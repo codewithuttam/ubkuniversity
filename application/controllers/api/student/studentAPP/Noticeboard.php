@@ -18,12 +18,12 @@
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);    
+                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     if($jwtData['role'] == 'student')
                     {
                         $branchID = $jwtData['branchID'];
                         $page = $this->input->get('page');
-                        $perPage = $this->input->get('per_page'); 
+                        $perPage = $this->input->get('per_page');
                         $totalRows = $this->NotificationModel->getStudentnoticelist($branchID);
                         if($totalRows > $perPage ){
                             $totalPages = ceil($totalRows / $perPage);

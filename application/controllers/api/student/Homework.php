@@ -1,6 +1,5 @@
-<?php 
-//application/controllers/JwtToken.php
-    require APPPATH . '/libraries/CreatorJwt.php';
+<?php
+    require_once APPPATH . '/libraries/CreatorJwt.php';
  
     class Homework extends CI_Controller
     {
@@ -8,14 +7,8 @@
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-           // header('Content-Type: application/json'); 
-            //date_default_timezone_set("Asia/Kolkata");
             $this->load->model('HomeworkModel');
             $this->load->model('CommonModel');
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
 
         }
 

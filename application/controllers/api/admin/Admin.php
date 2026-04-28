@@ -814,7 +814,7 @@ class Admin extends CI_Controller
 
     public function webhookforpayementErphdfc()
     {
-        $webhookBody = @file_get_contents("php://input");
+        $webhookBody = @file_get_contents("'php://input'");
         $event = json_decode($webhookBody, true);
         file_put_contents('hdfcwebhook.log', print_r($event, true) . PHP_EOL, FILE_APPEND);
         $header = $this->input->request_headers();
@@ -897,7 +897,7 @@ class Admin extends CI_Controller
             echo json_encode(array('status' => false, 'message' => 'Razorpay is not configured'));
             exit;
         }
-        $webhookBody = @file_get_contents("php://input");
+        $webhookBody = @file_get_contents("'php://input'");
         $event = json_decode($webhookBody, true);
         file_put_contents('razorpay.log', print_r($event, true) . PHP_EOL, FILE_APPEND);
         if (isset($event['event']) === true && (empty($event['event']) === false)) {

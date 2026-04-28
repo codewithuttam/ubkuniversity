@@ -260,6 +260,7 @@ class FeesDetails extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                $active_session = $jwtData['active_session'];
                 $admission_id = $this->input->get('admission_id');
                 if (empty($admission_id) || empty($branchID)) {
                     http_response_code('200');
@@ -268,7 +269,7 @@ class FeesDetails extends CI_Controller
                         "msg" => PLEASE_TRY_AGAIN
                     );
                 } else {
-                    if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetails($admission_id, $branchID)) {
+                    if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetails($admission_id,$active_session)) {
                         $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                         $paymentHistory = $this->FeesCollectionModel->paymentHistory($admission_id,$branchID);
                         $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);

@@ -462,6 +462,7 @@ class Student extends CI_Controller
 
     public function studentsearchbyClassSection()
     {
+   
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -474,14 +475,15 @@ class Student extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
+                   
                 $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, null, $active_session);
+            
+                     //echo $totalRows; exit;
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -494,7 +496,7 @@ class Student extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
+                        //echo 111111; exit;
                         if ($data = $this->StudentModel->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $key = null, $active_session)) {
                             http_response_code('200');
                             $arr = array(
@@ -647,37 +649,25 @@ class Student extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                //$branchId = $jwtData['ID'];
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-
+                $active_session = $jwtData['active_session'];
                 $params = $this->input->post();
                 $studentID = $params['id'];
                 $check_uniqueEc = array('ec_no' => $params['ec_no'], 'created_by' => $branchID);
                 $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchID);
-            //    $check_aadhaar_no = array('aadhaar_number' => $params['aadhaar_number'], 'created_by' => $branchID);
-
                 if ($data = $this->CommonModel->checkIsExistEdit('students', $check_uniqueEc, $studentID)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'EC No is Already Exist'));
                     exit;
                 }
-                else if ($this->CommonModel->checkIsExistEdit('students', $check_uniqueadmission_no, $studentID)) {
+                elseif ($this->CommonModel->checkIsExistEdit('students', $check_uniqueadmission_no, $studentID)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
                     exit;
                 } 
-                // else if ($this->CommonModel->checkIsExistEdit('students', $check_aadhaar_no, $studentID)) {
-                //     echo json_encode(array('status' => 'failed', 'msg' => 'Aadhaar Number should be Unique'));
-                //     exit;
-                // } 
-                
-                
                 else {
-                    //echo $params['gender'];exit;
                     $student_data = array(
                         'admission_no' => $this->input->post('admission_no'),
                         'admission_date' => $this->input->post('admission_date'),
@@ -738,7 +728,7 @@ class Student extends CI_Controller
                     if ($data = $this->CommonModel->data_update('students', $student_data, array('id' => $studentID))) {
                         $checkUpdate = true;
                     }
-                    if ($this->CommonModel->data_update('student_session', $student_session, array('student_id' => $studentID))) {
+                    if ($this->CommonModel->data_update('student_session', $student_session, array('student_id' => $studentID,'session_id'=>$active_session))) {
                         $checkUpdate = true;
                     }
                     if ($checkUpdate) {
@@ -746,7 +736,7 @@ class Student extends CI_Controller
                         $arr = array('Status' => "Success", 'data' => array('student_id' => $data), "msg" => "Student Admission Step 1 Basic Information updated");
                     } else {
                         http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => array('student_id' => $data), "msg" => "No changes");
+                        $arr = array('Status' => "Success", 'data' => array('student_id' => $data));
                     }
                 }
             } catch (Exception $e) {
@@ -943,14 +933,11 @@ class Student extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             $params = json_decode(file_get_contents('php://input'), true);
-            //$params = $_POST;
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session=$jwtData['active_session'];

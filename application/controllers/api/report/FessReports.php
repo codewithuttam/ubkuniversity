@@ -143,24 +143,22 @@ class FessReports extends CI_Controller
                         return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
                     });
                     $student_id = $students['student_id'];
-                    $getPaidRecipt = $this->FeesCollectionModel->getfeesMasterfees($branchID, $student_id, $academy_session_id, $session_start, $session_end);
-                    $payment_recipt_admission_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetailsReport($student_id, $branchID);
-
-
+                    $getPaidRecipt = $this->FeesCollectionModel->getfeesMasterfees($branchID, $student_id, $academy_session_id, $session_start, $session_end);    
+                    $payment_recipt_admission_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetailsReport($student_id, $academy_session_id);
                     foreach ($upcoming_fees as  $upoming_amount) {
                         $total_upcoming += $upoming_amount['due_amount'];
                     }
 
                     if (!empty($payment_recipt_admission_data)) {
                         $total_admission_payment = 0;
-                        $total_discount = 0;
+                        $total_admission_discount = 0;
                         $total_admission_payable_amount = $payment_recipt_admission_data[0]['total_payable_amount'];
                         $total_admission_due = 0;
                         foreach ($payment_recipt_admission_data as  $admission_data) {
                             $total_admission_payment += $admission_data['receipt_amount'];
-                            $total_discount += $admission_data['admission_discount'];
+                            $total_admission_discount += $admission_data['admission_discount'];
                         }
-                        $total_admission_due += $total_admission_payable_amount - $total_admission_payment;
+                        $total_admission_due = $total_admission_payable_amount - ($total_admission_payment+$total_admission_discount);
                         if ($total_admission_due > 0) {
                             $admission_due_arr = [
                                 'fees_name' => 'Admission Due',
@@ -168,6 +166,7 @@ class FessReports extends CI_Controller
                                 'fees_start_date' => '---'
                             ];
                             array_push($upcoming_fees, $admission_due_arr);
+                            $total_upcoming += $total_admission_due;
                         }
                     } else {
                         $total_admission_payment = 0;

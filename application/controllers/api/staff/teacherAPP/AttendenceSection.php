@@ -297,8 +297,6 @@ class AttendenceSection extends CI_Controller
                 }
                 http_response_code('200');
                 echo json_encode($arr);
-                //$this->sendpushnotification($attendanceData,$attendancedate,$branchID);
-                
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));

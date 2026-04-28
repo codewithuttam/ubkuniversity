@@ -15,17 +15,11 @@ class SendNotification extends CI_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        // header('Content-Type: application/json'); 
-        //date_default_timezone_set("Asia/Kolkata");
         $this->load->model('DashboardModel');
         $this->load->model('NotificationModel');
         $this->load->helper('Main_helper');
         $this->load->helper('notification_helper');
         $this->load->model('CommonModel');
-        //header('Access-Control-Allow-Origin: *');
-        //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-        //header('Access-Control-Max-Age: 1000');
-        //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
     }
         public function index()
     {
@@ -39,7 +33,6 @@ class SendNotification extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'principal') {
                     $params = json_decode(file_get_contents('php://input'), true);
-                    //print_r($params); exit;
                     $role =  $params['role'];
                     if ($role == '') {
                         $visible_staff = 'no';
@@ -67,7 +60,6 @@ class SendNotification extends CI_Controller
                             $student_visible = 'no';
 
                                 if ($visible_parent == "yes") {
-                                   // echo 11111; exit;
                                     $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                                     foreach($student_token as $s_token)
                                     {
@@ -102,12 +94,9 @@ class SendNotification extends CI_Controller
                                             $status = true;
                                         }
                                     }
-                                
                                         if (count($params['role']) > 0) {
-                                            //echo 22222222;exit;
                                             $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $params['role']);
                                             if (count($staff_token) > 0) {
-                                              //  print_r($staff_token);exit;
                                                 foreach($staff_token as $f_token)
                                                 {
                                                      pushnotificationCommunication($title, $message, $f_token, 'NoticeBoard', $branchID);
@@ -160,7 +149,6 @@ class SendNotification extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
-                //$branchID=4;
                 $totalRows = $this->CommonModel->fetch_all_table_RowCount('notices', array("created_id" => $branchID));
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);

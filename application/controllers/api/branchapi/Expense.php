@@ -554,9 +554,9 @@ class Expense extends CI_Controller
             } else {
                 $header= $this->input->request_headers();
                 try
-                {    
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($data = $this->IncomeExpenseModel->deleteExpense($id)){
+                {
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
+                    if($this->IncomeExpenseModel->deleteExpense($id)){
                         http_response_code('200');
                         $arr= new stdClass;
                     }else{
@@ -639,15 +639,13 @@ class Expense extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header= $this->input->request_headers();
-            $id =   $all = $this->input->get('id');
+            $id =   $this->input->get('id');
             try{    
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if($jwtData['role'] == 'school')
-                {
-                    $staffID = '';
+                {;
                     $branchID = $jwtData['ID'];
                 }else{
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->IncomeExpenseModel->getExpenseVoucher($id))

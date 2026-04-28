@@ -702,7 +702,7 @@ class TransportModel extends CI_Model
         $this->db->where("fee_groups_feetype.fk_branchID",$branchID);
          $this->db->from('fee_groups_feetype');
          $query=$this->db->get();
-         return $query->result_array(); 
+         return $query->result_array();
     }
 
     public function getStudentrouteDetails($student_id,$branchID)
@@ -718,9 +718,7 @@ class TransportModel extends CI_Model
         $this->db->join('vehicle_routes', 'vehicle_routes.vehicle_id = student_transport_routes.vehicle_id');
         $this->db->join('drivers', 'drivers.id = vehicle_routes.driver_id','left');
         $this->db->where('vehicles.fk_branchID', $branchID);
-
         $query = $this->db->get();
-        //echo $this->db->last_query();exit;
         $result = $query->num_rows();
         if($result>0)
         {

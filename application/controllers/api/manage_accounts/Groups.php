@@ -18,9 +18,6 @@ class Groups extends CI_Controller
         $this->load->model('AccountsModel');
         $this->load->model('CommonModel');
     }
-
-    // accounts group functionalities
-
     public function addgroup()
     {
         $method = $this->input->server('REQUEST_METHOD');

@@ -5,9 +5,9 @@ if (!defined('BASEPATH')) {
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-    require APPPATH . '/libraries/CreatorJwt.php';
+    require_once APPPATH . '/libraries/CreatorJwt.php';
  
     class PrincipalDashboard extends CI_Controller
     {
@@ -15,17 +15,11 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-           // header('Content-Type: application/json'); 
-            //date_default_timezone_set("Asia/Kolkata");
             $this->load->model('DashboardModel');
             $this->load->helper('Main_helper');
             $this->load->model('CommonModel');
             $this->load->model('StaffModel');
             $this->load->model('StoreModel');
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
 
         }
 
@@ -37,10 +31,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $data = array();    
+                    $data = array();
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                    //echo json_encode($jwtData); exit;
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $active_session = $jwtData['active_session'];
                     $data['student'] = $this->DashboardModel->gettotalstudent($branchID,$active_session);
@@ -50,7 +42,6 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $data['staff_present'] = $this->DashboardModel->teacherAttendanceCount($branchID);
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data' => $data);
-                    //echo json_encode($arr);
                 }
                 catch (Exception $e){
                     http_response_code('401');
@@ -71,12 +62,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 {
                     $header= $this->input->request_headers();
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                    // echo $jwtData['role'];exit;
-                    // echo "<pre>";
-                    // print_r($jwtData);exit;
                     if($jwtData['role'] == 'principal')
                     {
-                        $ID = $jwtData['ID'];
                         $branch_id = $jwtData['branchID'];
                         $totalIncome = $this->DashboardModel->getIncomeAndFeeCollectionForBranch($branch_id);
                         $totalExpense = $this->DashboardModel->getExpenseForBranch($branch_id);
@@ -98,9 +85,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         if($mergedData)
                         {
                             $graphData= genratevsgraphApp($mergedData,'Income','Expense');
-                            //$final_out= $graphData.flat();
                             $arr = array('Status' => "Success", 'data' =>$graphData);
-                            //echo json_encode(array('status'=>'','data'=>$graphData));exit;
                         } 
                         else {
                             $arr = array( "labels" => [], "datasets" => []);
@@ -126,7 +111,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try
-                {    
+                {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -152,11 +137,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             if ($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
             } else {
-                $params   = json_decode(file_get_contents('php://input'), true);
                 $header= $this->input->request_headers();
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                    //$staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     if($data = $this->StoreModel->list_product($branchID))
                     {
@@ -182,11 +165,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $params   = json_decode(file_get_contents('php://input'), true);
                 $header= $this->input->request_headers();
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                    //$staff_id = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    //print_r($params);exit;
-                    //echo json_encode($params);exit;
+                    $this->objOfJwt->DecodeToken($header['authorization']);
                     if($this->StoreModel->approve_product($params))
                     {
                         http_response_code('200');
@@ -203,4 +182,4 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             }
         }
     }
-?>
+

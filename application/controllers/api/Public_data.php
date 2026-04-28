@@ -22,7 +22,6 @@ class Public_data extends CI_Controller
         $this->load->model('StudentModel');
         $this->load->model('FeesCollectionModel');
         $this->load->model('LibraryModel');
-    
         $this->load->model('AttendaceModel');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
@@ -700,8 +699,7 @@ class Public_data extends CI_Controller
                    curl_setopt($curl, CURLOPT_URL, $url);
                    curl_setopt($curl, CURLOPT_HEADER, false);
                    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-                   $response = curl_exec($curl);
-                   curl_close($curl);
+                 curl_exec($curl);
             }
             
             

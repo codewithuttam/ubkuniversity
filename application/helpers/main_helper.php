@@ -9,26 +9,52 @@ if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 if (!function_exists('getRandomPassword')) {
-	function getRandomPassword($chars_min = 6, $chars_max = 6, $use_upper_case = false, $include_numbers = true, $include_special_chars = false)
-	{
-		$charset = 'abcdefghijklmnopqrstuvwxyz';
-		if ($use_upper_case) {
-			$charset .= 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-		}
-		if ($include_numbers) {
-			$charset .= '0123456789';
-		}
-		if ($include_special_chars) {
-			$charset .= '!@#$%^&*()-_=+';
-		}
-		$password_length = mt_rand($chars_min, $chars_max);
-		$password = '';
-		$charset_length = strlen($charset) - 1;
-		for ($i = 0; $i < $password_length; $i++) {
-			$password .= $charset[mt_rand(0, $charset_length)];
-		}
-		return $password;
-	}
+
+    function getRandomPassword(
+        $chars_min = 6,
+        $chars_max = 6,
+        $use_upper_case = false,
+        $include_numbers = true,
+        $include_special_chars = false
+    ) {
+        // Base charset
+        $charset = 'abcdefghijklmnopqrstuvwxyz';
+
+        if ($use_upper_case) {
+            $charset .= 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        }
+
+        if ($include_numbers) {
+            $charset .= '0123456789';
+        }
+
+        if ($include_special_chars) {
+            $charset .= '!@#$%^&*()-_=+';
+        }
+
+        // Safety check
+        if ($chars_min > $chars_max) {
+            throw new InvalidArgumentException('Minimum length cannot be greater than maximum length.');
+        }
+
+        if (empty($charset)) {
+            throw new InvalidArgumentException('Character set cannot be empty.');
+        }
+
+        // Secure random length
+        $password_length = random_int($chars_min, $chars_max);
+
+        $password = '';
+        $charset_length = strlen($charset) - 1;
+
+        // Generate password
+        for ($i = 0; $i < $password_length; $i++) {
+            $index = random_int(0, $charset_length);
+            $password .= $charset[$index];
+        }
+
+        return $password;
+    }
 }
 if (!function_exists('genrateGraphData')) {
 	function genrateGraphData($data, $label)
@@ -206,20 +232,43 @@ if (!function_exists('voucherNumber')) {
 	}
 }
 
-if (!function_exists('generate_barcode')) {
-	function generate_barcode()
-	{
-		$digits = rand(100, 999) . rand(0, 9) . rand(1000000, 9999999) . rand(0, 9);
-		$digits = (string)$digits;
-		$even_sum = $digits[1] + $digits[3] + $digits[5] + $digits[7] + $digits[9] + $digits[11];
-		$even_sum_three = $even_sum * 3;
-		$odd_sum = $digits[0] + $digits[2] + $digits[4] + $digits[6] + $digits[8] + $digits[10];
-		$total_sum = $even_sum_three + $odd_sum;
-		$next_ten = (ceil($total_sum / 10)) * 10;
-		$check_digit = $next_ten - $total_sum;
-		$barcode = $digits . $check_digit;
-		return $barcode;
-	}
+if (!function_exists('generateBarcode')) {
+
+    function generateBarcode()
+    {
+        // Generate 12 random digits securely
+        $digits = '';
+
+        for ($i = 0; $i < 12; $i++) {
+            $digits .= random_int(0, 9);
+        }
+
+        // Convert string to array of integers
+        $numbers = array_map('intval', str_split($digits));
+
+        // Calculate checksum (EAN-13 logic)
+        $even_sum = 0;
+        $odd_sum  = 0;
+
+        foreach ($numbers as $index => $num) {
+            if ($index % 2 == 0) {
+            $odd_sum += $num;   // positions 1,3,5...
+            } else {
+                $even_sum += $num;  // positions 2,4,6...
+            }
+        }
+
+        $total_sum = ($even_sum * 3) + $odd_sum;
+
+        // Next multiple of 10
+        $next_ten = ceil($total_sum / 10) * 10;
+
+        // Check digit
+        $check_digit = $next_ten - $total_sum;
+
+        // Final barcode (13 digits)
+        return $digits . $check_digit;
+    }
 }
 
 if (!function_exists('getmenuandsubmenu_ofbranch')) {

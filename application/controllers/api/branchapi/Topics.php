@@ -601,26 +601,18 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $params = $this->input->post();
                 $header= $this->input->request_headers();
-                try{    
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    //$params   = json_decode(file_get_contents('php://input'), true);
+                try{
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
                     if(!empty($params))
                     {
                         if (empty($params['module_id']) || empty($params['topic'])) {
                             $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
                         }else{
-                            if($jwtData['role'] == 'school')
-                            {
-                                $staffID = '';
-                                $branchID = $jwtData['ID'];
-                            }else{
-                                $staffID = $jwtData['ID'];
-                                $branchID = $jwtData['branchID'];
-                            }
+                         
                             $all_assigned = false;
-                            if($data = $this->GeneralSettingModel->checkmoduleTimetable($params['module_id']))
+                            if($this->GeneralSettingModel->checkmoduleTimetable($params['module_id']))
                             {
-                                foreach($params['topic'] as $key => $value)
+                                foreach($params['topic'] as  $value)
                                 {
                                     $insert_array = array(
                                         'start_time' => $value['start_time'],
@@ -671,10 +663,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $params = $this->input->post();
                     if($jwtData['role'] == 'school')
                     {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     }else{
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     if (empty($params['title'])) {
@@ -686,10 +676,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         );
                         if ($data = $this->CommonModel->data_insert('topic_reminder', $insert_array)){
                             $insert_array['id'] = $data;
-                            http_response_code('200');    
+                            http_response_code('200');
                             $arr = array('Status' => "Success",'data' => [$insert_array],"msg" => "Module added Successfully");
                         } else {
-                            http_response_code('500');    
+                            http_response_code('200');    
                             $arr = array('Status' => "Failed",'data' => [],"msg" => PLEASE_TRY_AGAIN);
                         }
                     
@@ -713,27 +703,20 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $params   = $this->input->post();
                     $header= $this->input->request_headers();
                     try{
-                        $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                        if($jwtData['role'] == 'school')
-                        {
-                            $staffID = '';
-                            $branchID = $jwtData['ID'];
-                        }else{
-                            $staffID = $jwtData['ID'];
-                            $branchID = $jwtData['branchID'];
-                        }
+                         $this->objOfJwt->DecodeToken($header['Authorization']);
+                        
                         if (empty($params['title'])) {
                             $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
                         }else{
                             $insert_array = array(
                                 'title' => $params['title'],
                             );
-                            if($data = $this->CommonModel->data_update('topic_reminder',$insert_array,array('id'=>$params['id']))){
+                            if($this->CommonModel->data_update('topic_reminder',$insert_array,array('id'=>$params['id']))){
                                 http_response_code('200');
                                 $arr = array('Status' => "Success",'data' => [$params],"msg" => "Module updated Successfully"
                                 );
                             } else {
-                                http_response_code('500');    
+                                http_response_code('200');
                                 $arr = array('Status' => "Failed",'data' => [],"msg" => PLEASE_TRY_AGAIN);
                             }
                         }
@@ -752,8 +735,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
                 } else {
                     $header= $this->input->request_headers();
-                    try{    
-                        $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    try{
+                        $this->objOfJwt->DecodeToken($header['Authorization']);
                         if($data = $this->CommonModel->data_remove('topic_reminder',array("id" => $id))){
                             http_response_code('200');
                             $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
@@ -782,17 +765,13 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                         $page = $this->input->get('page');
                         $perPage = $this->input->get('per_page');
-                        $module_id = $this->input->get('module_id');
                         if($jwtData['role'] == 'school')
                         {
-                            $staffID = '';
                             $branchID = $jwtData['ID'];
                         }else{
-                            $staffID = $jwtData['ID'];
                             $branchID = $jwtData['branchID'];
                         }
                         $totalRows = $this->CommonModel->fetch_all_table_RowCount('topic_reminder',array("fk_branchID" => $branchID)); 
-                        // echo $totalRows;exit;
                         if($totalRows > $perPage ){
                             $totalPages = ceil($totalRows / $perPage);
                         }else{
@@ -842,10 +821,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $id = $this->input->get('id');
                         if($jwtData['role'] == 'school')
                         {
-                            $staffID = '';
                             $branchID = $jwtData['ID'];
                         }else{
-                            $staffID = $jwtData['ID'];
                             $branchID = $jwtData['branchID'];
                         }
                         if ($data = $this->CommonModel->showalldata('topic_reminder',$id,$branchID))
@@ -877,10 +854,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         
                         if($jwtData['role'] == 'school')
                         {
-                            $staffID = '';
                             $branchID = $jwtData['ID'];
                         }else{
-                            $staffID = $jwtData['ID'];
+
                             $branchID = $jwtData['branchID'];
                         }
                         if (empty($params) || empty($params['reminder_id'])) {
@@ -936,10 +912,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if($jwtData['role'] == 'school')
                     {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     }else{
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     if($data = $this->AcademyModel->getteacher($branchID))
@@ -959,4 +933,4 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             }
             }
     }
-?>
+

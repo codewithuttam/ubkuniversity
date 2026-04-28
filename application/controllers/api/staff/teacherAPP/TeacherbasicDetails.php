@@ -15,15 +15,9 @@ if (!defined('BASEPATH')) {
         {
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
-           // header('Content-Type: application/json'); 
-            //date_default_timezone_set("Asia/Kolkata");
             $this->load->model('CommonModel');
             $this->load->model('StaffModel');
             $this->load->model('HumanResourceModel');
-            //header('Access-Control-Allow-Origin: *');
-            //header('Access-Control-Allow-Methods: GET, PUT, POST, DELETE, OPTIONS');
-            //header('Access-Control-Max-Age: 1000');
-            //header('Access-Control-Allow-Headers: Content-Type, authorization, X-Requested-With');
         }
 
         public function teachersubjectlist()
@@ -32,13 +26,11 @@ if (!defined('BASEPATH')) {
             if($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
             } else {
-                $params = json_decode(file_get_contents('php://input'), true);
                 $header= $this->input->request_headers();
                 try
-                {    
+                {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staff_id =$jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
                     $sessionID = $this->input->get('session_id');
                     if($data = $this->StaffModel->getteachersubjectlist($staff_id,$sessionID))
                     {
@@ -65,10 +57,9 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try
-                {    
+                {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staff_id =$jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
                     $sessionID = $this->input->get('session_id');
                     $classID = $this->input->get('class_id');
                     if($data = $this->StaffModel->getteacherSubjectsaccordingtoClass($staff_id,$sessionID,$classID))
@@ -192,7 +183,7 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try
-                {    
+                {
                     $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     $staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -213,4 +204,4 @@ if (!defined('BASEPATH')) {
             }
         }
     }
-?>
+

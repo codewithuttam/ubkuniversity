@@ -118,10 +118,8 @@ class ReportGraph extends CI_Controller
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branch_id = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branch_id = $jwtData['branchID'];
                 }
                 if ($data = $this->ReportGraphModel->feesCollectionReportWeeklyReport($branch_id)) {
@@ -150,10 +148,8 @@ class ReportGraph extends CI_Controller
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branch_id = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branch_id = $jwtData['branchID'];
                 }
                 if ($data = $this->ReportGraphModel->incomeexpensemonthlyReport($branch_id, 'Credit')) {
@@ -368,7 +364,6 @@ class ReportGraph extends CI_Controller
                 }
 
                 $permanentStaff = $this->ReportGraphModel->getpermanentstaffPresentAbsentData($branch_id);
-
                 $nonpermanentStaff = $this->ReportGraphModel->getnonpermanentstaffPresentAbsentData($branch_id);
 
                 $mergedData = array();
@@ -507,8 +502,8 @@ class ReportGraph extends CI_Controller
                     }
                     $mergedData = array_values($mergedData);
                     if ($mergedData) {
-                        $graphData = genratevsgraph($mergedData, 'Homework Given', 'Homework Submitted');
-                        $arr = $graphData; //array('Status' => "Success",'data' => $graphData);
+                        $arr = genratevsgraph($mergedData, 'Homework Given', 'Homework Submitted');
+                        
                     } else {
                         $arr = array("labels" => [], "datasets" => []);
                     }
@@ -820,10 +815,8 @@ class ReportGraph extends CI_Controller
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branch_id = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branch_id = $jwtData['branchID'];
                 }
                 if ($data = $this->ReportGraphModel->examweeklyReport($branch_id)) {
