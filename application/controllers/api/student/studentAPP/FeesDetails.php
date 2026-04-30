@@ -14,7 +14,7 @@ class FeesDetails extends CI_Controller
 
     public function index()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $todayDate =  Date("Y-m-d");
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
@@ -110,7 +110,7 @@ class FeesDetails extends CI_Controller
     }
     public function payOnlineShortByMonths()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));

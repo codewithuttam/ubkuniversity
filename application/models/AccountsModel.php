@@ -1090,7 +1090,6 @@ class AccountsModel extends CI_Model
         $this->db->where('transfer_certificate.student_id', $studentID);
         $this->db->join('students', 'students.id = transfer_certificate.student_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('settings', 'settings.fk_branchId = students.created_by');
         $this->db->join('fee_receipt_info', 'fee_receipt_info.fk_branchID = students.created_by');

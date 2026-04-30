@@ -721,13 +721,15 @@ class SuperAdmin extends CI_Controller
                 $uploadfile = $config['file_name'];
                 $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf';
                 $config['image_library'] = 'gd2';
-                $config['overwrite'] = TRUE;
-                $config['encrypt_name'] = FALSE;
-                $config['remove_spaces'] = FALSE;
+                $config['overwrite'] = true;
+                $config['encrypt_name'] = false;
+                $config['remove_spaces'] = false;
 
                 $this->load->library('upload', $config);
 
-                if (!is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+                if (!is_dir($config['upload_path'])){
+                    die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+                }
                 if (!$this->upload->do_upload('file')) {
                     echo "error";
                     die;
@@ -736,8 +738,8 @@ class SuperAdmin extends CI_Controller
                     $source_image = realpath($file_path . $uploadfile);
                     $config['image_library']   = 'gd2';
                     $config['source_image']    = $source_image;
-                    $config['create_thumb']    = TRUE;
-                    $config['maintain_ratio']  = FALSE;
+                    $config['create_thumb']    = true;
+                    $config['maintain_ratio']  = false;
                     $config['new_image']       =    $file_path . $time . $_FILES['file']['name'];
                     $config['thumb_marker']    = '';
                 }
@@ -852,10 +854,10 @@ class SuperAdmin extends CI_Controller
                 }
                 if ($data = $this->SuperAdminModel->getbranchData($adminID)) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
+                    $arr = array('Status' => "Success", 'data' => $data);
                 } else {
                     http_response_code('400');
-                    $arr = array('Status' => "failed", 'data' => [], 'msg' => 'No data found');
+                    $arr = array('Status' => "failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -1032,10 +1034,10 @@ class SuperAdmin extends CI_Controller
                 $branch_id = $this->input->get('branch_id');
                 if ($data = $this->CommonModel->getdatabyID('branch', array("branch_id" => $branch_id))) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, 'msg' => 'Here is your data');
+                    $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
                     http_response_code('400');
-                    $arr = array('Status' => "failed", 'data' => [], 'msg' => 'No data found');
+                    $arr = array('Status' => "failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -1688,9 +1690,7 @@ class SuperAdmin extends CI_Controller
                 if (empty($params['title']) || empty($params['description']) || empty($params['notify_to'])) {
                     $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
                 } else {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $id = $jwtData['ID'];
-
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
                     $userDetails = array(
                         'fk_branchID' => (isset($params['fk_branchID']) && !empty($params['fk_branchID'])) ? $params['fk_branchID'] : null,
                         'title' => $params['title'],

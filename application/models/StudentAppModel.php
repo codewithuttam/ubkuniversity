@@ -38,7 +38,6 @@ class StudentAppModel extends CI_Model
                 $this->db->from ('students');
                 $this->db->where('students.id',$userID);
                 $this->db->join('student_session', 'student_session.student_id = students.id');
-                $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
                 $this->db->join('classes', 'classes.id = student_session.class_id','left');
                 $this->db->join('sections', 'sections.id = student_session.section_id','left');
                 $query = $this->db->get();
@@ -59,7 +58,6 @@ class StudentAppModel extends CI_Model
         $this->db->from ('students');
         $this->db->where('students.id',$userID);
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id','left');
         $this->db->join('sections', 'sections.id = student_session.section_id','left');
         $query = $this->db->get();
@@ -81,7 +79,6 @@ class StudentAppModel extends CI_Model
                 $this->db->from ('students');
                 $this->db->where('students.id',$userID);
                 $this->db->join('student_session', 'student_session.student_id = students.id');
-                $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
                 $query = $this->db->get();
                 return $query->result_array();
             }else{

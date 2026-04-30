@@ -255,11 +255,9 @@ class ReportModel extends CI_Model
         $this->db->from('students');
         $this->db->where('students.created_by', $branchID);
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id', 'left');
         $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
         $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
-        // $this->db->join('categories', 'categories.id = students.category_id','left');
         if ($classID !== null) {
             $this->db->where('student_session.class_id', $classID);
         }
@@ -276,4 +274,4 @@ class ReportModel extends CI_Model
         }
     }
 }
-?>
+

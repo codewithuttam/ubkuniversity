@@ -236,7 +236,6 @@ class HomeworkModel extends CI_Model
         $this->db->from('homework_evaluation');
         $this->db->join('students', 'students.id = homework_evaluation.student_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id','left');
         $this->db->join('sections', 'sections.id = student_session.section_id','left');        
         $this->db->where('homework_evaluation.homework_id', $id);
@@ -253,12 +252,11 @@ class HomeworkModel extends CI_Model
         $this->db->join('homework', 'homework.id = homework_evaluation.homework_id');
         $this->db->join('students', 'students.id = homework_evaluation.student_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id','left');
-        $this->db->join('sections', 'sections.id = student_session.section_id','left');        
+        $this->db->join('sections', 'sections.id = student_session.section_id','left');
         $this->db->where('homework_evaluation.homework_id', $id);
         $query = $this->db->get();
-        $result = $query->num_rows();
+        $query->num_rows();
         return $query->result_array();
         
     }

@@ -2,37 +2,36 @@
   /*
 	Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 	© CODE COPY RIGHT: UBK INFOTCH PVT LTD
-	® ALL RIGHT RESERVED  
+	® ALL RIGHT RESERVED
 */
 if (!function_exists('withpagination')) {
 
 	function withpagination($table, $condition, $page, $perPage)
 	{
-		$CI = get_instance();
-		$CI->load->model('CommonModel');
-		$totalRows = $CI->CommonModel->fetch_all_table_RowCount($table, $condition);
+		$ci = get_instance();
+		$ci->load->model('CommonModel');
+		$totalRows = $ci->CommonModel->fetch_all_table_RowCount($table, $condition);
 		if ($totalRows > $perPage) {
 			$totalPages = ceil($totalRows / $perPage);
 		} else {
 			$totalPages = 1;
 		}
 		if ($totalRows == 0) {
-			$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+			 return array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 		} else {
 			if ($page <= 0 || $page > $totalPages) {
-				$arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+				return array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
 			} else {
 				$offset = ($page - 1) * $perPage;
-				if ($data = $CI->CommonModel->fetch_all_table_Pagination($table,  $condition, $perPage, $offset)) {
-					$arr = array(
+				if ($data = $ci->CommonModel->fetch_all_table_Pagination($table,  $condition, $perPage, $offset)) {
+					return array(
 						'Status' => "Success",
 						'data' => $data,
 						'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
 					);
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+					return array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
-				return $arr;
 			}
 		}
 	}

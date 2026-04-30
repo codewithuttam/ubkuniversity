@@ -483,7 +483,7 @@ class Public_data extends CI_Controller
     }
     public function getStudentFeesDetails($branchID, $student_id, $class, $academy_session_id)
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $todayDate = Date("Y-m-d");
 
         $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));

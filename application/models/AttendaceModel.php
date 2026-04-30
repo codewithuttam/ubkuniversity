@@ -40,7 +40,6 @@ class AttendaceModel extends CI_Model
         $this->db->distinct();
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->where('student_session.fk_createdby', $branchID);
         $this->db->where('student_session.section_id', $section_id);
         $this->db->where('student_session.session_id', $session_id);
@@ -65,7 +64,6 @@ class AttendaceModel extends CI_Model
         $this->db->distinct();
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->where('student_session.fk_createdby', $branchID);
         $this->db->where('student_session.fk_batch_id', $batchID);
 
@@ -80,7 +78,6 @@ class AttendaceModel extends CI_Model
         $this->db->from('students');
         $this->db->where('students.created_by', $branchID);
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->where('student_session.class_id', $class_id);
         $this->db->where('student_session.section_id', $section_id);
         $this->db->limit($perPage, $offset);
@@ -98,7 +95,6 @@ class AttendaceModel extends CI_Model
         $this->db->from('students');
         $this->db->where('students.created_by', $branchID);
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->where('student_session.fk_batch_id', $batchID);
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
@@ -541,7 +537,6 @@ class AttendaceModel extends CI_Model
     {
         $this->db->select('student_attendences.attendence_type_id,student_attendences.date as attendance_date,students.id as Student_id,attendence_type.type,attendence_type.short_type,student_attendences.intime,student_attendences.outtime');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
@@ -579,7 +574,6 @@ class AttendaceModel extends CI_Model
         students.roll_no
     ');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id');
         $this->db->join('attendence_type', 'attendence_type.id = student_attendences.attendence_type_id');
         $this->db->where('student_session.class_id', $class_id);
@@ -853,7 +847,6 @@ class AttendaceModel extends CI_Model
         $this->db->select('students.id as student_id,CONCAT(students.firstname, " ", students.lastname) as full_name ,student_session.id as student_session_id,students.roll_no');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         if ($section_id != '') {
             $this->db->join('sections', 'sections.id = student_session.section_id');
@@ -989,7 +982,6 @@ class AttendaceModel extends CI_Model
         $this->db->select('student_attendences.*,CONCAT(students.firstname, " ", students.lastname) as full_name, students.admission_no, student_sessions.date, students.roll_no');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id', 'inner');
         $this->db->where('students.id', $student_ID);
         $query = $this->db->get();
@@ -1353,7 +1345,6 @@ class AttendaceModel extends CI_Model
         $this->db->select('attendence_type_id,intime,outtime');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id', 'inner');
         $this->db->where('student_attendences.date', $attendance_date);
         $this->db->where('students.id', $student_ID);

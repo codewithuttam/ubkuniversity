@@ -43,19 +43,12 @@ if (!function_exists('jwt_validate_token')) {
         if ($token === null) {
             $token = jwt_get_authorization_header();
         }
-
-        //echo $token;exit;
         $payload = $CI->creatorjwt->DecodeToken($token);
-       
-
-
         foreach ($requiredClaims as $claim) {
             if (!array_key_exists($claim, $payload) || $payload[$claim] === '' || $payload[$claim] === null) {
                 throw new UnexpectedValueException('Missing required claim: ' . $claim);
             }
         }
-
-        //print_r( $payload);exit;
         return $payload;
     }
 }

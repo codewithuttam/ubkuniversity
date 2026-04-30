@@ -25,7 +25,7 @@ class FessStatement extends CI_Controller
     /*----------------------------------------DO NOT TOUCH TESTED OKAY-------------------------------------------------------*/
     public function index()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -83,7 +83,7 @@ class FessStatement extends CI_Controller
     }
     public function searchfeesByClassBatchDueDate()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -223,7 +223,7 @@ class FessStatement extends CI_Controller
     }
     public function getStudentFeesDetails()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -279,7 +279,9 @@ class FessStatement extends CI_Controller
                         $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         $payment_paid = $this->FeesCollectionModel->paymentHistoryFeesMasterSum($receipt['fees_receipt_id'], $branchID);
                         $total_paid = $payment_paid->total_paid;
+                        $total_discount = $payment_paid->total_discount;
                         $getPaidRecipt[$key]["total_paid_amount"] = $total_paid;
+                        $getPaidRecipt[$key]["fees_discount"] = $total_discount;
                         if (count($get_paid) > 0) {
                             $getPaidRecipt[$key]["children"] = $get_paid;
                         }
@@ -346,7 +348,7 @@ class FessStatement extends CI_Controller
     }
     public function studentLedger()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -380,7 +382,7 @@ class FessStatement extends CI_Controller
                     $upcoming_fees = $fees_helper->getstudentLedgerUpcomingReport($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
                     $upcoming_feescount = count($upcoming_fees);
                     if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id)) {
-                        $trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
+                        $trasport_fees = $fees_helper->getTransportFeesstudentLedger($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
                         foreach ($trasport_fees as $trasportFees) {
                             array_push($upcoming_fees, $trasportFees);
                         }
@@ -388,23 +390,23 @@ class FessStatement extends CI_Controller
                     /*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
                     $previousFeesArray = array();
                     if ($student_history = $this->FeesCollectionModel->student_history($student_id, $academy_session_id)) {
-                        foreach ($student_history as $key => $previous_session) {
+                        foreach ($student_history as  $previous_session) {
                             $previous_due = $fees_helper->getstudentLedgerUpcomingReport($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
                             if (count($previous_due) > 0) {
-                                foreach ($previous_due as $key => $pre_val) {
+                                foreach ($previous_due as $pre_val) {
                                     array_push($previousFeesArray, $pre_val);
                                 }
                             }
                         }
                     }
-                    foreach ($previousFeesArray as $key => $previous_fees_due) {
+                    foreach ($previousFeesArray as  $previous_fees_due) {
                         array_push($upcoming_fees, $previous_fees_due);
                     }
                     /*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
                     $payment_recipt_data = $this->FeesCollectionModel->getstudentLeadgerAdmissionDetails($student_id, $branchID);
                     $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
                     $paid_reciept = array();
-                    foreach ($getPaidRecipt as $key => $receipt) {
+                    foreach ($getPaidRecipt as  $receipt) {
                         $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         if (count($get_paid) > 0) {
@@ -800,7 +802,7 @@ class FessStatement extends CI_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
+                http_response_code('400');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }

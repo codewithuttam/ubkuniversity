@@ -18,7 +18,7 @@
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);    
+                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
                     if($jwtData['role'] == 'student')
                     {
                         $studentID = $jwtData['ID'];

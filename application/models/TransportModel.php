@@ -117,7 +117,6 @@ class TransportModel extends CI_Model
         $this->db->from ('student_transport_routes');
         $this->db->join('students', 'students.id = student_transport_routes.fk_student_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
         $this->db->join('transport_route', 'transport_route.id = student_transport_routes.fk_route_id');
@@ -169,7 +168,6 @@ class TransportModel extends CI_Model
         $this->db->from ('students');
         $this->db->where('students.created_by',$branchID);
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id','left');
         $this->db->join('transport_route', 'transport_route.id = student_transport_routes.fk_route_id','left');
         $this->db->join('classes', 'classes.id = student_session.class_id','left');
@@ -414,7 +412,6 @@ class TransportModel extends CI_Model
         $this->db->join('route_stoppage', 'route_stoppage.id = student_transport_routes.stop_id');
         $this->db->join('students', 'students.id = student_transport_routes.fk_student_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id','left');
         $this->db->join('transaction_transport', 'transaction_transport.student_route_id = student_transport_routes.id','left');
@@ -436,7 +433,6 @@ class TransportModel extends CI_Model
         $this->db->distinct();
         $this->db->select('students.id, students.firstname, students.lastname, students.father_name, students.guardian_phone, classes.class, sections.section, classes.id as class_id, sections.id as section_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
         $this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id');
@@ -469,10 +465,9 @@ class TransportModel extends CI_Model
 
     public function getTransportCollection($branchID, $offset, $perPage, $years_months_days, $class, $section_id)
     {
-         $this->db->distinct();
+        $this->db->distinct();
         $this->db->select('students.id, students.firstname, students.lastname, students.father_name, students.guardian_phone, classes.class, sections.section, classes.id as class_id, sections.id as section_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
         $this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id');
@@ -656,11 +651,9 @@ class TransportModel extends CI_Model
 
     public function studentDetailsByClassSection($class = '',$section = '',$student_id = '',$branchID=null,$academy_session_id=null)
     {
-        //$yearMonth = date("Y-m", strtotime($session_start));
          $this->db->distinct();
         $this->db->select('students.id as student_id, CONCAT(students.firstname, " ", students.lastname) as student_full_name,classes.class,classes.id as class_id,sections.section,sections.id as section_id,student_transport_routes.start_date,student_transport_routes.rootCost');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
         if($class!='')

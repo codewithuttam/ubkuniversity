@@ -480,10 +480,7 @@ class Student extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
-                   
                 $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, null, $active_session);
-            
-                     //echo $totalRows; exit;
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -496,7 +493,6 @@ class Student extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        //echo 111111; exit;
                         if ($data = $this->StudentModel->fetchstudenttableforList($branchID, $offset, $perPage, $classID, $sectionID, $key = null, $active_session)) {
                             http_response_code('200');
                             $arr = array(
@@ -870,10 +866,9 @@ class Student extends CI_Controller
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_update('students',array('is_active'=>'no'),array('id'=>$id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -967,16 +962,9 @@ class Student extends CI_Controller
         } else {
             try {
                 $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $params = json_decode(file_get_contents('php://input'), true);
-                //$params = $_POST;
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+               
                 $update = [
                     'steps' => 3,
                     'Profile_status' => 'Completed'
@@ -1011,12 +999,9 @@ class Student extends CI_Controller
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $params = json_decode(file_get_contents('php://input'), true);
-                //$params = $_POST;
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->StudentModel->getCourseofStudent($params['id'], $branchID)) {
@@ -1104,10 +1089,6 @@ class Student extends CI_Controller
             }
     }
 
-    public function guardianReport()
-    {
-    }
-
     public function studentHistory()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -1125,10 +1106,8 @@ class Student extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->StudentModel->getTotalstudentHistory($branchID, $section_id, $class_id, $session);

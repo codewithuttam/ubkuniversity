@@ -1,7 +1,7 @@
 <?php
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class Homework extends CI_Controller
+    class Homework extends MY_Controller
     {
         public function __construct()
         {
@@ -11,34 +11,29 @@
             $this->load->model('CommonModel');
 
         }
-
         public function homeworklist()
         {
-            $method = $this->input->server('REQUEST_METHOD');
-            if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            } else {
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                $header= $this->input->request_headers();
-                $table = 'homework';
+               $this->validateRequest('GET');
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                   $jwtData = $this->getJwtData();
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    $totalRows = $this->HomeworkModel->getTotalRows($table,$branchID,$studentID); 
+                    $page = $this->input->get('page');
+                    $perPage = $this->input->get('per_page');
+                    $totalRows = $this->HomeworkModel->getTotalRows('homework',$branchID,$studentID); 
                     $totalPages = ceil($totalRows / $perPage);
-                    $header= $this->input->request_headers();
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array(
-                            'Status' => "Failed",
-                            'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
-                        );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
+                    if ($totalRows == 0) {
+                        $this->response(200, NO_DATA_FOUND, []);
+                    }
+                    $totalPages = ceil($totalRows / $perPage);
+
+                    if ($page > $totalPages) {
+                        $this->response(400, INVALID_PAGE_NUMBER);
+                    }
+                    $offset = ($page - 1) * $perPage;
+                   
                         if($data = $this->HomeworkModel->fetchhomeworklist($studentID,$offset,$perPage))
-                        {    
+                        {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -52,7 +47,7 @@
                                 'msg' => NO_DATA_FOUND
                             );
                         }
-                    }
+                    
                 }
                 catch (Exception $e)
                 {
@@ -60,8 +55,14 @@
                 echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
                 }
                 echo json_encode($arr);
-            }
+            
         }
+
+
+
+
+
+
         public function gethomeworklistByClassSection()
         {
             $method = $this->input->server('REQUEST_METHOD');

@@ -4,7 +4,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
 ® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Assesment extends CI_Controller
 {
@@ -98,7 +98,7 @@ class Assesment extends CI_Controller
                     'fk_branchId' => $branchID,
                     'assessment_type' => $assessment_type,
                     'fk_exam_id' => $final_exam_id,
-                    'full_marks' => 30 //$assesment_full_marks
+                    'full_marks' => $assesment_full_marks
                 );
                 $this->CommonModel->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $final_exam_id));
                 if ($assessment_type == 'Exam_wise') {
@@ -348,8 +348,8 @@ class Assesment extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data1 = $this->CommonModel->data_remove('assesment', array("id" => $id))) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($this->CommonModel->data_remove('assesment', array("id" => $id))) {
                     if ($data2 = $this->CommonModel->data_remove('assesment_type', array("fk_assesment_id" => $id))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data2, "msg" => "Data deleted Successfully");

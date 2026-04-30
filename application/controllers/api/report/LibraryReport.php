@@ -21,7 +21,7 @@ class LibraryReport extends CI_Controller
     }
     public function libraryReport()
     {
-         $fees_helper = new Fees_helper();
+         $fees_helper = new Feeshelper();
         $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;

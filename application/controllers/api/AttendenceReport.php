@@ -614,7 +614,7 @@ class AttendenceReport extends CI_Controller
                                     'leavestatus' => true,
                                 )]
                             );
-                        } else if (weekdaysoff($attendance_date, $branchID)) {
+                        } elseif (weekdaysoff($attendance_date, $branchID)) {
                             $staffData[$staff_key]['monthly_data'][$key][] = array(
                                 'data_type' => 'array',
                                 'attendance_date' => $attendance_date,
@@ -624,7 +624,7 @@ class AttendenceReport extends CI_Controller
                                 )]
                             );
                         } 
-                        else if($this->StaffModel->holiday_date_check($branchID, $attendance_date, $sessionID)){
+                        elseif($this->StaffModel->holiday_date_check($branchID, $attendance_date, $sessionID)){
                             $staffData[$staff_key]['monthly_data'][$key][] = array(
                                 'attendance_date' => $attendance_date,
                                 'data' => [array(

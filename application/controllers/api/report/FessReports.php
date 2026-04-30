@@ -117,7 +117,7 @@ class FessReports extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
 
-                $fees_helper = new Fees_helper();
+                $fees_helper = new Feeshelper();
                 $academy_session_id = $this->input->get("session_id");
                 $class = $this->input->get("class");
                 $section = $this->input->get("section");

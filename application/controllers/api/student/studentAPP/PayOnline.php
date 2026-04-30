@@ -19,7 +19,7 @@ class PayOnline extends CI_Controller
     public function index()
     {
         //echo 11111; exit;
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $todayDate =  Date("Y-m-d");
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
@@ -113,7 +113,7 @@ class PayOnline extends CI_Controller
     }
     public function payOnlineShortByMonths()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $todayDate =  Date("Y-m-d");
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
@@ -250,7 +250,7 @@ class PayOnline extends CI_Controller
     /*---------------APP Fees short BY MONTH------------------------------*/
     public function payOnlineShortByMonths____()
     {
-        $fees_helper = new Fees_helper();
+        $fees_helper = new Feeshelper();
         $todayDate =  Date("Y-m-d");
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {

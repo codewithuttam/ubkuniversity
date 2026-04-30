@@ -11,8 +11,8 @@ if (!defined('BASEPATH')) {
 if (!function_exists('checkAuthBranchStaff')) {
     function checkAuthBranchStaff()
     {
-        $CI =& get_instance();
-        $CI->load->helper('jwt_auth');
+        $ci = & get_instance();
+        $ci->load->helper('jwt_auth');
 
         if (jwt_get_authorization_header() === null) {
             show_error('Authorization header missing', 401);

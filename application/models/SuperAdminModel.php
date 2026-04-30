@@ -126,7 +126,7 @@ class SuperAdminModel extends CI_Model
         if ($result > 0) {
             return false;
         } else {
-            $insert = $this->db->insert('admin', $userDetails);
+            $this->db->insert('admin', $userDetails);
             return $this->db->insert_id();
         }
     }
@@ -142,7 +142,7 @@ class SuperAdminModel extends CI_Model
             $this->db->set($userDetails);
             $this->db->where('id', $adminID);
             $this->db->update('admin');
-            return TRUE;
+            return true;
         } else {
             return false;
         }
@@ -158,7 +158,7 @@ class SuperAdminModel extends CI_Model
         $this->db->set($data);
         $this->db->where('id', $id);
         $this->db->update('admin');
-        return TRUE;
+        return true;
     }
 
 
@@ -214,8 +214,7 @@ class SuperAdminModel extends CI_Model
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {
-            $ids = array_column($query->result_array(), 'menu_id');
-            return $ids;
+            return array_column($query->result_array(), 'menu_id');
         } else {
             return false;
         }
@@ -227,11 +226,9 @@ class SuperAdminModel extends CI_Model
         $this->db->join('menus', 'menus.menu_id = admin_permission.menu_id');
         $this->db->where('admin_permission.fk_admin_id', $adminID);
         $query = $this->db->get();
-        // print_r($query->result_array());
         $result = $query->num_rows();
         if ($result > 0) {
-            $ids = array_column($query->result_array(), 'name');
-            return $ids;
+            return array_column($query->result_array(), 'name');
         } else {
             return false;
         }
@@ -289,7 +286,6 @@ class SuperAdminModel extends CI_Model
         $this->db->where('branch.fk_admin_id', $adminId);
         $this->db->where('students.is_active', 'yes');
         $query = $this->db->get();
-        // echo $this->db->last_query();exit;
         $result = $query->row_array();
 
         return $result['total'];
@@ -301,7 +297,6 @@ class SuperAdminModel extends CI_Model
         $this->db->select('COUNT(*) as total');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
-        $this->db->join('academy_years', 'academy_years.id = student_session.session_id');
         $this->db->where('students.created_by', $branchID);
         $this->db->where('student_session.session_id', $active_session);
         $this->db->where('students.is_active', 'yes');
@@ -394,7 +389,6 @@ class SuperAdminModel extends CI_Model
                 $date->modify('+' . $no_months_payments . ' month');
                 $previous_payment_date = $date->format('Y-m-d');
                 $this->db->update('branch', array('next_payment_date' => $previous_payment_date), array('branch_id' => $insert_array['fk_branchID']));
-                //print_r($data);exit;
                 $commission_percent = $data['admin_commission'];
                 if ($commission_percent != 0 || $commission_percent != null) {
                     $commission_amount = $insert_array['payment_amount'] * ($commission_percent / 100);
@@ -413,7 +407,7 @@ class SuperAdminModel extends CI_Model
                     );
                     $this->db->insert('paying_agent_commission', $insert_array);
                 }
-                if ($this->db->trans_status() === FALSE) {
+                if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
                 } else {
@@ -429,9 +423,7 @@ class SuperAdminModel extends CI_Model
         $this->db->where($condition);
         $this->db->from($table);
         $query = $this->db->get();
-        // echo $this->db->last_query(); exit;
         $result =  $query->result_array();
-
         if (count($result) > 0) {
             return true;
         } else {
@@ -445,7 +437,7 @@ class SuperAdminModel extends CI_Model
         if ($conditions !== null && !empty($conditions)) {
             if (is_array($conditions)) {
                 $this->db->where($conditions);
-            } else if (is_string($conditions)) {
+            } elseif (is_string($conditions)) {
                 $this->db->where($conditions);
             }
         }
@@ -518,7 +510,6 @@ class SuperAdminModel extends CI_Model
         $this->db->from('paying_monthly_payments');
         $this->db->join('monthly_payments_invoice', 'monthly_payments_invoice.fk_paying_monthly_id = paying_monthly_payments.id');
         $this->db->where('paying_monthly_payments.fk_branchID', $branch_id);
-        //$this->db->where('paying_monthly_payments.fk_admin_id', $adminid);
         $this->db->order_by('monthly_payments_invoice.monthly_schedule_payment_date', 'asc');
         $query = $this->db->get();
         $row = $query->num_rows();
@@ -543,12 +534,12 @@ class SuperAdminModel extends CI_Model
     {
 
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $payment_status = $params['payment_status'];
         $data = json_decode($params['data'], true);
         $notes = $params['notes'];
         $attchement = $params['attchement'];
-        foreach ($data as $key => $value) {
+        foreach ($data as  $value) {
             $id = $value['id'];
             $arr = array(
                 'status' => $payment_status,
@@ -560,7 +551,7 @@ class SuperAdminModel extends CI_Model
             $this->db->update('paying_agent_commission', $arr);
         }
 
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
