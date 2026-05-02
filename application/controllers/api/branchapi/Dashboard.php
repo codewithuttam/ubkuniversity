@@ -47,11 +47,11 @@ class Dashboard extends CI_Controller
                 }
                 $active_session_raw = isset($jwtData['active_session']) ? $jwtData['active_session'] : null;
                 $active_session = is_numeric($active_session_raw) ? intval($active_session_raw) : 0;
-                  $dashboard_data = $this->redislib->get('dashboard_data_'.$branchID);
-               if ($dashboard_data !== null) {
-                    http_response_code('200');
-                    echo $dashboard_data;
-                    } else {
+            //     $dashboard_data = $this->redislib->get('dashboard_data_'.$branchID);
+            //    if ($dashboard_data !== null) {
+            //         http_response_code('200');
+            //         echo $dashboard_data;
+            //         } else {
                         $data['student'] = $this->DashboardModel->gettotalstudent($branchID, $active_session);
                         $data['staff'] = $this->DashboardModel->gettotalstaff($branchID);
                         $data['teacher'] = $this->DashboardModel->gettotalteacher($branchID);
@@ -71,7 +71,7 @@ class Dashboard extends CI_Controller
                         $this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
                         http_response_code('200');
                         echo json_encode($data);
-                    }
+                    //}
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
