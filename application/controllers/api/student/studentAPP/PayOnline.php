@@ -18,97 +18,90 @@ class PayOnline extends MY_Controller
     }
     public function index()
     {
-        //echo 11111; exit;
         $fees_helper = new Feeshelper();
-        $todayDate =  Date("Y-m-d");
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            //print_r($params);exit;
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                $branchID = $jwtData['branchID'];
-                $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
-                $settings = $this->CommonModel->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
-                $student_id = $jwtData['ID'];
-                $searchDate = date('Y-m-d');
-                $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
-                $class = $getStudentinformation[0]['class_id'];
-                $academy_session_id = $params['session_id'];
-                if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
-                    $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
-                } else {
-                    $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
-                    $session_end = $session_details[0]['end_date'];
-                    $upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
-                    $upcoming_feescount = count($upcoming_fees);
-                    if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id)) {
-                        $trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
-                        foreach ($trasport_fees as $trasportFees) {
-                            array_push($upcoming_fees, $trasportFees);
-                        }
-                    }
-                    $getStudentFeesDetailsData = $this->FeesCollectionModel->getStudentFeesDetails($branchID, $student_id);
-                    $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID, $academy_session_id);
-                    $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                    $getStudentFeesDetails = array();
-                    foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
-                        if ($emidata['status'] == 'due') {
-                            if ($todayDate > $emidata['emi_date']) {
-                                $datetime1 = new DateTime($todayDate);
-                                $datetime2 = new DateTime($emidata['emi_date']);
 
-                                $difference = $datetime1->diff($datetime2);
-                                $nodays = $difference->days;
-                                if ($latedata > 0) {
-                                    $late_fine = $latedata[0]['fine_type'];
-                                    $fine_amount = $latedata[0]['fine_amount'];
-                                    $emidata['late_fine'] = $nodays * $fine_amount;
-                                }
-                            } else {
-
-                                $emidata['late_fine'] = 0;
-                            }
-                        } else {
-                            $emidata['late_fine'] = 0;
-                        }
-                        array_push($getStudentFeesDetails, $emidata);
-                    }
-
-                    $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
-
-                    foreach ($getPaidRecipt as $key => $receipt) {
-                        $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-                        $getPaidRecipt[$key]["children"] = $get_paid;
-                        if (count($getFeesTrasportPaid) > 0) {
-                            $traportFess = true;
-                            foreach ($getFeesTrasportPaid as $transportfess) {
-                                array_push($getPaidRecipt[$key]["children"], $transportfess);
-                            }
-                        }
-                    }
-                    usort($upcoming_fees, function ($a, $b) {
-                        return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
-                    });
-                    if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $upcoming_fees, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data, 'receipt_info' => $receipt_info, 'settings' => $settings);
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "failed", 'message' => "No Data Found");
+        $this->validateRequest('POST');
+        $params   = json_decode(file_get_contents('php://input'), true);
+        try {
+            $todayDate =  Date("Y-m-d");
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
+            $settings = $this->CommonModel->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
+            $student_id = $jwtData['ID'];
+            $searchDate = date('Y-m-d');
+            $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
+            $class = $getStudentinformation[0]['class_id'];
+            $academy_session_id = $params['session_id'];
+            if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
+                $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
+            } else {
+                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                $session_end = $session_details[0]['end_date'];
+                $upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
+                $upcoming_feescount = count($upcoming_fees);
+                if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id)) {
+                    $trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
+                    foreach ($trasport_fees as $trasportFees) {
+                        array_push($upcoming_fees, $trasportFees);
                     }
                 }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                $getStudentFeesDetailsData = $this->FeesCollectionModel->getStudentFeesDetails($branchID, $student_id);
+                $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID, $academy_session_id);
+                $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                $getStudentFeesDetails = array();
+                foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
+                    if ($emidata['status'] == 'due') {
+                        if ($todayDate > $emidata['emi_date']) {
+                            $datetime1 = new DateTime($todayDate);
+                            $datetime2 = new DateTime($emidata['emi_date']);
+
+                            $difference = $datetime1->diff($datetime2);
+                            $nodays = $difference->days;
+                            if ($latedata > 0) {
+                                $late_fine = $latedata[0]['fine_type'];
+                                $fine_amount = $latedata[0]['fine_amount'];
+                                $emidata['late_fine'] = $nodays * $fine_amount;
+                            }
+                        } else {
+
+                            $emidata['late_fine'] = 0;
+                        }
+                    } else {
+                        $emidata['late_fine'] = 0;
+                    }
+                    array_push($getStudentFeesDetails, $emidata);
+                }
+
+                $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
+
+                foreach ($getPaidRecipt as $key => $receipt) {
+                    $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+                    $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+                    $getPaidRecipt[$key]["children"] = $get_paid;
+                    if (count($getFeesTrasportPaid) > 0) {
+                        $traportFess = true;
+                        foreach ($getFeesTrasportPaid as $transportfess) {
+                            array_push($getPaidRecipt[$key]["children"], $transportfess);
+                        }
+                    }
+                }
+                usort($upcoming_fees, function ($a, $b) {
+                    return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
+                });
+                if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $upcoming_fees, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data, 'receipt_info' => $receipt_info, 'settings' => $settings);
+                } else {
+                    http_response_code('400');
+                    $arr = array('Status' => "failed", 'message' => "No Data Found");
+                }
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
     public function payOnlineShortByMonths()
@@ -124,7 +117,7 @@ class PayOnline extends MY_Controller
             //print_r($params);exit;
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $settings = $this->CommonModel->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
@@ -260,7 +253,7 @@ class PayOnline extends MY_Controller
             $params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -299,7 +292,7 @@ class PayOnline extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -335,7 +328,7 @@ class PayOnline extends MY_Controller
                         echo json_encode($arr);
                         exit;
                     } else {
-                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id,$active_session);
+                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                         $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
                         if (count($getFeesTrasportPaid) > 0) {
                             $arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory' => $paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
@@ -452,7 +445,7 @@ class PayOnline extends MY_Controller
             $clientTxnId = $postData['clientTxnId'];
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $student_id = $jwtData['ID'];
                 $payment_type = 'online';

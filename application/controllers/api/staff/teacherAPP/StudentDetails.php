@@ -24,102 +24,83 @@ class StudentDetails extends MY_Controller
     }
     public function studentsearchbyClassSection()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $classID = $this->input->get('class_id');
-            $sectionID = $this->input->get('section_id');
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $data = $this->StudentModel->studentsearchbyClassSection($classID, $sectionID, $branchID);
-                if ($data) {
-                    $arr = array('Status' => "Success", 'data' => $data,);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found.");
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+        $this->validateRequest('GET');
+        $classID = $this->input->get('class_id');
+        $sectionID = $this->input->get('section_id');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            $data = $this->StudentModel->studentsearchbyClassSection($classID, $sectionID, $branchID);
+            if ($data) {
+                $arr = array('Status' => "Success", 'data' => $data,);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found.");
+            }
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            exit;
         }
+        echo json_encode($arr);
     }
     public function sessiondropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-                 try {
-                    $header = $this->input->request_headers();
-                  $jwtData = $this->getJwtData();
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $data = $this->StudentModel->sessiondropdown( $branchID);
-                    echo json_encode($data);
-                } catch (Exception $e) {
-                    http_response_code(401);
-                    echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                    exit;
-                }
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+            $data = $this->StudentModel->sessiondropdown($branchID);
+            echo json_encode($data);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            exit;
+        }
     }
     public function promotestudent()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-                 try {
-                    $header = $this->input->request_headers();
-                  $jwtData = $this->getJwtData();
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                        $params = json_decode(file_get_contents('php://input'), true);
-                        $session_id = $params['session_id'];
-                        $class_id = $params['class_id'];
-                        $students = $params['students'];
-                        if(empty($session_id) || empty($class_id) || empty($students)){
-                            http_response_code('200');
-                            $arr = array('Status' => "failed", 'data' => [], "msg" => "Please fill all the fields.");
-                            echo json_encode($arr);
-                            exit;
-                        }else{
-                                if($this->StudentModel->promotestudent($session_id, $class_id, $students,$branchID)){
-                                    http_response_code('200');
-                                    $arr = array('Status' => "success",'success'=>true, 'data' => [], "msg" => "Student Promoted Successfully.");
-                                    echo json_encode($arr);
-                                    exit;
-                                }else{
-                                    http_response_code('200');
-                                    $arr = array('Status' => "failed", 'success'=>false, 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
-                                    echo json_encode($arr);
-                                    exit;
-                                }
-
-                        }
-
-
-
-                } catch (Exception $e) {
-                    http_response_code(401);
-                    echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $params = json_decode(file_get_contents('php://input'), true);
+            $session_id = $params['session_id'];
+            $class_id = $params['class_id'];
+            $students = $params['students'];
+            if (empty($session_id) || empty($class_id) || empty($students)) {
+                http_response_code('200');
+                $arr = array('Status' => "failed", 'data' => [], "msg" => "Please fill all the fields.");
+                echo json_encode($arr);
+                exit;
+            } else {
+                if ($this->StudentModel->promotestudent($session_id, $class_id, $students, $branchID)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "success", 'success' => true, 'data' => [], "msg" => "Student Promoted Successfully.");
+                    echo json_encode($arr);
+                    exit;
+                } else {
+                    http_response_code('200');
+                    $arr = array('Status' => "failed", 'success' => false, 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+                    echo json_encode($arr);
                     exit;
                 }
             }
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            exit;
+        }
     }
 }

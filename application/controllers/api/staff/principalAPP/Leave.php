@@ -26,13 +26,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         
     public function leaverequestTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+         $this->validateRequest('GET');
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            $header= $this->input->request_headers();
             try {
               $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
@@ -82,7 +78,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
         public function approveleaveRequest()
     {

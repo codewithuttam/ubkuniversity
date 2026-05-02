@@ -22,13 +22,9 @@ if (!defined('BASEPATH')) {
 
         public function index()
         {
-            $method = $this->input->server('REQUEST_METHOD');
-            if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-            } else {
-                $header= $this->input->request_headers();
+            $this->validateRequest('GET');
                 try{
-                  $jwtData = $this->getJwtData();    
+                  $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page'); 
@@ -49,8 +45,7 @@ if (!defined('BASEPATH')) {
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            $header = $this->input->request_headers();
-                            if($data = $this->NotificationModel->getStaffnoticelist($branchID,$offset,$perPage)){    
+                            if($data = $this->NotificationModel->getStaffnoticelist($branchID,$offset,$perPage)){
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
@@ -68,7 +63,7 @@ if (!defined('BASEPATH')) {
                     http_response_code('401');
                     echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
                 }
-            }
+            
             echo json_encode($arr);exit;
         }
     }

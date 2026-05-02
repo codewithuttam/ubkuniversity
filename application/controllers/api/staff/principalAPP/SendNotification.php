@@ -21,169 +21,154 @@ class SendNotification extends MY_Controller
         $this->load->helper('notification_helper');
         $this->load->model('CommonModel');
     }
-        public function index()
+    public function index()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'principal') {
-                    $params = json_decode(file_get_contents('php://input'), true);
-                    $role =  $params['role'];
-                    if ($role == '') {
-                        $visible_staff = 'no';
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'principal') {
+                $params = json_decode(file_get_contents('php://input'), true);
+                $role =  $params['role'];
+                if ($role == '') {
+                    $visible_staff = 'no';
+                } else {
+                    $visible_staff = 'yes';
+                }
+                $id = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
+                if ($params !== null) {
+                    if (empty($params['title']) || empty($params['message']) || empty($params['publish_date'])) {
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
                     } else {
-                        $visible_staff = 'yes';
-                    }
-                    $ID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    if ($params !== null) {
-                        if (empty($params['title']) || empty($params['message']) || empty($params['publish_date'])) {
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
-                        } else {
-                            $publishDate = $params['publish_date'];
-                            $currentDate = date('Y-m-d');
-                            if ($publishDate < $currentDate) {
+                        $publishDate = $params['publish_date'];
+                        $currentDate = date('Y-m-d');
+                        if ($publishDate < $currentDate) {
+                            http_response_code('200');
+                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter a right publish date");
+                            echo json_encode($arr);
+                            exit;
+                        }
+
+                        $visible_parent = $params['visible_student'];
+                        $title = $params['title'];
+                        $message = $params['message'];
+                        $student_visible = 'no';
+
+                        if ($visible_parent == "yes") {
+                            $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
+                            foreach ($student_token as $s_token) {
+                                pushnotificationCommunication($title, $message, $s_token, 'NoticeBoard', $branchID);
+                            }
+                            $student_visible = 'yes';
+                        }
+
+                        $status = false;
+                        $notficationData = array(
+                            "title" => $title,
+                            "message" => $params['message'],
+                            "publish_date" => $params['publish_date'],
+                            "date" => $params['date'],
+                            "visible_student" => $student_visible,
+                            "visible_staff" => $visible_staff,
+                            "visible_parent" =>  $params['visible_parent'],
+                            "created_by" => $branchID,
+                            "created_id" => $id,
+                            "is_active" => "yes"
+                        );
+                        if ($notificationID = $this->CommonModel->data_insert('notices', $notficationData)) {
+                            $status = true;
+                            if ($visible_staff === "yes") {
+                                foreach ($params['role'] as $value) {
+                                    $roledata = array(
+                                        'notices_id' => $notificationID,
+                                        'role_id' => $value,
+                                        'is_active' => 1
+                                    );
+                                    if ($this->CommonModel->data_insert('notification_roles', $roledata)) {
+                                        $status = true;
+                                    }
+                                }
+                                if (count($params['role']) > 0) {
+                                    $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $params['role']);
+                                    if (count($staff_token) > 0) {
+                                        foreach ($staff_token as $f_token) {
+                                            pushnotificationCommunication($title, $message, $f_token, 'NoticeBoard', $branchID);
+                                        }
+                                    }
+                                }
+                            }
+                            if ($status) {
                                 http_response_code('200');
-                                $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter a right publish date");
+                                $arr = array('Status' => "Success", 'data' => [$params], "msg" => "Notification send successfully");
                                 echo json_encode($arr);
                                 exit;
-                            }
-
-                            $visible_parent = $params['visible_student'];
-                            $title = $params['title'];
-                            $message = $params['message'];
-                            $student_visible = 'no';
-
-                                if ($visible_parent == "yes") {
-                                    $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                                    foreach($student_token as $s_token)
-                                    {
-                                         pushnotificationCommunication($title, $message, $s_token, 'NoticeBoard', $branchID);
-                                    }
-                                    $student_visible = 'yes';
-                                }
-                            
-                            $status = false;
-                            $notficationData = array(
-                                "title" => $title,
-                                "message" => $params['message'],
-                                "publish_date" => $params['publish_date'],
-                                "date" =>$params['date'],
-                                "visible_student" => $student_visible,
-                                "visible_staff" => $visible_staff,
-                                "visible_parent" =>  $params['visible_parent'],
-                                "created_by" => $branchID,
-                                "created_id" => $ID,
-                                "is_active" => "yes"
-                            );
-                            if ($notificationID = $this->CommonModel->data_insert('notices', $notficationData)) {
-                                $status = true;
-                                if ($visible_staff === "yes") {
-                                    foreach ($params['role'] as $value) {
-                                        $roledata = array(
-                                            'notices_id' => $notificationID,
-                                            'role_id' => $value,
-                                            'is_active' => 1
-                                        );
-                                        if ($this->CommonModel->data_insert('notification_roles', $roledata)) {
-                                            $status = true;
-                                        }
-                                    }
-                                        if (count($params['role']) > 0) {
-                                            $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $params['role']);
-                                            if (count($staff_token) > 0) {
-                                                foreach($staff_token as $f_token)
-                                                {
-                                                     pushnotificationCommunication($title, $message, $f_token, 'NoticeBoard', $branchID);
-                                                }
-                                            
-                                            }
-                                        }
-                                        
-                                }
-                                if ($status) {
-                                    http_response_code('200');
-                                    $arr = array('Status' => "Success", 'data' => [$params], "msg" => "Notification send successfully");
-                                    echo json_encode($arr);
-                                    exit;
-                                } else {
-                                    http_response_code('400');
-                                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry please try again");
-                                }
                             } else {
                                 http_response_code('400');
                                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry please try again");
                             }
+                        } else {
+                            http_response_code('400');
+                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry please try again");
                         }
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
                     }
                 } else {
-                    http_response_code(401);
-                    $arr = array('Status' => "failed", 'msg' => 'Try To unauthorized Access');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+            } else {
+                http_response_code(401);
+                $arr = array('Status' => "failed", 'msg' => 'Try To unauthorized Access');
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+        echo json_encode($arr);
     }
 
     public function noticeTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+       $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $totalRows = $this->CommonModel->fetch_all_table_RowCount('notices', array("created_id" => $branchID));
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $totalRows = $this->CommonModel->fetch_all_table_RowCount('notices', array("created_id" => $branchID));
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->NotificationModel->getNoticeTable($staffID, $offset, $perPage)) {
+                        http_response_code('200');
                         $arr = array(
-                            'Status' => "Failed",
-                            'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                         );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($data = $this->NotificationModel->getNoticeTable($staffID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            exit;
         }
+        echo json_encode($arr);
     }
 }

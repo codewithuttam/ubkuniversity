@@ -1,4 +1,4 @@
-<?php 
+<?php
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
@@ -7,179 +7,143 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
 ® ALL RIGHT RESERVED
 */
-    require_once APPPATH . '/libraries/CreatorJwt.php';
- 
-    class PrincipalDashboard extends MY_Controller
+require_once APPPATH . '/libraries/CreatorJwt.php';
+
+class PrincipalDashboard extends MY_Controller
+{
+    public function __construct()
     {
-        public function __construct()
-        {
-            parent::__construct();
-            $this->objOfJwt = new CreatorJwt();
-            $this->load->model('DashboardModel');
-            $this->load->helper('Main_helper');
-            $this->load->model('CommonModel');
-            $this->load->model('StaffModel');
-            $this->load->model('StoreModel');
-
-        }
-
-        public function index()
-        {
-            $method = $this->input->server('REQUEST_METHOD');
-            if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            } else {
-                $header= $this->input->request_headers();
-                try{
-                    $data = array();
-                  $jwtData = $this->getJwtData();
-                    $branchID = $jwtData['branchID'];
-                    $active_session = $jwtData['active_session'];
-                    $data['student'] = $this->DashboardModel->gettotalstudent($branchID,$active_session);
-                    $data['staff'] = $this->DashboardModel->gettotalstaff($branchID);
-                    $data['student_present'] = $this->DashboardModel->todayattendenceCount($branchID);
-                    $data['teacher_present'] = $this->DashboardModel->teacherAttendanceCount($branchID,$teacher = 3);
-                    $data['staff_present'] = $this->DashboardModel->teacherAttendanceCount($branchID);
-                    http_response_code('200');
-                    $arr = array('Status' => "Success",'data' => $data);
-                }
-                catch (Exception $e){
-                    http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-                }
-                echo json_encode($arr);
-            }
-        }
-
-        public function incomeVSexpenseBarChartforBranch()
-        {
-
-            $method = $this->input->server('REQUEST_METHOD');
-            if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-            } else {
-                try
-                {
-                    $header= $this->input->request_headers();
-                  $jwtData = $this->getJwtData();
-                    if($jwtData['role'] == 'principal')
-                    {
-                        $branch_id = $jwtData['branchID'];
-                        $totalIncome = $this->DashboardModel->getIncomeAndFeeCollectionForBranch($branch_id);
-                        $totalExpense = $this->DashboardModel->getExpenseForBranch($branch_id);
-                        $mergedData = [];
-                        foreach ($totalIncome as $item) {
-                            $month = $item['month'];
-                            $mergedData[$month] = ['month' => $month, 'issue_books' => $item['issue_books'], 'return_books' => "0"];
-                        }
-
-                        foreach ($totalExpense as $item) {
-                            $month = $item['month'];
-                            if (isset($mergedData[$month])) {
-                                $mergedData[$month]['return_books'] = $item['return_books'];
-                            } else {
-                                $mergedData[$month] = ['month' => $month, 'issue_books' => "0" ,'return_books' => $item['return_books']];
-                            }
-                        }
-                        $mergedData = array_values($mergedData);
-                        if($mergedData)
-                        {
-                            $graphData= genratevsgraphApp($mergedData,'Income','Expense');
-                            $arr = array('Status' => "Success", 'data' =>$graphData);
-                        } 
-                        else {
-                            $arr = array( "labels" => [], "datasets" => []);
-                        }
-                    }else{
-                        $arr = array('Status' => "Failed","msg" => "Try to Unauthorized Access");
-                    }
-                }
-                catch (Exception $e)
-                {
-                    http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-                }
-                echo json_encode($arr);
-            }
-        }
-
-        public function getPrinipalProfile()
-        {
-            $method = $this->input->server('REQUEST_METHOD');
-            if($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-            } else {
-                $header= $this->input->request_headers();
-                try
-                {
-                  $jwtData = $this->getJwtData();
-                    $staff_id = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    if($data = $this->StaffModel->getstaffdetails1($staff_id,$branchID))
-                    {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success",'data' => $data,);
-                    } else {
-                        $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
-                    }
-                    echo json_encode($arr);exit;
-                }
-                catch (Exception $e)
-                {
-                    http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-                }
-            }
-        }
-        public function list_product()
-        {
-            $method = $this->input->server('REQUEST_METHOD');
-            if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-            } else {
-                $header= $this->input->request_headers();
-                try {
-                  $jwtData = $this->getJwtData();
-                    $branchID = $jwtData['branchID'];
-                    if($data = $this->StoreModel->list_product($branchID))
-                    {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success",'data' => $data);
-                    } else {
-                        $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
-                    }
-                }
-                catch (Exception $e){
-                    http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-                }
-                echo json_encode($arr);
-            }
-        }
-        public function approve_product()
-        {
-            $method = $this->input->server('REQUEST_METHOD');
-            if ($method != 'POST') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-            } else {
-                $params   = json_decode(file_get_contents('php://input'), true);
-                $header= $this->input->request_headers();
-                try {
-                    $this->objOfJwt->DecodeToken($header['authorization']);
-                    if($this->StoreModel->approve_product($params))
-                    {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success",'msg' => "Product approved successfully.");
-                    } else {
-                        $arr = array('Status' => "Failed",'msg' => NO_DATA_FOUND);
-                    }
-                }
-                catch (Exception $e){
-                    http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-                }
-                echo json_encode($arr);
-            }
-        }
+        parent::__construct();
+        $this->objOfJwt = new CreatorJwt();
+        $this->load->model('DashboardModel');
+        $this->load->helper('Main_helper');
+        $this->load->model('CommonModel');
+        $this->load->model('StaffModel');
+        $this->load->model('StoreModel');
     }
 
+    public function index()
+    {
+        $this->validateRequest('GET');
+        try {
+            $data = array();
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $active_session = $jwtData['active_session'];
+            $data['student'] = $this->DashboardModel->gettotalstudent($branchID, $active_session);
+            $data['staff'] = $this->DashboardModel->gettotalstaff($branchID);
+            $data['student_present'] = $this->DashboardModel->todayattendenceCount($branchID);
+            $data['teacher_present'] = $this->DashboardModel->teacherAttendanceCount($branchID, $teacher = 3);
+            $data['staff_present'] = $this->DashboardModel->teacherAttendanceCount($branchID);
+            http_response_code('200');
+            $arr = array('Status' => "Success", 'data' => $data);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+        echo json_encode($arr);
+    }
+
+    public function incomeVSexpenseBarChartforBranch()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'principal') {
+                $branch_id = $jwtData['branchID'];
+                $totalIncome = $this->DashboardModel->getIncomeAndFeeCollectionForBranch($branch_id);
+                $totalExpense = $this->DashboardModel->getExpenseForBranch($branch_id);
+                $mergedData = [];
+                foreach ($totalIncome as $item) {
+                    $month = $item['month'];
+                    $mergedData[$month] = ['month' => $month, 'issue_books' => $item['issue_books'], 'return_books' => "0"];
+                }
+
+                foreach ($totalExpense as $item) {
+                    $month = $item['month'];
+                    if (isset($mergedData[$month])) {
+                        $mergedData[$month]['return_books'] = $item['return_books'];
+                    } else {
+                        $mergedData[$month] = ['month' => $month, 'issue_books' => "0", 'return_books' => $item['return_books']];
+                    }
+                }
+                $mergedData = array_values($mergedData);
+                if ($mergedData) {
+                    $graphData = genratevsgraphApp($mergedData, 'Income', 'Expense');
+                    $arr = array('Status' => "Success", 'data' => $graphData);
+                } else {
+                    $arr = array("labels" => [], "datasets" => []);
+                }
+            } else {
+                $arr = array('Status' => "Failed", "msg" => "Try to Unauthorized Access");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+        echo json_encode($arr);
+    }
+
+    public function getPrinipalProfile()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $staff_id = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->StaffModel->getstaffdetails1($staff_id, $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data,);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            }
+            echo json_encode($arr);
+            exit;
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+    }
+    public function list_product()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->StoreModel->list_product($branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+        echo json_encode($arr);
+    }
+    public function approve_product()
+    {
+        $this->validateRequest('POST');
+        $params   = json_decode(file_get_contents('php://input'), true);
+        $header = $this->input->request_headers();
+        try {
+            $this->objOfJwt->DecodeToken($header['authorization']);
+            if ($this->StoreModel->approve_product($params)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'msg' => "Product approved successfully.");
+            } else {
+                $arr = array('Status' => "Failed", 'msg' => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+        echo json_encode($arr);
+    }
+}

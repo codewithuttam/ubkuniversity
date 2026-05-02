@@ -1,48 +1,42 @@
 <?php
-    require_once APPPATH . '/libraries/CreatorJwt.php';
-    class StudentBasicDetails extends MY_Controller
+require_once APPPATH . '/libraries/CreatorJwt.php';
+class StudentBasicDetails extends MY_Controller
+{
+    public function __construct()
     {
-        public function __construct()
-        {
-            parent::__construct();
-            $this->objOfJwt = new CreatorJwt();
-            $this->load->model('CommonModel');
-            $this->load->model('StudentModel');
-            $this->load->model('StudentAppModel');
-            $this->load->helper('main_helper');
-        }
+        parent::__construct();
+        $this->objOfJwt = new CreatorJwt();
+        $this->load->model('CommonModel');
+        $this->load->model('StudentModel');
+        $this->load->model('StudentAppModel');
+        $this->load->helper('main_helper');
+    }
 
     public function getTermsandCondition()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'student') {
-                    $branchID = $jwtData['branchID'];
-                    if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'terms_condition')) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data,);
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                    }
-                    echo json_encode($arr);
-                    exit;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'student') {
+                $branchID = $jwtData['branchID'];
+                if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'terms_condition')) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
-                    http_response_code('401');
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => TRY_TO_UNAUTHORIZED_ACCESS);
-                    echo json_encode($arr);
-                    exit;
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
-            } catch (Exception $e) {
+                echo json_encode($arr);
+                exit;
+            } else {
                 http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => TRY_TO_UNAUTHORIZED_ACCESS);
+                echo json_encode($arr);
                 exit;
             }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 
@@ -55,7 +49,7 @@
         } else {
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $params = json_decode(file_get_contents('php://input'), true);
@@ -101,7 +95,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -136,7 +130,7 @@
         } else {
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $branchID = $jwtData['branchID'];
                     if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'about_us')) {
@@ -170,7 +164,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -205,7 +199,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     if ($data = $this->CommonModel->fetch_all_table_new('syllabus', array("subject_id" => $params['subject_id']))) {
                         http_response_code('200');
@@ -239,7 +233,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -276,7 +270,7 @@
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
-         }else{
+        } else {
 
             try {
                 $authorization = $this->input->request_headers('authorization');
@@ -288,19 +282,17 @@
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                 $student_id= $this->input->get('student_id');
-                if($all_sibling=$this->StudentModel->siblingList($student_id))
-                {
-                    if(count($all_sibling)==1)
-                    {
-                        $data=$this->StudentModel->siblingList($all_sibling[0]['student_id']);
-                        $all_sibling= array_merge($all_sibling,$data);
-                    }         
-                   $arr = array(
-                                'Status' => "Success",
-                                'data' => $all_sibling
-                            );
-                }else{
+                $student_id = $this->input->get('student_id');
+                if ($all_sibling = $this->StudentModel->siblingList($student_id)) {
+                    if (count($all_sibling) == 1) {
+                        $data = $this->StudentModel->siblingList($all_sibling[0]['student_id']);
+                        $all_sibling = array_merge($all_sibling, $data);
+                    }
+                    $arr = array(
+                        'Status' => "Success",
+                        'data' => $all_sibling
+                    );
+                } else {
                     $arr = array(
                         'Status' => "Failed",
                         'data' => []
@@ -313,18 +305,17 @@
             }
             echo json_encode($arr);
         }
-
-       }
+    }
     public function studentSiblingLogin()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
-         }else{
+        } else {
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -333,9 +324,8 @@
                     $branchID = $jwtData['branchID'];
                 }
                 $params = json_decode(file_get_contents('php://input'), true);
-                 $student_id= $params['student_id'];
-                if($data=$this->StudentAppModel->studentSiblingLogin($student_id))
-                {
+                $student_id = $params['student_id'];
+                if ($data = $this->StudentAppModel->studentSiblingLogin($student_id)) {
                     $studentID = $data[0]['student_id'];
                     $branchID = $data[0]['fk_createdby'];
                     $tokenData['uniqueId'] = $studentID;
@@ -350,12 +340,11 @@
                         'authToken' => $jwtToken,
                         "msg" => "Login Successful"
                     );
-
-                }else{
+                } else {
                     $arr = array(
-                                'Status' => "Failed",
-                                'data' => []
-                            );
+                        'Status' => "Failed",
+                        'data' => []
+                    );
                 }
             } catch (Exception $e) {
                 http_response_code(401);
@@ -364,8 +353,5 @@
             }
             echo json_encode($arr);
         }
-
-       }
-
     }
-?>
+}

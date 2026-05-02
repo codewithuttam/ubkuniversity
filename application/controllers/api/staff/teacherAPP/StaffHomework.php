@@ -21,102 +21,91 @@ class StaffHomework extends MY_Controller
     }
     public function addHomework()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $params   = json_decode(file_get_contents('php://input'), true);
-              $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
-                } else {
-                    $data = array(
-                        'title' => $params['title'],
-                        'class_id' => $params['class_id'],
-                        'section_id' => $params['section_id'],
-                        'subject_id' => $params['sub_id'],
-                        'submit_date' => $params['submission_date'],
-                        'homework_date' => $params['homew_date'],
-                        'staff_id' => $staffID,
-                        'description' => $params['description'],
-                        'created_by' => $branchID,
-                        'create_date' => date('Y-m-d'),
-                        'document' => $params['file'],
-                        'status' => $params['status'],
-                    );
-                    if ($result = $this->CommonModel->data_insert('homework', $data)) {
-                        $class_id = $params['class_id'];
-                        $section_ids = $params['section_id'];
-                        $title = $params['title'];
-                        $message = $params['description'];
-                        $student_token = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
-                        $push_notification_data = [];
-                        if (count($student_token) > 0) {
-                            $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
-                        }
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL, 'notification_data' => $push_notification_data);
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+        $this->validateRequest('POST');
+        try {
+            $params   = json_decode(file_get_contents('php://input'), true);
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
+            } else {
+                $data = array(
+                    'title' => $params['title'],
+                    'class_id' => $params['class_id'],
+                    'section_id' => $params['section_id'],
+                    'subject_id' => $params['sub_id'],
+                    'submit_date' => $params['submission_date'],
+                    'homework_date' => $params['homew_date'],
+                    'staff_id' => $staffID,
+                    'description' => $params['description'],
+                    'created_by' => $branchID,
+                    'create_date' => date('Y-m-d'),
+                    'document' => $params['file'],
+                    'status' => $params['status'],
+                );
+                if ($result = $this->CommonModel->data_insert('homework', $data)) {
+                    $class_id = $params['class_id'];
+                    $section_ids = $params['section_id'];
+                    $title = $params['title'];
+                    $message = $params['description'];
+                    $student_token = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
+                    $push_notification_data = [];
+                    if (count($student_token) > 0) {
+                        $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
                     }
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL, 'notification_data' => $push_notification_data);
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 
     public function updateHomework()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('POST');
+        try {
             $params   = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
             if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
                 $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
-                try {
-                  $jwtData = $this->getJwtData();
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    $data = array(
-                        'title' => $params['title'],
-                        'class_id' => $params['class_id'],
-                        'section_id' => $params['section_id'],
-                        'subject_id' => $params['sub_id'],
-                        'submit_date' => $params['submission_date'],
-                        'homework_date' => $params['homew_date'],
-                        'staff_id' => $staffID,
-                        'description' => $params['description'],
-                        'created_by' => $branchID,
-                        'document' => $params['file'],
-                        'status' => $params['status'],
-                    );
-                    if ($result = $this->CommonModel->data_update('homework', $data, array('id' => $params['id']))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL);
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                $jwtData = $this->getJwtData();
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
+                $data = array(
+                    'title' => $params['title'],
+                    'class_id' => $params['class_id'],
+                    'section_id' => $params['section_id'],
+                    'subject_id' => $params['sub_id'],
+                    'submit_date' => $params['submission_date'],
+                    'homework_date' => $params['homew_date'],
+                    'staff_id' => $staffID,
+                    'description' => $params['description'],
+                    'created_by' => $branchID,
+                    'document' => $params['file'],
+                    'status' => $params['status'],
+                );
+                if ($result = $this->CommonModel->data_update('homework', $data, array('id' => $params['id']))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL);
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+
+        echo json_encode($arr);
     }
 
     public function showHomeWork()
@@ -128,7 +117,7 @@ class StaffHomework extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 $id = $this->input->get('id');
                 if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id))) {
                     http_response_code('200');
@@ -178,7 +167,7 @@ class StaffHomework extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $page = $this->input->get('page');
@@ -239,7 +228,7 @@ class StaffHomework extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-              $jwtData = $this->getJwtData();
+                $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $id = $this->input->get('homework_id');
@@ -283,9 +272,9 @@ class StaffHomework extends MY_Controller
                 if (empty($params) || !is_array($params)) {
                     $arr = array('Status' => "Failed", 'data' => array(), "msg" => "Sorry, no updates were made. Please try again.");
                 }
-                 $this->objOfJwt->DecodeToken($header['authorization']);
-                 $successCount = 0;
-                 $failedCount = 0;
+                $this->objOfJwt->DecodeToken($header['authorization']);
+                $successCount = 0;
+                $failedCount = 0;
 
                 foreach ($params as  $val) {
                     $id = $val['id'];
@@ -318,4 +307,3 @@ class StaffHomework extends MY_Controller
         }
     }
 }
-

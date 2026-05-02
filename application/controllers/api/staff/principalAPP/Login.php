@@ -1,4 +1,4 @@
-<?php 
+<?php
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
@@ -19,60 +19,57 @@ class Login extends MY_Controller
     }
     public function index()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = json_decode(file_get_contents('php://input'), true);
+        $phone = $params['phone'];
+        $password = $params['password'];
+        if (empty($phone)) {
+            $arr = array('status' => 400, 'message' => 'please enter phone');
+        } elseif (empty($password)) {
+            $arr = array('status' => 400, 'message' => 'please enter password');
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $phone = $params['phone'];
-            $password = $params['password'];
-            if (empty($phone)) {
-                $arr = array('status' => 400, 'message' => 'please enter phone');
-            }elseif(empty($password)){
-                $arr = array('status' => 400, 'message' => 'please enter password');
-            }else{ 
-                if ($data = $this->PrincipalModel->principalLoginApi($phone)) {
-                    $storedHashedPassword = $data[0]['password'];
-                    if (password_verify($password, $storedHashedPassword)) {
-                        $tokenData['uniqueId'] = $data[0]['id'];
-                        $tokenData['ID'] = $data[0]['id'];
-                        $tokenData['branchID'] = $data[0]['fk_branchID'];
-                        $tokenData['active_session'] = $data[0]['session_id'];
-                        $tokenData['multiple_shift'] = $data[0]['multiple_shift'];
-                        $tokenData['role'] = 'principal';
-                        $tokenData['role_id'] = $data[0]['fk_roleid'];
-                        $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-                        $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
-                        $arr = array(
-                            'Status' => "Success",
-                            'data' => $data,
-                            'authToken' => $jwtToken,
-                            "msg" => "Login Successful"
-                        );
-                    } else {
-                        $arr = array('Status' => "Failed",'data' => [],"msg" => "Incorrect password");
-                    }
+            if ($data = $this->PrincipalModel->principalLoginApi($phone)) {
+                $storedHashedPassword = $data[0]['password'];
+                if (password_verify($password, $storedHashedPassword)) {
+                    $tokenData['uniqueId'] = $data[0]['id'];
+                    $tokenData['ID'] = $data[0]['id'];
+                    $tokenData['branchID'] = $data[0]['fk_branchID'];
+                    $tokenData['active_session'] = $data[0]['session_id'];
+                    $tokenData['multiple_shift'] = $data[0]['multiple_shift'];
+                    $tokenData['role'] = 'principal';
+                    $tokenData['role_id'] = $data[0]['fk_roleid'];
+                    $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
+                    $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
+                    $arr = array(
+                        'Status' => "Success",
+                        'data' => $data,
+                        'authToken' => $jwtToken,
+                        "msg" => "Login Successful"
+                    );
                 } else {
-                    $arr = array('Status' => "Failed",'data' => [],"msg" => "User not found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Incorrect password");
                 }
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "User not found");
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function checkstaffwithemail()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            $arr=array('status' => 400, 'message' => BAD_REQUEST);
-            echo json_encode($arr);exit;
+            $arr = array('status' => 400, 'message' => BAD_REQUEST);
+            echo json_encode($arr);
+            exit;
         } else {
             $params = json_decode(file_get_contents('php://input'), true);
-            $email = $params['email']; 
-            if($notification = $this->StaffModel->usernumbercheck('staff',$email)){
-                $arr= array('Status'=>"Success",'data'=>$notification,"msg"=>"All Data Here");
-            }else{
-                $arr= array('Status'=>"fail",'data'=>[],"msg"=>"No user present");
+            $email = $params['email'];
+            if ($notification = $this->StaffModel->usernumbercheck('staff', $email)) {
+                $arr = array('Status' => "Success", 'data' => $notification, "msg" => "All Data Here");
+            } else {
+                $arr = array('Status' => "fail", 'data' => [], "msg" => "No user present");
             }
             echo json_encode($arr);
         }
@@ -82,85 +79,83 @@ class Login extends MY_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            $arr=array('status' => 400, 'message' => BAD_REQUEST);
-            echo json_encode($arr);exit;
+            $arr = array('status' => 400, 'message' => BAD_REQUEST);
+            echo json_encode($arr);
+            exit;
         } else {
             $params   = json_decode(file_get_contents('php://input'), true);
             $email = isset($params['email']) ? $params['email'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
             $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
-            if (empty($email) || empty($new_password) || empty($new_password2))
-            {
-                $arr= array('Status'=>"Success",'data'=>[],"msg"=>"Please enter all required field");
+            if (empty($email) || empty($new_password) || empty($new_password2)) {
+                $arr = array('Status' => "Success", 'data' => [], "msg" => "Please enter all required field");
             } else {
-                if ($new_password == $new_password2)
-                {
+                if ($new_password == $new_password2) {
                     $new_password2 = password_hash($new_password, PASSWORD_DEFAULT);
                     $newPasswordArray = array('password' => $new_password2);
-                        if($data = $this->StaffModel->changepassword($email, $newPasswordArray)){
-                            $arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Password Reset Successfuly");
-                        }else{
-                            $arr= array('Status'=>"Success",'data'=>[],"msg"=>"sorry please try again");
-                        }
-                }else{
-                    $arr= array('Status'=>"Success",'data'=>[],"msg"=>"Password not matched");
+                    if ($data = $this->StaffModel->changepassword($email, $newPasswordArray)) {
+                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "Password Reset Successfuly");
+                    } else {
+                        $arr = array('Status' => "Success", 'data' => [], "msg" => "sorry please try again");
+                    }
+                } else {
+                    $arr = array('Status' => "Success", 'data' => [], "msg" => "Password not matched");
                 }
             }
             echo json_encode($arr);
         }
     }
-    public function resetPassword(){
+    public function resetPassword()
+    {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            $arr=array('status' => 400, 'message' => BAD_REQUEST);
-            echo json_encode($arr);exit;
+            $arr = array('status' => 400, 'message' => BAD_REQUEST);
+            echo json_encode($arr);
+            exit;
         } else {
             $params   = json_decode(file_get_contents('php://input'), true);
-            $header= $this->input->request_headers();
+            $header = $this->input->request_headers();
             $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
             $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
-            if (empty($oldpassword) || empty($new_password) || empty($new_password2))
-            {
-                $arr= array(
-                    'Status'=>"failed",
-                    'data'=>[],
-                    "msg"=>"Please enter all required field"
+            if (empty($oldpassword) || empty($new_password) || empty($new_password2)) {
+                $arr = array(
+                    'Status' => "failed",
+                    'data' => [],
+                    "msg" => "Please enter all required field"
                 );
             } elseif ($new_password != $new_password2) {
-                $arr= array(
-                    'Status'=>"failed",
-                    'data'=>[],
-                    "msg"=>"New password and confrim password should be same"
+                $arr = array(
+                    'Status' => "failed",
+                    'data' => [],
+                    "msg" => "New password and confrim password should be same"
                 );
-            }else{
-                try{    
-                  $jwtData = $this->getJwtData();
+            } else {
+                try {
+                    $jwtData = $this->getJwtData();
                     $staffID = $jwtData['ID'];
                     $new_password2 = password_hash($new_password2, PASSWORD_DEFAULT);
                     $newPasswordArray = array('password' => $new_password2);
-                    if($data = $this->StaffModel->changepasswordwithid($staffID,$newPasswordArray,$oldpassword))
-                    {
-                        $arr= array(
-                            'Status'=>"Success",
-                            'data'=>$data,
-                            "msg"=>"Password Reset Successfuly"
+                    if ($data = $this->StaffModel->changepasswordwithid($staffID, $newPasswordArray, $oldpassword)) {
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            "msg" => "Password Reset Successfuly"
                         );
                     } else {
-                        $arr= array(
-                            'Status'=>"failed",
-                            'data'=>[],
-                            "msg"=>"you have entered a wrong password"
+                        $arr = array(
+                            'Status' => "failed",
+                            'data' => [],
+                            "msg" => "you have entered a wrong password"
                         );
                     }
-                }
-                catch (Exception $e){
+                } catch (Exception $e) {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    exit;
                 }
             }
             echo json_encode($arr);
         }
     }
 }
-

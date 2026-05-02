@@ -22,212 +22,187 @@ class Payrole extends MY_Controller
 
     public function index()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                $staff_id = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $academy_session_id = $this->input->get("session_id");
-                $role_id = '';
-                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
-                $session_end = $session_details[0]['end_date'];
-                $session_start = $session_details[0]['start_date'];
-                if ($staff_data = $this->StaffModel->getAllstaffData($staff_id, $role_id, $branchID)) {
-                    $i = 1;
-                    foreach ($staff_data as $key => $staffdata) {
-                        $session_start_date = $session_start;
-                        $joiningdate = $staffdata['date_of_joining'];
-                        if ($joiningdate > $session_start_date) {
-                            $session_start_date = $joiningdate;
-                        }
-                        $staff_data[$key]['index'] = $i;
-                        $get_paid = $this->PayrollModel->staffpayrolepaid_report($session_start_date, $session_end, $staff_id);
-                        $get_due = $this->PayrollModel->staffpayroledue_report($session_start_date, $session_end, $staff_id);
-
-                        if ($get_paid) {
-                            $staff_data[$key]["paid"] = $get_paid;
-                        } else {
-                            $staff_data[$key]["paid"] = [];
-                        }
-
-                        if ($get_due) {
-                            $staff_data[$key]["due"] = $get_due;
-                        } else {
-                            $staff_data[$key]["due"] = [];
-                        }
-
-                        $i++;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "data" => $staff_data);
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $staff_id = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $academy_session_id = $this->input->get("session_id");
+            $role_id = '';
+            $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+            $session_end = $session_details[0]['end_date'];
+            $session_start = $session_details[0]['start_date'];
+            if ($staff_data = $this->StaffModel->getAllstaffData($staff_id, $role_id, $branchID)) {
+                $i = 1;
+                foreach ($staff_data as $key => $staffdata) {
+                    $session_start_date = $session_start;
+                    $joiningdate = $staffdata['date_of_joining'];
+                    if ($joiningdate > $session_start_date) {
+                        $session_start_date = $joiningdate;
                     }
-                } else {
-                    http_response_code('200');
-                    $arr = array('Status' => "Failed", "data" => []);
-                }
+                    $staff_data[$key]['index'] = $i;
+                    $get_paid = $this->PayrollModel->staffpayrolepaid_report($session_start_date, $session_end, $staff_id);
+                    $get_due = $this->PayrollModel->staffpayroledue_report($session_start_date, $session_end, $staff_id);
 
-                echo json_encode($arr);
-                exit;
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                    if ($get_paid) {
+                        $staff_data[$key]["paid"] = $get_paid;
+                    } else {
+                        $staff_data[$key]["paid"] = [];
+                    }
+
+                    if ($get_due) {
+                        $staff_data[$key]["due"] = $get_due;
+                    } else {
+                        $staff_data[$key]["due"] = [];
+                    }
+
+                    $i++;
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "data" => $staff_data);
+                }
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "Failed", "data" => []);
             }
+
+            echo json_encode($arr);
+            exit;
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 
     public function getpayrollbyID()
     {
+        $this->validateRequest('GET');
         $payrole_helper = new Payrole_helper();
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $year   = $this->input->get('year');
+            $month   = $this->input->get('month');
+            $sessionID  = $this->input->get('session_id');
+            if ($data = $this->HumanResourceModel->getstaffpayrolldetails($staffID, $branchID, $year, $month)) {
+                $data[0]['allallowence'] = $this->HumanResourceModel->getstaffAllowenece($staffID, $branchID);
+                $data[0]['deduction'] = $this->HumanResourceModel->getstaffdeduction($staffID, $branchID);
+                $leave = $this->HumanResourceModel->stafftotalLeave($staffID, $branchID, $year, $month);
+                $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $staffID, $sessionID, $branchID);
+                $children = array();
+                if ($staffPayroleDetails) {
 
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $year   = $this->input->get('year');
-                $month   = $this->input->get('month');
-                $sessionID  = $this->input->get('session_id');
-                if ($data = $this->HumanResourceModel->getstaffpayrolldetails($staffID, $branchID, $year, $month)) {
-                    $data[0]['allallowence'] = $this->HumanResourceModel->getstaffAllowenece($staffID, $branchID);
-                    $data[0]['deduction'] = $this->HumanResourceModel->getstaffdeduction($staffID, $branchID);
-                    $leave = $this->HumanResourceModel->stafftotalLeave($staffID, $branchID, $year, $month);
-                    $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $staffID, $sessionID, $branchID);
-                    $children = array();
-                    if ($staffPayroleDetails) {
-
-                        $children['Net_amount'] = $staffPayroleDetails['basic_salary'];
-                        $children['late_absent'] = $staffPayroleDetails['Total_Late_Absent'];
-                        $children['absent'] = $staffPayroleDetails['no_of_absent'];
-                        $children['half_day'] = $staffPayroleDetails['total_half_day'];
-                        $children['late'] = $staffPayroleDetails['total_late_day'];
-                        $children['Total_Fullday_Working'] = $staffPayroleDetails['Total_Fullday_Working'];
-                        $children['Total_Fullday_Salary'] = $staffPayroleDetails['Total_Fullday_Salary'];
-                        $children['Total_halfday_Salary'] = $staffPayroleDetails['Total_halfday_Salary'];
-                        $children['Total_overtime_Salary'] = $staffPayroleDetails['Total_overtime_Salary'];
-                        $children['Total_Payable_Amount'] = $staffPayroleDetails['Total_Payable_Amount'];
-                    }
-                    $data[0]['leave'] = $leave;
-
-                    $data[0]['childern'] = $children;
-                    http_response_code('200');
-                    echo json_encode($data);
-                    exit;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $children['Net_amount'] = $staffPayroleDetails['basic_salary'];
+                    $children['late_absent'] = $staffPayroleDetails['Total_Late_Absent'];
+                    $children['absent'] = $staffPayroleDetails['no_of_absent'];
+                    $children['half_day'] = $staffPayroleDetails['total_half_day'];
+                    $children['late'] = $staffPayroleDetails['total_late_day'];
+                    $children['Total_Fullday_Working'] = $staffPayroleDetails['Total_Fullday_Working'];
+                    $children['Total_Fullday_Salary'] = $staffPayroleDetails['Total_Fullday_Salary'];
+                    $children['Total_halfday_Salary'] = $staffPayroleDetails['Total_halfday_Salary'];
+                    $children['Total_overtime_Salary'] = $staffPayroleDetails['Total_overtime_Salary'];
+                    $children['Total_Payable_Amount'] = $staffPayroleDetails['Total_Payable_Amount'];
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $data[0]['leave'] = $leave;
+
+                $data[0]['childern'] = $children;
+                http_response_code('200');
+                echo json_encode($data);
                 exit;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+        echo json_encode($arr);
     }
 
     public function getpayroleDetails()
     {
+        $this->validateRequest('GET');
         $payrole_helper = new Payrole_helper();
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                $year = $this->input->get('year');
-                $month = $this->input->get('month');
-                $year_month = $year . '-' . $month;
-                $session = $this->input->get('session');
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $staffData = $this->HumanResourceModel->checkjoiningdate($staffID, $branchID, $year_month);
-                if (empty($staffData)) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+        try {
+            $jwtData = $this->getJwtData();
+            $year = $this->input->get('year');
+            $month = $this->input->get('month');
+            $year_month = $year . '-' . $month;
+            $session = $this->input->get('session');
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $staffData = $this->HumanResourceModel->checkjoiningdate($staffID, $branchID, $year_month);
+            if (empty($staffData)) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $staffID, $session, $branchID);
+                if (!empty($staffPayroleDetails)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "data" => $staffPayroleDetails, 'message' => "here is all staff payrole details");
                 } else {
-                    $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $staffID, $session, $branchID);
-                    if (!empty($staffPayroleDetails)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "data" => $staffPayroleDetails, 'message' => "here is all staff payrole details");
-                    } else {
-                        http_response_code('200');
-                        $arr = array('Status' => "Failed", "data" => [], 'message' => "Please try again later");
-                    }
-                    echo json_encode($arr);
-                    exit;
+                    http_response_code('200');
+                    $arr = array('Status' => "Failed", "data" => [], 'message' => "Please try again later");
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                echo json_encode($arr);
                 exit;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+        echo json_encode($arr);
     }
 
     public function getStaffPayroleByStaffID()
     {
+        $this->validateRequest('GET');
         $payrole_helper = new Payrole_helper();
-
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-              $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $academy_session_id  = $this->input->get('session_id');
-                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
-                $session_start = $session_details[0]['start_date'];
-                $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $staffID));
-                if (empty($staffDetails)) {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
-                    http_response_code('200');
-                    echo json_encode($arr);
-                    exit;
-                }
-                $joiningYearMonth = date('Y-m', strtotime($staffDetails[0]['date_of_joining']));
-                $sessionYearMonth = date('Y-m', strtotime($session_start));
-
-                if ($joiningYearMonth >= $sessionYearMonth) {
-                    $session_start = $staffDetails[0]['date_of_joining'];
-                }
-                $today_date = new DateTime();
-                $end_date = new DateTime($session_start);
-
-                $interval = new DateInterval('P1M');
-                $period = new DatePeriod($end_date, $interval, $today_date);
-                $staffpayRole = ['due_salary' => [], 'paid_salary' => []];
-                foreach ($period as $date) {
-                    $year = $date->format('Y');
-                    $month = $date->format('m');
-                    $payrole = $payrole_helper->getStaffPayrole($month, $year, $staffID, $academy_session_id, $branchID);
-                    if ($payrole['status'] == 'due') {
-                        $staffpayRole['due_salary'][] = $payrole;
-                    } elseif ($payrole['status'] == 'paid') {
-                        $staffpayRole['paid_salary'][] = $payrole;
-                    }
-                }
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $academy_session_id  = $this->input->get('session_id');
+            $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+            $session_start = $session_details[0]['start_date'];
+            $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $staffID));
+            if (empty($staffDetails)) {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
                 http_response_code('200');
-                echo json_encode($staffpayRole);
-                exit;
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                echo json_encode($arr);
                 exit;
             }
+            $joiningYearMonth = date('Y-m', strtotime($staffDetails[0]['date_of_joining']));
+            $sessionYearMonth = date('Y-m', strtotime($session_start));
+
+            if ($joiningYearMonth >= $sessionYearMonth) {
+                $session_start = $staffDetails[0]['date_of_joining'];
+            }
+            $today_date = new DateTime();
+            $end_date = new DateTime($session_start);
+
+            $interval = new DateInterval('P1M');
+            $period = new DatePeriod($end_date, $interval, $today_date);
+            $staffpayRole = ['due_salary' => [], 'paid_salary' => []];
+            foreach ($period as $date) {
+                $year = $date->format('Y');
+                $month = $date->format('m');
+                $payrole = $payrole_helper->getStaffPayrole($month, $year, $staffID, $academy_session_id, $branchID);
+                if ($payrole['status'] == 'due') {
+                    $staffpayRole['due_salary'][] = $payrole;
+                } elseif ($payrole['status'] == 'paid') {
+                    $staffpayRole['paid_salary'][] = $payrole;
+                }
+            }
+            http_response_code('200');
+            echo json_encode($staffpayRole);
+            exit;
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 }
-

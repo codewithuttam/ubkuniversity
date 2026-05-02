@@ -14,12 +14,7 @@ class StudentExam extends MY_Controller
 
     public function index()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
+      $this->validateRequest('GET');
             try {
               $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
@@ -55,7 +50,7 @@ class StudentExam extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
 
     public function getStudentPastExams()

@@ -21,105 +21,9 @@ class Staffpayrole extends MY_Controller
         $this->load->model('BranchModel');
         $this->load->helper('main_helper');
     }
-    public function index()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-        } else {
-            $header= $this->input->request_headers();
-            try
-            {
-              $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $role = $this->input->get('role');
-                $year = $this->input->get('year');
-                $month = $this->input->get('month');
-                $sessionID = $this->input->get('session');
-                $base = date("$year-$month");
-                if($activeDA = $this->HumanResourceModel->getactiveDAdetails($branchID))
-                {
-                    $activeDApercentage = $activeDA[0]['da_percentage'];
-                }else{
-                    $activeDApercentage = '0';
-                }
-                if($announcedDA = $this->HumanResourceModel->getannounceDAdetails($branchID)){
-                    $announcedDApercentage = $announcedDA[0]['da_percentage'];
-                    $announced_date = $announcedDA[0]['announced_date'];
-
-                    $announcedDateTime = new DateTime($announced_date);
-                    $currentDateTime = new DateTime($base);
-    
-                    $dateInterval = $announcedDateTime->diff($currentDateTime);
-                    $differenceInMonths = $dateInterval->format('%m');
-                    $increment_percentage = $announcedDApercentage - $activeDApercentage;
-                    $increment_percentage = max(0, $increment_percentage);
-                }else{
-                    $increment_percentage = '0';
-                    $differenceInMonths ='0';
-                }
-                if($data = $this->HumanResourceModel->gettotalstaffData($role,$branchID,$base))
-                {
-                    $children = array();
-                    foreach($data as $key=> $staff){
-                        $staffID = $staff['staff_id'];
-                        $apiUrl = base_url()."staff/attendence/getAlloverAttendenceReportofStaff?id=$staffID&year=$year&session_id=$sessionID&month=$month";
-                        $headers = [
-                            'http' => [
-                                'header' => "authorization: {$header['authorization']}",
-                            ],
-                        ];
-                        $context = stream_context_create($headers);
-                        $result = file_get_contents($apiUrl, false, $context);
-
-                        $jsonData = json_decode($result, true);
-
-                        if ($jsonData && isset($jsonData['data'])) {
-                            $attendanceData = $jsonData['data'];
-                            
-                            $children['late_absent'] = $attendanceData['Total_Late_Absent'];
-                            $children['absent'] = $attendanceData['no_of_absent'];
-                            $children['half_day'] = $attendanceData['total_half_day'];
-                            $children['late'] = $attendanceData['total_late_day'];
-                            $children['Total_Fullday_Working'] = $attendanceData['Total_Fullday_Working'];
-                            $children['Total_Fullday_Salary'] = $attendanceData['Total_Fullday_Salary'];
-                            $children['Total_halfday_Salary'] = $attendanceData['Total_halfday_Salary'];
-                            $children['Total_overtime_Salary'] = $attendanceData['Total_overtime_Salary'];
-                            $children['Total_Payable_Amount'] = $attendanceData['Total_Payable_Amount'];
-                            
-                            
-                            $basicsalary = $attendanceData['basic_salary'];
-                            if($staff['type'] == 'Permanent')
-                            {
-                                $children['DA_amount'] = ($basicsalary*$activeDApercentage)/100;
-                                $bonusAmount = ($basicsalary*$increment_percentage)/100;
-                                $children['bonus'] = $differenceInMonths*$bonusAmount;
-                            }else{
-                                $children['DA_amount'] = '0';
-                                $children['bonus'] = '0';
-                            }
-                        }
-                        $data [$key]["children"]= $children;
-                    }
-                    $arr = array('Status' => "Success",'data' => $data,'msg' => NO_DATA_FOUND);
-                }else{
-                    $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
-                }
-                echo json_encode($arr);exit;
-            }
-            catch (Exception $e){
-            http_response_code('401');
-            echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-            }
-        }
-    }
     public function getRoledropdownforBranch()
         {
-            $method = $this->input->server('REQUEST_METHOD');
-            if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            } else {
+             $this->validateRequest('GET');
                 $header= $this->input->request_headers();
                 try {
                   $jwtData = $this->getJwtData();
@@ -139,7 +43,7 @@ class Staffpayrole extends MY_Controller
                     echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                     exit;
                 }
-            }
+            
         }
         public function staffsearchbyRole()
         {
