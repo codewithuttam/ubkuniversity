@@ -304,6 +304,7 @@ class FeesDetails extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                 $active_session = $jwtData['active_session'];
                 $student_id=$jwtData['ID'];
                 $receipt_id = $this->input->get('receipt_id');
                 $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
@@ -317,8 +318,8 @@ class FeesDetails extends CI_Controller
                     );
                 } else {
                     $trsportFees = false;
-                    if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsFeesMaster($receipt_id, $branchID)) {
-                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id);
+                    if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsFeesMaster($receipt_id, $branchID, $active_session)) {
+                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                         $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id,$branchID);
                         if (count($getFeesTrasportPaid) > 0) {
                             foreach ($getFeesTrasportPaid as $transportfess) {
@@ -330,7 +331,7 @@ class FeesDetails extends CI_Controller
                         echo json_encode($arr);
                         exit;
                     } else {
-                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id);
+                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                         $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id,$branchID);
                         if (count($getFeesTrasportPaid) > 0) {
                             $arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory'=>$paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);

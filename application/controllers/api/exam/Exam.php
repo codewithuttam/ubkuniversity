@@ -305,7 +305,7 @@ class Exam extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $sessionID = $jwtData['active_session'];
-                $exam_type = $data = $this->ExamModel->getExamType();
+                $exam_type = $this->ExamModel->getExamType();
                 $exam_menu = array();
                 foreach ($exam_type as $key => $val) {
                     $exam_menu[$key]['label'] = $val['type_name'];

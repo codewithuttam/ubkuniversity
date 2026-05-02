@@ -122,6 +122,7 @@ class Academy extends CI_Controller
 
     public function subjecttableList()
     {
+       
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -137,7 +138,9 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+              
                 $totalRows = $this->AcademyModel->getTotalRows('subjects', $branchID);
+
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {

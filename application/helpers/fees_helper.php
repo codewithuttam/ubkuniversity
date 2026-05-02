@@ -626,10 +626,10 @@ class Feeshelper
                                         $next_upcomingDueDate[$monthkey]['late_fine'] = 0;
                                 }
                                 $due_amount = $studentTrasportAssignData[0]['due_amount'];
-                                $months =  $dt->format("Y-m");
-                                if (in_array($months, $service_push, true)) {
-                                        $due_amount = 0;
-                                }
+                                // $months =  $dt->format("Y-m");
+                                // if (in_array($months, $service_push, true)) {
+                                //         $due_amount = 0;
+                                // }
                                 $next_upcomingDueDate[$monthkey]['next_due_date'] = $dt->format("Y-m-d");
                                 $next_upcomingDueDate[$monthkey]['duration'] = 'monthly';
                                 $next_upcomingDueDate[$monthkey]['fess_type'] = 'transport_fess';
@@ -687,7 +687,7 @@ class Feeshelper
                         $final_fees_master = $fees_master_data;
                 }
                 $fees_index_id = 1;
-                foreach ($final_fees_master as $fees_master) {;
+                foreach ($final_fees_master as $fees_master) {
                         $time = strtotime($session_end);
                         $dynamic_search_date = date("Y-m-d", strtotime("-1 month", $time));
                         /*=================OPTION TO SET THE FESS DURARTION START FROM ADMISSION DATE / FROM SESSION============================================*/
@@ -701,7 +701,7 @@ class Feeshelper
                                 $start    = (new DateTime($fees_master['fees_start_date']));
                         }
                         /*=================OPTION TO SET THE FESS DURARTION START FROM ADMISSION DATE / FROM SESSION============================================*/
-                        $end      = (new DateTime($dynamic_search_date));
+                        $end      = (new DateTime($session_end));
                         /*---------------------------CALCULATE THE DATE MONTHS BETWEEN FEES START DATE AND SEARCH DATE START HERE--------------------------------------------------------*/
                         $interval = DateInterval::createFromDateString('1 month');
                         $period_month   = new DatePeriod($start, $interval, $end);
