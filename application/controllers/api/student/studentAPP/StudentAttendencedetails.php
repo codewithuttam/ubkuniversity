@@ -1,6 +1,6 @@
 <?php
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class StudentAttendencedetails extends CI_Controller
+class StudentAttendencedetails extends MY_Controller
 {
     public function __construct()
     {
@@ -20,7 +20,7 @@ class StudentAttendencedetails extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -66,7 +66,7 @@ class StudentAttendencedetails extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -111,7 +111,7 @@ class StudentAttendencedetails extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
 
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -217,7 +217,7 @@ class StudentAttendencedetails extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];

@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class StudentDetails extends CI_Controller
+class StudentDetails extends MY_Controller
 {
     public function __construct()
     {
@@ -32,7 +32,7 @@ class StudentDetails extends CI_Controller
             $sectionID = $this->input->get('section_id');
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
@@ -60,7 +60,7 @@ class StudentDetails extends CI_Controller
         } else {
                  try {
                     $header = $this->input->request_headers();
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     if ($jwtData['role'] == 'school') {
                         $branchID = $jwtData['ID'];
                     } else {
@@ -83,7 +83,7 @@ class StudentDetails extends CI_Controller
         } else {
                  try {
                     $header = $this->input->request_headers();
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     if ($jwtData['role'] == 'school') {
                         $branchID = $jwtData['ID'];
                     } else {

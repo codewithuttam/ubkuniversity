@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class Leave extends CI_Controller
+    class Leave extends MY_Controller
     {
         public function __construct()
         {
@@ -34,7 +34,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $perPage = $this->input->get('per_page');
             $header= $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 if ($jwtData['role'] == 'principal') {
                     $totalRows = $this->CommonModel->getTotalRows("staff_leave_request",$branchID);

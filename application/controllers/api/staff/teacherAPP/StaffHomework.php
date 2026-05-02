@@ -8,7 +8,7 @@ if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class StaffHomework extends CI_Controller
+class StaffHomework extends MY_Controller
 {
     public function __construct()
     {
@@ -29,7 +29,7 @@ class StaffHomework extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $params   = json_decode(file_get_contents('php://input'), true);
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
@@ -87,7 +87,7 @@ class StaffHomework extends CI_Controller
                 $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $data = array(
@@ -128,7 +128,7 @@ class StaffHomework extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $id = $this->input->get('id');
                 if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id))) {
                     http_response_code('200');
@@ -178,7 +178,7 @@ class StaffHomework extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $page = $this->input->get('page');
@@ -239,7 +239,7 @@ class StaffHomework extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $id = $this->input->get('homework_id');

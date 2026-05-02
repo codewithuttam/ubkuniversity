@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class PrincipalDashboard extends CI_Controller
+    class PrincipalDashboard extends MY_Controller
     {
         public function __construct()
         {
@@ -32,7 +32,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{
                     $data = array();
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
                     $active_session = $jwtData['active_session'];
                     $data['student'] = $this->DashboardModel->gettotalstudent($branchID,$active_session);
@@ -61,7 +61,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try
                 {
                     $header= $this->input->request_headers();
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     if($jwtData['role'] == 'principal')
                     {
                         $branch_id = $jwtData['branchID'];
@@ -112,7 +112,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     if($data = $this->StaffModel->getstaffdetails1($staff_id,$branchID))
@@ -139,7 +139,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
                     if($data = $this->StoreModel->list_product($branchID))
                     {

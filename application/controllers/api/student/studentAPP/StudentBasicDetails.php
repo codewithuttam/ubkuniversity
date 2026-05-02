@@ -1,6 +1,6 @@
 <?php
     require_once APPPATH . '/libraries/CreatorJwt.php';
-    class StudentBasicDetails extends CI_Controller
+    class StudentBasicDetails extends MY_Controller
     {
         public function __construct()
         {
@@ -21,7 +21,7 @@
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $branchID = $jwtData['branchID'];
                     if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'terms_condition')) {
@@ -55,7 +55,7 @@
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $params = json_decode(file_get_contents('php://input'), true);
@@ -101,7 +101,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -136,7 +136,7 @@
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $branchID = $jwtData['branchID'];
                     if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'about_us')) {
@@ -170,7 +170,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -205,7 +205,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     if ($data = $this->CommonModel->fetch_all_table_new('syllabus', array("subject_id" => $params['subject_id']))) {
                         http_response_code('200');
@@ -239,7 +239,7 @@
             $params = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -324,7 +324,7 @@
          }else{
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];

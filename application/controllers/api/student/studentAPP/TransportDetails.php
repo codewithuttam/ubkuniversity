@@ -1,6 +1,6 @@
 <?php
     require_once APPPATH . '/libraries/CreatorJwt.php';
-    class TransportDetails extends CI_Controller
+    class TransportDetails extends MY_Controller
     {
         public function __construct()
         {
@@ -22,7 +22,7 @@
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     if($jwtData['role'] == 'student')
                     {
                         $student_id = $jwtData['ID'];
@@ -97,7 +97,7 @@
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     if($jwtData['role'] == 'student')
                     {
                         $student_id =$jwtData['ID'];

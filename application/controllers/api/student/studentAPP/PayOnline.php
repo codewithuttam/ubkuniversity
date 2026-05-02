@@ -1,6 +1,6 @@
 <?php
 require APPPATH . '/libraries/CreatorJwt.php';
-class PayOnline extends CI_Controller
+class PayOnline extends MY_Controller
 {
     public function __construct()
     {
@@ -30,7 +30,7 @@ class PayOnline extends CI_Controller
             //print_r($params);exit;
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $settings = $this->CommonModel->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
@@ -124,7 +124,7 @@ class PayOnline extends CI_Controller
             //print_r($params);exit;
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $settings = $this->CommonModel->fetch_all_table_new('settings', array('fk_branchId' => $branchID));
@@ -260,7 +260,7 @@ class PayOnline extends CI_Controller
             $params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -299,7 +299,7 @@ class PayOnline extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -369,7 +369,7 @@ class PayOnline extends CI_Controller
     //         $header = $this->input->request_headers();
     //         try {
     //             $fees_data = $postData['data'];
-    //             $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+    //           $jwtData = $this->getJwtData();
     //             $branchID = $jwtData['branchID'];
     //             $student_id = $jwtData['ID'];
     //             $payment_type = 'online';
@@ -452,7 +452,7 @@ class PayOnline extends CI_Controller
             $clientTxnId = $postData['clientTxnId'];
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $student_id = $jwtData['ID'];
                 $payment_type = 'online';

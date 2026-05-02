@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class AttendenceSection extends CI_Controller
+class AttendenceSection extends MY_Controller
 {
     public function __construct()
     {
@@ -31,7 +31,7 @@ class AttendenceSection extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 if ($data = $this->AcademyModel->classDropdownaccordingTeacher($branchID, $staffID)) {
@@ -57,7 +57,7 @@ class AttendenceSection extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $teacherID = $jwtData['ID'];
                 $classID = $this->input->get('class_id');
@@ -82,7 +82,7 @@ class AttendenceSection extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $classID = $this->input->get('class_id');
                 if ($section_details = $this->AcademyModel->searchsectionoftheClass($classID, $branchID)) {
@@ -138,7 +138,7 @@ class AttendenceSection extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $month = $this->input->get('month');
@@ -175,7 +175,7 @@ class AttendenceSection extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $active_session = $jwtData['active_session'];
@@ -225,7 +225,7 @@ class AttendenceSection extends CI_Controller
             $sectionID = $this->input->get('sID');
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -281,7 +281,7 @@ class AttendenceSection extends CI_Controller
             $header = $this->input->request_headers();
             try {
 
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $params   = json_decode(file_get_contents('php://input'), true);
@@ -312,7 +312,7 @@ class AttendenceSection extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $params   = json_decode(file_get_contents('php://input'), true);
                 $attendanceData=$params['attendanceData'];
@@ -353,7 +353,7 @@ class AttendenceSection extends CI_Controller
         } else {
             try {
                 $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -387,7 +387,7 @@ class AttendenceSection extends CI_Controller
         } else {
             try {
                 $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -422,7 +422,7 @@ class AttendenceSection extends CI_Controller
         } else {
             try {
                 $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];

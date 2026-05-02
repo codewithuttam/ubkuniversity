@@ -1,6 +1,6 @@
 <?php
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class FeesDetails extends CI_Controller
+class FeesDetails extends MY_Controller
 {
     public function __construct()
     {
@@ -21,9 +21,8 @@ class FeesDetails extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $params   = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+               $jwtData = $this->getJwtData();
 
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
@@ -119,7 +118,7 @@ class FeesDetails extends CI_Controller
             $params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
 
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
@@ -254,7 +253,7 @@ class FeesDetails extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
@@ -298,7 +297,7 @@ class FeesDetails extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['branchID'];
                 } else {

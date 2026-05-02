@@ -1,7 +1,7 @@
 <?php
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class Gallerylist extends CI_Controller
+    class Gallerylist extends MY_Controller
     {
         public function __construct()
         {
@@ -20,7 +20,7 @@
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                     $jwtData = $this->getJwtData();
                         $branchID= $jwtData['branchID'];
                         if($data = $this->CommonModel->fetch_all_table_new('gallery_category',array("fk_branchID" => $branchID)))
                         {

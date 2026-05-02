@@ -9,7 +9,7 @@ if (!defined('BASEPATH')) {
 }
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class Noticeboard extends CI_Controller
+    class Noticeboard extends MY_Controller
     {
         public function __construct()
         {
@@ -28,7 +28,7 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);    
+                  $jwtData = $this->getJwtData();    
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page'); 

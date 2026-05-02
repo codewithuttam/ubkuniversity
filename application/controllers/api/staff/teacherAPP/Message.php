@@ -9,7 +9,7 @@ if (!defined('BASEPATH')) {
 }
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class Message extends CI_Controller
+    class Message extends MY_Controller
     {
         public function __construct()
         {
@@ -29,7 +29,7 @@ if (!defined('BASEPATH')) {
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $params   = json_decode(file_get_contents('php://input'), true);
@@ -121,7 +121,7 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
@@ -181,7 +181,7 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staffID = $jwtData['ID'];
                     $id = $this->input->get('id');
                     if ($result = $this->NotificationModel->getstudentsfromMessageId($id,$staffID)) {
@@ -209,7 +209,7 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
                     $section_id = $this->input->get('section_id');
                     $class_id = $this->input->get('class_id');
@@ -245,7 +245,7 @@ if (!defined('BASEPATH')) {
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);    
+                  $jwtData = $this->getJwtData();    
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');

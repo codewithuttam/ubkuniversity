@@ -1,6 +1,6 @@
 <?php
     require_once APPPATH . '/libraries/CreatorJwt.php';
-    class Notificationlist extends CI_Controller
+    class Notificationlist extends MY_Controller
     {
         public function __construct()
         {
@@ -18,7 +18,7 @@
             } else {
                 $header= $this->input->request_headers();
                 try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     if($jwtData['role'] == 'student')
                     {
                         $studentID = $jwtData['ID'];

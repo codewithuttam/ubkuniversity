@@ -2,21 +2,19 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 require APPPATH . '/libraries/CreatorJwt.php';
 
-class Notes extends CI_Controller
+class Notes extends MY_Controller
 {
     public function __construct()
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
-        // header('Content-Type: application/json'); 
-        //date_default_timezone_set("Asia/Kolkata");
         $this->load->model('HomeworkModel');
         $this->load->model('CommonModel');
         $this->load->model('NotificationModel');
@@ -38,7 +36,7 @@ class Notes extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $params   = json_decode(file_get_contents('php://input'), true);
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['ID'];
@@ -91,7 +89,7 @@ class Notes extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $params   = json_decode(file_get_contents('php://input'), true);
@@ -134,7 +132,7 @@ class Notes extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $id = $this->input->get('id');
@@ -161,7 +159,7 @@ class Notes extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 if ($result = $this->CommonModel->data_remove('notes', array('id' => $id))) {
@@ -191,7 +189,7 @@ class Notes extends CI_Controller
 
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $page = $this->input->get('page');

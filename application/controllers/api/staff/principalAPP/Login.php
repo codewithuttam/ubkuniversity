@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Login extends CI_Controller
+class Login extends MY_Controller
 {
     public function __construct()
     {
@@ -135,7 +135,7 @@ class Login extends CI_Controller
                 );
             }else{
                 try{    
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staffID = $jwtData['ID'];
                     $new_password2 = password_hash($new_password2, PASSWORD_DEFAULT);
                     $newPasswordArray = array('password' => $new_password2);

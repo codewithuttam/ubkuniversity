@@ -1,6 +1,6 @@
 <?php
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class StudentExam extends CI_Controller
+class StudentExam extends MY_Controller
 {
     public function __construct()
     {
@@ -21,7 +21,7 @@ class StudentExam extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -68,7 +68,7 @@ class StudentExam extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
@@ -106,7 +106,7 @@ class StudentExam extends CI_Controller
             $session_id = $this->input->get('session_id');
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];

@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class HomeworkReport extends CI_Controller
+    class HomeworkReport extends MY_Controller
     {
         public function __construct()
         {
@@ -29,7 +29,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try{
-                        $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                      $jwtData = $this->getJwtData();
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                         $month = $this->input->get('month');
@@ -61,7 +61,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try{
-                        $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                      $jwtData = $this->getJwtData();
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                         $homeworkdate = $this->input->get('homeworkdate');
@@ -90,7 +90,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try{
-                        $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                      $jwtData = $this->getJwtData();
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                         $class_id = $this->input->get('class_id');
@@ -123,7 +123,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try{
-                        $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);    
+                      $jwtData = $this->getJwtData();    
                         $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                         $class_id = $this->input->get('class_id');
@@ -154,7 +154,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
             try{
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');

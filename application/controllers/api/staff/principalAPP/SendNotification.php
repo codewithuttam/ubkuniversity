@@ -5,11 +5,11 @@ if (!defined('BASEPATH')) {
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class SendNotification extends CI_Controller
+class SendNotification extends MY_Controller
 {
     public function __construct()
     {
@@ -146,7 +146,7 @@ class SendNotification extends CI_Controller
             $perPage = $this->input->get('per_page');
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $totalRows = $this->CommonModel->fetch_all_table_RowCount('notices', array("created_id" => $branchID));

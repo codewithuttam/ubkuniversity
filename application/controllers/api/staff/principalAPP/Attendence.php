@@ -5,10 +5,10 @@ if (!defined('BASEPATH')) {
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-    require APPPATH . '/libraries/CreatorJwt.php';
-    class Attendence extends CI_Controller
+    require_once APPPATH . '/libraries/CreatorJwt.php';
+    class Attendence extends MY_Controller
     {
         public function __construct()
         {
@@ -28,7 +28,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                    $header= $this->input->request_headers();
                 try {
-                        $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                      $jwtData = $this->getJwtData();
                         if($jwtData['role'] == 'school') {
                             $branchID = $jwtData['ID'];
                         } else {
@@ -108,7 +108,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                 $header= $this->input->request_headers();
                 try{
-                        $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                      $jwtData = $this->getJwtData();
                         if($jwtData['role'] == 'school')
                         {
                             $staffID = '';
@@ -201,7 +201,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             } else {
                $header= $this->input->request_headers();
             try{
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     if($jwtData['role'] == 'school')
                     {
                         $branchID = $jwtData['ID'];
@@ -282,7 +282,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {

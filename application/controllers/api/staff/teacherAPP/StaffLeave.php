@@ -8,7 +8,7 @@ if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class StaffLeave extends CI_Controller
+class StaffLeave extends MY_Controller
 {
     public function __construct()
     {
@@ -28,7 +28,7 @@ class StaffLeave extends CI_Controller
             $header= $this->input->request_headers();
             try
             {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 if($data = $this->CommonModel->commonDropdown('leave_types',array("fk_branchID" => $branchID),"id as value,type as label"))
                 {
@@ -56,7 +56,7 @@ class StaffLeave extends CI_Controller
             $header= $this->input->request_headers();
             $params   = json_decode(file_get_contents('php://input'), true);
             try{
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $staffID = $jwtData['ID'];
                 if($data = $this->StaffModel->fetchleavetyperequest($staffID,$params['leave_type_id']))
@@ -90,7 +90,7 @@ class StaffLeave extends CI_Controller
         } else {
             $header= $this->input->request_headers();
             try{
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $staffID    = $jwtData['ID'];
                 $params   = json_decode(file_get_contents('php://input'), true);
@@ -149,7 +149,7 @@ class StaffLeave extends CI_Controller
             $perPage = $this->input->get('per_page');
             $header= $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $staffID = $jwtData['ID'];
                 $totalRows = $this->HumanResourceModel->fetchleaveapplytables($branchID,$staffID); 

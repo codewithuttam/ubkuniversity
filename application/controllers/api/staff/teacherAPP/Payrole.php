@@ -8,7 +8,7 @@ if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Payrole extends CI_Controller
+class Payrole extends MY_Controller
 {
     public function __construct()
     {
@@ -29,7 +29,7 @@ class Payrole extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staff_id = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $academy_session_id = $this->input->get("session_id");
@@ -90,7 +90,7 @@ class Payrole extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $year   = $this->input->get('year');
@@ -143,7 +143,7 @@ class Payrole extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $year = $this->input->get('year');
                 $month = $this->input->get('month');
                 $year_month = $year . '-' . $month;
@@ -184,7 +184,7 @@ class Payrole extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $academy_session_id  = $this->input->get('session_id');

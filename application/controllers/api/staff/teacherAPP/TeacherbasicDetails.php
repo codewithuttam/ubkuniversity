@@ -2,14 +2,14 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
-    require APPPATH . '/libraries/CreatorJwt.php';
+    require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class TeacherbasicDetails extends CI_Controller
+    class TeacherbasicDetails extends MY_Controller
     {
         public function __construct()
         {
@@ -29,7 +29,7 @@ if (!defined('BASEPATH')) {
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staff_id =$jwtData['ID'];
                     $sessionID = $this->input->get('session_id');
                     if($data = $this->StaffModel->getteachersubjectlist($staff_id,$sessionID))
@@ -58,7 +58,7 @@ if (!defined('BASEPATH')) {
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staff_id =$jwtData['ID'];
                     $sessionID = $this->input->get('session_id');
                     $classID = $this->input->get('class_id');
@@ -88,7 +88,7 @@ if (!defined('BASEPATH')) {
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
                     $staffID = $jwtData['ID'];
                     $leavedata = $this->HumanResourceModel->getLeaveDetails($staffID, $branchID);
@@ -154,7 +154,7 @@ if (!defined('BASEPATH')) {
                 try
                 {
                     $header= $this->input->request_headers();
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);    
+                  $jwtData = $this->getJwtData();    
                     $params   = json_decode(file_get_contents('php://input'), true);
                     $staffID = $jwtData['ID'];
                     if($this->CommonModel->data_update('staff',array('device_token'=>$params['device_token']),array('id'=>$staffID)))
@@ -184,7 +184,7 @@ if (!defined('BASEPATH')) {
                 $header= $this->input->request_headers();
                 try
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $staff_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     if($data = $this->StaffModel->getstaffdetails1($staff_id,$branchID))

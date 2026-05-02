@@ -5,10 +5,10 @@ if (!defined('BASEPATH')) {
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
-require APPPATH . '/libraries/CreatorJwt.php';
-class Staffpayrole extends CI_Controller
+require_once APPPATH . '/libraries/CreatorJwt.php';
+class Staffpayrole extends MY_Controller
 {
     public function __construct()
     {
@@ -30,7 +30,7 @@ class Staffpayrole extends CI_Controller
             $header= $this->input->request_headers();
             try
             {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $role = $this->input->get('role');
@@ -122,7 +122,7 @@ class Staffpayrole extends CI_Controller
             } else {
                 $header= $this->input->request_headers();
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
 
                         if ($data = $this->BranchModel->getroletabelforBranch($branchID)) {
@@ -152,7 +152,7 @@ class Staffpayrole extends CI_Controller
             $RoleID = $this->input->get('role_id');
             $header= $this->input->request_headers();
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+                  $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
                     $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID,$RoleID); 
                     $totalPages = ceil($totalRows / $perPage);

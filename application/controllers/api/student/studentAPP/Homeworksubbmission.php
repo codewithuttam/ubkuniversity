@@ -1,6 +1,6 @@
 <?php
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Homeworksubbmission extends CI_Controller
+class Homeworksubbmission extends MY_Controller
 {
     public function __construct()
     {
@@ -20,7 +20,7 @@ class Homeworksubbmission extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page');
@@ -74,7 +74,7 @@ class Homeworksubbmission extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
+              $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
