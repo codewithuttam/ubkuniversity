@@ -7,40 +7,40 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
 ® ALL RIGHT RESERVED
 */
-    require_once APPPATH . '/libraries/CreatorJwt.php';
- 
-    class Leave extends MY_Controller
-    {
-        public function __construct()
-        {
-            parent::__construct();
-            $this->objOfJwt = new CreatorJwt();
-            $this->load->model('DashboardModel');
-            $this->load->model('NotificationModel');
-            $this->load->model('HumanResourceModel');
-            $this->load->helper('Main_helper');
-            $this->load->helper('notification_helper');
-            $this->load->model('CommonModel');
-        }
+require_once APPPATH . '/libraries/CreatorJwt.php';
 
-        
+class Leave extends MY_Controller
+{
+    public function __construct()
+    {
+        parent::__construct();
+        $this->objOfJwt = new CreatorJwt();
+        $this->load->model('DashboardModel');
+        $this->load->model('NotificationModel');
+        $this->load->model('HumanResourceModel');
+        $this->load->helper('Main_helper');
+        $this->load->helper('notification_helper');
+        $this->load->model('CommonModel');
+    }
+
+
     public function leaverequestTable()
     {
-         $this->validateRequest('GET');
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            try {
-              $jwtData = $this->getJwtData();
-                $branchID = $jwtData['branchID'];
-                if ($jwtData['role'] == 'principal') {
-                    $totalRows = $this->CommonModel->getTotalRows("staff_leave_request",$branchID);
-                if($totalRows > $perPage ){
+            if ($jwtData['role'] == 'principal') {
+                $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
+                if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
-                }else{
-                    $totalPages =1;
+                } else {
+                    $totalPages = 1;
                 }
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
                     if ($page <= 0 || $page > $totalPages) {
                         $arr = array(
@@ -50,14 +50,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if($data = $this->HumanResourceModel->fetchleaverequesttables($branchID,$offset,$perPage))
-                        {
+                        if ($data = $this->HumanResourceModel->fetchleaverequesttables($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
                                 'data' => $data,
-                                'pagination' => array('current_page' => $page,'total_pages' => $totalPages,'total_rows' => $totalRows)
+                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                             );
                         } else {
                             $arr = array(
@@ -68,48 +66,44 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         }
                     }
                 }
-            }else {
+            } else {
                 http_response_code(401);
                 $arr = array('Status' => "failed", 'msg' => 'Try To unauthorized Access');
             }
-         } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
-            }
-            echo json_encode($arr);
-        
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            exit;
+        }
+        echo json_encode($arr);
     }
-        public function approveleaveRequest()
+    public function approveleaveRequest()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $header= $this->input->request_headers();
-             $params   = json_decode(file_get_contents('php://input'), true);
-            try{
+            $header = $this->input->request_headers();
+            $params   = json_decode(file_get_contents('php://input'), true);
+            try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
                 if ($jwtData['role'] == 'principal') {
                     $insert_array = array(
                         'status' => $params['status']
                     );
-                    $staff_id=$params['staff_id'];
+                    $staff_id = $params['staff_id'];
                     $staff_token = $this->NotificationModel->pushNotificationByStaffIds($branchID, $staff_id);
-                
-                    if($params['status']=='approved')
-                    {
-                            $title='Leave Approved';
-                            $message='Your leave request has been approved';
-                    }else{
-                        $title='Leave Request Rejected';
-                        $message='Your leave request has been rejected';
-                        
+
+                    if ($params['status'] == 'approved') {
+                        $title = 'Leave Approved';
+                        $message = 'Your leave request has been approved';
+                    } else {
+                        $title = 'Leave Request Rejected';
+                        $message = 'Your leave request has been rejected';
                     }
-                    if(!empty($staff_token))
-                    {
-                       pushnotificationCommunication($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
+                    if (!empty($staff_token)) {
+                        pushnotificationCommunication($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
                     }
                     if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
                         http_response_code('200');
@@ -119,12 +113,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 }
-            }
-            catch (Exception $e){
-            http_response_code('401');
-            echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             echo json_encode($arr);
         }
-      }
+    }
 }

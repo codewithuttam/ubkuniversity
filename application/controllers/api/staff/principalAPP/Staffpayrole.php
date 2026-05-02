@@ -1,4 +1,4 @@
-<?php 
+<?php
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
@@ -24,7 +24,6 @@ class Staffpayrole extends MY_Controller
     public function getRoledropdownforBranch()
         {
              $this->validateRequest('GET');
-                $header= $this->input->request_headers();
                 try {
                   $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
@@ -53,12 +52,11 @@ class Staffpayrole extends MY_Controller
             } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            $RoleID = $this->input->get('role_id');
-            $header= $this->input->request_headers();
+            $roleID = $this->input->get('role_id');
                 try {
                   $jwtData = $this->getJwtData();
                     $branchID = $jwtData['branchID'];
-                    $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID,$RoleID); 
+                    $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID,$roleID);
                     $totalPages = ceil($totalRows / $perPage);
                     if ($totalRows == 0) {
                         $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
@@ -71,8 +69,7 @@ class Staffpayrole extends MY_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            $header = $this->input->request_headers();
-                            if($data = $this->StaffModel->fetchstafftable($branchID,$offset,$perPage,$RoleID)){    
+                            if($data = $this->StaffModel->fetchstafftable($branchID,$offset,$perPage,$roleID)){
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",

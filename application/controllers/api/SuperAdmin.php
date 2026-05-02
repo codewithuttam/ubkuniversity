@@ -2039,7 +2039,6 @@ class SuperAdmin extends CI_Controller
             $perPage = $this->input->get('per_page');
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $superAdminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'superadmin') {
                     $totalRows = $this->SuperAdminModel->getTotalRows("admin_expense_head");
                     if ($totalRows > $perPage) {

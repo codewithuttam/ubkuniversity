@@ -2,7 +2,7 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
@@ -107,71 +107,61 @@ class Message extends MY_Controller
     public function getmessagelist()
     {
 
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                $class_id = $this->input->get('class_id');
-                $section_id = $this->input->get('section_id');
-                $totalRows = $this->NotificationModel->messagetecherApp($staffID, $branchID, $class_id, $section_id);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
+            $class_id = $this->input->get('class_id');
+            $section_id = $this->input->get('section_id');
+            $totalRows = $this->NotificationModel->messagetecherApp($staffID, $branchID, $class_id, $section_id);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->NotificationModel->messagetecherApp($staffID, $branchID, $class_id, $section_id, $perPage, $offset)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
+                        http_response_code('400');
                         $arr = array(
                             'Status' => "Failed",
                             'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'msg' => NO_DATA_FOUND
                         );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($data = $this->NotificationModel->messagetecherApp($staffID, $branchID, $class_id, $section_id, $perPage, $offset)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            http_response_code('400');
-                            $arr = array(
-                                'Status' => "Failed",
-                                'data' => [],
-                                'msg' => NO_DATA_FOUND
-                            );
-                        }
                     }
                 }
-                echo json_encode($arr);
-                exit;
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
+            echo json_encode($arr);
+            exit;
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 
     public function getStudentlistwithMessageId()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
             try {
                 $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
@@ -189,17 +179,12 @@ class Message extends MY_Controller
             }
 
             echo json_encode($arr);
-        }
+        
     }
 
     public function studentlistformessage()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
             try {
                 $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
@@ -226,17 +211,12 @@ class Message extends MY_Controller
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
 
     public function getnotificationlist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
             try {
                 $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
@@ -260,7 +240,6 @@ class Message extends MY_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
                         if ($data = $this->NotificationModel->getstaffNotification($branchID, $staffID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
@@ -278,7 +257,7 @@ class Message extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
         echo json_encode($arr);
         exit;
     }

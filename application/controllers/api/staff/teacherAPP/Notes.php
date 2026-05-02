@@ -74,9 +74,7 @@ class Notes extends MY_Controller
 
         $this->validateRequest('POST');
         try {
-            $jwtData = $this->getJwtData();
-            $staffID = $jwtData['ID'];
-            $branchID = $jwtData['branchID'];
+             $this->getJwtData();
             $params   = json_decode(file_get_contents('php://input'), true);
             if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['title'])) {
                 $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);

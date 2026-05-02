@@ -58,12 +58,7 @@ class Login extends MY_Controller
 
     public function checkstaffwithemail()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            $arr = array('status' => 400, 'message' => BAD_REQUEST);
-            echo json_encode($arr);
-            exit;
-        } else {
+        $this->validateRequest('POST');
             $params = json_decode(file_get_contents('php://input'), true);
             $email = $params['email'];
             if ($notification = $this->StaffModel->usernumbercheck('staff', $email)) {
@@ -72,17 +67,12 @@ class Login extends MY_Controller
                 $arr = array('Status' => "fail", 'data' => [], "msg" => "No user present");
             }
             echo json_encode($arr);
-        }
+        
     }
 
     public function forgotPassword()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            $arr = array('status' => 400, 'message' => BAD_REQUEST);
-            echo json_encode($arr);
-            exit;
-        } else {
+        $this->validateRequest('POST');
             $params   = json_decode(file_get_contents('php://input'), true);
             $email = isset($params['email']) ? $params['email'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
@@ -103,7 +93,7 @@ class Login extends MY_Controller
                 }
             }
             echo json_encode($arr);
-        }
+        
     }
     public function resetPassword()
     {

@@ -292,19 +292,12 @@ class AttendenceSection extends MY_Controller
     }
     public function removeAssignStudentSubject()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
             try {
-                $header = $this->input->request_headers();
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
@@ -321,23 +314,16 @@ class AttendenceSection extends MY_Controller
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
     public function getstudentClasssubjectByStudentId()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
             try {
-                $header = $this->input->request_headers();
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
@@ -356,23 +342,16 @@ class AttendenceSection extends MY_Controller
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
     public function unAssigneStudentSubject()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+       $this->validateRequest('POST');
             try {
-                $header = $this->input->request_headers();
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
                     $branchID = $jwtData['ID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
@@ -395,6 +374,6 @@ class AttendenceSection extends MY_Controller
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
 }

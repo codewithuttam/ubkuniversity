@@ -142,7 +142,7 @@ class FeesDetails extends MY_Controller
                             foreach ($student_history as $key => $previous_session) {
                                 $previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
                                 if (count($previous_due) > 0) {
-                                    foreach ($previous_due as $key => $pre_val) {
+                                    foreach ($previous_due as $pre_val) {
                                         array_push($previousFeesArray, $pre_val);
                                     }
                                 }
