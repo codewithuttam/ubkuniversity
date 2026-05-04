@@ -114,8 +114,6 @@ class PayOnline extends MY_Controller
             exit;
         } else {
             $params   = json_decode(file_get_contents('php://input'), true);
-            //print_r($params);exit;
-            $header = $this->input->request_headers();
             try {
                 $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
@@ -144,7 +142,7 @@ class PayOnline extends MY_Controller
                     $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID, $academy_session_id);
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                     $getStudentFeesDetails = array();
-                    foreach ($getStudentFeesDetailsData as $emi_key => $emidata) {
+                    foreach ($getStudentFeesDetailsData as  $emidata) {
                         if ($emidata['status'] == 'due') {
                             if ($todayDate > $emidata['emi_date']) {
                                 $datetime1 = new DateTime($todayDate);
@@ -241,47 +239,7 @@ class PayOnline extends MY_Controller
     }
 
     /*---------------APP Fees short BY MONTH------------------------------*/
-    public function payOnlineShortByMonths____()
-    {
-        $fees_helper = new Feeshelper();
-        $todayDate =  Date("Y-m-d");
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //print_r($jwtData);exit;
-                $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
-                $student_id = $params['student_id'];
-                $searchDate = $params['search_date'];
-                $class = $params['class_id'];
-                $academy_session_id = $params['session_id'];
-
-
-                if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
-                    $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
-                    //exit;
-                } else {
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
-            }
-        }
-    }
+  
 
     public function getReciptDetailsFeesMaster()
     {
@@ -315,10 +273,7 @@ class PayOnline extends MY_Controller
                     if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsFeesMaster($receipt_id, $branchID, $active_session)) {
                         $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                         $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
-
-                        //$trsportFees = false;
                         if (count($getFeesTrasportPaid) > 0) {
-                            //$trsportFees = true;
                             foreach ($getFeesTrasportPaid as $transportfess) {
                                 array_push($payment_recipt_data, $transportfess);
                             }

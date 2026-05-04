@@ -377,7 +377,7 @@ class FessStatement extends CI_Controller
                     $session_end = $session_details[0]['end_date'];
                     $today = date('Y-m-d');
                     if ($session_end >= $today) {
-                        $session_end = date('Y-m-d', strtotime('+1 month'));
+                        $session_end = date('Y-m-d');
                     }
                     $upcoming_fees = $fees_helper->getstudentLedgerUpcomingReport($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
                     $upcoming_feescount = count($upcoming_fees);

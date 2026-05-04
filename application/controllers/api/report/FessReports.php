@@ -140,6 +140,10 @@ class FessReports extends MY_Controller
                     $getPaidRecipt = $payment_recipt_data['fees_paid'];
                     $total_admission_payment = $payment_recipt_data['admission_payment'];
                     $totalfine_recived = $payment_recipt_data['totalfine_recived'];
+                     
+
+
+
                    
                     $student_data[$key]['admission_payment'] = $total_admission_payment; 
                     $student_data[$key]['totalfine_recived'] = $totalfine_recived;
@@ -222,6 +226,12 @@ class FessReports extends MY_Controller
         }
         foreach ($getPaidRecipt as  $paid_amount) {
             if ($paid_amount['payment_status'] == 'partially_paid' && $paid_amount['due_amount'] > 0) {
+                 $admission_due_arr = [
+                    'fees_name' => 'Partially paid dues for Recipt No: '.$paid_amount['receipt_no'],
+                    'due_amount' => $paid_amount['due_amount'],
+                    'fees_start_date' => '---'
+                ];
+                array_push($upcoming_fees, $admission_due_arr);
                 $total_upcoming += $paid_amount['due_amount'];
             }
             $total_paid_amount += $paid_amount['total_paid_amount'];
