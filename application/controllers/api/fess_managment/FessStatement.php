@@ -61,8 +61,7 @@ class FessStatement extends CI_Controller
                     $total_student_in_due = array_merge($totalRowsData['data'], []);
                 }
                 if (is_array($except_Course_dueStudent_ids) && count($except_Course_dueStudent_ids) > 0) {
-                        $get_feesMasterpayment = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIds($total_student_in_due, $class, $section_id, $batch_id, $branchID, $academy_session_id);
-                    
+                    $get_feesMasterpayment = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIds($total_student_in_due, $class, $section_id, $batch_id, $branchID, $academy_session_id);
                 }
                 $get_feesMasterpaymentAllPaidStudent = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIdsPaidStudents($total_student_in_due, $class, $section_id, $batch_id, $branchID, $academy_session_id);
                 $all_due_array = array_merge($getFeesDue, $get_feesMasterpayment);
@@ -125,7 +124,7 @@ class FessStatement extends CI_Controller
                         }
                         $total_student_in_due = array_merge($totalRowsData['data'], $except_Course_dueStudent_ids);
                         if (is_array($except_Course_dueStudent_ids) && count($except_Course_dueStudent_ids) > 0) {
-                                $get_feesMasterpayment = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIds($except_Course_dueStudent_ids, $class, $section_id, $batch_id, $branchID, $academy_session_id);
+                            $get_feesMasterpayment = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIds($except_Course_dueStudent_ids, $class, $section_id, $batch_id, $branchID, $academy_session_id);
                         }
                         $get_feesMasterpaymentAllPaidStudent = $this->FeesCollectionModel->searchfeesByFeesMasterStudentIdsPaidStudents($total_student_in_due, $class, $section_id, $batch_id, $branchID, $academy_session_id);
                         $current_session_paid = $get_feesMasterpaymentAllPaidStudent['data'];
@@ -241,7 +240,7 @@ class FessStatement extends CI_Controller
                 $class = $params['class_id'];
                 $academy_session_id = $params['session_id'];
                 if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
-                    $arr = array('Status' => "Success", "msg" =>REQUIRED_FIELD);
+                    $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
                 } else {
                     $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                     $session_end = $session_details[0]['end_date'];
@@ -270,7 +269,7 @@ class FessStatement extends CI_Controller
                     }
                     /*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
                     $getStudentFeesDetailsData = $this->FeesCollectionModel->getStudentFeesDetails($branchID, $student_id);
-                    $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID,$academy_session_id);
+                    $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID, $academy_session_id);
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                     $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                     $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
@@ -322,12 +321,10 @@ class FessStatement extends CI_Controller
                         $index = $monthMap[$monthKey];
                         @$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
                         $monthlySummary_upcoming[$index]['children'][] = $fee;
-                        $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
                         $monthlySummary_upcoming[$index]['count'] += 1;
                         $monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
-                        if(!empty($latedata))
-                        {
-                          $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
+                        if (!empty($latedata)) {
+                            $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'], $branchID);
                         }
                     }
                     if (count($getStudentinformation) > 0 || count($getStudentFeesDetailsData) || count($upcoming_fees) || count($getPaidRecipt)) {
@@ -403,10 +400,46 @@ class FessStatement extends CI_Controller
                         array_push($upcoming_fees, $previous_fees_due);
                     }
                     /*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
-                    $payment_recipt_data = $this->FeesCollectionModel->getstudentLeadgerAdmissionDetails($student_id, $branchID);
+                    $payment_recipt_data = $this->FeesCollectionModel->getstudentLeadgerAdmissionDetails($student_id, $academy_session_id);
+                    if (!empty($payment_recipt_data)) {
+                        $total_admission_payment = 0;
+                        $total_admission_discount = 0;
+                        $total_admission_payable_amount = $payment_recipt_data[0]['total_payable_amount'];
+                        $total_admission_due = 0;
+                        foreach ($payment_recipt_data as  $admission_data) {
+                            $total_admission_payment += $admission_data['receipt_amount'];
+                            $total_admission_discount += $admission_data['admission_discount'];
+                        }
+                        $total_admission_due = $total_admission_payable_amount - ($total_admission_payment + $total_admission_discount);
+                        if ($total_admission_due > 0) {
+                            $admission_data = [
+                                'payable_amount' => $total_admission_payable_amount,
+                                'fees_name' => 'Admission Due',
+                                'due_amount' => $total_admission_due,
+                                'paid_amount' => ($total_admission_payment + $total_admission_discount),
+                                'next_due_date' => $admission_data['next_due_date'],
+                                'filiter_date' => $admission_data['next_due_date'],
+                                'payment_status' => 'partially_paid'
+                            ];
+                            array_push($upcoming_fees, $admission_data);
+                        }
+                    }
                     $getPaidRecipt = $this->FeesCollectionModel->getfeesMasterfees($branchID, $student_id, $academy_session_id, 'ledger');
                     $paid_reciept = array();
                     foreach ($getPaidRecipt as  $receipt) {
+                        
+                            if ($receipt['payment_status'] == 'partially_paid' && $receipt['due_amount'] > 0) {
+                                $admission_due_arr = [
+                                    'fees_name' => 'Partially paid dues amount of ₹'.' ' .$receipt['due_amount'].' For Receipt No '. $receipt['receipt_no'],
+                                    'due_amount' => $receipt['due_amount'],
+                                    'next_due_date' => $receipt['next_due_date'],
+                                    'filiter_date'=> $receipt['next_due_date'],
+                                ];
+                                array_push($upcoming_fees, $admission_due_arr);
+                            }
+                        
+
+
                         $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         if (count($get_paid) > 0) {
@@ -451,33 +484,48 @@ class FessStatement extends CI_Controller
                     usort($upcoming_fees, function ($a, $b) {
                         return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
                     });
+
                     $monthlySummary_upcoming = [];
                     $monthMap = [];
                     foreach ($upcoming_fees as $fee) {
-                        $monthKey = date('Y-m-d', strtotime($fee['next_due_date']));
+                        $monthKey = date('Y-m', strtotime($fee['next_due_date'])); // ✅ FIXED (month-wise)
+
                         if (!isset($monthMap[$monthKey])) {
-                            $monthMap[$monthKey] = count($monthlySummary_upcoming); // index in summary array
+                            $monthMap[$monthKey] = count($monthlySummary_upcoming);
                             $monthlySummary_upcoming[] = [
                                 'titel' => '',
                                 'group_name' => '',
                                 'id' => strtotime($monthKey),
-                                'next_due_date' => $monthKey,
-                                'filiter_date' => $monthKey,
+                                'next_due_date' => $fee['next_due_date'],
+                                'filiter_date' => $fee['next_due_date'],
                                 'count' => 0,
                                 'due_amount' => 0.0,
                                 'amount' => 0.0,
-                                'total_late_fine' => 0,
+                                'total_late_fine' => 0.0,
                                 'payment_type' => 'due'
                             ];
                         }
+
                         $index = $monthMap[$monthKey];
-                        @$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
+
+                        @$monthlySummary_upcoming[$index]['group_name'] .=
+                            ($fee['fees_name'] ?? '') . '-' . ($fee['group_name'] ?? '') . ', ';
+
                         $monthlySummary_upcoming[$index]['count'] += 1;
-                        $monthlySummary_upcoming[$index]['due_amount'] += $fee['due_amount'];
-                        $monthlySummary_upcoming[$index]['amount'] += $fee['due_amount'];
-                        if(!empty($latedata) > 0)
-                        {
-                            $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'],$branchID);
+                        $monthlySummary_upcoming[$index]['due_amount'] += (float)($fee['due_amount'] ?? 0);
+                        $monthlySummary_upcoming[$index]['amount'] += (float)($fee['due_amount'] ?? 0);
+
+                        if (!empty($latedata) && isset($fee['fees_name'])) {
+
+                            if (stripos($fee['fees_name'], 'admission') === false) {
+
+                                $fine = $fees_helper->checkfine(
+                                    $latedata[0]['fine_type'],
+                                    $fee['next_due_date'],
+                                    $branchID
+                                );
+                                $monthlySummary_upcoming[$index]['total_late_fine'] += (float)$fine;
+                            }
                         }
                     }
                     $getPaidRecipt_total = array_merge($payment_recipt_data, $paid_reciept);
@@ -502,36 +550,30 @@ class FessStatement extends CI_Controller
                     ksort($grouped);
                     $final = [];
                     foreach ($grouped as $monthKey => $group) {
+
                         $monthDueAmount = 0.0;
                         $monthLateFine = 0.0;
-                        $monthPayableAmount = 0.0;
-                        foreach ($group['items'] as $groupItem) {
-                            if (isset($groupItem['payment_type']) && $groupItem['payment_type'] === 'due') {
-                                $monthDueAmount += isset($groupItem['due_amount']) ? (float)$groupItem['due_amount'] : 0.0;
-                                $monthLateFine += isset($groupItem['total_late_fine']) ? (float)$groupItem['total_late_fine'] : (isset($groupItem['late_fine']) ? (float)$groupItem['late_fine'] : 0.0);
-                            } else {
-                                $monthDueAmount += isset($groupItem['due_amount']) ? (float)$groupItem['due_amount'] : 0.0;
-                                $monthLateFine += isset($groupItem['late_fine']) ? (float)$groupItem['late_fine'] : 0.0;
+                        $monthPaidAmount = 0.0;
+
+                        foreach ($group['items'] as $item) {
+
+                            if (isset($item['payment_type']) && $item['payment_type'] === 'due') {
+                                $monthDueAmount += (float)($item['due_amount'] ?? 0);
+                                $monthLateFine += (float)($item['total_late_fine'] ?? 0);
                             }
-                            if (isset($groupItem['paid_amount'])) {
-                                $monthPayableAmount += (float)$groupItem['paid_amount'];
-                            } elseif (isset($groupItem['payment_status']) && ($groupItem['payment_status'] === 'paid' || $groupItem['payment_status'] === 'partially_paid') && isset($groupItem['amount'])) {
-                                $monthPayableAmount += (float)$groupItem['amount'];
+                            if (isset($item['payment_type']) && $item['payment_type'] === 'paid') {
+                               $monthPaidAmount += (float)($item['paid_amount'] ?? 0);
                             }
                         }
-                        $monthTotalPaid = $monthPayableAmount;
-                        if ($monthTotalPaid < 0) {
-                            $monthTotalPaid = 0.0;
-                        }
+
                         $final[] = [
                             'month' => $group['month'],
                             'due_amount' => number_format($monthDueAmount, 2, '.', ''),
                             'late_fine' => number_format($monthLateFine, 2, '.', ''),
-                            'total_paid' => number_format($monthTotalPaid, 2, '.', ''),
+                            'total_paid' => number_format($monthPaidAmount, 2, '.', ''),
                             'items' => $group['items']
                         ];
                     }
-
                     if (!empty($final)) {
                         $grandTotalFine = 0.0;
                         $grandTotalDue = 0.0;
@@ -702,7 +744,7 @@ class FessStatement extends CI_Controller
                     echo json_encode($arr);
                     exit;
                 } else {
-                    $due_amount = $postData['main_amount'] - ($postData['amount']+$postData['emi_discount']);
+                    $due_amount = $postData['main_amount'] - ($postData['amount'] + $postData['emi_discount']);
                     if ($due_amount == 0) {
                         $payment_status = 'paid';
                     } else {
@@ -746,13 +788,13 @@ class FessStatement extends CI_Controller
                                 "message" => $message,
                                 "title" => $title
                             );
-                           $this->CommonModel->data_insert('notification_table', $notification_data);
+                            $this->CommonModel->data_insert('notification_table', $notification_data);
                         }
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $fees_recipt_id);
                     } else {
                         http_response_code('400');
-                        $arr = array('Status' => "failed", 'message' =>PLEASE_TRY_AGAIN);
+                        $arr = array('Status' => "failed", 'message' => PLEASE_TRY_AGAIN);
                     }
 
                     echo json_encode($arr);
@@ -848,7 +890,7 @@ class FessStatement extends CI_Controller
                         echo json_encode($arr);
                         exit;
                     } else {
-                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id,$active_session);
+                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                         $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
                         if (count($getFeesTrasportPaid) > 0) {
                             $arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory' => $paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
@@ -876,7 +918,7 @@ class FessStatement extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school'){
+                if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['branchID'];
                 } else {
                     $branchID = $jwtData['branchID'];
@@ -897,7 +939,6 @@ class FessStatement extends CI_Controller
                         echo json_encode($arr);
                         exit;
                     }
-                    
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -976,7 +1017,7 @@ class FessStatement extends CI_Controller
                 } else {
                     $total_fees = 0;
                     if ($admission_fees = $this->FeesCollectionModel->getaddmissionFees($branchID, $student_cat_id, $class_id, $active_session)) {
-                        foreach ($admission_fees as$val) {
+                        foreach ($admission_fees as $val) {
                             $total_fees += $val['amount'];
                         }
 
@@ -1086,14 +1127,17 @@ class FessStatement extends CI_Controller
             $params   = json_decode(file_get_contents('php://input'), true);
             if (!is_array($params) || !isset($params['arg']) || !is_array($params['arg'])) {
                 http_response_code('400');
-                echo json_encode(array('Status' => "Failed", 'msg' => 'invalid request body'));exit;
+                echo json_encode(array('Status' => "Failed", 'msg' => 'invalid request body'));
+                exit;
             }
             $postData = $params['arg'];
             $header = $this->input->request_headers();
             $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
             $payment_type_raw = isset($postData['payment_type']) ? $postData['payment_type'] : '';
             $payment_type = is_string($payment_type_raw) ? trim($payment_type_raw) : '';
-            if (strlen($payment_type) > 32) { $payment_type = substr($payment_type,0,32); }
+            if (strlen($payment_type) > 32) {
+                $payment_type = substr($payment_type, 0, 32);
+            }
             $recipt_raw = isset($postData['recipt_id']) ? $postData['recipt_id'] : 0;
             $recipt_id = is_numeric($recipt_raw) ? intval($recipt_raw) : 0;
             $parent_recipt_raw = isset($postData['parent_recipt_id']) ? $postData['parent_recipt_id'] : 0;
@@ -1104,14 +1148,17 @@ class FessStatement extends CI_Controller
             $academy_session_id = is_numeric($academy_session_raw) ? intval($academy_session_raw) : 0;
             $due_amount_raw = isset($postData['dueamount']) ? $postData['dueamount'] : 0;
             $due_amount = is_numeric($due_amount_raw) ? floatval($due_amount_raw) : 0.0;
-            $receipt_date=$postData['receipt_date'];
+            $receipt_date = $postData['receipt_date'];
 
-            if ($due_amount < 0) { $due_amount = 0.0; }
-            
+            if ($due_amount < 0) {
+                $due_amount = 0.0;
+            }
+
             try {
                 if ($auth === '') {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => INVALID_TOKEN));exit;
+                    echo json_encode(array("status" => false, "message" => INVALID_TOKEN));
+                    exit;
                 }
                 $jwtData = $this->objOfJwt->DecodeToken($auth);
                 if ($jwtData['role'] == 'school') {
@@ -1125,7 +1172,8 @@ class FessStatement extends CI_Controller
                 }
                 if ($branchID <= 0) {
                     http_response_code('400');
-                    echo json_encode(array('Status' => "Failed", 'msg' => INVALID_BRANCH_ID));exit;
+                    echo json_encode(array('Status' => "Failed", 'msg' => INVALID_BRANCH_ID));
+                    exit;
                 }
                 if ($payment_type === '' || $recipt_id <= 0 || $student_id <= 0 || $academy_session_id <= 0) {
                     http_response_code('400');
@@ -1138,11 +1186,17 @@ class FessStatement extends CI_Controller
                 } else {
                     $amount_raw = isset($postData['amount']) ? $postData['amount'] : 0;
                     $amount = is_numeric($amount_raw) ? floatval($amount_raw) : 0.0;
-                    if ($amount < 0) { $amount = 0.0; }
+                    if ($amount < 0) {
+                        $amount = 0.0;
+                    }
                     $discount_raw = isset($postData['discount']) ? $postData['discount'] : 0;
                     $discount = is_numeric($discount_raw) ? floatval($discount_raw) : 0.0;
-                    if ($discount < 0) { $discount = 0.0; }
-                    if ($amount < $discount) { $discount = $amount; }
+                    if ($discount < 0) {
+                        $discount = 0.0;
+                    }
+                    if ($amount < $discount) {
+                        $discount = $amount;
+                    }
                     if ($due_amount == 0) {
                         $payment_status = 'paid';
                         $next_due_date = date('Y-m-d');
@@ -1152,7 +1206,8 @@ class FessStatement extends CI_Controller
                         $next_due_date = is_string($next_due_date_raw) ? trim($next_due_date_raw) : '';
                         if ($next_due_date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $next_due_date)) {
                             http_response_code('400');
-                            echo json_encode(array('Status' => "Failed", 'msg' => 'invalid next due date'));exit;
+                            echo json_encode(array('Status' => "Failed", 'msg' => 'invalid next due date'));
+                            exit;
                         }
                     }
                     $payment_reciept = array(
@@ -1267,7 +1322,8 @@ class FessStatement extends CI_Controller
                 $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
                 if ($auth === '') {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => INVALID_TOKEN));exit;
+                    echo json_encode(array("status" => false, "message" => INVALID_TOKEN));
+                    exit;
                 }
                 $jwtData = $this->objOfJwt->DecodeToken($auth);
                 if ($jwtData['role'] == 'school') {
@@ -1279,18 +1335,27 @@ class FessStatement extends CI_Controller
                 $fine_amount = is_numeric($fine_amount_raw) ? floatval($fine_amount_raw) : -1;
                 $fine_type_raw = $this->input->post('fine_type');
                 $fine_type = is_string($fine_type_raw) ? trim($fine_type_raw) : '';
-                if (strlen($fine_type) > 32) { $fine_type = substr($fine_type,0,32); }
+                if (strlen($fine_type) > 32) {
+                    $fine_type = substr($fine_type, 0, 32);
+                }
                 $start_days_raw = $this->input->post('fine_start_after_nodays');
                 $fine_start_after_nodays = is_numeric($start_days_raw) ? intval($start_days_raw) : -1;
                 $to_days_raw = $this->input->post('to_days');
                 $to_days = is_numeric($to_days_raw) ? intval($to_days_raw) : -1;
                 if ($fine_amount < 0 || $fine_start_after_nodays < 0 || $to_days < 0 || $fine_type === '') {
                     http_response_code('400');
-                    echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));exit;
+                    echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));
+                    exit;
                 }
-                if ($fine_amount > 100000) { $fine_amount = 100000; }
-                if ($fine_start_after_nodays > 365) { $fine_start_after_nodays = 365; }
-                if ($to_days > 365) { $to_days = 365; }
+                if ($fine_amount > 100000) {
+                    $fine_amount = 100000;
+                }
+                if ($fine_start_after_nodays > 365) {
+                    $fine_start_after_nodays = 365;
+                }
+                if ($to_days > 365) {
+                    $to_days = 365;
+                }
                 $arr = array(
                     'fine_amount' => $fine_amount,
                     'fine_type' => $fine_type,
@@ -1327,7 +1392,8 @@ class FessStatement extends CI_Controller
                 $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
                 if ($auth === '') {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => "Authorization header missing"));exit;
+                    echo json_encode(array("status" => false, "message" => "Authorization header missing"));
+                    exit;
                 }
                 $jwtData = $this->objOfJwt->DecodeToken($auth);
                 $isSchool = ($jwtData['role'] == 'school');
@@ -1338,7 +1404,8 @@ class FessStatement extends CI_Controller
                 }
                 if ($branchID <= 0) {
                     http_response_code('400');
-                    echo json_encode(array('Status' => 'failed', 'message' => INVALID_BRANCH_ID));exit;
+                    echo json_encode(array('Status' => 'failed', 'message' => INVALID_BRANCH_ID));
+                    exit;
                 }
 
                 $fine_id_raw = $this->input->post('fine_id');
@@ -1352,18 +1419,27 @@ class FessStatement extends CI_Controller
                 $fine_amount = is_numeric($fine_amount_raw) ? floatval($fine_amount_raw) : -1;
                 $fine_type_raw = $this->input->post('fine_type');
                 $fine_type = is_string($fine_type_raw) ? trim($fine_type_raw) : '';
-                if (strlen($fine_type) > 32) { $fine_type = substr($fine_type,0,32); }
+                if (strlen($fine_type) > 32) {
+                    $fine_type = substr($fine_type, 0, 32);
+                }
                 $start_days_raw = $this->input->post('fine_start_after_nodays');
                 $fine_start_after_nodays = is_numeric($start_days_raw) ? intval($start_days_raw) : -1;
                 $to_days_raw = $this->input->post('to_days');
                 $to_days = is_numeric($to_days_raw) ? intval($to_days_raw) : -1;
                 if ($fine_amount < 0 || $fine_start_after_nodays < 0 || $to_days < 0 || $fine_type === '') {
                     http_response_code('400');
-                    echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));exit;
+                    echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));
+                    exit;
                 }
-                if ($fine_amount > 100000) { $fine_amount = 100000; }
-                if ($fine_start_after_nodays > 365) { $fine_start_after_nodays = 365; }
-                if ($to_days > 365) { $to_days = 365; }
+                if ($fine_amount > 100000) {
+                    $fine_amount = 100000;
+                }
+                if ($fine_start_after_nodays > 365) {
+                    $fine_start_after_nodays = 365;
+                }
+                if ($to_days > 365) {
+                    $to_days = 365;
+                }
                 $arr = array(
                     'fine_amount' => $fine_amount,
                     'fine_type' => $fine_type,
@@ -1412,7 +1488,7 @@ class FessStatement extends CI_Controller
                     http_response_code('400');
                     echo json_encode(array('Status' => 'failed', 'message' => PLEASE_TRY_AGAIN));
                     exit;
-                }else{
+                } else {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $fine_details);
                     echo json_encode($arr);
@@ -1491,4 +1567,3 @@ class FessStatement extends CI_Controller
         }
     }
 }
-

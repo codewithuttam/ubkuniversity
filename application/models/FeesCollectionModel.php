@@ -900,17 +900,17 @@ class FeesCollectionModel extends CI_Model
           $query = $this->db->get();
           return $query->result_array();
      }
-     public function getstudentLeadgerAdmissionDetails($student_id, $branchID)
+     public function getstudentLeadgerAdmissionDetails($student_id, $academy_session_id)
      {
           $this->db->distinct();
-          $this->db->select('fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as amount,fee_receipt.receipt_amount as paid_amount,fee_receipt.due_amount,fee_receipt.fees_discount as emi_discount,admission_details.course_fees as total_payable_amount,admission_details.due_amount_payment_date,students.admission_no,fee_receipt.payment_status,admission_details.id as admission_id,fee_receipt.receipt_date as filiter_date,"paid" AS payment_type,"Admission Fees" AS fees_name');
+          $this->db->select('fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount,fee_receipt.receipt_amount as amount,fee_receipt.receipt_amount as paid_amount,fee_receipt.due_amount,fee_receipt.fees_discount as emi_discount,fee_receipt.fees_discount as admission_discount,admission_details.course_fees as total_payable_amount,admission_details.due_amount_payment_date,students.admission_no,fee_receipt.payment_status,admission_details.id as admission_id,fee_receipt.receipt_date as filiter_date,"paid" AS payment_type,"Admission Fees" AS fees_name,admission_details.due_amount_payment_date as next_due_date');
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
           $this->db->join('admission_details', 'admission_details.student_id  = students.id');
           $this->db->join('fee_receipt', 'fee_receipt.addmission_id = admission_details.id');
           $this->db->where("admission_details.student_id ", $student_id);
-          $this->db->where("students.created_by", $branchID);
+            $this->db->where("student_session.session_id", $academy_session_id);
           $this->db->from('students');
           $query = $this->db->get();
           return $query->result_array();
@@ -918,7 +918,7 @@ class FeesCollectionModel extends CI_Model
      public function getReciptDetailsAdmissionDetailsReport($student_id, $academy_session_id)
      {
           $this->db->distinct();
-          $this->db->select('students.id as student_id,fee_receipt.payment_mode,fee_receipt.receipt_amount,fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_amount,fee_receipt.due_amount,fee_receipt.fees_discount as admission_discount,admission_details.course_fees as total_payable_amount,admission_details.due_amount_payment_date,students.admission_no,fee_receipt.payment_status,admission_details.id as admission_id');
+          $this->db->select('students.id as student_id,fee_receipt.payment_mode,fee_receipt.receipt_amount,fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_amount as total_amount,fee_receipt.due_amount,fee_receipt.fees_discount as admission_discount,admission_details.course_fees as total_payable_amount,admission_details.due_amount_payment_date,admission_details.due_amount_payment_date as next_due_date,students.admission_no,fee_receipt.payment_status,admission_details.id as admission_id,fee_receipt.receipt_date as filiter_date,"paid" AS payment_type,"Admission Fees" AS fees_name');
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
@@ -1203,6 +1203,7 @@ class FeesCollectionModel extends CI_Model
                'fee_receipt.fees_discount',
                'fee_receipt.payment_status',
                'fee_receipt.due_amount',
+               'fee_receipt.next_due_date',
                'fee_receipt.total_fine'
           ]);
 
