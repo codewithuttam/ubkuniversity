@@ -1206,9 +1206,11 @@ class FeesCollectionModel extends CI_Model
                'fee_receipt.next_due_date',
                'fee_receipt.receipt_amount as paid_amount',
                'fee_receipt.receipt_amount as amount',
+               'fee_receipt.receipt_amount as receipt_amount',
                'fee_receipt.total_fine',
                'fee_receipt.receipt_date as filiter_date',
-               'fee_receipt.receipt_type'
+               'fee_receipt.receipt_type',
+               'fee_receipt.payment_status'
           ]);
 
           $this->db->from('fee_receipt');

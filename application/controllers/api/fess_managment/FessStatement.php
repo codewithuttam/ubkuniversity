@@ -401,7 +401,6 @@ class FessStatement extends CI_Controller
                     }
                     /*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
                     $payment_recipt_data = $this->FeesCollectionModel->getstudentLeadgerAdmissionDetails($student_id, $academy_session_id);
-                    // print_r($payment_recipt_data);exit;
                     if (!empty($payment_recipt_data)) {
                         $total_admission_payment = 0;
                         $total_admission_discount = 0;
@@ -434,26 +433,13 @@ class FessStatement extends CI_Controller
                         }
                     }
                     $getPaidRecipt = $this->FeesCollectionModel->getfeesMasterfees($branchID, $student_id, $academy_session_id, 'ledger');
-                  ///  print_r($getPaidRecipt);exit;
+                   // print_r($getPaidRecipt);exit;
                     $paid_reciept = array();
                     foreach ($getPaidRecipt as  $receipt) {
 
-                        if( $receipt['receipt_type'] == 'book_late_fine'||  $receipt['receipt_type'] == 'store_payment' ){
+                        if( $receipt['receipt_type'] == 'book_late_fine'||  $receipt['receipt_type'] == 'store_payment' || $receipt['receipt_type'] == 'partially_paid' ){
                             array_push($paid_reciept, $receipt);
                         }
-
-                        if ($receipt['payment_status'] == 'partially_paid' && $receipt['due_amount'] > 0) {
-                            $admission_due_arr = [
-                                'fees_name' => 'Partially paid dues amount of ₹' . ' ' . $receipt['due_amount'] . ' For Receipt No ' . $receipt['receipt_no'],
-                                'due_amount' => $receipt['due_amount'],
-                                'next_due_date' => $receipt['next_due_date'],
-                                'filiter_date' => $receipt['next_due_date'],
-                            ];
-                            array_push($upcoming_fees, $admission_due_arr);
-                        }
-
-
-
                         $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         if (count($get_paid) > 0) {
@@ -480,16 +466,23 @@ class FessStatement extends CI_Controller
                         $dueAmount = isset($paidRow['due_amount']) ? (float)$paidRow['due_amount'] : 0.0;
                         $lateFine = isset($paidRow['late_fine']) ? (float)$paidRow['late_fine'] : 0.0;
                         $feesDiscount = isset($paidRow['fees_discount']) ? (float)$paidRow['fees_discount'] : 0.0;
+                        $receiptAmount = isset($paidRow['receipt_amount']) ? (float)$paidRow['receipt_amount'] : 0.0;
 
-                        // Handle Discount Duplication (Once per receipt ID)
+                        // Handle Discount and Receipt Amount Duplication (Once per receipt ID)
                         if (isset($receiptDiscountApplied[$receiptId])) {
                             if ($feesDiscount > 0) {
                                 $paid_reciept[$paidKey]['fees_discount'] = '0.00';
+                            }
+                            if ($receiptAmount > 0) {
+                                $paid_reciept[$paidKey]['receipt_amount'] = '0.00';
                             }
                         } else {
                             $receiptDiscountApplied[$receiptId] = true;
                             if ($feesDiscount > 0) {
                                 $paid_reciept[$paidKey]['fees_discount'] = number_format($feesDiscount, 2, '.', '');
+                            }
+                            if ($receiptAmount > 0) {
+                                $paid_reciept[$paidKey]['receipt_amount'] = number_format($receiptAmount, 2, '.', '');
                             }
                         }
 
@@ -589,7 +582,7 @@ class FessStatement extends CI_Controller
                         foreach ($group['items'] as $item) {
 
                             $dueAmount = (float)($item['due_amount'] ?? 0);
-                            $paidAmount = (float)($item['paid_amount'] ?? 0);
+                            $paidAmount = (float)($item['receipt_amount'] ?? 0);
 
                             $paidFine  = (float)($item['late_fine'] ?? 0);
                             $dueFine   = (float)($item['total_late_fine'] ?? 0);
@@ -606,16 +599,19 @@ class FessStatement extends CI_Controller
                                 $monthLateFine += $dueFine;
                             }
 
-                            // ✅ PAID
+                            // ✅ PAID (Includes partially paid and store payments)
                             if (
                                 (isset($item['payment_type']) && $item['payment_type'] === 'paid') ||
-                                (isset($item['payment_status']) && $item['payment_status'] === 'paid')
+                                (isset($item['payment_status']) && ($item['payment_status'] === 'partially_paid' || $item['payment_status'] === 'paid')) ||
+                                (isset($item['receipt_type']) && $item['receipt_type'] === 'store_payment')
                             ) {
+                                // Add remaining balance for partially paid regular fees (exclude admission fees to avoid double counting with "Admission Due")
+                                if (isset($item['payment_status']) && $item['payment_status'] === 'partially_paid' && isset($item['fees_name']) && $item['fees_name'] !== 'Admission Fees') {
+                                    $monthDueAmount += $dueAmount;
+                                }
 
-                                $monthPaidAmount += $paidAmount + $paidFine;
+                                $monthPaidAmount += $paidAmount;
                                 $monthLateFine += $paidFine;
-
-                                // ✅ ADD DISCOUNT
                                 $monthDiscount += $discount;
                             }
                         }
