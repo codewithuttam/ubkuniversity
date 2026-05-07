@@ -301,91 +301,6 @@ class PayOnline extends MY_Controller
             }
         }
     }
-
-    // public function collectFessmasterPayment()
-    // {
-    //     $method = $this->input->server('REQUEST_METHOD');
-    //     if ($method != 'POST') {
-    //         echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-    //         exit;
-    //     } else {
-    //         $postData   = json_decode(file_get_contents('php://input'), true);
-    //         //print_r($postData);    exit;
-    //         //$postData = $params['arg'];
-    //         $TxnId = $postData['sabpaisaTxnId'];
-    //         $TxnId = $postData['sabpaisaTxnId'];
-    //         $header = $this->input->request_headers();
-    //         try {
-    //             $fees_data = $postData['data'];
-    //           $jwtData = $this->getJwtData();
-    //             $branchID = $jwtData['branchID'];
-    //             $student_id = $jwtData['ID'];
-    //             $payment_type = 'online';
-    //             $academy_session_id = $postData['session_id'];;
-    //             if ((empty($payment_type) || empty($student_id) || empty($academy_session_id) || $postData['amount']==0)) {
-    //                 http_response_code('400');
-    //                 $arr = array(
-    //                     'Status' => "Failed",
-    //                     "msg" => REQUIRED_FIELD
-    //                 );
-    //                 echo json_encode($arr);
-    //                 exit;
-    //             } else {
-    //                 $payment_reciept = array(
-    //                     'receipt_no' => receiptNumber($branchID),
-    //                     'Fees_info' => 'fess master payment',
-    //                     'fees_discount' => 0,
-    //                     'receipt_amount' => $postData['amount'],
-    //                     'total_payable_amount' => $postData['amount'],
-    //                     'receipt_date' => date('Y-m-d'),
-    //                     'fk_student_id' => $student_id,
-    //                     'fk_branchID' => $branchID,
-    //                     'receipt_type' => 'Fees_master',
-    //                     'payment_mode' => $payment_type,
-    //                     'recived_by' => $branchID,
-    //                     'role_type' => 'Parent',
-    //                     'payment_status' => 'paid',
-    //                     'academy_session_id' => $academy_session_id,
-    //                     'TxnId' => $TxnId,
-    //                     'fk_emi_id' => 0
-    //                 );
-
-    //                 if ($fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPayment($student_id, $payment_reciept, $fees_data)) {
-    //                     $branchName = $this->BranchModel->getBranchDetails($branchID);
-    //                     $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
-    //                     // print_r($student_token);exit;
-    //                     if (count($student_token) > 0) {
-    //                         $payment_date = date('Y-m-d');
-    //                         $title = "Payment Successful";
-    //                         $message = "Dear Parent,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$payment_type} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
-    //                         $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
-    //                         pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'Fees', $branchID);
-    //                         $notification_data = array(
-    //                             "student_id" => $student_id,
-    //                             "fk_branchID" => $branchID,
-    //                             "type" => 'student',
-    //                             "message" => $message,
-    //                             "title" => $title
-    //                         );
-    //                         $notificationID = $this->CommonModel->data_insert('notification_table', $notification_data);
-    //                     }
-    //                     http_response_code('200');
-    //                     $arr = array('Status' => "Success", "data" => $fees_recipt_id);
-    //                 } else {
-    //                     http_response_code('400');
-    //                     $arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
-    //                 }
-
-    //                 echo json_encode($arr);
-    //                 exit;
-    //             }
-    //         } catch (Exception $e) {
-    //             http_response_code('401');
-    //             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-    //             exit;
-    //         }
-    //     }
-    // }
     public function collectFessmasterPayment()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -394,11 +309,8 @@ class PayOnline extends MY_Controller
             exit;
         } else {
             $postData   = json_decode(file_get_contents('php://input'), true);
-            //print_r($postData);    exit;
-            //$postData = $params['arg'];
             $TxnId = $postData['sabpaisaTxnId'];
             $clientTxnId = $postData['clientTxnId'];
-            $header = $this->input->request_headers();
             try {
                 $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
@@ -434,9 +346,7 @@ class PayOnline extends MY_Controller
                     );
 
                     if ($fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)) {
-                        //$branchName = $this->BranchModel->getBranchDetails($branchID);
                         $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
-                        // print_r($student_token);exit;
                         if (count($student_token) > 0) {
                             $payment_date = date('Y-m-d');
                             $title = "Payment Successful";
@@ -450,7 +360,7 @@ class PayOnline extends MY_Controller
                                 "message" => $message,
                                 "title" => $title
                             );
-                            $notificationID = $this->CommonModel->data_insert('notification_table', $notification_data);
+                            $this->CommonModel->data_insert('notification_table', $notification_data);
                         }
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $fees_recipt_id);

@@ -967,7 +967,7 @@ class StudentModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function studentBasicDetails($studentId, $branchID)
+    public function studentBasicDetails(int $studentId, int $branchID)
     {
         $this->db->distinct();
         $this->db->select("students.id as student_id,students.firstname,students.lastname,students.image,students.admission_no,students.father_name,students.ec_no,students.admission_date,classes.class,sections.section,classes.id as class_id,students.category_id");
@@ -999,7 +999,7 @@ class StudentModel extends CI_Model
             return false;
         }
     }
-    public function allStudentMedicineDetails($branchID, $class_id, $section_id)
+    public function allStudentMedicineDetails(int $branchID, int $class_id, int $section_id)
     {
         $this->db->select("students.id as student_id,students.firstname,students.lastname,students.image,students.father_name,students.ec_no,student_health_report.medicine,student_health_report.date_time,student_health_report.notes");
         $this->db->from('students');
@@ -1016,7 +1016,7 @@ class StudentModel extends CI_Model
             return false;
         }
     }
-    public function studentsearchbyClassSection($classID, $sectionID, $branchID)
+    public function studentsearchbyClassSection(int $classID, int $sectionID, int $branchID)
     {
         $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.id as class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,student_session.section_id,"Continue" AS nextSessionStatus,"Pass" AS currentResult');
         $this->db->from('students');
@@ -1129,7 +1129,7 @@ class StudentModel extends CI_Model
             return $this->db->insert('student_authorized_persons', $arr);
         }
     }
-    public function studentAuthorizedPersonslist($student_ids)
+    public function studentAuthorizedPersonslist(int $student_ids)
     {
         $this->db->select('*');
         $this->db->where_in('fk_student_id', $student_ids);
@@ -1137,7 +1137,7 @@ class StudentModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function studentGatePass($branchID)
+    public function studentGatePass(int $branchID)
     {
         $this->db->select('student_gatepass.id as student_gatepass_id, students.firstname,students.lastname,students.roll_no,students.admission_no,students.father_name,students.mother_name,students.father_phone,classes.class as class_name,sections.section as section_name,student_authorized_persons.full_name as authorized_persons_fullname,student_authorized_persons.relation as authorized_persons_relation,student_authorized_persons.mobile_no as authorized_persons_mobile_no,student_authorized_persons.biometric_verification,student_authorized_persons.notes as authorized_persons_notes,student_authorized_persons.govt_id_no,student_authorized_persons.govt_id_file,student_gatepass.date_time as genrated_date_time,student_gatepass.reason,student_gatepass.expected_return_date_time,student_gatepass.status');
         $this->db->from('student_gatepass');
