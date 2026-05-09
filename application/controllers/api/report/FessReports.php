@@ -348,11 +348,10 @@ class FessReports extends MY_Controller
             if (in_array($receipt['receipt_type'], ['book_late_fine', 'store_payment', 'partially_paid'])) {
                 $paidReceipts[] = $receipt;
             }
-
             $feesPaid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
             $transportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
             
-            if (count($feesPaid) > 0) {
+            if (count($feesPaid) > 0 ) {
                 $paidReceipts = array_merge($paidReceipts, $feesPaid); 
             }
             if (count($transportPaid) > 0) {
@@ -362,14 +361,11 @@ class FessReports extends MY_Controller
 
         $receiptDueApplied = [];
         $receiptDiscountApplied = [];
-
         foreach ($paidReceipts as $key => $row) {
             if (!isset($row['receipt_id']) || !isset($row['filiter_date'])) continue;
 
             $receiptId = (string)$row['receipt_id'];
             $receiptKey = $receiptId . '|' . (string)$row['filiter_date'];
-
-            // Deduplicate Discount and Receipt Amount
             if (isset($receiptDiscountApplied[$receiptId])) {
                 $paidReceipts[$key]['fees_discount'] = '0.00';
                 $paidReceipts[$key]['receipt_amount'] = '0.00';
@@ -382,8 +378,6 @@ class FessReports extends MY_Controller
                     $paidReceipts[$key]['receipt_amount'] = number_format($row['receipt_amount'], 2, '.', '');
                 }
             }
-
-            // Deduplicate Due and Fine
             if (isset($receiptDueApplied[$receiptKey])) {
                 $paidReceipts[$key]['due_amount'] = '0.00';
                 $paidReceipts[$key]['late_fine'] = '0.00';
@@ -402,6 +396,10 @@ class FessReports extends MY_Controller
 
     private function calculateMonthlySummary( array $upcomingFees, array $paidReceipts, int $branchID, array $latedata, FeesHelper $fees_helper)
     {
+        // echo "<pre>";
+        // print_r($paidReceipts);exit;
+
+
         usort($upcomingFees, function ($a, $b) {
             return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
         });
@@ -431,6 +429,8 @@ class FessReports extends MY_Controller
 
         $admissionDetails = $this->FeesCollectionModel->getstudentLeadgerAdmissionDetails($this->input->get('student_id'), $this->input->get('session_id'));
         $totalReport = array_merge($monthlyUpcoming, $admissionDetails, $paidReceipts);
+        // echo "<pre>";    
+        // print_r($totalReport);exit;
         usort($totalReport, function ($a, $b) {
             return new DateTime($a['filiter_date']) <=> new DateTime($b['filiter_date']);
         });

@@ -76,7 +76,7 @@ class PaymentProcess extends CI_Controller
                     http_response_code('200');
                     $arr = array('Status' => "Success",'data'=>$data);
                 } else {
-                    http_response_code('400');
+                    http_response_code('200');
                     $arr = array('Status' => "failed", 'message' => PLEASE_TRY_AGAIN);
                 }
                 echo json_encode($arr);

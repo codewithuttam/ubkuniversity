@@ -271,6 +271,7 @@ class FessStatement extends CI_Controller
                     $getStudentFeesDetailsData = $this->FeesCollectionModel->getStudentFeesDetails($branchID, $student_id);
                     $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID, $academy_session_id);
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                    $fee_receipt_setting = $this->CommonModel->fetch_all_table_new('fee_receipt_setting', array('fk_branchID' => $branchID));
                     $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                     $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
                     foreach ($getPaidRecipt as $key => $receipt) {
@@ -329,7 +330,7 @@ class FessStatement extends CI_Controller
                     }
                     if (count($getStudentinformation) > 0 || count($getStudentFeesDetailsData) || count($upcoming_fees) || count($getPaidRecipt)) {
                         http_response_code('200');
-                        $arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetailsData, "upcoming_payments" => $monthlySummary_upcoming, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data, 'receipt_info' => $receipt_info);
+                        $arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetailsData, "upcoming_payments" => $monthlySummary_upcoming, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data, 'receipt_info' => $receipt_info, 'fee_receipt_setting' => $fee_receipt_setting);
                     } else {
                         http_response_code('400');
                         $arr = array('Status' => "failed", 'message' => "No Data Found");

@@ -11,6 +11,12 @@ require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class SuperAdmin extends CI_Controller
 {
+    protected CreatorJwt $objOfJwt;
+    protected SuperAdminModel $SuperAdminModel;
+    protected CommonModel $CommonModel;
+    protected BranchModel $BranchModel;
+    protected AdminInvoiceModel $AdminInvoiceModel;
+
     public function __construct()
     {
         parent::__construct();
@@ -1724,7 +1730,7 @@ class SuperAdmin extends CI_Controller
             exit;
         }
     }
-    public function deleteBranchNotifications($id)
+    public function deleteBranchNotifications(int $id)
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
@@ -1733,7 +1739,7 @@ class SuperAdmin extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('branch_notification', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
@@ -1973,6 +1979,10 @@ class SuperAdmin extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                
+              //$oldData = $this->CommonModel->getdatabyID('admin_expense_head', array("id" => $id));
+
+
                 if ($data = $this->CommonModel->data_remove('admin_expense_head', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");

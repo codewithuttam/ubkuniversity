@@ -1047,7 +1047,9 @@ class GeneralSettings extends CI_Controller
 					'authorized_signatory' =>  $params['authorizedsignatory'],
 					'parent_signatory' =>  $params['parentsignatory'],
 					'number_of_receipt' =>  $params['number_of_receipt'],
-					'upfront_payment_months' =>  $params['upfront_payment_months']
+					'upfront_payment_months' =>  $params['upfront_payment_months'],
+					'previois_fees' =>  $params['previois_fees'],
+					'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
 
 				);
 				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_setting', $insert_array, $branchID)) {

@@ -72,6 +72,8 @@ define('FIREBASE_JSON_FILE_NOT_UPLOADED','Firebase Json File not uploaded');
 define('NO_HOMWORK_FOUND','No Homework Found');
 define('HOMWORK_ADDED_SUCCESSFULL','Homework added Successfully');
 define('PHP_INPUT','php://input');
+define('STUDENT_GUARDIAN_DETAIL_UPDATED','Student Guardian Detail updated');
+define('STUDENT_BASIC_INFORMATION_UPDATED','Student basic information updated');
 
 
 /*

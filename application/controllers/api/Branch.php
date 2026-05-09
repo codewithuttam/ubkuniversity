@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Branch extends CI_Controller
+class Branch extends MY_Controller
 {
     public function __construct()
     {
@@ -27,10 +27,7 @@ class Branch extends CI_Controller
 
     public function BranchLogin()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+          $this->validateRequest('POST');
             $params   = json_decode(file_get_contents('php://input'), true);
             if (empty($params)) {
                 $params = $this->input->post();
@@ -55,8 +52,19 @@ class Branch extends CI_Controller
                     $tenantContext = $this->BranchModel->BranchLoginSwichDb($email, $password);
                     if ($tenantContext) {
                         $arr = $this->loginnow($email, $tenantContext['schema_name']);
-                        echo json_encode($arr);
-                        exit;
+                        $userID = $arr['data'][0]['branch_id'];
+                        $this->activitylog->save([
+                            'user_id'     => $userID,
+                            'user_type'   => 'admin',
+                            'module'      => 'Branch',
+                            'action_type' => 'LOGIN',
+                            'record_id'   => null,
+                            'old_data'    => [],
+                            'new_data'    => [],
+                            'remarks'     => 'Admin Login'
+                      ]);
+                      echo json_encode($arr);
+                      exit;
                     } else {
 
                         echo json_encode(array('status' => 400, 'message' => 'Branch not found.'));
@@ -64,7 +72,7 @@ class Branch extends CI_Controller
                     }
                 }
             }
-        }
+        
     }
     private  function loginnow($email, $schemaName = null)
     {

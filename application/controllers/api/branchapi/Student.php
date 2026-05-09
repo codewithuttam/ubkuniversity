@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Student extends CI_Controller
+class Student extends MY_Controller
 {
     public function __construct()
     {
@@ -638,17 +638,17 @@ class Student extends CI_Controller
 
     public function editstudentstep1()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+         $this->validateRequest('POST');
+           
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->getJwtData();
+                $userID = $jwtData['ID'];
                 if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+                   $userType = 'admin';
+                   $branchID = $jwtData['ID'];
                 } else {
-                    $branchID = $jwtData['branchID'];
+                   $userType = 'staff';
+                   $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
                 $params = $this->input->post();
@@ -696,6 +696,19 @@ class Student extends CI_Controller
                         'signature' => $this->input->post('signature'),
                         'otherDoc' => $this->input->post('otherDoc')
                     );
+                    $oldStudent = $this->CommonModel->fetch_all_table_new('students', array('id' => $params['id']));
+                    $oldStudentSession = $this->CommonModel->fetch_all_table_new('student_session', array('student_id' => $params['id']));
+                    if (!$oldStudent || !$oldStudentSession) {
+                        echo json_encode([
+                            'Status' => 'Failed',
+                            'msg' => 'Student not found'
+                        ]);
+                        return;
+                    }
+
+
+
+
                     if ($image = $this->CommonModel->getimagebyID('image,signature', 'students', array('id' => $studentID))) {
                         if (!empty($image[0]['image'])) {
                             if ($params['image'] != $image[0]['image']) {
@@ -715,16 +728,36 @@ class Student extends CI_Controller
                         }
                     }
                     $student_session = array(
-                        //'fk_batch_id' => $this->input->post('batch_id'),
                         'ec_no' => $this->input->post('ec_no'),
                         'class_id' => $this->input->post('class_id'),
                         'section_id' => $this->input->post('section_id'),
                     );
                     $checkUpdate = false;
                     if ($data = $this->CommonModel->data_update('students', $student_data, array('id' => $studentID))) {
+                         $this->activitylog->save([
+                        'user_id'     => $userID,
+                        'user_type'   => $userType,
+                        'module'      => 'Student',
+                        'action_type' => 'UPDATE',
+                        'record_id'   => $params['id'],
+                        'old_data'    => $oldStudent[0],
+                        'new_data'    => $student_data,
+                        'remarks'     => STUDENT_BASIC_INFORMATION_UPDATED
+                       ]);
                         $checkUpdate = true;
                     }
                     if ($this->CommonModel->data_update('student_session', $student_session, array('student_id' => $studentID,'session_id'=>$active_session))) {
+                        $this->activitylog->save([
+                        'user_id'     => $userID,
+                        'user_type'   => $userType,
+                        'module'      => 'Student',
+                        'action_type' => 'UPDATE',
+                        'record_id'   => $params['id'],
+                        'old_data'    => $oldStudentSession[0],
+                        'new_data'    => $student_session,
+                        'remarks'     => STUDENT_BASIC_INFORMATION_UPDATED
+                       ]);
+                       
                         $checkUpdate = true;
                     }
                     if ($checkUpdate) {
@@ -741,7 +774,7 @@ class Student extends CI_Controller
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
 
     public function updateEcNo()
@@ -753,7 +786,6 @@ class Student extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                //$branchId = $jwtData['ID'];
                 $params   = json_decode(file_get_contents('php://input'), true);
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
@@ -807,19 +839,15 @@ class Student extends CI_Controller
 
     public function editstudentstep2()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+            $this->validateRequest('POST');
+          
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->getJwtData();
+                $userID = $jwtData['ID'];
                 if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
+                   $userType = 'admin';
                 } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
+                   $userType = 'staff';
                 }
                 $params = $this->input->post();
 
@@ -840,10 +868,28 @@ class Student extends CI_Controller
                     'father_qualifaction' => $this->input->post('father_Educational_Qualification'),
                     
                 );
+                $oldStudent = $this->CommonModel->fetch_all_table_new('students', array('id' => $params['id']));
+                 if (!$oldStudent) {
+                    echo json_encode([
+                        'Status' => 'Failed',
+                        'msg' => 'Student not found'
+                    ]);
+
+                   return;
+                }
 
                 if ($data = $this->CommonModel->data_update('students', $student_data, array('id' => $params['id']))) {
-
                     $this->CommonModel->data_update('users', array('username' => $this->input->post('guardian_phone')), array('user_id' => $params['id']));
+                    $this->activitylog->save([
+                        'user_id'     => $userID,
+                        'user_type'   => $userType,
+                        'module'      => 'Student',
+                        'action_type' => 'UPDATE',
+                        'record_id'   => $params['id'],
+                        'old_data'    => $oldStudent[0],
+                        'new_data'    => $student_data,
+                        'remarks'     => STUDENT_GUARDIAN_DETAIL_UPDATED
+                    ]);
 
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => array('student_id' => $data), "msg" => "Student Admission Step 2 Basic Information updated");
@@ -853,11 +899,11 @@ class Student extends CI_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
+                http_response_code('400');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
 
     public function deleteStudent($id)
@@ -1054,7 +1100,7 @@ class Student extends CI_Controller
                     } else {
                         $branchID = $jwtData['branchID'];
                     }
-                    $active_session =$jwtData['active_session'];
+                        $active_session =$jwtData['active_session'];
                         $params = json_decode(file_get_contents('php://input'), true);
                         $session_id = $params['session_id'];
                         $class_id = $params['class_id'];
@@ -1082,8 +1128,8 @@ class Student extends CI_Controller
 
 
                 } catch (Exception $e) {
-                    http_response_code(401);
-                    echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+                    http_response_code(400);
+                    echo json_encode(array('status' => false, 'message' => $e->getMessage()));
                     exit;
                 }
             }
@@ -2047,17 +2093,7 @@ class Student extends CI_Controller
             $active_session=$this->input->get('session_id');
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                //$active_session = $jwtData['active_session'];
-
-                
+                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $totalRows = $this->StudentModel->getstudentTotalActiveSession($classID, $sectionID, $active_session);
                 //echo $totalRows; exit;
                 $totalPages = ceil($totalRows / $perPage);

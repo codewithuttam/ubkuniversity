@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Category extends CI_Controller
+class Category extends MY_Controller
 {
     public function __construct()
     {
@@ -96,7 +96,7 @@ class Category extends CI_Controller
         }
     }
 
-    public function removecategory($id)
+    public function removecategory(int $id)
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {

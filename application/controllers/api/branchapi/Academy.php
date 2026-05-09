@@ -3,7 +3,7 @@ if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Academy extends CI_Controller
+class Academy extends MY_Controller
 {
     public function __construct()
     {
@@ -122,7 +122,7 @@ class Academy extends CI_Controller
 
     public function subjecttableList()
     {
-       
+
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -138,7 +138,7 @@ class Academy extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-              
+
                 $totalRows = $this->AcademyModel->getTotalRows('subjects', $branchID);
 
                 if ($totalRows > $perPage) {
@@ -184,73 +184,111 @@ class Academy extends CI_Controller
 
     public function editsubject()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $userID = $jwtData['ID'];
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
+            } else {
+                $userType = 'staff';
+            }
             $params   = json_decode(file_get_contents('php://input'), true);
             $id      = $params['id'];
             if (empty($params['name'])) {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $is_practical = (in_array('Practical', $params['subject_types'])) ? "yes" : "no";
-                    $is_theory = (in_array('Theory', $params['subject_types'])) ? "yes" : "no";
-                    $insert_array = array(
-                        'name' => $params['name'],
-                        'code' => $params['code'],
-                        'type' => $params['type'],
-                        'subject_type' => $params['subject_type'],
-                        'is_practical' => $is_practical,
-                        'is_theory' => $is_theory,
-                    );
-                    if ($data = $this->CommonModel->data_update('subjects', $insert_array, array('id' => $id))) {
-                        $insert_array['id'] = $id;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Section updated Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                $is_practical = (in_array('Practical', $params['subject_types'])) ? "yes" : "no";
+                $is_theory = (in_array('Theory', $params['subject_types'])) ? "yes" : "no";
+                $insert_array = array(
+                    'name' => $params['name'],
+                    'code' => $params['code'],
+                    'type' => $params['type'],
+                    'subject_type' => $params['subject_type'],
+                    'is_practical' => $is_practical,
+                    'is_theory' => $is_theory,
+                );
+                $oldSubjectData = $this->CommonModel->fetch_all_table_new('subjects', array('id' => $id));
+                if (!$oldSubjectData) {
+                    echo json_encode([
+                        'Status' => 'Failed',
+                        'msg' => 'Subject not found'
+                    ]);
+                    return;
                 }
-            }
-            echo json_encode($arr);
-        }
-    }
+                if ($this->CommonModel->data_update('subjects', $insert_array, array('id' => $id))) {
+                    $insert_array['id'] = $id;
+                    $this->activitylog->save([
+                        'user_id'     => $userID,
+                        'user_type'   => $userType,
+                        'module'      => 'Academy',
+                        'action_type' => 'UPDATE',
+                        'record_id'   => $params['id'],
+                        'old_data'    => $oldSubjectData[0],
+                        'new_data'    => $insert_array,
+                        'remarks'     => 'Subject updated Successfully'
+                    ]);
 
-    public function deletesubject($id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('subjects', array("id" => $id))) {
+
+
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Section updated Successfully");
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+
+        echo json_encode($arr);
     }
 
-    public function subjectInfo() {}
-
+    public function deletesubject(int $id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $jwtData = $this->getJwtData();
+            $userID = $jwtData['ID'];
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
+            } else {
+                $userType = 'staff';
+            }
+            $oldSubjectData = $this->CommonModel->fetch_all_table_new('subjects', array('id' => $id));
+            if (!$oldSubjectData) {
+                echo json_encode([
+                    'Status' => 'Failed',
+                    'msg' => 'Subject not found'
+                ]);
+                return;
+            }
+            if ($data = $this->CommonModel->data_remove('subjects', array("id" => $id))) {
+                http_response_code('200');
+                $this->activitylog->save([
+                    'user_id'     => $userID,
+                    'user_type'   => $userType,
+                    'module'      => 'Academy',
+                    'action_type' => 'DELETE',
+                    'record_id'   => $id,
+                    'old_data'    => $oldSubjectData[0],
+                    'new_data'    => [],
+                    'remarks'     => 'Subject deleted Successfully'
+                ]);
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+        echo json_encode($arr);
+    }
     //---------------------------------------------SECTION----------------------------------------------------//
     public function addsections()
     {
@@ -296,40 +334,63 @@ class Academy extends CI_Controller
 
     public function editsection()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $id    =  $this->input->post('id');
+        $this->validateRequest('POST');
 
+        $id    =  $this->input->post('id');
+
+
+        try {
+            $jwtData = $this->getJwtData();
+            $userID = $jwtData['ID'];
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
+            } else {
+                $userType = 'staff';
+            }
             if (empty($this->input->post('section'))) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $insert_array = array(
-                        'section' => $this->input->post('section'),
-                    );
-                    if ($this->CommonModel->data_update('sections', $insert_array, array('id' => $id))) {
-                        http_response_code('200');
-                        $insert_array['id'] = $id;
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Data deleted Successfully");
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
-                }
+                return;
             }
-            echo json_encode($arr);
+            $insert_array = array(
+                'section' => $this->input->post('section'),
+            );
+
+            $oldSectionData = $this->CommonModel->fetch_all_table_new('sections', array('id' => $id));
+            if (!$oldSectionData) {
+                echo json_encode([
+                    'Status' => 'Failed',
+                    'msg' => 'Section not found'
+                ]);
+                return;
+            }
+            if ($this->CommonModel->data_update('sections', $insert_array, array('id' => $id))) {
+                http_response_code('200');
+                $this->activitylog->save([
+                    'user_id'     => $userID,
+                    'user_type'   => $userType,
+                    'module'      => 'Academy',
+                    'action_type' => 'UPDATE',
+                    'record_id'   => $id,
+                    'old_data'    => $oldSectionData[0],
+                    'new_data'    => $insert_array,
+                    'remarks'     => 'Section updated Successfully'
+                ]);
+                $insert_array['id'] = $id;
+                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Data updated Successfully");
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+
+        echo json_encode($arr);
     }
 
-    public function deletesection($id)
+    public function deletesection(int $id)
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {

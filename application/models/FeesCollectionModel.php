@@ -1117,7 +1117,7 @@ class FeesCollectionModel extends CI_Model
      public function getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $fk_receipt_id)
      {
           $this->db->distinct();
-          $this->db->select('student_trasport_fees_master.id,student_trasport_fees_master.fk_student_id as student_id,student_trasport_fees_master.duration, student_trasport_fees_master.amount as paid_amount,student_trasport_fees_master.amount , student_trasport_fees_master.fees_name,student_trasport_fees_master.fess_collect_date,student_trasport_fees_master.fee_collect_for,student_trasport_fees_master.fee_collect_for as filiter_date,fee_receipt.receipt_no,fee_receipt.id as receipt_id,fee_receipt.due_amount,student_trasport_fees_master.late_fine,fee_receipt.payment_status,fee_receipt.fees_discount');
+          $this->db->select('student_trasport_fees_master.id,student_trasport_fees_master.fk_student_id as student_id,student_trasport_fees_master.duration, student_trasport_fees_master.amount as paid_amount,student_trasport_fees_master.amount as receipt_amount,student_trasport_fees_master.amount , student_trasport_fees_master.fees_name,student_trasport_fees_master.fess_collect_date,student_trasport_fees_master.fee_collect_for,student_trasport_fees_master.fee_collect_for as filiter_date,fee_receipt.receipt_no,fee_receipt.id as receipt_id,fee_receipt.due_amount,student_trasport_fees_master.late_fine,fee_receipt.payment_status,fee_receipt.fees_discount');
           $this->db->join('fee_receipt', 'fee_receipt.id  = student_trasport_fees_master.fk_receipt_id', 'INNER');
           if ($student_id != '') {
                $this->db->where("student_trasport_fees_master.fk_student_id ", $student_id);

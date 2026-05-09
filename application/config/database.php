@@ -88,9 +88,10 @@ if (ENVIRONMENT === 'production') {
 } else {
     $db_hostname = '127.0.0.1';
     $db_username = 'root';
-    $db_password = 'ubk@12345';
-    $db_database = 'multi_database';
-    $db_port = 3307;
+    $db_password = 'admin@123';
+ //   $db_database = 'multi_database';
+    $db_database = 'ubk_admin_db';
+    $db_port = 3306;
 }
 
 // Override with .env variables if available
