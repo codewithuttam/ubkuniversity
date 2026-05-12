@@ -4,6 +4,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 class MY_Controller extends CI_Controller
 {
     protected CreatorJwt $objOfJwt;
+    private const API_ERROR_LOG_FILE = 'api_errors.log';
 
     public function __construct()
     {
@@ -26,6 +27,18 @@ class MY_Controller extends CI_Controller
         return $this->objOfJwt->DecodeToken($authorizationHeader);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    protected function requireJwtData()
+    {
+        try {
+            return (array) $this->getJwtData();
+        } catch (Throwable $throwable) {
+            $this->response(401, 'Unauthorized');
+        }
+    }
+
     protected function response(int $code, string $message, array $data = []): void
     {
         http_response_code($code);
@@ -35,5 +48,38 @@ class MY_Controller extends CI_Controller
             'msg' => $message
         ]);
         exit;
+    }
+
+    /**
+     * @param string $context
+     * @param string $errorId
+     * @param Throwable $throwable
+     * @return void
+     */
+    protected function logApiError(string $context, string $errorId, Throwable $throwable): void
+    {
+        $logPath = APPPATH . 'logs/' . self::API_ERROR_LOG_FILE;
+        $method = isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : '';
+        $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '';
+        $time = date('Y-m-d H:i:s');
+
+        $line = '[' . $time . '][' . $context . '][' . $errorId . '][' . $method . ' ' . $uri . '] ' .
+            $throwable->getMessage() . PHP_EOL . $throwable->getTraceAsString() . PHP_EOL . PHP_EOL;
+
+        @file_put_contents($logPath, $line, FILE_APPEND | LOCK_EX);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getJsonBody(): array
+    {
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
     }
 }
