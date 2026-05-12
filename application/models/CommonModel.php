@@ -107,6 +107,7 @@ class CommonModel extends CI_Model
         $this->db->where($condition);
         $this->db->from($table);
         $this->db->limit($perPage, $offset);
+        $this->db->order_by('id', 'desc');
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {

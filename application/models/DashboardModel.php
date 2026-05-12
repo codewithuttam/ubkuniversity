@@ -321,4 +321,20 @@ class DashboardModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
+    public function getStudentBirthday()
+    {
+        $this->db->select('CONCAT(students.firstname, " ", students.lastname) AS full_name, students.dob,classes.class,sections.section,students.id ,students.image');
+        $this->db->from('students');
+        $this->db->join('student_session', 'student_session.student_id = students.id');
+        $this->db->join('classes', 'classes.id = student_session.class_id');
+        $this->db->join('sections', 'sections.id = student_session.section_id');
+        $this->db->where('students.is_active', 'yes');
+        $this->db->where('MONTH(students.dob)', date('m'));
+        $this->db->where('DAY(students.dob)', date('d'));
+
+        $this->db->order_by('students.firstname', 'asc');
+
+        $query = $this->db->get();
+        return $query->result_array();
+    }
 }

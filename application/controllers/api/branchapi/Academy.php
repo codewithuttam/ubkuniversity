@@ -2721,15 +2721,15 @@ class Academy extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-
-                if ($data = $this->CommonModel->getdatabyID('time_table', array('session_id' => $session_id, 'fk_branchID' => $branchID, 'day' => $day, 'class_id' => $class_id, 'section_id' => $section_id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
-                    echo json_encode($arr);
-                    exit;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
+                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                // if ($data = $this->CommonModel->getdatabyID('time_table', array('session_id' => $session_id, 'fk_branchID' => $branchID, 'day' => $day, 'class_id' => $class_id, 'section_id' => $section_id))) {
+                //     http_response_code('200');
+                //     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
+                //     echo json_encode($arr);
+                //     exit;
+                // } else {
+                //     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                // }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));

@@ -349,8 +349,8 @@ class FessReports extends MY_Controller
                 $paidReceipts[] = $receipt;
             }
             $feesPaid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-            $transportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-            
+            $transportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id,  $receipt['fees_receipt_id']);
+            //print_r($transportPaid);exit;
             if (count($feesPaid) > 0 ) {
                 $paidReceipts = array_merge($paidReceipts, $feesPaid); 
             }
@@ -358,7 +358,7 @@ class FessReports extends MY_Controller
                 $paidReceipts = array_merge($paidReceipts, $transportPaid);
             }
         }
-
+        //print_r($paidReceipts);exit;
         $receiptDueApplied = [];
         $receiptDiscountApplied = [];
         foreach ($paidReceipts as $key => $row) {
@@ -430,7 +430,7 @@ class FessReports extends MY_Controller
         $admissionDetails = $this->FeesCollectionModel->getstudentLeadgerAdmissionDetails($this->input->get('student_id'), $this->input->get('session_id'));
         $totalReport = array_merge($monthlyUpcoming, $admissionDetails, $paidReceipts);
         // echo "<pre>";    
-        // print_r($totalReport);exit;
+        // print_r($paidReceipts);exit;
         usort($totalReport, function ($a, $b) {
             return new DateTime($a['filiter_date']) <=> new DateTime($b['filiter_date']);
         });

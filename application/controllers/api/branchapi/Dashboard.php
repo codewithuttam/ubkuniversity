@@ -9,7 +9,7 @@ if (!defined('BASEPATH')) {
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Dashboard extends CI_Controller
+class Dashboard extends MY_Controller
 {
     public function __construct()
     {
@@ -269,4 +269,17 @@ class Dashboard extends CI_Controller
             echo json_encode($arr);
         }
     }
-}
+
+    public function getStudentBirthday()
+    {
+        $this->validateRequest('GET');
+        try {
+            $this->getJwtData();
+            $arr = $this->DashboardModel->getStudentBirthday();
+            $this->response(200, 'SUCCESS', $arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+
+    }
+ }

@@ -20,12 +20,15 @@ class Activity extends MY_Controller
     {
         $this->validateRequest('GET');
         try {
-             $this->getJwtData();
+            $this->getJwtData();
             $page = (int)$this->input->get('page') ?: 1;
             $perPage = (int)$this->input->get('per_page') ?: 10;
-
+            $duration = $this->input->get("duration");
             $arr = withpagination('activity_logs',[], $page, $perPage);
-            $this->response(200, 'SUCCESS', $arr);
+            echo json_encode($arr);
+            exit;
+            
+            // $this->response(200, 'SUCCESS', $arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
