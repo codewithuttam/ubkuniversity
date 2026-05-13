@@ -14,6 +14,7 @@ class Branch extends MY_Controller
     {
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
+        $this->load->library('BranchAuthService');
         $this->load->model('BranchModel');
         $this->load->model('SuperAdminModel');
         $this->load->model('AdminModel');
@@ -51,7 +52,7 @@ class Branch extends MY_Controller
                 } else {
                     $tenantContext = $this->BranchModel->BranchLoginSwichDb($email, $password);
                     if ($tenantContext) {
-                        $arr = $this->loginnow($email, $tenantContext['schema_name']);
+                        $arr = $this->branchauthservice->loginNow($email, $tenantContext['schema_name']);
                         $userID = $arr['data'][0]['branch_id'];
                         $this->activitylog->save([
                             'user_id'     => $userID,
@@ -73,71 +74,6 @@ class Branch extends MY_Controller
                 }
             }
         
-    }
-    private  function loginnow($email, $schemaName = null)
-    {
-        if ($data = $this->BranchModel->BranchLogin($email)) {
-            $branchID = $data[0]['branch_id'];
-            $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-            unset($data[0]['password']);
-            $genral_settings = $this->BranchModel->genral_settings($branchID);
-            @$board_name = $this->CommonModel->fetch_all_table_new('affliated_boards', array('id' => $genral_settings[0]['affliated_board_id']));
-            $genral_settings[0]['board_name'] = @$board_name[0]['name'];
-            $active_sessionData = $this->BranchModel->active_session($branchID);
-            $academy_session = $this->BranchModel->active_academy_session($branchID);
-            if ($data[0]['type_branch'] == 'single_branch') {
-                $id = $branchID;
-                $roll = 'school';
-            } else {
-                $id = $data[0]['ID'];
-                $roll = 'staff';
-            }
-            $tokenData['ID'] = $id;
-            $tokenData['branchID'] = $branchID;
-            $tokenData['session'] = $branchID;
-            $tokenData['uniqueId'] = $email;
-            $tokenData['role'] = $roll;
-            $tokenData['active_session'] = @$active_sessionData[0]['session_id'];
-            $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-            $tokenData['schema_name'] = $schemaName;
-            $data[0]['active_session_title'] = @$academy_session[0]['name'];
-
-
-            $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
-            if ($data[0]['type_branch'] == 'single_branch') {
-                $menu_data =  $this->MenuModel->getMenuList($branchID);
-                foreach ($menu_data as $menu_key => $menu) {
-                    if ($sub_menu_data = $this->MenuModel->getSubmenulist($menu['menu_id'])) {
-                        $menu_data[$menu_key]['sub_menu'] = $sub_menu_data;
-                    }
-                }
-            } else {
-                if ($menu_data = $this->MenuModel->getAdminPermissionMenu($branchID, $data[0]['type_branch'])) {
-                    foreach ($menu_data as $menu_key => $menu) {
-                        if ($submenu_data = $this->AdminModel->getSubmenubyMenuidExistingBranch($menu['menu_id'], $data[0]['type_branch'])) {
-                            $menu_data[$menu_key]["sub_menu"] = $submenu_data;
-                        }
-                    }
-                }
-            }
-            $arr = array(
-                'Status' => "Success",
-                'data' => $data,
-                'authToken' => $jwtToken,
-                'menu_permission' => $menu_data,
-                'genrall_settings' => $genral_settings,
-                'receipt_info' => $receipt_info,
-                'academy_session' => $academy_session,
-                "msg" => "Login Successful"
-            );
-        } else {
-            $arr = array(
-                'Status' => "Failed",
-                'data' => [],
-                "msg" => "User not found"
-            );
-        }
-        return $arr;
     }
     public function BranchLogin_old()
     {

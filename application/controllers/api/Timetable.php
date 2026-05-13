@@ -39,13 +39,12 @@ class Timetable extends MY_Controller
             if ($payload === array()) {
                 $payload = (array) $this->input->post();
             }
-
             $result = $this->service->save((array) $payload);
             $this->response(200, $result['message'] ?? 'Timetable saved successfully', $result['data'] ?? array());
         } catch (ConflictException $exception) {
-            $this->response(409, $exception->getMessage());
+            $this->response(200, $exception->getMessage());
         } catch (ValidationException $exception) {
-            $this->response(400, $exception->getMessage());
+            $this->response(200, $exception->getMessage());
         } catch (Throwable $throwable) {
             $errorId = bin2hex(random_bytes(8));
             $this->logApiError('Timetable', $errorId, $throwable);

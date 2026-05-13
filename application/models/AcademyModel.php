@@ -104,6 +104,22 @@ class AcademyModel extends CI_Model
             return false;
         }
     }
+    public function addsectionSdk($branchID, $sections_data)
+    {
+        $this->db->select('id');
+        $this->db->from('sections');
+        $this->db->where('sections.fk_branchID', $branchID);
+        $this->db->where('sections.section', $sections_data['section']);
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result == 0) {
+            if ($this->db->insert('sections', $sections_data)) {
+                return $this->db->insert_id();
+            }
+        } else {
+            return false;
+        }
+    }
     public function assign_class_subjects($branchID, $class_id, $subject_id)
     {
         $this->db->select('id');
@@ -229,6 +245,22 @@ class AcademyModel extends CI_Model
         $result = $query->num_rows();
         if ($result == 0) {
             if ($this->db->insert('classes', array('fk_branchID' => $branchID, 'class' => $class_data, 'is_active' => 'yes'))) {
+                return $this->db->insert_id();
+            }
+        } else {
+            return false;
+        }
+    }
+    public function addclassSdk($branchID, $class_data)
+    {
+        $this->db->select('id');
+        $this->db->from('classes');
+        $this->db->where('classes.fk_branchID', $branchID);
+        $this->db->where('classes.class', $class_data['class']);
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result == 0) {
+            if ($this->db->insert('classes', $class_data)) {
                 return $this->db->insert_id();
             }
         } else {

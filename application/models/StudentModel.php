@@ -131,7 +131,9 @@ class StudentModel extends CI_Model
         $this->db->where('students.is_active', 'yes');
         $this->db->from('students');
         $query = $this->db->get();
+       // echo $this->db->last_query();exit;
         $result = $query->num_rows();
+        
         return $result;
     }
 
