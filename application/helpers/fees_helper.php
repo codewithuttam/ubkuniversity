@@ -294,7 +294,7 @@ class Feeshelper
 
 
 
-                        $end      = (new DateTime($dynamic_search_date))->modify('+30 day');
+                        $end      = (new DateTime($session_end));
                         /*---------------------------CALCULATE THE DATE MONTHS BETWEEN FEES START DATE AND SEARCH DATE START HERE--------------------------------------------------------*/
                         $interval = DateInterval::createFromDateString('1 month');
                         $period_month   = new DatePeriod($start, $interval, $end);
@@ -590,7 +590,7 @@ class Feeshelper
                 );
                 $dynamic_search_date =  $date->format('Y-m-d');
                 $start    = (new DateTime($trasport_Assign_date));
-                $end      = (new DateTime($dynamic_search_date))->modify('+30 day');
+                $end      = (new DateTime($session_end));
                 /*---------------------------CALCULATE THE DATE MONTHS BETWEEN FEES START DATE AND SEARCH DATE START HERE--------------------------------------------------------*/
                 $interval = DateInterval::createFromDateString('1 month');
                 $period_month   = new DatePeriod($start, $interval, $end);
@@ -660,6 +660,7 @@ class Feeshelper
 
         public static function getstudentLedgerUpcomingReport($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id)
         {
+             //   echo $session_end;
                 $ci = get_instance();
                 $ci->load->model('CommonModel');
                 $ci->load->model('StudentModel');

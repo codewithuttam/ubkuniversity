@@ -343,7 +343,7 @@ class FeesCollectionModel extends CI_Model
                          $trans_data = array(
                               'transaction_id' => transactionreceiptNumber($payment_reciept['fk_branchID']),
                               'transaction_amount' => $payment_reciept['receipt_amount'],
-                              'transaction_date' => date('Y-m-d H:i:s'),
+                              'transaction_date' => $payment_reciept['receipt_date'],
                               'trans_type' => 'Credit',
                               'type' => $payment_reciept['role_type'],
                               'session_id' => $payment_reciept['academy_session_id'],

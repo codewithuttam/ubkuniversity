@@ -117,8 +117,8 @@ class FessReports extends MY_Controller
             $student_id = $this->input->get("student_id");
             $duration = $this->input->get("duration");
             $report_type = $this->input->get("report_type");
-            $session_start = $duration[0];
-            $session_end = $duration[1];
+            //$session_start = $duration[0];
+            //$session_end = $duration[1];
             $student_data = $this->StudentModel->studentDetailsByClassSection($class, $section, $student_id, $branchID, $academy_session_id);
             foreach ($student_data as $key => $students) {
 
@@ -126,7 +126,9 @@ class FessReports extends MY_Controller
                 $total_paid_amount = 0;
                 $total_upcoming = 0;
                 $total_discount = 0;
-
+                 $sessionDetails = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                 $session_start = $sessionDetails[0]['start_date'];
+                 $session_end = (isset($sessionDetails[0]['end_date']) && $sessionDetails[0]['end_date'] > date('Y-m-d')) ?  date('Y-m-d'):$sessionDetails[0]['end_date'] ;
                 $upcoming_fees_data = $this->upcomingFees($students, $branchID, $session_start, $session_end, $academy_session_id);
                 $upcoming_fees = $upcoming_fees_data['upcoming_fees'];
                 $total_upcoming = $upcoming_fees_data['total_upcoming'];
@@ -254,8 +256,14 @@ class FessReports extends MY_Controller
             $studentInfo = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
             $class = $studentInfo[0]['class_id'];
             $sessionDetails = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
-            $sessionEnd = (isset($sessionDetails[0]['end_date']) && $sessionDetails[0]['end_date'] < date('Y-m-d')) ? $sessionDetails[0]['end_date'] : date('Y-m-d');
+            $today = date('Y-m-d');
 
+            $sessionEnd = (
+                !empty($sessionDetails[0]['end_date']) &&
+                $sessionDetails[0]['end_date'] < $today
+            )
+            ? $sessionDetails[0]['end_date']
+            : $today;
             // 1. Get Upcoming Fees (Including Transport and Previous Dues)
             $upcomingFees = $this->getUpcomingFeesData($student_id, $class, $branchID, $sessionEnd, $academy_session_id, $fees_helper);
 
