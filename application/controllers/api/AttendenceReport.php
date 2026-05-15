@@ -52,7 +52,8 @@ class AttendenceReport extends CI_Controller
                     $monthName = date("M", mktime(0, 0, 0, $month, 10));
                     $data['monthName'] = $monthName;
                     $data['yearValue'] = $year;
-                    $totalDaysMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+                    //$totalDaysMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+                    $totalDaysMonth = (int) date('t', strtotime($year . '-' . $month . '-01'));
                     $data['dateSun'] = weekDayOff($branchID, $year . -$month . '-01', $year . -$month . -$totalDaysMonth);
                     $data['totalPresent'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 1);
                     $data['totalAbsent'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 4);
