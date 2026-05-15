@@ -24,7 +24,8 @@ class AcademySetting extends MY_Controller
                     } else {
                         $branchID = $jwtData['branchID'];
                     }
-                    $sections_data = array('id' => $params['id'], 'fk_branchID' => $branchID, 'section' => $params['section']);
+                       $id = $params['id'] ?? null;
+                    $sections_data = array('id' => $id, 'fk_branchID' => $branchID, 'section' => $params['section']);
                     if ($inserted_id =  $this->AcademyModel->addsectionSdk($branchID, $sections_data)) {
                         $arr = array(
                             'Status' => "Success",
@@ -63,7 +64,8 @@ class AcademySetting extends MY_Controller
                     if (empty($class) || empty($params['section_ids'])) {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
                     } else {
-                        $class_data = array('id' => $params['id'], 'fk_branchID' => $branchID, 'class' => $class, 'is_active' => 'yes');
+                        $id = $params['id'] ?? null;
+                        $class_data = array('id' => $id, 'fk_branchID' => $branchID, 'class' => $class, 'is_active' => 'yes');
                         if ($classID = $this->AcademyModel->addclassSdk($branchID, $class_data)) {
                             foreach ($params['section_ids'] as $value) {
                                 $classsectiondata = array(
@@ -124,7 +126,8 @@ class AcademySetting extends MY_Controller
 					} else {
 						$branchID = $jwtData['branchID'];
 					}
-					$insert_array = array('id' => $params['id'], 'name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Deactive', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
+                       $id = $params['id'] ?? null;
+					$insert_array = array('id' => $id, 'name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Deactive', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
 					if ($data = $this->CommonModel->data_insert('academy_years', $insert_array)) {
 						$insert_array['id'] = $data;
 						http_response_code('200');

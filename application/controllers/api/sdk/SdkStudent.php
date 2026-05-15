@@ -22,8 +22,10 @@ class SdkStudent extends MY_Controller
             if ($payload === array()) {
                 $payload = (array) $this->input->post();
             }
+               $id = $payload['id'] ?? null;
+
             $student_data = array(
-                'id' => $payload['id'],
+                'id' => $id,
                 'admission_date' => $payload['admission_date'],
                 'firstname' => $payload['firstname'],
                 'lastname' => $payload['lastname'],
