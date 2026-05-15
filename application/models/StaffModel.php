@@ -28,6 +28,7 @@ class StaffModel extends CI_Model
             return false;
         }
     }
+
     public function usernumbercheck($table, $email)
     {
         $this->db->select('*');

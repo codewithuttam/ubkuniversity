@@ -114,7 +114,7 @@ class AdminModel extends CI_Model
             return false;
         }
     }
-    public function getSubmenubyMenuidExistingBranch($admin_id,$menu_id,$roleID)
+    public function getSubmenubyMenuidExistingBranch($menu_id,$roleID)
     {
         $this->db->distinct();
         $this->db->select('*,submenu.name as submenu_name,submenu.icons');

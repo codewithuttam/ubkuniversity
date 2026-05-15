@@ -94,14 +94,7 @@ class Student extends MY_Controller
                         'created_by' => $branchID
                     );
                     if ($inserted_id = $this->CommonModel->data_insert('students', $student_data)) {
-                        $student_login = array(
-                            'created_byadmin' => $branchID,
-                            'user_id' => $inserted_id,
-                            'username' => 'std' . $inserted_id,
-                            'password' => getRandomPassword(10, 10, true),
-                            'role' => 'student',
-                            'is_active' => 'yes'
-                        );
+                        
                         $student_session = array(
                             'fk_createdby' => $branchID,
                             'session_id' => $this->input->post('session_id'),
@@ -121,10 +114,10 @@ class Student extends MY_Controller
                         );
                         if ($this->CommonModel->data_insert('student_session', $student_session)) {
                             if ($this->CommonModel->data_insert('student_history', $student_history)) {
-                                if ($this->CommonModel->data_insert('users', $student_login)) {
+                                
                                     http_response_code('200');
                                     $arr = array('Status' => "Success", 'data' => array('student_id' => $inserted_id), "msg" => "Student Admission Step 1 Basic Information Is Completed");
-                                }
+                                
                             }
                         } else {
                             http_response_code('200');
@@ -188,7 +181,8 @@ class Student extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $branchID = $jwtData['branchID'];
                 $params = $this->input->post();
                 $student_data = array(
                     'father_name' => $params['father_name'],
@@ -209,7 +203,16 @@ class Student extends MY_Controller
                     'steps' => 2,
                 );
                 if ($this->CommonModel->data_update('students', $student_data, array('id' => $params['student_id']))) {
+                    $student_login = array(
+                            'created_byadmin' => $branchID,
+                            'user_id' =>  $params['student_id'],
+                            'username' =>$params['guardian_phone'],
+                            'password' => getRandomPassword(10, 10, true),
+                            'role' => 'student',
+                            'is_active' => 'yes'
+                        );
                     http_response_code('200');
+                    $this->CommonModel->data_insert('users', $student_login);
                     $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
                 } else {
                     http_response_code('200');

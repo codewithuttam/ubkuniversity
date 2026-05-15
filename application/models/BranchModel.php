@@ -99,14 +99,23 @@ class BranchModel extends CI_Model
         $sql = "
             SELECT branch.branch_name, branch.erp_type,branch.email,branch.conatct_number as contact_no, branch.branch_id as branch_id, branch.type_branch, branch.password, branch.branch_id as ID, branch.genrall_settings as branch_general_settings  
             FROM branch 
-            WHERE email = ?
-            UNION 
-            SELECT staff.name as staff_name, '',staff.email,staff.contact_no, staff.fk_branchID as branch_id, staff.fk_roleid, staff.password, staff.id as ID, staff.is_active as branch_general_settings  
-            FROM staff 
-            WHERE email = ?
-        ";
-        $query = $this->db->query($sql, array($email, $email));
+            WHERE email = ?";
+        $query = $this->db->query($sql, array($email));
         return $query->result_array();
+    }
+
+        public function staffErpLogin($contact_no)
+    {
+        $this->db->select('staff.id as branch_id, CONCAT(staff.name, " ", staff.surname) AS branch_name,staff.fk_roleid as type_branch,staff.is_active');
+        $this->db->from('staff');
+        $this->db->where('staff.contact_no', $contact_no);
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result > 0) {
+            return $query->result_array();
+        } else {
+            return false;
+        }
     }
     public function branchdetailsStudents($branchID)
     {
