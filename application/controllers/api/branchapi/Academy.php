@@ -1624,7 +1624,7 @@ class Academy extends MY_Controller
                     $arr = array('Status' => "Success", 'data' => [], "studentBasicDetails" => $studentBasicDetails);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
+                http_response_code('400');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }

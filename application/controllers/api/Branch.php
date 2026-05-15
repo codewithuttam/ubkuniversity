@@ -85,10 +85,10 @@ class Branch extends MY_Controller
             if (empty($params)) {
                 $params = $this->input->post();
             }
-            $phone = isset($params['phone']) ? trim($params['phone']) : '';
+            $email = isset($params['email']) ? trim($params['email']) : '';
             $password = isset($params['password']) ? $params['password'] : '';
-            $sub_domain = isset($params['schoolCode']) ? trim($params['schoolCode']) : '';
-            if (empty($phone)) {
+            $sub_domain ='ubk121'; //isset($params['schoolCode']) ? trim($params['schoolCode']) : '';
+            if (empty($email)) {
                 $arr = array('status' => 400, 'message' => 'please enter phone');
             }elseif(empty($password)){
                 $arr = array('status' => 400, 'message' => 'please enter password');
@@ -97,10 +97,20 @@ class Branch extends MY_Controller
             }else{ 
                  if($schema_name = $this->CommonModel->getSchema($sub_domain)){
                     if (!$this->CommonModel->connectTenantDatabase($schema_name)) {
-                        $arr = array('Status' => "Failed",'data' => [],"msg" => "Unable to connect school database");
-                    } elseif ($data = $this->BranchModel->staffErpLogin($phone)) {
-                          
-                    } else {
+                       $arr = $this->branchauthservice->loginNow($email, $schema_name);
+                        $userID = $arr['data'][0]['branch_id'];
+                        $this->activitylog->save([
+                            'user_id'     => $userID,
+                            'user_type'   => 'admin',
+                            'module'      => 'Branch',
+                            'action_type' => 'LOGIN',
+                            'record_id'   => null,
+                            'old_data'    => [],
+                            'new_data'    => [],
+                            'remarks'     => 'Admin Login'
+                      ]);
+                      echo json_encode($arr);
+                    }else {
                         $arr = array('Status' => "Failed",'data' => [],"msg" => "User not found");
                     }
                 }else{
