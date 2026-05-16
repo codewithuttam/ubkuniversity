@@ -504,7 +504,7 @@ class SuperAdmin extends CI_Controller
                     mkdir($config['upload_path'], 0777);
                 }
                 if (!$this->upload->do_upload('file')) {
-                    echo 'error';
+                    echo filter_var($this->upload->display_errors());  die;
                 } else {
 
                     $this->upload->initialize($config);
