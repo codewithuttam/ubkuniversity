@@ -3315,7 +3315,7 @@ class Academy extends MY_Controller
             }
         }
     }
-    public function deletesyllabus($id)
+    public function deletesyllabus(int $id)
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
