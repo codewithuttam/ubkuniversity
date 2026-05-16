@@ -12,11 +12,6 @@ require_once APPPATH . '/libraries/CreatorJwt.php';
 class SuperAdmin extends CI_Controller
 {
     protected CreatorJwt $objOfJwt;
-    protected SuperAdminModel $SuperAdminModel;
-    protected CommonModel $CommonModel;
-    protected BranchModel $BranchModel;
-    protected AdminInvoiceModel $AdminInvoiceModel;
-
     public function __construct()
     {
         parent::__construct();
