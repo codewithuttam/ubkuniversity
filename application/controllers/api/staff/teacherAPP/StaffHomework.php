@@ -27,6 +27,7 @@ class StaffHomework extends MY_Controller
             $jwtData = $this->getJwtData();
             $staffID = $jwtData['ID'];
             $branchID = $jwtData['branchID'];
+            $active_session = $jwtData['active_session'];
             if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -35,6 +36,7 @@ class StaffHomework extends MY_Controller
                     'class_id' => $params['class_id'],
                     'section_id' => $params['section_id'],
                     'subject_id' => $params['sub_id'],
+                    'session_id' => $active_session,
                     'submit_date' => $params['submission_date'],
                     'homework_date' => $params['homew_date'],
                     'staff_id' => $staffID,
@@ -118,8 +120,9 @@ class StaffHomework extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->getJwtData();
+                $active_session = $jwtData['active_session'];
                 $id = $this->input->get('id');
-                if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id))) {
+                if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id,'session_id'=>$active_session))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL);
                 } else {
@@ -168,6 +171,8 @@ class StaffHomework extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->getJwtData();
+               // print_r($jwtData);exit;
+                $active_session = $jwtData['active_session'];
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $page = $this->input->get('page');
@@ -175,7 +180,8 @@ class StaffHomework extends MY_Controller
                 $class_id = $this->input->get('class_id');
                 $section_id = $this->input->get('section_id');
                 $subject_id = $this->input->get('subject_id');
-                $totalRows = $this->HomeworkModel->fetchhomeworktablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id);
+                $totalRows = $this->HomeworkModel->fetchhomeworktablecountforstaffrow($staffID, $branchID, $class_id, $section_id, $subject_id,$active_session);
+              // echo $totalRows;exit;
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -192,7 +198,7 @@ class StaffHomework extends MY_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->HomeworkModel->fetchhomeworktablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset)) {
+                        if ($data = $this->HomeworkModel->fetchhomeworktablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset,$active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

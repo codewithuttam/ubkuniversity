@@ -8,6 +8,7 @@
             parent::__construct();
             $this->objOfJwt = new CreatorJwt();
             $this->load->model('StudentAppModel');
+            $this->load->model('CommonModel');
         }
         public function StudentLogin()
         {
@@ -37,11 +38,14 @@
                         if($data == 'nouser'){
                             $arr = array('Status' => "Failed",'data' => [],"msg" => "User not found");
                         }else{
+                            $active_Session_data= $this->CommonModel->fetch_all_table_new('academy_years',array('status'=>'Active'));
+                            $active_Session = $active_Session_data[0]['id'];
                             $studentID = $data[0]['student_id'];
                             $branchID = $data[0]['fk_createdby'];
                             $tokenData['uniqueId'] = $user_id;
                             $tokenData['ID'] = $studentID;
                             $tokenData['branchID'] = $branchID;
+                            $tokenData['active_session'] = $active_Session;
                             $tokenData['schema_name'] = $schema_name;
                             $tokenData['role'] = 'student';
                             $tokenData['timeStamp'] = Date('Y-m-d h:i:s');

@@ -35,6 +35,7 @@ class Notes extends MY_Controller
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
             }
+            $active_session = $jwtData['active_session'];
             if (empty($params['class_id']) || empty($params['file']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['title'])) {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -43,6 +44,7 @@ class Notes extends MY_Controller
                     'file' => $params['file'],
                     'class_id' => $params['class_id'],
                     'section_id' => $params['section_id'],
+                    'session_id'=>$active_session,
                     'sub_id' => $params['sub_id'],
                     'remark' => $params['remark'],
                     'status' => $params['status'],
@@ -152,12 +154,13 @@ class Notes extends MY_Controller
                 $jwtData = $this->getJwtData();
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
+                $active_session = $jwtData['active_session'];
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
                 $class_id = $this->input->get('class_id');
                 $section_id = $this->input->get('section_id');
                 $subject_id = $this->input->get('subject_id');
-                $totalRows = $this->HomeworkModel->fetchnoteRows($staffID, $branchID, $class_id, $section_id, $subject_id);
+                $totalRows = $this->HomeworkModel->fetchnoteRows($staffID, $branchID, $class_id, $section_id, $subject_id, $active_session );
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -174,7 +177,7 @@ class Notes extends MY_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->HomeworkModel->fetchnoteablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset)) {
+                        if ($data = $this->HomeworkModel->fetchnoteablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset, $active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

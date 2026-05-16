@@ -32,6 +32,7 @@ class Homeworks extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
+                $active_session = $jwtData['active_session'];
                 if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
                     $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
                 } else {
@@ -43,6 +44,7 @@ class Homeworks extends CI_Controller
                         'submit_date' => $params['submission_date'],
                         'homework_date' => $params['homew_date'],
                         'staff_id' => $staffID,
+                        'session_id'=>$active_session,
                         'description' => $params['description'],
                         'created_by' => $branchID,
                         'create_date' => date('Y-m-d'),
@@ -97,7 +99,6 @@ class Homeworks extends CI_Controller
                     }
                     $data = array(
                         'title' => $params['title'],
-
                         'class_id' => $params['class_id'],
                         'section_id' => $params['section_id'],
                         'subject_id' => $params['sub_id'],

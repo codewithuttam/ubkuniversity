@@ -12,7 +12,7 @@ class HomeworkModel extends CI_Model
         parent::__construct();
     }
 
-    public function fetchhomeworklist($studentID,$offset,$perPage)
+    public function fetchhomeworklist($studentID,$offset,$perPage,$active_session)
     {
         $this->db->select('*');
         $this->db->from ('student_session');
@@ -28,6 +28,7 @@ class HomeworkModel extends CI_Model
             $this->db->from('homework');
             $this->db->where('homework.class_id', $classID);
             $this->db->where('homework.section_id', $sectionID);
+            $this->db->where('homework.session_id', $active_session);
             $this->db->where('homework.status','publish');
             $this->db->join('subjects', 'subjects.id = homework.subject_id');
             $this->db->join('homework_evaluation', 'homework_evaluation.homework_id = homework.id AND homework_evaluation.student_id = ' . $studentID, 'left');
@@ -39,7 +40,7 @@ class HomeworkModel extends CI_Model
             return false ;
         }
     }
-    public function getTotalRows($table,$branchID,$studentID)
+    public function getTotalRows($table,$branchID,$studentID,$active_session)
     {
         $this->db->select('*');
         $this->db->from ('student_session');
@@ -54,6 +55,7 @@ class HomeworkModel extends CI_Model
             $this->db->where('created_by', $branchID);
             $this->db->where('class_id', $classID);
             $this->db->where('section_id', $sectionID);
+            $this->db->where('session_id', $active_session);
             $this->db->where('status','publish');
             $this->db->from ($table);
             $query = $this->db->get();
@@ -65,11 +67,12 @@ class HomeworkModel extends CI_Model
         }
     }
 
-    public function fetchhomeworktablecountforstaff($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null, $perPage = null, $offset = null)
+    public function fetchhomeworktablecountforstaff($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null, $perPage = null, $offset = null , $active_session = null)
     {
         $this->db->select('homework.*, COUNT(homework_evaluation.id) as total_submission,CONCAT(staff.name," ",staff.surname) AS staff_name,sections.section,subjects.name as subject,classes.class');
         $this->db->from('homework');
         $this->db->where('homework.created_by', $branchID);
+           $this->db->where('homework.session_id', $active_session);
         $this->db->join('homework_evaluation', 'homework_evaluation.homework_id = homework.id', 'left');
         $this->db->join('staff', 'staff.id = homework.staff_id','left');
         $this->db->join('classes', 'classes.id = homework.class_id','left');
@@ -112,6 +115,42 @@ class HomeworkModel extends CI_Model
             }
         }
     }
+    public function fetchhomeworktablecountforstaffrow($staffID, $branchID, $class_id, $section_id, $subject_id,$active_session = null)
+    {
+        $this->db->select('homework.*, COUNT(homework_evaluation.id) as total_submission,CONCAT(staff.name," ",staff.surname) AS staff_name,sections.section,subjects.name as subject,classes.class');
+        $this->db->from('homework');
+        $this->db->where('homework.created_by', $branchID);
+        $this->db->where('homework.session_id', $active_session);
+        $this->db->join('homework_evaluation', 'homework_evaluation.homework_id = homework.id', 'left');
+        $this->db->join('staff', 'staff.id = homework.staff_id','left');
+        $this->db->join('classes', 'classes.id = homework.class_id','left');
+        $this->db->join('sections', 'sections.id = homework.section_id','left');
+        $this->db->join('subjects', 'subjects.id = homework.subject_id','left');
+
+
+        if ($staffID != null) {
+            $this->db->where('homework.staff_id', $staffID);
+        }
+        if ($class_id != null) {
+            $this->db->where('homework.class_id', $class_id);
+        }
+        if ($section_id != null) {
+            $this->db->where('homework.section_id', $section_id);
+        }
+        if ($subject_id != null) {
+            $this->db->where('homework.subject_id', $subject_id);
+        }
+        $this->db->group_by('homework.id');
+        $this->db->order_by('homework.id', 'desc');
+            $query = $this->db->get();
+            $result = $query->num_rows();
+            if ($result > 0) {
+                return $result;
+            } else {
+                return false;
+            }
+        }
+    
     public function gethomeworklistByClassSectionBranchRow($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null,$date=Null)
     {
         $this->db->select('homework.*, COUNT(homework_evaluation.id) as total_submission,CONCAT(staff.name," ",staff.surname) AS staff_name,sections.section,subjects.name as subject,classes.class');
@@ -277,11 +316,12 @@ class HomeworkModel extends CI_Model
         }
     }
 
-    public function fetchnoteablecountforstaff($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null, $perPage = null, $offset = null)
+    public function fetchnoteablecountforstaff($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null, $perPage = null, $offset = null, $active_session = null)
     {
         $this->db->select('notes.*,CONCAT(staff.name," ",staff.surname) AS staff_name,sections.section,subjects.name as subject,classes.class');
         $this->db->from('notes');
         $this->db->where('notes.fk_branchID', $branchID);
+        $this->db->where('notes.session_id', $active_session);
         $this->db->join('staff', 'staff.id = notes.fk_staffID','left');
         $this->db->join('classes', 'classes.id = notes.class_id','left');
         $this->db->join('sections', 'sections.id = notes.section_id','left');
@@ -324,12 +364,13 @@ class HomeworkModel extends CI_Model
             }
         }
     }
-    public function fetchnoteRows($staffID, $branchID, $class_id=null, $section_id=null,$subject_id=null)
+    public function fetchnoteRows($staffID, $branchID, $class_id=null, $section_id=null,$subject_id=null,$active_session=null)
     {
            
         $this->db->select('notes.*,CONCAT(staff.name," ",staff.surname) AS staff_name,sections.section,subjects.name as subject,classes.class');
         $this->db->from('notes');
         $this->db->where('notes.fk_branchID', $branchID);
+        $this->db->where('notes.session_id', $active_session);
         $this->db->join('staff', 'staff.id = notes.fk_staffID','left');
         $this->db->join('classes', 'classes.id = notes.class_id','left');
         $this->db->join('sections', 'sections.id = notes.section_id','left');

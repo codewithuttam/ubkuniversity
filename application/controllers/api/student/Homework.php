@@ -18,9 +18,10 @@
                    $jwtData = $this->getJwtData();
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
+                    $active_session = $jwtData['active_session'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page');
-                    $totalRows = $this->HomeworkModel->getTotalRows('homework',$branchID,$studentID); 
+                    $totalRows = $this->HomeworkModel->getTotalRows('homework',$branchID,$studentID,$active_session); 
                     $totalPages = ceil($totalRows / $perPage);
                     if ($totalRows == 0) {
                         $this->response(200, NO_DATA_FOUND, []);
@@ -32,7 +33,7 @@
                     }
                     $offset = ($page - 1) * $perPage;
                    
-                        if($data = $this->HomeworkModel->fetchhomeworklist($studentID,$offset,$perPage))
+                        if($data = $this->HomeworkModel->fetchhomeworklist($studentID,$offset,$perPage,$active_session))
                         {
                             http_response_code('200');
                             $arr = array(

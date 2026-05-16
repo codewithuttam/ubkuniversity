@@ -1471,13 +1471,15 @@ class AcademyModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function getsyllabusTable($class_id, $perPage, $offset)
+    public function getsyllabusTable(int $class_id, int $perPage, int $offset)
     {
         $this->db->select('syllabus.*,subjects.name as subject_title');
         $this->db->from('syllabus');
         $this->db->join('subjects', 'subjects.id = syllabus.subject_id');
         $this->db->where('syllabus.class_id', $class_id);
-        $this->db->limit($perPage, $offset);
+        if($perPage > 0 && $offset >= 0){
+            $this->db->limit($perPage, $offset);
+        }
         $query = $this->db->get();
         return $query->result_array();
     }

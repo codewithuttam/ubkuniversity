@@ -22,7 +22,8 @@ class Homeworksubbmission extends MY_Controller
                 $perPage = $this->input->get('per_page');
                 $studentID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
-                $totalRows = $this->HomeworkModel->getTotalRows('homework', $branchID, $studentID);
+                $active_session = $jwtData['active_session'];
+                $totalRows = $this->HomeworkModel->getTotalRows('homework', $branchID, $studentID,$active_session);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($page <= 0 || $page > $totalPages) {
                     $arr = array(
@@ -32,7 +33,7 @@ class Homeworksubbmission extends MY_Controller
                     );
                 } else {
                     $offset = ($page - 1) * $perPage;
-                    if ($data = $this->HomeworkModel->fetchhomeworklist($studentID, $offset, $perPage)) {
+                    if ($data = $this->HomeworkModel->fetchhomeworklist($studentID, $offset, $perPage,$active_session)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",

@@ -3264,6 +3264,75 @@ class Academy extends MY_Controller
             echo json_encode($arr);
         }
     }
+    public function editsyllabus()
+    {
+        $method = $this->input->server('REQUEST_METHOD');
+        if ($method != 'POST') {
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        } else {
+            $params   = $this->input->post();
+            $header = $this->input->request_headers();
+            if (empty($params['class_id'])  || empty($params['sub_id']) || empty($params['description'])) {
+                $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
+            } else {
+                try {
+                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $userID = $jwtData['ID'];
+                    if ($jwtData['role'] == 'school') {
+                        $branchID = $jwtData['ID'];
+                         $userType = 'admin';
+
+                    } else {
+                        $userType = 'staff';
+                        $branchID = $jwtData['branchID'];
+                    }
+                    $data = array(
+                        'title' => $params['title'],
+                        'attchement' => $params['file'],
+                        'class_id' => $params['class_id'],
+                        'subject_id' => $params['sub_id'],
+                        'description' => $params['description'],
+                    );
+
+                    $oldData = $this->CommonModel->fetch_all_table_new('syllabus', array('id' => $params['id']));
+                        if (!$oldData) {
+                            echo json_encode([
+                                'Status' => 'Failed',
+                                'msg' => 'Syllabus not found'
+                            ]);
+
+                        return;
+                        }
+                    if ($result = $this->CommonModel->data_update('syllabus', $data, array('id' => $params['id']))) {
+                          $this->activitylog->save([
+                            'user_id'     => $userID, 
+                            'user_type'   => $userType,
+                            'module'      => 'Academy',
+                            'action_type' => 'UPDATE',
+                            'record_id'   => $params['id'],
+                            'old_data'    => $oldData[0],
+                            'new_data'    => $data,
+                            'remarks'     => 'Syllabus Updated'
+                        ]);
+                        
+                        $title = 'Syllabus Updated!';
+                        $message =  $params['title'];
+                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
+                        pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
+                        http_response_code('200');
+                        $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
+                    } else {
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                    }
+                } catch (Exception $e) {
+                    http_response_code('401');
+                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    exit;
+                }
+            }
+            echo json_encode($arr);
+        }
+    }
     public function getsyllabusTable()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -3323,8 +3392,23 @@ class Academy extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($jwtData['role'] == 'school') {
+                         $userType = 'admin';
+                    } else {
+                        $userType = 'staff';
+                    }
                 if ($data = $this->CommonModel->data_remove('syllabus', array("id" => $id))) {
+                    $this->activitylog->save([
+                            'user_id'     => $jwtData['ID'], 
+                            'user_type'   => $userType,
+                            'module'      => 'Academy',
+                            'action_type' => 'DELETE',
+                            'record_id'   => $id,
+                            'old_data'    =>[],
+                            'new_data'    => [],
+                            'remarks'     => 'Syllabus Deleted'
+                        ]);
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {

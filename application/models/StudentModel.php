@@ -943,25 +943,26 @@ class StudentModel extends CI_Model
         $query = $this->db->query("SELECT p.id as student_id FROM students p JOIN student_sibling s ON (p.id = s.student_id OR p.id = s.sibling_student_id) WHERE (s.student_id = $student_id OR s.sibling_student_id = $student_id) AND p.id != $student_id;");
         return  $query->result_array();
     }
-    public function getNoteBookListRows($branchID, $student_id)
+    public function getNoteBookListRows(int $branchID, int $student_id, int $active_session)
     {
         $this->db->select('n.*');
         $this->db->from('notes n');
         $this->db->join('student_session ss', 'ss.class_id = n.class_id AND ss.section_id = n.section_id');
         $this->db->where('ss.student_id', $student_id);
         $this->db->where('n.fk_branchID', $branchID);
+        $this->db->where('n.session_id', $active_session);
 
         $query = $this->db->get();
         return $query->num_rows();
     }
-    public function getNotebookList($branchID, $student_id,  $offset = null, $perPage = null)
+    public function getNotebookList(int $branchID, int $student_id, int $active_session, $offset = null, $perPage = null)
     {
         $this->db->select('n.*');
         $this->db->from('notes n');
         $this->db->join('student_session ss', 'ss.class_id = n.class_id AND ss.section_id = n.section_id');
         $this->db->where('ss.student_id', $student_id);
         $this->db->where('n.fk_branchID', $branchID);
-
+        $this->db->where('n.session_id', $active_session);
         if ($offset != null || $perPage != null) {
             $this->db->limit($perPage, $offset);
             $this->db->order_by('n.id', 'desc');

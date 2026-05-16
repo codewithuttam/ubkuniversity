@@ -76,11 +76,12 @@ class Ebooklist extends MY_Controller
             try {
                  $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
+                    $active_session = $jwtData['active_session'];
                     $studentID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page');
-                    $totalRows = $this->StudentModel->getNoteBookListRows($branchID, $studentID);
+                    $totalRows = $this->StudentModel->getNoteBookListRows($branchID, $studentID,$active_session );
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
                     } else {
@@ -97,7 +98,7 @@ class Ebooklist extends MY_Controller
                             );
                         } else {
                             $offset = ($page - 1) * $perPage;
-                            if ($data = $this->StudentModel->getNotebookList($branchID, $studentID, $offset, $perPage)) {
+                            if ($data = $this->StudentModel->getNotebookList($branchID, $studentID,$active_session, $offset, $perPage)) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Success",
