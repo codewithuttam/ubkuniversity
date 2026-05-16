@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "parvati-p-school",
+  "private_key_id": "0d63f941f5750bead5d2e9891a30afca95474470",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDN+UuA27NnHBb0\nIo9tJAF91mqy+FplRRRFCuhdPRtAnVFfBWgjyZJzQbz8Gj2xY6e0f5ad5Zowu8gX\n2XYpnhpMYPrVBS9gcLkBgr9wVOPodzTAE9l4bWbAZwIzKR1+1Zp5EE6PWYn5WXHK\nnSvKx8iq7Vb3FJ2ZXHxfM8GbwRCjPKzoClfc2JUYfTRMLA1TzXkv0OtK1AgXHroi\nnyhvNz9YmjkQzqZU8C9nXH+CKmYU5VP8yiCPr3UHrhcmD/anbMYyHO4slVYQs1Pn\n6uqNpHAo3Nj9J4Uo1CwNMtMmFc2G52WhPETO0Kga8V9YF0fdfSzqBE8UkfBYMjOo\njNxuREFPAgMBAAECggEAGXXYXGxL59H0EGd5PS93M7veYpMKcXwxfjtT77qO9NS9\nazZ64fmXrcGRf8QqnhPIdipTTt9DyQRdPn11+rz9WTWfq9dBPPWSGNq1mUgVB/Y8\nQgXyGs3DJsNU5UgOyk/TEWXvoA6cXIMu6rG06RL6/g3qcw5MUNm60fXO19bsnJC5\neKnX/C61YlbCKQnqYpbxtf4ZihodRKllrLZ480mIgh2ps/RX2vak8UMxZZnq7Ra1\nXh0+dexvsZs/1EhMcX0VHyW/CXdm1mYnywBxK0rBwANoCFOGp4gus8ssBnq806Xf\n62yvcaLSB5N9uBZDVMnC/U3s/RGaRhRgufVEREtHGQKBgQD7r86b45Q1bGmFsfJx\nfNBtdMeCul+OGmgTtj7nhlxIPYk7T3zdG9N5bMi3YodTtyf2whVpyXnpX2mNwQYH\nZjMtFm9zj3anLWEEfiLWLaWI9CxOCb7vbnZyKvlU3eauF4oECjmsnlJwDpo4KVr7\ntEpvwmnsK7MpWdF33B+5UC86rQKBgQDRgO/3UdKnwK0e81ZqXkMYh/Ggrmx4QZUs\niOAfOwC0DzXoLwls+FBx2ZTd708fas1vR3QSWUic8RQMBD2kflMk30rQj9VkCArK\nfok4QCTq+T49iWaoZwH7G+aDwoz/8r1eAm8+NgvlnsNglVg8Q5UGb3dtJgf5aEiw\n+vmQqRwHawKBgQC2zE6kPFtVneLaPo8WzA9ZoDqTgSeLvzQeNPxlDdoSgdcdI7NN\nqDsk8tSpFL+zFtDI0NfamIGZ9Tllwm7NivXaZnQWG3mTHEtdhvtoUYjr+mP/Xea2\nYaVXcEzczboQcXpFSuPusqKvTnvGFItHSv/RQgPKi0a53slbY54K6ukSlQKBgQCU\nRTqPwLrjuntLglBQa3H09JFPdOKToWaf5CcqMynmRTWTo2Z6VqsoSCMRhwJqa74E\n2X8OVV4MpJnZf07ZEgZp/BYI0SLm7sIkWbVnuA3otokUKCAdYvmF7FMSQShlJDhd\nRj/QuZNl6RzBSDDwRaw8p7rP5rCSFPoNNzJU7TpHDQKBgHQC7kfbqqcaub1+yoUe\n4bXvkjftQ8ynk5We9xG77+ojwggp17WyBml95E9bt/Jn/Pz277BaC9VE6+j85Eo3\n6Q/Jn1NjyMRCTGh3xu2oPkcJyF9NrBEp6jw8oyGnz876b7cFmQxiy4Z51bGwVnlL\n7TS5dzdrcIoIXwi6SJ1sHx5I\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk-fr9lk@parvati-p-school.iam.gserviceaccount.com",
+  "client_id": "100080120875992650743",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fr9lk%40parvati-p-school.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
