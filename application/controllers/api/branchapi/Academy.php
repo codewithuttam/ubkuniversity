@@ -695,47 +695,42 @@ class Academy extends MY_Controller
 
     public function editclass()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($params !== null) {
-                    $classsectiondata = array(
-                        'class' => $params['name'],
-                    );
-                    $id = $params['id'];
-                    $this->CommonModel->data_update('classes', $classsectiondata, array("id" => $id));
-                    foreach ($params['section'] as  $value) {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($params !== null) {
+                $classsectiondata = array(
+                    'class' => $params['name'],
+                );
+                $id = $params['id'];
+                $this->CommonModel->data_update('classes', $classsectiondata, array("id" => $id));
+                foreach ($params['section'] as  $value) {
 
-                        $classsectiondata = array(
-                            'section_id' => $value,
-                            'class_id'  => $id,
-                            'is_active' => 'yes',
-                        );
-                        $updatedSections[] = $classsectiondata;
-                    }
-                    if ($this->AcademyModel->updateclassSection($updatedSections, $id)) {
-                        $classsectiondata['id'] = $id;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$classsectiondata], "msg" => "Class updated Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "something is wrong");
-                    }
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
+                    $classsectiondata = array(
+                        'section_id' => $value,
+                        'class_id'  => $id,
+                        'is_active' => 'yes',
+                    );
+                    $updatedSections[] = $classsectiondata;
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                if ($this->AcademyModel->updateclassSection($updatedSections, $id)) {
+                    $classsectiondata['id'] = $id;
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$classsectiondata], "msg" => "Class updated Successfully");
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "something is wrong");
+                }
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+        echo json_encode($arr);
     }
 
 
@@ -2721,7 +2716,7 @@ class Academy extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 // if ($data = $this->CommonModel->getdatabyID('time_table', array('session_id' => $session_id, 'fk_branchID' => $branchID, 'day' => $day, 'class_id' => $class_id, 'section_id' => $section_id))) {
                 //     http_response_code('200');
                 //     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
@@ -3280,8 +3275,7 @@ class Academy extends MY_Controller
                     $userID = $jwtData['ID'];
                     if ($jwtData['role'] == 'school') {
                         $branchID = $jwtData['ID'];
-                         $userType = 'admin';
-
+                        $userType = 'admin';
                     } else {
                         $userType = 'staff';
                         $branchID = $jwtData['branchID'];
@@ -3295,17 +3289,17 @@ class Academy extends MY_Controller
                     );
 
                     $oldData = $this->CommonModel->fetch_all_table_new('syllabus', array('id' => $params['id']));
-                        if (!$oldData) {
-                            echo json_encode([
-                                'Status' => 'Failed',
-                                'msg' => 'Syllabus not found'
-                            ]);
+                    if (!$oldData) {
+                        echo json_encode([
+                            'Status' => 'Failed',
+                            'msg' => 'Syllabus not found'
+                        ]);
 
                         return;
-                        }
+                    }
                     if ($result = $this->CommonModel->data_update('syllabus', $data, array('id' => $params['id']))) {
-                          $this->activitylog->save([
-                            'user_id'     => $userID, 
+                        $this->activitylog->save([
+                            'user_id'     => $userID,
                             'user_type'   => $userType,
                             'module'      => 'Academy',
                             'action_type' => 'UPDATE',
@@ -3314,7 +3308,7 @@ class Academy extends MY_Controller
                             'new_data'    => $data,
                             'remarks'     => 'Syllabus Updated'
                         ]);
-                        
+
                         $title = 'Syllabus Updated!';
                         $message =  $params['title'];
                         $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
@@ -3394,21 +3388,21 @@ class Academy extends MY_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                         $userType = 'admin';
-                    } else {
-                        $userType = 'staff';
-                    }
+                    $userType = 'admin';
+                } else {
+                    $userType = 'staff';
+                }
                 if ($data = $this->CommonModel->data_remove('syllabus', array("id" => $id))) {
                     $this->activitylog->save([
-                            'user_id'     => $jwtData['ID'], 
-                            'user_type'   => $userType,
-                            'module'      => 'Academy',
-                            'action_type' => 'DELETE',
-                            'record_id'   => $id,
-                            'old_data'    =>[],
-                            'new_data'    => [],
-                            'remarks'     => 'Syllabus Deleted'
-                        ]);
+                        'user_id'     => $jwtData['ID'],
+                        'user_type'   => $userType,
+                        'module'      => 'Academy',
+                        'action_type' => 'DELETE',
+                        'record_id'   => $id,
+                        'old_data'    => [],
+                        'new_data'    => [],
+                        'remarks'     => 'Syllabus Deleted'
+                    ]);
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
                 } else {

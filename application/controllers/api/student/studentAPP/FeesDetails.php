@@ -210,12 +210,13 @@ class FeesDetails extends MY_Controller
                         $monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
                         $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'], $branchID);
                     }
+                     $payementData=$this->CommonModel->fetch_all_table_new('payment_gateway',array('fk_branchID' => $branchID));
                     if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
                         http_response_code('200');
-                        $arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $monthlySummary_upcoming, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+                        $arr = array('Status' => "Success", 'payment_gateway' => $payementData, "data" => $getStudentinformation, "emi_data" => $getStudentFeesDetails, "upcoming_payments" => $monthlySummary_upcoming, "Paid_fees" => $getPaidRecipt, 'payment_recipt_data' => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
                     } else {
                         http_response_code('400');
-                        $arr = array('Status' => "Success",  "data" => $getStudentinformation, "emi_data" => [], "upcoming_payments" => [], "Paid_fees" => [], 'payment_recipt_data' => [], 'receipt_info' => [], 'receipt_settings' => $receipt_settings);
+                        $arr = array('Status' => "Success", 'payment_gateway' => $payementData, "data" => $getStudentinformation, "emi_data" => [], "upcoming_payments" => [], "Paid_fees" => [], 'payment_recipt_data' => [], 'receipt_info' => [], 'receipt_settings' => $receipt_settings);
                     }
                 }
                 echo json_encode($arr);

@@ -589,7 +589,7 @@ class StudentModel extends CI_Model
     }
     public function studentDetails($student_id)
     {
-        $this->db->select('classes.class as Class_name,classes.id as Class_id,sections.section,categories.category as student_cat,students.*');
+        $this->db->select('classes.class as Class_name,classes.id as Class_id,sections.section,sections.id as Section_id,categories.category as student_cat,students.*');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id', 'left');

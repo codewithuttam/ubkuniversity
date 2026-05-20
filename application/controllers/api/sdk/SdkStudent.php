@@ -6,7 +6,7 @@ class SdkStudent extends MY_Controller
     {
         parent::__construct();
         $this->load->model('CommonModel');
-         $this->load->helper('main_helper');
+        $this->load->helper('main_helper');
     }
     public function addstudent()
     {
@@ -22,7 +22,7 @@ class SdkStudent extends MY_Controller
             if ($payload === array()) {
                 $payload = (array) $this->input->post();
             }
-               $id = $payload['id'] ?? null;
+            $id = $payload['id'] ?? null;
 
             $student_data = array(
                 'id' => $id,
@@ -34,7 +34,7 @@ class SdkStudent extends MY_Controller
                 'gender' => $payload['gender'],
                 'steps' => 3,
                 'is_active' => 'yes',
-                'Profile_status'=>'Completed',
+                'Profile_status' => 'Completed',
                 'created_by' => $branchID
             );
             if ($inserted_id = $this->CommonModel->data_insert('students', $student_data)) {
@@ -48,7 +48,7 @@ class SdkStudent extends MY_Controller
                 );
                 $student_session = array(
                     'fk_createdby' => $branchID,
-                    'session_id' =>$payload['session_id'],
+                    'session_id' => $payload['session_id'],
                     'ec_no' => 0,
                     'mc_no' => 1,
                     'is_active' => 'yes',
@@ -67,16 +67,73 @@ class SdkStudent extends MY_Controller
                     if ($this->CommonModel->data_insert('student_history', $student_history)) {
                         if ($this->CommonModel->data_insert('users', $student_login)) {
                             http_response_code('200');
-                            $arr = array('Status' => "Success",  "msg" => "Student Admission  Is Completed");
+                            $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Admission  Is Completed");
+                            echo json_encode($arr);
+                            exit;
                         }
                     }
                 } else {
                     http_response_code('200');
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+                    echo json_encode($arr);
+                    exit;
                 }
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
             exit;
+        }
+    }
+    public function updatestudent()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == "school") {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $payload = $this->getJsonBody();
+            if ($payload === array()) {
+                $payload = (array) $this->input->post();
+            }
+            $student_id = $payload['student_id'];
+
+            $student_data = array(
+                'id' => $student_id,
+                'admission_date' => $payload['admission_date'],
+                'firstname' => $payload['firstname'],
+                'lastname' => $payload['lastname'],
+                'roll_no' => $payload['roll_no'],
+                'dob' => '2000-01-01',
+                'gender' => $payload['gender'],
+                'steps' => 3,
+                'is_active' => 'yes',
+                'Profile_status' => 'Completed',
+                'created_by' => $branchID
+            );
+            if ($this->CommonModel->data_update('students', $student_data, array('id' => $student_id))) {
+
+                $student_session = array(
+                    'class_id' => $payload['class_id'],
+                    'section_id' => $payload['section_id'],
+                );
+
+                if ($this->CommonModel->data_update('student_session', $student_session, array('student_id' => $student_id))) {
+
+
+                    http_response_code('200');
+                    $arr = array('Status' => "Success",  "msg" => "Student Admission  Is Completed");
+                } else {
+                    http_response_code('200');
+                    $arr = array('Status' => "failed", "msg" => "Ohh! someting Went Wrong Please Try Again");
+                }
+
+                echo json_encode($arr);
+                exit;
+            }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
