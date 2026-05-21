@@ -639,19 +639,19 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = $this->input->post();;
+			$params   = $this->input->post();
 			$header = $this->input->request_headers();
 			if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
 				try {
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+					$this->objOfJwt->DecodeToken($header['Authorization']);
 					$insert_array = array(
 						'name' => $params['name'],
 						'start_date' => $params['start_date'],
 						'end_date' => $params['end_date'],
 					);
-					if ($data = $this->CommonModel->data_update('academy_years', $insert_array, array('id' => $params['id']))) {
+					if ($this->CommonModel->data_update('academy_years', $insert_array, array('id' => $params['id']))) {
 						$insert_array['id'] = $params['id'];
 						http_response_code('200');
 						$arr = array(

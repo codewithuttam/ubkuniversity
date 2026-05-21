@@ -67,7 +67,7 @@ class SdkStudent extends MY_Controller
                     if ($this->CommonModel->data_insert('student_history', $student_history)) {
                         if ($this->CommonModel->data_insert('users', $student_login)) {
                             http_response_code('200');
-                            $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Admission  Is Completed");
+                            $arr = array('Status' => "Success", 'student_login_data' => $student_login, "msg" => "Student Admission  Is Completed");
                             echo json_encode($arr);
                             exit;
                         }
@@ -90,40 +90,67 @@ class SdkStudent extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == "school") {
-                $branchID = $jwtData['ID'];
+            $userID = $jwtData['ID'];
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
             } else {
-                $branchID = $jwtData['branchID'];
+                $userType = 'staff';
             }
+
             $payload = $this->getJsonBody();
             if ($payload === array()) {
                 $payload = (array) $this->input->post();
             }
-            $student_id = $payload['student_id'];
-
+            $student_id = $payload['id'];
+            if (empty($student_id)) {
+                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                return;
+            }
+            $oldStudent = $this->CommonModel->fetch_all_table_new('students', array('id' => $payload['id']));
+            $oldStudentSession = $this->CommonModel->fetch_all_table_new('student_session', array('student_id' => $payload['id']));
+            if (!$oldStudent || !$oldStudentSession) {
+                echo json_encode([
+                    'Status' => 'Failed',
+                    'msg' => 'Student not found'
+                ]);
+                return;
+            }
             $student_data = array(
                 'id' => $student_id,
                 'admission_date' => $payload['admission_date'],
                 'firstname' => $payload['firstname'],
                 'lastname' => $payload['lastname'],
                 'roll_no' => $payload['roll_no'],
-                'dob' => '2000-01-01',
-                'gender' => $payload['gender'],
-                'steps' => 3,
-                'is_active' => 'yes',
-                'Profile_status' => 'Completed',
-                'created_by' => $branchID
+                'gender' => $payload['gender']
+            );
+            $student_session = array(
+                'class_id' => $payload['class_id'],
+                'section_id' => $payload['section_id'],
             );
             if ($this->CommonModel->data_update('students', $student_data, array('id' => $student_id))) {
+                $this->activitylog->save([
+                    'user_id'     => $userID,
+                    'user_type'   => $userType,
+                    'module'      => 'Student',
+                    'action_type' => 'UPDATE',
+                    'record_id'   => $student_id,
+                    'old_data'    => $oldStudent[0],
+                    'new_data'    => $student_data,
+                    'remarks'     => STUDENT_BASIC_INFORMATION_UPDATED
+                ]);
 
-                $student_session = array(
-                    'class_id' => $payload['class_id'],
-                    'section_id' => $payload['section_id'],
-                );
 
                 if ($this->CommonModel->data_update('student_session', $student_session, array('student_id' => $student_id))) {
-
-
+                    $this->activitylog->save([
+                        'user_id'     => $userID,
+                        'user_type'   => $userType,
+                        'module'      => 'Student',
+                        'action_type' => 'UPDATE',
+                        'record_id'   => $student_id,
+                        'old_data'    => $oldStudentSession[0],
+                        'new_data'    => $student_session,
+                        'remarks'     => STUDENT_BASIC_INFORMATION_UPDATED
+                    ]);
                     http_response_code('200');
                     $arr = array('Status' => "Success",  "msg" => "Student Admission  Is Completed");
                 } else {
