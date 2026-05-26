@@ -10,8 +10,9 @@ class LibraryDetails extends MY_Controller
         $this->load->model('LibraryModel');
     }
 
-    public function getIssuedBookListget()
+    public function index()
     {
+        echo 11111; exit;
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
