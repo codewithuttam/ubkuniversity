@@ -28,6 +28,20 @@ class CommonModel extends CI_Model
         $this->db->update($table, $set_array, $condition);
         return $this->db->affected_rows();
     }
+    public function data_update_insert($table, $set_array, $condition)
+    {
+        $this->db->where($condition);
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result > 0) {
+            $this->db->update($table, $set_array, $condition);
+            return true;
+        } else {
+            $this->db->insert($table, $set_array);
+            return true;
+        }
+       // return $this->db->affected_rows();
+    }
     public function update_attendance($data)
     {
         $sessionID = $data['student_session_id'];

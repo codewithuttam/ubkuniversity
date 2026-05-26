@@ -51,7 +51,6 @@ class AcademySetting extends MY_Controller
     public function editsection()
     {
         $this->validateRequest('POST');
-        
         try {
             $jwtData = $this->getJwtData();
             $userID = $jwtData['ID'];
@@ -81,7 +80,7 @@ class AcademySetting extends MY_Controller
                 ]);
                 return;
             }
-            if ($this->CommonModel->data_update('sections', $insert_array, array('id' => $id))) {
+            if ($this->CommonModel->data_update_insert('sections', $insert_array, array('id' => $id))) {
                 http_response_code('200');
                 $this->activitylog->save([
                     'user_id'     => $userID,
@@ -253,7 +252,7 @@ class AcademySetting extends MY_Controller
 						'start_date' => $params['start_date'],
 						'end_date' => $params['end_date'],
 					);
-					if ($this->CommonModel->data_update('academy_years', $insert_array, array('id' => $params['id']))) {
+					if ($this->CommonModel->data_update_insert('academy_years', $insert_array, array('id' => $params['id']))) {
 						$insert_array['id'] = $params['id'];
 						http_response_code('200');
 						$arr = array(
@@ -331,23 +330,12 @@ class AcademySetting extends MY_Controller
         $this->validateRequest('POST');
         $params   = $this->getJsonBody();
         try {
-             $this->getJwtData();
+           $jwtData = $this->getJwtData();
+           $branchID = $jwtData['branchID'];
             if ($params !== null) {
-                $classsectiondata = array(
-                    'class' => $params['name'],
-                );
-                $id = $params['id'];
-                $this->CommonModel->data_update('classes', $classsectiondata, array("id" => $id));
-                foreach ($params['section'] as  $value) {
-
-                    $classsectiondata = array(
-                        'section_id' => $value,
-                        'class_id'  => $id,
-                        'is_active' => 'yes',
-                    );
-                    $updatedSections[] = $classsectiondata;
-                }
-                if ($this->AcademyModel->updateclassSection($updatedSections, $id)) {
+                  $id = $params['id'];
+               
+                if ($this->AcademyModel->updateclassSectionSdk($params, $branchID)) {
                     $classsectiondata['id'] = $id;
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$classsectiondata], "msg" => "Class updated Successfully");

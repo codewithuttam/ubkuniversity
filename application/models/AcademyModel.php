@@ -517,13 +517,53 @@ class AcademyModel extends CI_Model
         if ($result > 0) {
             $this->db->where('class_id', $id);
             $this->db->delete('class_sections');
-            foreach ($classsectiondata as $key => $val) {
+            foreach ($classsectiondata as $val) {
                 $this->db->insert('class_sections', $val);
             }
             return $this->db->insert_id();
         } else {
-            return false;
+            return true;
         }
+    }
+
+    public function updateclassSectionSdk($params, $branchID)
+    {
+        $id = $params['id'];
+        $classsData = array(
+            'id' => $id,
+            'fk_branchID' => $branchID, 
+            'class' => $params['class_name'],
+            'is_active' => 'yes'
+        );
+        $this->db->select('id');
+        $this->db->from('class_sections');
+        $this->db->where('class_id', $id);
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result > 0) {
+            $this->db->where('class_id', $id);
+            $this->db->delete('class_sections');
+            foreach ($params['section_ids'] as $val) {
+               
+                $this->db->insert('class_sections', array(
+                    'class_id' => $id,
+                    'section_id' => $val,
+                    'is_active' => 'yes'
+                ));
+            }
+              return true;
+        } else {
+            $this->db->insert('classes', $classsData); 
+             foreach ($params['section_ids'] as $val) {
+              $this->db->insert('class_sections', array(
+                    'class_id' => $id,
+                    'section_id' => $val,
+                    'is_active' => 'yes'
+                ));
+            }
+            return true;
+        }
+       
     }
 
     public function fetchholidayList($branchID, $session)

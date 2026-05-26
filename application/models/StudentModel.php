@@ -131,9 +131,9 @@ class StudentModel extends CI_Model
         $this->db->where('students.is_active', 'yes');
         $this->db->from('students');
         $query = $this->db->get();
-       // echo $this->db->last_query();exit;
+        // echo $this->db->last_query();exit;
         $result = $query->num_rows();
-        
+
         return $result;
     }
 
@@ -1215,12 +1215,11 @@ class StudentModel extends CI_Model
 
     public function cureentSessionStudentList($offset, $perPage, $classID = null, $sectionID = null, $active_session = null)
     {
-        $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status');
+        $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,,students.steps,students.Profile_status');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
-        $this->db->join('categories', 'categories.id = students.category_id');
         if ($classID !== null) {
             $this->db->where('student_session.class_id', $classID);
         }
@@ -1239,5 +1238,47 @@ class StudentModel extends CI_Model
         } else {
             return false;
         }
+    }
+    public function updateStudentSdk(array $student_data, array $student_session)
+    {
+        $this->db->trans_start();
+
+        $this->db->select('id');
+        $this->db->from('students');
+        $this->db->where('id', $student_data['id']);
+        $query = $this->db->get();
+
+        if ($query->num_rows() > 0) {
+
+            $this->db->update(
+                'students',
+                $student_data,
+                array('id' => $student_data['id'])
+            );
+
+            $this->db->update(
+                'student_session',
+                $student_session,
+                array('student_id' => $student_data['id'])
+            );
+        } else {
+
+            $this->db->insert('students', $student_data);
+            $this->db->insert('student_session', $student_session);
+        }
+
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE) {
+            return false;
+        } else {
+            return true;
+        }
+    }
+    public function addStudentSdk(array $student_data, array $student_session,)
+    {
+        $this->db->insert('students', $student_data);
+        $this->db->insert('student_session', $student_session);
+        return true;
     }
 }

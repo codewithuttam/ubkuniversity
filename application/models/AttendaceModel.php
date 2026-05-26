@@ -1330,9 +1330,9 @@ class AttendaceModel extends CI_Model
     {
         $this->db->select('staff_attendance_type_id,intime,outtime,office_shifts.office_shift_id,office_shifts.shift_name,office_shifts.shift_start_to,office_shifts.start_time,attendence_type.short_type as attendance_type');
         $this->db->from('staff');
-        $this->db->join('staff_attendance', 'staff_attendance.staff_id = staff.id', 'right');
-        $this->db->join('office_shifts', 'office_shifts.office_shift_id = staff_attendance.shift_id', 'right');
-        $this->db->join('attendence_type', 'attendence_type.id = staff_attendance.staff_attendance_type_id', 'right');
+        $this->db->join('staff_attendance', 'staff_attendance.staff_id = staff.id');
+        $this->db->join('office_shifts', 'office_shifts.office_shift_id = staff_attendance.shift_id');
+        $this->db->join('attendence_type', 'attendence_type.id = staff_attendance.staff_attendance_type_id');
         $this->db->where('staff.fk_branchID', $branchID);
         $this->db->where('staff_attendance.staff_id', $staff_id);
         $this->db->where('staff_attendance.date', $attendance_date);
