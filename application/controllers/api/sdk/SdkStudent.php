@@ -24,7 +24,12 @@ class SdkStudent extends MY_Controller
                 $payload = (array) $this->input->post();
             }
             $id = $payload['id'] ?? null;
-
+            $gender = $payload['gender'];
+            if($gender=='M'){
+                $gender = 'Male';
+            }else{
+                $gender = 'Female';
+            }
             $student_data = array(
                 'id' => $id,
                 'admission_date' => $payload['admission_date'],
@@ -32,7 +37,7 @@ class SdkStudent extends MY_Controller
                 'lastname' => $payload['lastname'],
                 'roll_no' => $payload['roll_no'],
                 'dob' => '2000-01-01',
-                'gender' => $payload['gender'],
+                'gender' => $gender,
                 'steps' => 3,
                 'is_active' => 'yes',
                 'Profile_status' => 'Completed',
@@ -107,7 +112,12 @@ class SdkStudent extends MY_Controller
                 echo json_encode($arr);
                 exit;
             }
-
+            $gender = $payload['gender'];
+            if($gender=='M'){
+                $gender = 'male';
+            }else{
+                $gender = 'female';
+            }
             $student_data = array(
                 'id' => $student_id,
                 'admission_date' => $payload['admission_date'],
@@ -115,7 +125,7 @@ class SdkStudent extends MY_Controller
                 'lastname' => $payload['lastname'],
                 'roll_no' => $payload['roll_no'],
                 'dob' => '2000-01-01',
-                'gender' => $payload['gender'],
+                'gender' => $gender,
                 'steps' => 3,
                 'is_active' => 'yes',
                 'Profile_status' => 'Completed',
