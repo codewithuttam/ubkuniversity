@@ -31,33 +31,161 @@ class CreatorJwt
         }
     }
 
-    public function GenerateToken($data)
+    // public function GenerateToken($data)
+    // {
+    //     $this->ensureKeyConfigured();
+    //     $payload = is_array($data) ? $data : (array) $data;
+    //     $issuedAt = time();
+
+    //     if (!isset($payload['iat'])) {
+    //         $payload['iat'] = $issuedAt;
+    //     }
+
+    //     if (!isset($payload['nbf'])) {
+    //         $payload['nbf'] = $issuedAt;
+    //     }
+
+    //     if (!isset($payload['exp'])) {
+    //         $payload['exp'] = $issuedAt + $this->tokenTtl;
+    //     }
+
+    //     if (empty($payload['schema_name']) && !empty($payload['branchID'])) {
+    //         $schemaName = $this->resolveSchemaName((int) $payload['branchID']);
+    //         if ($schemaName !== null) {
+    //             $payload['schema_name'] = $schemaName;
+    //         }
+    //     }
+
+    //     return JWT::encode($payload, $this->key, $this->algorithm);
+    // }
+     public function GenerateToken($data, $withRefreshToken = false)
     {
         $this->ensureKeyConfigured();
-        $payload = is_array($data) ? $data : (array) $data;
+
+        $payload = is_array($data)
+            ? $data
+            : (array) $data;
+
         $issuedAt = time();
 
+        // Set issued at time
         if (!isset($payload['iat'])) {
             $payload['iat'] = $issuedAt;
         }
 
+        // Not before
         if (!isset($payload['nbf'])) {
             $payload['nbf'] = $issuedAt;
         }
 
+        // Access token expiry
         if (!isset($payload['exp'])) {
             $payload['exp'] = $issuedAt + $this->tokenTtl;
         }
 
-        if (empty($payload['schema_name']) && !empty($payload['branchID'])) {
-            $schemaName = $this->resolveSchemaName((int) $payload['branchID']);
+        // Optional schema name logic
+        if (
+            empty($payload['schema_name'])
+            && !empty($payload['branchID'])
+        ) {
+            $schemaName = $this->resolveSchemaName(
+                (int) $payload['branchID']
+            );
+
             if ($schemaName !== null) {
                 $payload['schema_name'] = $schemaName;
             }
         }
 
-        return JWT::encode($payload, $this->key, $this->algorithm);
+        // Token Type
+        $payload['type'] = 'access';
+
+        // Generate Access Token
+        $accessToken = JWT::encode(
+            $payload,
+            $this->key,
+            $this->algorithm
+        );
+
+        // Backward Compatibility
+        // Old system returns only access token
+        if (!$withRefreshToken) {
+            return $accessToken;
+        }
+
+        /**
+         * Generate Refresh Token
+         * Expiry: 30 Days
+         */
+        $refreshPayload = $payload;
+        $refreshPayload['type'] = 'refresh';
+        $refreshPayload['exp'] = $issuedAt + (30 * 24 * 60 * 60);
+
+        $refreshToken = JWT::encode(
+            $refreshPayload,
+            $this->key,
+            $this->algorithm
+        );
+
+        return [
+            'access_token' => $accessToken,
+            'refresh_token' => $refreshToken,
+            'expires_in' => $this->tokenTtl
+        ];
     }
+      /**
+     * Refresh Access Token
+     */
+public function RefreshToken($refreshToken)
+{
+    try {
+        $jwt = $this->extractToken($refreshToken);
+        // Decode Refresh Token
+        $decoded = JWT::decode(
+            $jwt,
+            $this->key,
+            array($this->algorithm)
+        );
+
+        $decoded = (array) $decoded;
+
+        // Validate token type
+        if (
+            !isset($decoded['type']) ||
+            $decoded['type'] !== 'refresh'
+        ) {
+            return [
+                'status' => false,
+                'message' => 'Invalid refresh token'
+            ];
+        }
+
+        // Remove old JWT fields
+        unset(
+            $decoded['iat'],
+            $decoded['nbf'],
+            $decoded['exp'],
+            $decoded['type']
+        );
+
+        // Generate new access token
+        $newAccessToken = $this->GenerateToken($decoded);
+
+        return [
+            'status' => true,
+            'access_token' => $newAccessToken,
+            'expires_in' => $this->tokenTtl
+        ];
+
+    } catch (Exception $e) {
+
+        return [
+            'status' => false,
+            'message' => $e->getMessage()
+        ];
+    }
+}
+
 
     public function DecodeToken($token)
     {

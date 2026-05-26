@@ -77,7 +77,7 @@ class BranchAuthService
             $data[0]['active_session_title'] = $academySession[0]['name'];
         }
 
-        $jwtToken = $this->jwt->GenerateToken($tokenData);
+        $jwtToken = $this->jwt->GenerateToken($tokenData, true);
 
         $menuData = array();
         if ($typeBranch === 'single_branch') {
@@ -115,7 +115,9 @@ class BranchAuthService
         return array(
             'Status' => 'Success',
             'data' => $data,
-            'authToken' => $jwtToken,
+            'authToken' => $jwtToken['access_token'],
+            'refreshToken' => $jwtToken['refresh_token'],
+            'expires_in' => $jwtToken['expires_in'],
             'menu_permission' => $menuData,
             'genrall_settings' => $generalSettings,
             'receipt_info' => $receiptInfo,
