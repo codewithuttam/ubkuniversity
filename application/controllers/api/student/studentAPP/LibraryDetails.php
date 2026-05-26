@@ -10,7 +10,7 @@ class LibraryDetails extends MY_Controller
         $this->load->model('LibraryModel');
     }
 
-    public function index()
+    public function getIssuedBookListget()
     {
         $this->validateRequest('GET');
         try {
