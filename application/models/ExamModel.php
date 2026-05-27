@@ -631,7 +631,7 @@ class ExamModel extends CI_Model
         }
         $this->db->where('students.is_active', 'yes');
         $this->db->where('students.Profile_status', 'Completed');
-        $this->db->group_by('students.id');
+        $this->db->group_by(array('student_session.id', 'students.id', 'students.roll_no', 'students.firstname', 'students.lastname'));
         $this->db->order_by('students.firstname', 'ASC');;
         $query = $this->db->get();
         return $query->result_array();
@@ -939,7 +939,7 @@ class ExamModel extends CI_Model
         );
         $this->db->join('subjects s', 's.id = es.subjects_id', 'inner');
         $this->db->where('es.exam_id', $exam_id);
-        $this->db->group_by('es.subjects_id');
+        $this->db->group_by(array('es.subjects_id', 's.name', 's.is_practical', 's.is_theory', 'etm.exam_marks', 'etm.practical_marks'));
         $query = $this->db->get();
         return  $query->result_array();
     }
@@ -2593,7 +2593,7 @@ class ExamModel extends CI_Model
         $this->db->where('co_scholasticarea.scholastic_catid', $CoScholastic_category_id);
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('co_scholasticarea', 'co_scholasticarea.fk_class_id = student_session.class_id');
-        $this->db->group_by('co_scholasticarea.id');
+        $this->db->group_by(array('co_scholasticarea.id', 'co_scholasticarea.skill'));
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {

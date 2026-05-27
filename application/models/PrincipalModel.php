@@ -23,6 +23,7 @@ class PrincipalModel extends CI_Model
         $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
 
         $query = $this->db->get();
+       // echo $this->db->last_query();exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
