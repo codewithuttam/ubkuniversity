@@ -323,6 +323,7 @@ class DashboardModel extends CI_Model
     }
     public function getStudentBirthday()
     {
+        $this->db->distinct();
         $this->db->select('CONCAT(students.firstname, " ", students.lastname) AS full_name, students.dob,classes.class,sections.section,students.id ,students.image');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
