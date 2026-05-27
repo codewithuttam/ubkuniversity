@@ -332,6 +332,7 @@ class FessStatement extends MY_Controller
                         $index = $monthMap[$monthKey];
                         @$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
                         $monthlySummary_upcoming[$index]['children'][] = $fee;
+                        $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
                         $monthlySummary_upcoming[$index]['count'] += 1;
                         $monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
                         if (!empty($latedata)) {
