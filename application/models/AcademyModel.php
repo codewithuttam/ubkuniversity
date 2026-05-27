@@ -641,6 +641,7 @@ class AcademyModel extends CI_Model
         $this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
         $this->db->where('subjects.subject_type!=', 'extra_curricular_activities');
         $this->db->where('student_session.session_id', $active_session);
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->group_by(array('subjects.id', 'subjects.name'));
         $query = $this->db->get();
         $result = $query->num_rows();
@@ -662,6 +663,7 @@ class AcademyModel extends CI_Model
 
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->where('student_session.session_id', $active_session);
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->join('class_subjects', 'class_subjects.class_id = student_session.class_id');
         $this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
         $this->db->group_by(array('subjects.id', 'subjects.name'));
