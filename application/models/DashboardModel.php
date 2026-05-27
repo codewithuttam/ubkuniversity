@@ -331,8 +331,8 @@ class DashboardModel extends CI_Model
         $this->db->where('students.is_active', 'yes');
         $this->db->where('MONTH(students.dob)', date('m'));
         $this->db->where('DAY(students.dob)', date('d'));
-        $this->db->where('student_session.status', 'active');
-        $this->db->order_by('students.firstname', 'ASC');
+        $this->db->where('student_session.current_status', 'Active');
+        $this->db->order_by('students.firstname', 'asc');
         $query = $this->db->get();
         return $query->result_array();
     }
