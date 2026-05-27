@@ -42,12 +42,7 @@ class StudentBasicDetails extends MY_Controller
 
     public function editprofile()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('POST');
             try {
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
@@ -82,22 +77,15 @@ class StudentBasicDetails extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
 
     public function getprivacyPolicy()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $params = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
             try {
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
-                    $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                     if ($data = $this->CommonModel->commonDropdown('settings', array("fk_branchId" => $branchID), 'privacy_policy')) {
                         http_response_code('200');
@@ -118,7 +106,7 @@ class StudentBasicDetails extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
 
     public function getAboutofBranch()
@@ -156,18 +144,11 @@ class StudentBasicDetails extends MY_Controller
     }
     public function getStudentSubjectList()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $params = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
             try {
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
                     if ($data = $this->StudentModel->getstudentsubjectlist($student_id)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data,);
@@ -187,17 +168,12 @@ class StudentBasicDetails extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
     public function getsyllabusBySubjectID()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
             $params = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
             try {
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
@@ -220,18 +196,12 @@ class StudentBasicDetails extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
 
     public function getStudentTeacherList()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $params = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
             try {
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'student') {
@@ -262,26 +232,13 @@ class StudentBasicDetails extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
     public function siblingList()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-
+       $this->validateRequest('GET');
             try {
-                $authorization = $this->input->request_headers('authorization');
-                $jwtData = $this->objOfJwt->DecodeToken($authorization);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $this->getJwtData();
                 $student_id = $this->input->get('student_id');
                 if ($all_sibling = $this->StudentModel->siblingList($student_id)) {
                     if (count($all_sibling) == 1) {
@@ -304,25 +261,15 @@ class StudentBasicDetails extends MY_Controller
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
     public function studentSiblingLogin()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
+       $this->validateRequest('POST');
             try {
                 $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
+                
                 $params = json_decode(file_get_contents('php://input'), true);
                 $student_id = $params['student_id'];
                 if ($data = $this->StudentAppModel->studentSiblingLogin($student_id)) {
@@ -352,6 +299,6 @@ class StudentBasicDetails extends MY_Controller
                 exit;
             }
             echo json_encode($arr);
-        }
+        
     }
 }
