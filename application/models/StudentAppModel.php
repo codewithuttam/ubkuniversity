@@ -38,8 +38,9 @@ class StudentAppModel extends CI_Model
                 $this->db->from ('students');
                 $this->db->where('students.id',$userID);
                 $this->db->join('student_session', 'student_session.student_id = students.id');
-                $this->db->join('classes', 'classes.id = student_session.class_id','left');
-                $this->db->join('sections', 'sections.id = student_session.section_id','left');
+                $this->db->join('classes', 'classes.id = student_session.class_id');
+                $this->db->join('sections', 'sections.id = student_session.section_id');
+                $this->db->where('student_session.current_status', 'Active');
                 $query = $this->db->get();
                 return $query->result_array();
 
