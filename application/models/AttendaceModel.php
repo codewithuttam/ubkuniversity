@@ -1137,7 +1137,7 @@ class AttendaceModel extends CI_Model
     }
     public function getstudentAttendanceApp($student_id, $month, $year, $branchID, $student_session_ID, $sessionID)
     {
-        $days_in_month = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+        $days_in_month = date('t', strtotime($year . '-' . $month . '-01'));
         $formatted_report = [];
         $presents = 0;
         $absents = 0;

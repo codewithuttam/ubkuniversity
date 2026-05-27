@@ -12,7 +12,7 @@ class LibraryDetails extends MY_Controller
 
     public function index()
     {
-        echo 11111; exit;
+        //echo 11111; exit;
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
