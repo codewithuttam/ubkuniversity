@@ -162,6 +162,7 @@ class StudentModel extends CI_Model
             $this->db->group_end();
         }
         $this->db->where('students.Profile_status', 'Completed');
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->from('students');
         $this->db->order_by('students.id', 'ASC');
         $query = $this->db->get();
@@ -493,6 +494,7 @@ class StudentModel extends CI_Model
         }
 
         $this->db->where('students.Profile_status', 'Completed');
+        $this->db->where('student_session.current_status', 'Active');
         if ($keyword != '') {
             $this->db->group_start();
             $this->db->like('students.admission_no', $keyword, false);

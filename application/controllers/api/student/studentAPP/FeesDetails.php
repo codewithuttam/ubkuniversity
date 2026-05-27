@@ -31,7 +31,7 @@ class FeesDetails extends MY_Controller
             $student_id = $jwtData['ID'];
             $searchDate = $params['search_date'];
             $class = $params['class_id'];
-            $academy_session_id = $params['session_id'];
+            $academy_session_id = $jwtData['active_session'];
             if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
                 $arr = array('Status' => "Success", "msg" => PLEASE_TRY_AGAIN);
             } else {
@@ -120,7 +120,7 @@ class FeesDetails extends MY_Controller
             $student_id = $jwtData['ID'];
             $searchDate = $params['search_date'];
             $class = $params['class_id'];
-            $academy_session_id = $params['session_id'];
+            $academy_session_id = $jwtData['active_session'];
             if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
                 $arr = array('Status' => "Success", "msg" => PLEASE_TRY_AGAIN);
             } else {
