@@ -243,19 +243,13 @@ class PayOnline extends MY_Controller
 
     public function getReciptDetailsFeesMaster()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
+           $this->validateRequest('GET');
             try {
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
-                    $staffID = $jwtData['ID'];
+                
                     $branchID = $jwtData['branchID'];
                 } else {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
@@ -299,7 +293,7 @@ class PayOnline extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
     public function collectFessmasterPayment()
     {

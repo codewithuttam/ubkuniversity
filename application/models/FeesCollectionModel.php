@@ -193,15 +193,14 @@ class FeesCollectionModel extends CI_Model
      public function getStudentinformation($branchID, $studentId)
      {
           $this->db->distinct();
-          $this->db->select('students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,ANY_VALUE(classes.class) as class,ANY_VALUE(classes.id) as class_id,ANY_VALUE(sections.section) as section,ANY_VALUE(courses.courses_name) as courses_name,ANY_VALUE(admission_details.course_fees) as course_fees,ANY_VALUE(admission_details.net_fees) as net_fees,ANY_VALUE(admission_details.no_emi) as no_emi,ANY_VALUE(admission_details.discount) as discount,students.admission_no,students.roll_no', false);
+          $this->db->select('students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,ANY_VALUE(classes.class) as class,ANY_VALUE(classes.id) as class_id,ANY_VALUE(sections.section) as section,ANY_VALUE(admission_details.course_fees) as course_fees,ANY_VALUE(admission_details.net_fees) as net_fees,ANY_VALUE(admission_details.no_emi) as no_emi,ANY_VALUE(admission_details.discount) as discount,students.admission_no,students.roll_no', false);
           $this->db->join('student_session', 'student_session.student_id = students.id');
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
           $this->db->join('admission_details', 'admission_details.student_id = students.id', 'left');
-          $this->db->join('courses', 'courses.id = admission_details.course_id', 'left');
-          $this->db->join('emi', 'emi.fk_admission_id = admission_details.id', 'left');
           $this->db->from('students');
           $this->db->where('students.id', $studentId);
+          $this->db->where('student_session.current_status', 'Active');
           $this->db->where('students.created_by', $branchID);
           $this->db->group_by(array(
                'students.id',

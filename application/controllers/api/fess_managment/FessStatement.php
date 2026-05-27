@@ -235,6 +235,9 @@ class FessStatement extends MY_Controller
                 $isSchool = ($jwtData['role'] == 'school');
                 $branchID = $isSchool ? $jwtData['ID'] : $jwtData['branchID'];
                 $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
+                $fee_receipt_setting = $this->FeesCollectionModel->receipt_settings($branchID);
+                $previois_fees = $fee_receipt_setting[0]['previois_fees'];
+
                 $student_id = $params['student_id'];
                 $searchDate = $params['search_date'];
                 $class = $params['class_id'];
@@ -253,25 +256,32 @@ class FessStatement extends MY_Controller
                         }
                     }
                     /*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
-                    $previousFeesArray = array();
-                    if ($student_history = $this->FeesCollectionModel->student_history($student_id, $academy_session_id)) {
-                        foreach ($student_history as $key => $previous_session) {
-                            $previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
-                            if (count($previous_due) > 0) {
-                                foreach ($previous_due as $pre_val) {
-                                    array_push($previousFeesArray, $pre_val);
+
+                    if ($previois_fees == 1) {
+                        $previousFeesArray = array();
+                        if ($student_history = $this->FeesCollectionModel->student_history($student_id, $academy_session_id)) {
+                            foreach ($student_history as $key => $previous_session) {
+                                $previous_due = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $previous_session['class_id'], $branchID, $previous_session['start_date'], $previous_session['end_date'], $previous_session['session_id']);
+                                if (count($previous_due) > 0) {
+                                    foreach ($previous_due as $pre_val) {
+                                        array_push($previousFeesArray, $pre_val);
+                                    }
                                 }
                             }
                         }
+                        foreach ($previousFeesArray as $key => $previous_fees_due) {
+                            array_push($upcoming_fees, $previous_fees_due);
+                        }
                     }
-                    foreach ($previousFeesArray as $key => $previous_fees_due) {
-                        array_push($upcoming_fees, $previous_fees_due);
-                    }
+
                     /*-----------------------CALCULATION FOR PREVIOUS DUES END HERE-------------------------------------------------*/
                     $getStudentFeesDetailsData = $this->FeesCollectionModel->getStudentFeesDetails($branchID, $student_id);
                     $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID, $academy_session_id);
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                    $fee_receipt_setting = $this->CommonModel->fetch_all_table_new('fee_receipt_setting', array('fk_branchID' => $branchID));
+                    // $fee_receipt_setting = $this->CommonModel->fetch_all_table_new('fee_receipt_setting', array('fk_branchID' => $branchID));
+
+
+
                     $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                     $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
                     foreach ($getPaidRecipt as $key => $receipt) {
@@ -344,8 +354,8 @@ class FessStatement extends MY_Controller
             }
         }
     }
-  
-   
+
+
 
     public function collect_payment()
     {
@@ -1302,6 +1312,4 @@ class FessStatement extends MY_Controller
             }
         }
     }
-    
-   
 }
