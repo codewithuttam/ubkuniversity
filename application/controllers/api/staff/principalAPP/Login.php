@@ -48,7 +48,7 @@ class Login extends MY_Controller
                             $tokenData['ID'] = $data[0]['id'];
                             $tokenData['branchID'] = $data[0]['fk_branchID'];
                             $tokenData['schema_name'] = $schema_name;
-                            $tokenData['role'] = $data[0]['fk_roleid'];
+                            $tokenData['role'] = 'principal';
                             $tokenData['active_session'] = $data[0]['session_id'];
                             $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
                             $jwtToken = $this->objOfJwt->GenerateToken($tokenData);

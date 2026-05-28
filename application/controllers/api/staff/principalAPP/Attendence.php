@@ -19,6 +19,31 @@ class Attendence extends MY_Controller
         $this->load->model('StaffModel');
         $this->load->helper('Main_helper');
     }
+    public function index()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $month = $this->input->get('month');
+            $year = $this->input->get('year');
+            $staffID = $this->input->get('id');
+            $sessionID = $this->input->get('session_id');
+            $arr = $this->AttendaceModel->getAttendenceReportofstaffApp($staffID, $branchID, $month, $year, $sessionID);
+            if (!empty($arr)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $arr, "msg" => "here is the Attendence Report");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+            echo json_encode($arr);
+            exit;
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+    }
     public function getDailyAttendanceForMultipleShift()
     {
 
@@ -97,88 +122,87 @@ class Attendence extends MY_Controller
     }
     public function getAlloverAttendenceReportofStaffNew()
     {
-         $this->validateRequest('GET');
-            try {
-                $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $month = $this->input->get('month');
-                $year = $this->input->get('year');
-                $staffID = $this->input->get('id');
-                $generalsetting = $this->StaffModel->getInoutsetting($branchID);
-                if (empty($year) || empty($month) || empty($staffID)) {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $staffID = '';
+                $branchID = $jwtData['ID'];
+            } else {
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
+            }
+            $month = $this->input->get('month');
+            $year = $this->input->get('year');
+            $staffID = $this->input->get('id');
+            $generalsetting = $this->StaffModel->getInoutsetting($branchID);
+            if (empty($year) || empty($month) || empty($staffID)) {
 
-                    $arr = array('Status' => "Failed", "msg" => "Please enter all required field");
-                    echo json_encode($arr);
-                    exit;
-                } else {
-                    if ($staffData = $this->StaffModel->getstaffData_byid($staffID)) {
-                        $date_info = strtotime("$year-$month-01");
-                        $month = date('m', $date_info);
-                        $month_name = date('F', mktime(0, 0, 0, $month, 1));
-                        $year = date('Y', $date_info);
-                        $data['month'] = $month_name;
-                        $data['year'] = $year;
-                        $data['staffData'] = $staffData;
-                        $timestamp = strtotime($staffData[0]['date_of_joining']);
-                        $joining_day = date('d', $timestamp);
+                $arr = array('Status' => "Failed", "msg" => "Please enter all required field");
+                echo json_encode($arr);
+                exit;
+            } else {
+                if ($staffData = $this->StaffModel->getstaffData_byid($staffID)) {
+                    $date_info = strtotime("$year-$month-01");
+                    $month = date('m', $date_info);
+                    $month_name = date('F', mktime(0, 0, 0, $month, 1));
+                    $year = date('Y', $date_info);
+                    $data['month'] = $month_name;
+                    $data['year'] = $year;
+                    $data['staffData'] = $staffData;
+                    $timestamp = strtotime($staffData[0]['date_of_joining']);
+                    $joining_day = date('d', $timestamp);
 
-                        if ($generalsetting[0]['salary_period'] == 'yes') {
-                            $salartTo = date('Y-m-d', strtotime('+1 month', strtotime("$year-$month-$joining_day")));
-                            $period = new DatePeriod(
-                                new DateTime("$year-$month-$joining_day"),
-                                new DateInterval('P1D'),
-                                new DateTime($salartTo)
+                    if ($generalsetting[0]['salary_period'] == 'yes') {
+                        $salartTo = date('Y-m-d', strtotime('+1 month', strtotime("$year-$month-$joining_day")));
+                        $period = new DatePeriod(
+                            new DateTime("$year-$month-$joining_day"),
+                            new DateInterval('P1D'),
+                            new DateTime($salartTo)
+                        );
+                    } else {
+                        $salartTo = date('Y-m-d', strtotime('+1 month', strtotime("$year-$month-01")));
+                        $period = new DatePeriod(
+                            new DateTime("$year-$month-01"),
+                            new DateInterval('P1D'),
+                            new DateTime($salartTo)
+                        );
+                    }
+                    $reportData = array();
+                    foreach ($period as $key => $val) {
+                        $attendance_date = $val->format('Y-m-d');
+                        if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID, $attendance_date, $staffID)) {
+                            $reportData[$key]['attndance_data'] = array('attendance_date' => $attendance_date, 'data' => $stff_attendance);
+                        } elseif ($employee_leaveCheck = checkEmployeeLeave($branchID, $attendance_date, $staffID)) {
+                            $reportData[$key]['attndance_data'] = array(
+                                'data_type' => 'array',
+                                'attendance_date' => $attendance_date,
+                                'data' => [array(
+                                    'attendance_type' => 'leave',
+                                    'leavestatus' => true,
+                                    'leave' => $employee_leaveCheck
+                                )]
                             );
                         } else {
-                            $salartTo = date('Y-m-d', strtotime('+1 month', strtotime("$year-$month-01")));
-                            $period = new DatePeriod(
-                                new DateTime("$year-$month-01"),
-                                new DateInterval('P1D'),
-                                new DateTime($salartTo)
+                            $reportData[$key]['attndance_data'] = array(
+                                'attendance_date' => $attendance_date,
+                                'data' => [array(
+                                    'attendance_type' => 'Absent'
+                                )]
                             );
                         }
-                        $reportData = array();
-                        foreach ($period as $key => $val) {
-                            $attendance_date = $val->format('Y-m-d');
-                            if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID, $attendance_date, $staffID)) {
-                                $reportData[$key]['attndance_data'] = array('attendance_date' => $attendance_date, 'data' => $stff_attendance);
-                            } elseif ($employee_leaveCheck = checkEmployeeLeave($branchID, $attendance_date, $staffID)) {
-                                $reportData[$key]['attndance_data'] = array(
-                                    'data_type' => 'array',
-                                    'attendance_date' => $attendance_date,
-                                    'data' => [array(
-                                        'attendance_type' => 'leave',
-                                        'leavestatus' => true,
-                                        'leave' => $employee_leaveCheck
-                                    )]
-                                );
-                            } else {
-                                $reportData[$key]['attndance_data'] = array(
-                                    'attendance_date' => $attendance_date,
-                                    'data' => [array(
-                                        'attendance_type' => 'Absent'
-                                    )]
-                                );
-                            }
-                        }
-                        echo json_encode(array(
-                            'staffData' => $data,
-                            'data' => $reportData
-                        ));
                     }
+                    echo json_encode(array(
+                        'staffData' => $data,
+                        'data' => $reportData
+                    ));
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
-        
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
     }
     public function dailyAttendance()
     {
