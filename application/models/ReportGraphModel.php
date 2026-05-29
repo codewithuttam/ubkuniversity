@@ -98,7 +98,7 @@ class ReportGraphModel extends CI_Model
         $this->db->from('transactions');
         $this->db->join($table1, $table1 . '.fk_transaction_id = transactions.id');
         $this->db->join($table2, $table2 . '.id = ' . $table1 . '.' . $column1);
-        $this->db->where($table2 . '.fk_branchID', $branch_id);
+       // $this->db->where($table2 . '.fk_branchID', $branch_id);
         $this->db->where('transactions.trans_type', $type);
         $this->db->where('transactions.transaction_date >= DATE_SUB(NOW(), INTERVAL 6 MONTH)');
         $this->db->group_by('YEAR(transactions.transaction_date), MONTH(transactions.transaction_date)');
@@ -166,7 +166,7 @@ class ReportGraphModel extends CI_Model
         $this->db->from('transactions');
         $this->db->join($table1, $table1 . '.fk_transaction_id = transactions.id');
         $this->db->join($table2, $table2 . '.id = ' . $table1 . '.' . $column1);
-        $this->db->where($table2 . '.fk_branchID', $branch_id);
+       // $this->db->where($table2 . '.fk_branchID', $branch_id);
         $this->db->where('transactions.trans_type', $type);
         $this->db->where("transactions.transaction_date >= DATE_SUB(NOW(),INTERVAL 7 DAY)", null, false);
         $this->db->group_by('transactions.transaction_date');

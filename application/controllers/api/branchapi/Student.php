@@ -18,7 +18,9 @@ class Student extends MY_Controller
         $this->load->helper('main_helper');
         $this->load->model('CommonModel');
         $this->load->model('FeesCollectionModel');
+        $this->load->model('Account_model');
         $this->load->library('PHPExcel');
+        $this->load->library('AccountingService');
     }
     public function addstudent()
     {
@@ -229,6 +231,128 @@ class Student extends MY_Controller
         }
     }
 
+    /**
+     * Create accounting voucher for student admission fees
+     *
+     * @param int $branchID
+     * @param int $staff_id
+     * @param string $receipt_date
+     * @param array $params
+     * @param array $admission_insert_data
+     * @param float $previous_due
+     * @param string $payment_status
+     * @return int|null
+     */
+    private function createAccountingVoucher(
+        int $branchID,
+        int $staff_id,
+        string $receipt_date,
+        array $params,
+        array $admission_insert_data,
+        float $previous_due,
+        string $payment_status
+    ): ?int {
+        $voucher_id = null;
+        try {
+            $cash_ledger = $this->Account_model->get_ledger_by_name(
+                'Main Cash Account',
+                $branchID,
+                'asset'
+            );
+            $bank_ledger = $this->Account_model->get_ledger_by_name(
+                'Main Bank Account',
+                $branchID,
+                'asset'
+            );
+            $admission_fee_ledger = $this->Account_model->get_ledger_by_name(
+                'Admission Fee',
+                $branchID,
+                'income'
+            );
+            $student_receivable_ledger = $this->Account_model->get_ledger_by_name(
+                'Student Receivable Account',
+                $branchID,
+                'asset'
+            );
+
+            $cash_ledger_id = $cash_ledger ? $cash_ledger['id'] : 1;
+            $bank_ledger_id = $bank_ledger ? $bank_ledger['id'] : 2;
+            $admission_fee_ledger_id = $admission_fee_ledger ? $admission_fee_ledger['id'] : 15;
+            $student_receivable_id = $student_receivable_ledger ? $student_receivable_ledger['id'] : 5;
+
+            $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name(
+                $params['payment_type']
+            );
+
+            $received_amount = (float)$params['recived_payment'];
+            $total_amount = (float)$params['total_fees'] + $previous_due;
+            $due_amount = (float)$params['dueamount'];
+
+            $accounting_entries = [];
+            $voucher_type = 'Journal';
+
+            if ($payment_status === 'paid') {
+                $voucher_type = 'Receipt';
+                $accounting_entries = [
+                    [
+                        'ledger_id' => $cash_ledger_id,
+                        'amount' => $received_amount,
+                        'entry_type' => 'Dr',
+                        'line_narration' => 'Admission fees received'
+                    ],
+                    [
+                        'ledger_id' => $admission_fee_ledger_id,
+                        'amount' => $received_amount,
+                        'entry_type' => 'Cr',
+                        'line_narration' => 'Admission fees income'
+                    ]
+                ];
+            } else {
+                $accounting_entries = [
+                    [
+                        'ledger_id' => $cash_ledger_id,
+                        'amount' => $received_amount,
+                        'entry_type' => 'Dr',
+                        'line_narration' => 'Partial admission fees received'
+                    ],
+                    [
+                        'ledger_id' => $student_receivable_id,
+                        'amount' => $due_amount,
+                        'entry_type' => 'Dr',
+                        'line_narration' => 'Student fees receivable'
+                    ],
+                    [
+                        'ledger_id' => $admission_fee_ledger_id,
+                        'amount' => $total_amount,
+                        'entry_type' => 'Cr',
+                        'line_narration' => 'Admission fees income'
+                    ]
+                ];
+            }
+
+            $voucher_id = $this->accountingservice->createVoucher([
+                'voucher_type' => $voucher_type,
+                'date' => $receipt_date,
+                'branch_id' => $branchID,
+                'created_by' => $staff_id,
+                'reference_module' => 'admission',
+                'reference_id' => $admission_insert_data['addmissionID'],
+                'narration' => 'Student admission fees: ' . ($params['notes'] ?? ''),
+                'payment_mode_id' => $payment_mode_id,
+                'entries' => $accounting_entries
+            ]);
+
+            // Optional: Uncomment to save voucher_id back to admission details
+            // $this->db->where('id', $admission_insert_data['addmissionID']);
+            // $this->db->update('admission_details', ['voucher_id' => $voucher_id]);
+
+        } catch (Exception $e) {
+            log_message('error', 'Accounting Service Error: ' . $e->getMessage());
+        }
+
+        return $voucher_id;
+    }
+
     public function addstudentStep3()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -238,19 +362,18 @@ class Student extends MY_Controller
             $postData = json_decode(file_get_contents('php://input'), true);
             $params = $postData['arg'];
             $admissionFeesdetails = $params['admissionFeesdetails'];
-            $previous_due=$params['previous_due'];
-            $previous_due_description=$params['previous_due_description'];
-            if (count($admissionFeesdetails) == 0) {
+            $previous_due = (float)$params['previous_due'];
+            $previous_due_description = $params['previous_due_description'];
+            if (count($admissionFeesdetails) === 0) {
                 echo json_encode(array('status' => 'failed', 'msg' => 'Admission Fees Details is Requried'));
                 exit;
             }
             $header = $this->input->request_headers();
             if (!empty($params)) {
-
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     /*---------------Need to change if baranch not add it ---------------------*/
-                    if ($jwtData['role'] == "school") {
+                    if ($jwtData['role'] === "school") {
                         $branchID = $jwtData['ID'];
                         $staff_id = $jwtData['ID'];
                         $role_type = 'Branch_manager';
@@ -259,8 +382,8 @@ class Student extends MY_Controller
                         $staff_id = $jwtData['ID'];
                         $role_type = 'Employee';
                     }
-                    $active_session=$jwtData['active_session'];
-                
+                    $active_session = $jwtData['active_session'];
+
                     $receipt_date = (!empty($params['receipt_date'])) ? $params['receipt_date'] : date('Y-m-d');
                     $payment_status = 'partially_paid';
                     if ($params['dueamount'] == 0) {
@@ -269,7 +392,7 @@ class Student extends MY_Controller
                     $insert_array = array(
                         'student_id' => $params['student_id'],
                         'course_id' => $params['course_id'],
-                        'course_fees' => $params['total_fees']+$previous_due,
+                        'course_fees' => $params['total_fees'] + $previous_due,
                         'fk_branchId' => $branchID,
                         'staff_id' => $staff_id,
                         'net_fees' => $params['net_fees'],
@@ -280,7 +403,6 @@ class Student extends MY_Controller
                         'batch_id' => $params['batch_id'],
                         'no_emi' => $params['no_emi'],
                         'session_id' => $active_session,
-                        
                     );
 
                     $collect_fess = array(
@@ -311,8 +433,21 @@ class Student extends MY_Controller
                             'addmission_id' => $admission_insert_data['addmissionID']
                         );
                         if ($this->FeesCollectionModel->add_receipt_transction($payment_reciept)) {
+                            $this->createAccountingVoucher(
+                                $branchID,
+                                $staff_id,
+                                $receipt_date,
+                                $params,
+                                $admission_insert_data,
+                                $previous_due,
+                                $payment_status
+                            );
+
                             http_response_code('200');
-                            $arr = array('Status' => "Success", "data" => $admission_insert_data['addmissionID']);
+                            $arr = array(
+                                'Status' => "Success",
+                                "data" => $admission_insert_data['addmissionID']
+                            );
                         } else {
                             http_response_code('400');
                             $arr = array('Status' => "failed", "data" => []);

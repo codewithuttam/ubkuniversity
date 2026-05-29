@@ -142,7 +142,7 @@ class DashboardModel extends CI_Model
         }
     }
 
-    public function getmonthlyexpense($branchID)
+    public function getmonthlyexpense()
     {
         $currentYear = date('Y');
         $currentMonth = date('m');
@@ -151,7 +151,7 @@ class DashboardModel extends CI_Model
         $this->db->from('transactions');
         $this->db->join('transaction_expense', 'transaction_expense.fk_transaction_id = transactions.id');
         $this->db->join('expenses', 'expenses.id = transaction_expense.fk_expense_id');
-        $this->db->where('expenses.fk_branchID', $branchID);
+      //  $this->db->where('expenses.fk_branchID', $branchID);
         $this->db->where('transactions.trans_type', 'Debit');
         $this->db->where('DATE_FORMAT(transactions.transaction_date, "%Y-%m") =', "'$currentMonthYear'", false);
         $query = $this->db->get();
@@ -178,12 +178,12 @@ class DashboardModel extends CI_Model
         return  $income_results[0]['total_amount'];
     }
 
-    public function gettodayexpense($branchID)
+    public function gettodayexpense()
     {
         $today = date('Y-m-d');
         $this->db->select('SUM(transactions.transaction_amount) as total_amount');
         $this->db->from('transactions');
-        $this->db->where('transactions.fk_branchID', $branchID);
+        //$this->db->where('transactions.fk_branchID', $branchID);
         $this->db->where('transactions.trans_type', 'Debit');
         $this->db->where("DATE(transactions.transaction_date)", $today);
         $query = $this->db->get();
@@ -267,7 +267,7 @@ class DashboardModel extends CI_Model
         return  array_values($merged_results);
     }
 
-    public function getExpenseForBranch($branch_id)
+    public function getExpenseForBranch()
     {
         $this->db->select("MONTH(transactions.transaction_date) AS month, SUM(transactions.transaction_amount) AS return_books");
         $this->db->from('transactions');
@@ -275,7 +275,7 @@ class DashboardModel extends CI_Model
         $this->db->join('expenses', 'expenses.id = transaction_expense.fk_expense_id');
         $this->db->where('transactions.transaction_date >= DATE_SUB(NOW(), INTERVAL 12 MONTH)');
         $this->db->where('transactions.trans_type', 'Debit');
-        $this->db->where('expenses.fk_branchID', $branch_id);
+      //  $this->db->where('expenses.fk_branchID', $branch_id);
         $this->db->group_by('YEAR(transactions.transaction_date), MONTH(transactions.transaction_date)');
         $this->db->order_by('YEAR(transactions.transaction_date) ASC, MONTH(transactions.transaction_date) ASC');
         $query = $this->db->get();
@@ -323,7 +323,7 @@ class DashboardModel extends CI_Model
     }
     public function getStudentBirthday()
     {
-        $this->db->distinct();
+      
         $this->db->select('CONCAT(students.firstname, " ", students.lastname) AS full_name, students.dob,classes.class,sections.section,students.id ,students.image');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');

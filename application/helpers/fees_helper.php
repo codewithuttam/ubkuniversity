@@ -153,7 +153,7 @@ class Feeshelper
                                 $start    = (new DateTime($fees_master['fees_start_date']));
                         }
                         /*=================OPTION TO SET THE FESS DURARTION START FROM ADMISSION DATE / FROM SESSION============================================*/
-                        $end      = (new DateTime($dynamic_search_date))->modify('+30 day');
+                        $end      = (new DateTime($dynamic_search_date));
                         /*---------------------------CALCULATE THE DATE MONTHS BETWEEN FEES START DATE AND SEARCH DATE START HERE--------------------------------------------------------*/
                         $interval = DateInterval::createFromDateString('1 month');
                         $period_month   = new DatePeriod($start, $interval, $end);

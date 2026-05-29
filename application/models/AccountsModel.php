@@ -1430,4 +1430,52 @@ class AccountsModel extends CI_Model
             return false;
         }
     }
+
+    public function get_active_fiscal_year()
+    {
+        $this->db->where('status', 'Active');
+        $this->db->order_by('id', 'DESC');
+        $query = $this->db->get('academy_years');
+        return $query->row_array();
+    }
+
+    /**
+     * Generate next voucher number
+     */
+    public function generate_voucher_no($type, $branch_id)
+    {
+        $prefix = strtoupper(substr($type, 0, 3));
+        $this->db->select('MAX(id) as last_id');
+        $this->db->where('voucher_type', $type);
+        $this->db->where('branch_id', $branch_id);
+        $query = $this->db->get('account_vouchers');
+        $row = $query->row_array();
+        $next_id = ($row['last_id'] ?? 0) + 1;
+        return $prefix . '-' . date('Ymd') . '-' . str_pad($next_id, 5, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Insert voucher master
+     */
+    public function insert_voucher($data)
+    {
+        $this->db->insert('account_vouchers', $data);
+        return $this->db->insert_id();
+    }
+
+    /**
+     * Insert voucher entries
+     */
+    public function insert_entries($entries)
+    {
+        return $this->db->insert_batch('voucher_entries', $entries);
+    }
+
+    /**
+     * Log transaction
+     */
+    public function log_transaction($data)
+    {
+        return $this->db->insert('account_transaction_logs', $data);
+    }
 }

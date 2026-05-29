@@ -61,14 +61,14 @@ class Dashboard extends MY_Controller
                         $teacher_absent = $data['teacher'] - $data['teacher_present'];
                         $data['teacher_absent'] = $teacher_absent;
                         $data['perday_income'] = $this->DashboardModel->gettodayincome($branchID);
-                        $data['perday_expense'] = $this->DashboardModel->gettodayexpense($branchID);
+                        $data['perday_expense'] = $this->DashboardModel->gettodayexpense();
                         $data['monthly_income'] = $this->DashboardModel->getmonthlyincome($branchID);
-                        $data['monthly_expense'] = $this->DashboardModel->getmonthlyexpense($branchID);
+                        $data['monthly_expense'] = $this->DashboardModel->getmonthlyexpense();
                         $data['staff_present'] = $this->DashboardModel->teacherAttendanceCount($branchID);
                         $data['branch_notification'] = $this->DashboardModel->branchNotificationCount($branchID);
                         $staff_absent = $data['staff'] - $data['staff_present'];
                         $data['staff_absent'] = $staff_absent;
-                        $this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
+                       // $this->redislib->set('dashboard_data_'.$branchID, json_encode($data), 3600);
                         http_response_code('200');
                         echo json_encode($data);
                     //}
@@ -126,7 +126,7 @@ class Dashboard extends MY_Controller
                     $branch_id = $jwtData['branchID'];
                 }
                 $totalIncome = $this->DashboardModel->getIncomeAndFeeCollectionForBranch($branch_id);
-                $totalExpense = $this->DashboardModel->getExpenseForBranch($branch_id);
+                $totalExpense = $this->DashboardModel->getExpenseForBranch();
                 $mergedData = [];
                 foreach ($totalIncome as $item) {
                     $month = $item['month'];
