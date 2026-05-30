@@ -6,7 +6,7 @@ class PaymentMode extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model('AccountGroup');
+        $this->load->model('AccountGroupModel');
         $this->load->library('form_validation');
     }
 

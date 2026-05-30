@@ -18,6 +18,8 @@ class FessStatement extends MY_Controller
         $this->load->model('NotificationModel');
         $this->load->model('BranchModel');
         $this->load->model('CommonModel');
+        $this->load->model('Account_model');
+        $this->load->library('AccountingService');
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
         $this->load->helper('notification_helper');
@@ -520,6 +522,20 @@ class FessStatement extends MY_Controller
                         'fk_emi_id' => 0
                     );
                     if ($fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPayment($student_id, $payment_reciept, $fees_data)) {
+                        $this->createFeesMasterAccountingVoucher(
+                            (int)$branchID,
+                            (int)$staffID,
+                            (string)$payment_reciept['receipt_date'],
+                            (array)$postData,
+                            (array)$payment_reciept,
+                            (array)$fees_data,
+                            (int)$fees_recipt_id,
+                            (string)$payment_status
+                        );
+
+
+
+
                         $branchName = $this->BranchModel->getBranchDetails($branchID);
                         $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
                         if (!empty($student_token)) {
@@ -553,6 +569,194 @@ class FessStatement extends MY_Controller
                 exit;
             }
         }
+    }
+
+    private function createFeesMasterAccountingVoucher(
+        int $branchID,
+        int $staff_id,
+        string $receipt_date,
+        array $postData,
+        array $payment_receipt,
+        array $fees_data,
+        int $fees_receipt_id,
+        string $payment_status
+    ): ?int {
+        $voucher_id = null;
+
+        try {
+            $payment_type = trim((string)($postData['payment_type'] ?? 'Cash'));
+            $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name($payment_type);
+
+            $cash_ledger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchID, 'asset');
+            $bank_ledger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchID, 'asset');
+            if (!$bank_ledger) {
+                $bank_ledger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchID, 'asset');
+            }
+            $student_receivable_ledger = $this->Account_model->get_ledger_by_name('Student Receivable Account', $branchID, 'asset');
+            $tuition_fee_ledger = $this->Account_model->get_ledger_by_name('Tuition Fee', $branchID, 'income');
+            if (!$tuition_fee_ledger) {
+                $tuition_fee_ledger = $this->Account_model->get_ledger_by_name('Default Sales/Fee Ledger', $branchID, 'income');
+            }
+            $transport_fee_ledger = $this->Account_model->get_ledger_by_name('Transport Fee', $branchID, 'income');
+            $fine_ledger = $this->Account_model->get_ledger_by_name('Fine Collection', $branchID, 'income');
+
+            $cash_ledger_id = $cash_ledger ? (int)$cash_ledger['id'] : 1;
+            $bank_ledger_id = $bank_ledger ? (int)$bank_ledger['id'] : 2;
+            $student_receivable_id = $student_receivable_ledger ? (int)$student_receivable_ledger['id'] : 5;
+            $tuition_fee_ledger_id = $tuition_fee_ledger ? (int)$tuition_fee_ledger['id'] : 15;
+            $transport_fee_ledger_id = $transport_fee_ledger ? (int)$transport_fee_ledger['id'] : $tuition_fee_ledger_id;
+            $fine_ledger_id = $fine_ledger ? (int)$fine_ledger['id'] : $tuition_fee_ledger_id;
+
+            $is_cash = strtolower($payment_type) === 'cash';
+            $payment_ledger_id = $is_cash ? $cash_ledger_id : $bank_ledger_id;
+
+            $received_amount = (float)($postData['amount'] ?? 0);
+            $total_fine = (float)($postData['total_fine'] ?? 0);
+            $discount = (float)($postData['emi_discount'] ?? 0);
+
+            $ledger_credit_map = [];
+            foreach ($fees_data as $fee_row) {
+                if (!is_array($fee_row)) {
+                    continue;
+                }
+
+                $fee_amount = (float)($fee_row['due_amount'] ?? 0);
+                if ($fee_amount <= 0) {
+                    continue;
+                }
+
+                $ledger_id = null;
+                if (!empty($fee_row['fees_name'])) {
+                    $matched_ledger = $this->Account_model->get_ledger_by_name(
+                        (string)$fee_row['fees_name'],
+                        $branchID,
+                        'income'
+                    );
+                    if ($matched_ledger) {
+                        $ledger_id = (int)$matched_ledger['id'];
+                    }
+                }
+
+                if (!$ledger_id) {
+                    $fess_type = strtolower((string)($fee_row['fess_type'] ?? ''));
+                    $ledger_id = ($fess_type === 'transport_fess') ? $transport_fee_ledger_id : $tuition_fee_ledger_id;
+                }
+
+                if (!isset($ledger_credit_map[$ledger_id])) {
+                    $ledger_credit_map[$ledger_id] = 0.0;
+                }
+                $ledger_credit_map[$ledger_id] += $fee_amount;
+            }
+
+            $fee_credit_lines = [];
+            foreach ($ledger_credit_map as $ledger_id => $amount) {
+                if ($amount <= 0) {
+                    continue;
+                }
+                $fee_credit_lines[] = [
+                    'ledger_id' => (int)$ledger_id,
+                    'amount' => (float)$amount,
+                    'entry_type' => 'Cr',
+                    'line_narration' => 'Fees income'
+                ];
+            }
+
+            $fee_credit_total = 0.0;
+            foreach ($fee_credit_lines as $line) {
+                $fee_credit_total += (float)$line['amount'];
+            }
+
+            if ($discount > 0 && $fee_credit_total > 0) {
+                $discount_to_apply = min($discount, $fee_credit_total);
+                $adjusted_total = 0.0;
+                $last_index = count($fee_credit_lines) - 1;
+
+                foreach ($fee_credit_lines as $idx => $line) {
+                    $share = ($line['amount'] / $fee_credit_total) * $discount_to_apply;
+                    $adjusted = round($line['amount'] - $share, 2);
+                    if ($adjusted < 0) {
+                        $adjusted = 0.0;
+                    }
+                    $fee_credit_lines[$idx]['amount'] = $adjusted;
+                    $adjusted_total += $adjusted;
+                }
+
+                $target_total = round($fee_credit_total - $discount_to_apply, 2);
+                $rounding_diff = round($target_total - $adjusted_total, 2);
+                if ($last_index >= 0 && abs($rounding_diff) > 0) {
+                    $fee_credit_lines[$last_index]['amount'] = round(
+                        $fee_credit_lines[$last_index]['amount'] + $rounding_diff,
+                        2
+                    );
+                }
+            }
+
+            $credit_entries = $fee_credit_lines;
+            if ($total_fine > 0) {
+                $credit_entries[] = [
+                    'ledger_id' => $fine_ledger_id,
+                    'amount' => round($total_fine, 2),
+                    'entry_type' => 'Cr',
+                    'line_narration' => 'Fine collection'
+                ];
+            }
+
+            $total_credit = 0.0;
+            foreach ($credit_entries as $entry) {
+                $total_credit += (float)$entry['amount'];
+            }
+            $total_credit = round($total_credit, 2);
+
+            $due_amount = round($total_credit - $received_amount, 2);
+            if ($due_amount < 0) {
+                $due_amount = 0.0;
+            }
+
+            $debit_entries = [];
+            if ($received_amount > 0) {
+                $debit_entries[] = [
+                    'ledger_id' => $payment_ledger_id,
+                    'amount' => round($received_amount, 2),
+                    'entry_type' => 'Dr',
+                    'line_narration' => 'Fees received'
+                ];
+            }
+            if ($due_amount > 0) {
+                $debit_entries[] = [
+                    'ledger_id' => $student_receivable_id,
+                    'amount' => round($due_amount, 2),
+                    'entry_type' => 'Dr',
+                    'line_narration' => 'Student fees receivable'
+                ];
+            }
+
+            $entries = array_merge($debit_entries, $credit_entries);
+            if (count($entries) < 2) {
+                return null;
+            }
+
+            $voucher_type = ($payment_status === 'paid') ? 'Receipt' : 'Journal';
+            $narration = 'Fees master payment: ' . ($payment_receipt['receipt_no'] ?? '');
+            if (!empty($postData['notes'])) {
+                $narration .= ' - ' . $postData['notes'];
+            }
+
+            $voucher_id = $this->accountingservice->createVoucher([
+                'voucher_type' => $voucher_type,
+                'date' => $receipt_date,
+                'branch_id' => $branchID,
+                'created_by' => $staff_id,
+                'reference_module' => 'fees_master',
+                'reference_id' => $fees_receipt_id,
+                'narration' => $narration,
+                'payment_mode_id' => $payment_mode_id,
+                'entries' => $entries
+            ]);
+        } catch (Exception $e) {
+            log_message('error', 'Accounting Service Error (Fees Master): ' . $e->getMessage());
+        }
+
+        return $voucher_id;
     }
     public function payment_recipt()
     {

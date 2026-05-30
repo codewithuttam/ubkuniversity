@@ -79,7 +79,7 @@ class AccountGroup extends MY_Controller
                 'is_system' => isset($payload['is_system']) ? $payload['is_system'] : 0
             ];
 
-            $id = $$this->AccountGroupModel->insert_account_group($insert_data);
+            $id = $this->AccountGroupModel->insert_account_group($insert_data);
             $group = $$this->AccountGroupModel->get_account_group_by_id($id);
             $this->response(200, 'Account group created successfully', ['account_group' => $group]);
         } catch (Exception $e) {

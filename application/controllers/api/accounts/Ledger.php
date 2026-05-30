@@ -6,7 +6,7 @@ class Ledger extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model('AccountGroup');
+        $this->load->model('AccountGroupModel');
         $this->load->library('form_validation');
     }
 
@@ -26,8 +26,8 @@ class Ledger extends MY_Controller
             if ($this->input->get('nature')) $filters['nature'] = $this->input->get('nature');
             if ($this->input->get('status')) $filters['status'] = $this->input->get('status');
 
-            $data = $$this->AccountGroupModel->get_account_ledgers($branch_id, true, $per_page, $offset, $filters);
-            $total = $$this->AccountGroupModel->get_total_rows('account_ledgers');
+            $data = $this->AccountGroupModel->get_account_ledgers($branch_id, true, $per_page, $offset, $filters);
+            $total = $this->AccountGroupModel->get_total_rows('account_ledgers');
 
             $this->response(200, 'Account ledgers fetched successfully', [
                 'account_ledgers' => $data,

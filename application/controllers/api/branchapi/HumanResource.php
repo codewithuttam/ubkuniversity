@@ -19,6 +19,8 @@ class HumanResource extends CI_Controller
         $this->load->model('AttendaceModel');
         $this->load->model('StaffModel');
         $this->load->model('CommonModel');
+        $this->load->model('Account_model');
+        $this->load->library('AccountingService');
         $this->load->helper('main_helper');
         $this->load->helper('payrole_helper');
     }
@@ -1004,7 +1006,7 @@ class HumanResource extends CI_Controller
                 $total_absent = isset($params['no_of_absent']) ? $params['no_of_absent'] : 0;
                 $TotalFulldayWorking = isset($params['Total_Fullday_Working']) ? $params['Total_Fullday_Working'] : 0;
 
-
+                $staffID = $params['id'];
                 $insert_array = array(
                     'fk_branchID' => $branchID,
                     'staff_id' => $params['id'],
@@ -1050,6 +1052,16 @@ class HumanResource extends CI_Controller
                     'transaction_date' => date('Y-m-d')
                 );
                 if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
+                  
+                    $this->createStaffPayrollAccountingVoucher(
+                        (int)$branchID,
+                        (int)$staffID,
+                        (string)$insert_array['payment_date'],
+                        (array)$params,
+                        (float)$params['Total_Payable_Amount']
+                    );
+                 
+                 
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Payment  Successfully Done");
                 } else {
@@ -1063,6 +1075,89 @@ class HumanResource extends CI_Controller
             }
             echo json_encode($arr);
         }
+    }
+
+    private function createStaffPayrollAccountingVoucher(
+        int $branchID,
+        int $created_by,
+        string $payment_date,
+        array $params,
+        float $amount
+    ): ?int {
+        $voucher_id = null;
+
+        try {
+            $amount = round((float)$amount, 2);
+            if ($amount <= 0) {
+                return null;
+            }
+
+            $payment_type = trim((string)($params['payment_type'] ?? 'Cash'));
+            $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name($payment_type);
+
+            $cash_ledger = $this->Account_model->get_ledger_by_name('Cash Account', $branchID, 'asset');
+            if (!$cash_ledger) {
+                $cash_ledger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchID, 'asset');
+            }
+
+            $bank_ledger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchID, 'asset');
+            if (!$bank_ledger) {
+                $bank_ledger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchID, 'asset');
+            }
+
+            $salary_expense_ledger = $this->Account_model->get_ledger_by_name('Staff Salary Expense', $branchID, 'expense');
+
+            $cash_ledger_id = $cash_ledger ? (int)$cash_ledger['id'] : 1;
+            $bank_ledger_id = $bank_ledger ? (int)$bank_ledger['id'] : 2;
+            $salary_expense_ledger_id = $salary_expense_ledger ? (int)$salary_expense_ledger['id'] : 14;
+
+            $is_cash = strtolower($payment_type) === 'cash';
+            $payment_ledger_id = $is_cash ? $cash_ledger_id : $bank_ledger_id;
+
+            $staff_name = trim((string)($params['full_name'] ?? ''));
+            $month = trim((string)($params['month'] ?? ''));
+            $year = trim((string)($params['year'] ?? ''));
+
+            $narration = 'Staff salary payment';
+            if ($staff_name !== '') {
+                $narration .= ' - ' . $staff_name;
+            }
+            if ($month !== '' || $year !== '') {
+                $narration .= ' (' . $month . ' ' . $year . ')';
+            }
+            if (!empty($params['notes'])) {
+                $narration .= ' - ' . $params['notes'];
+            }
+
+            $voucher_id = $this->accountingservice->createVoucher([
+                'voucher_type' => 'Payment',
+                'date' => $payment_date,
+                'branch_id' => $branchID,
+                'created_by' => $created_by,
+                'reference_module' => 'payroll',
+                'reference_id' => (int)($params['id'] ?? 0),
+                'narration' => $narration,
+                'payment_mode_id' => $payment_mode_id,
+                'entries' => [
+                    [
+                        'ledger_id' => $salary_expense_ledger_id,
+                        'amount' => $amount,
+                        'entry_type' => 'Dr',
+                        'line_narration' => 'Staff salary expense'
+                    ],
+                    [
+                        'ledger_id' => $payment_ledger_id,
+                        'amount' => $amount,
+                        'entry_type' => 'Cr',
+                        'line_narration' => 'Salary paid via ' . $payment_type
+                    ]
+                ]
+            ]);
+        } catch (Exception $e) {
+            log_message('error', 'Accounting Service Error (Payroll): ' . $e->getMessage());
+        }
+
+        return $voucher_id;
     }
     public function monthlyPayRolereport()
     {

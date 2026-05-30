@@ -117,8 +117,6 @@ class FessReports extends MY_Controller
             $student_id = $this->input->get("student_id");
             $duration = $this->input->get("duration");
             $report_type = $this->input->get("report_type");
-            //$session_start = $duration[0];
-            //$session_end = $duration[1];
             $student_data = $this->StudentModel->studentDetailsByClassSection($class, $section, $student_id, $branchID, $academy_session_id);
             foreach ($student_data as $key => $students) {
 

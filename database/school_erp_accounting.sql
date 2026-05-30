@@ -157,8 +157,4 @@ INSERT INTO `account_groups` (`name`, `parent_id`, `nature`, `is_system`) VALUES
 ('Sundry Debtors', 1, 'asset', 1),
 ('Sundry Creditors', 3, 'liability', 1);
 
--- System Ledgers
-INSERT INTO `account_ledgers` (`group_id`, `name`, `code`, `is_system`) VALUES 
-(10, 'Cash Account', 'CASH001', 1),
-(11, 'Main Bank Account', 'BANK001', 1),
-(14, 'Default Sales/Fee Ledger', 'FEE001', 1);
+

@@ -19,6 +19,8 @@ class Product extends CI_Controller
         $this->load->model('CommonModel');
         $this->load->model('StudentModel');
         $this->load->model('AccountsModel');
+        $this->load->model('Account_model');
+        $this->load->library('AccountingService');
         $this->load->helper('main_helper');
     }
 
@@ -414,6 +416,22 @@ class Product extends CI_Controller
                         'fk_emi_id' => 0
                     );
                     if ($fees_recipt_id = $this->StoreModel->sell_product($student_id, $payment_reciept, $product_data)) {
+                        $this->createStoreSalesAccountingVoucher(
+                            (int)$branchID,
+                            (int)$staffID,
+                            (string)$payment_reciept['receipt_date'],
+                            (array)$postData,
+                            (array)$payment_reciept,
+                            (array)$product_data,
+                            (int)$fees_recipt_id
+                        );
+
+
+
+                            
+
+
+
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $fees_recipt_id);
                     } else {
@@ -430,6 +448,128 @@ class Product extends CI_Controller
                 exit;
             }
         }
+    }
+
+    private function createStoreSalesAccountingVoucher(
+        int $branchID,
+        int $staff_id,
+        string $receipt_date,
+        array $postData,
+        array $payment_receipt,
+        array $product_data,
+        int $receipt_id
+    ): ?int {
+        $voucher_id = null;
+
+        try {
+            $payment_type = trim((string)($postData['payment_type'] ?? 'Cash'));
+            $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name($payment_type);
+
+            $cash_ledger = $this->Account_model->get_ledger_by_name('Cash Account', $branchID, 'asset');
+            if (!$cash_ledger) {
+                $cash_ledger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchID, 'asset');
+            }
+
+            $bank_ledger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchID, 'asset');
+            if (!$bank_ledger) {
+                $bank_ledger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchID, 'asset');
+            }
+
+            $product_sales_ledger = $this->Account_model->get_ledger_by_name('Product Sales', $branchID, 'income');
+            $student_receivable_ledger = $this->Account_model->get_ledger_by_name('Student Receivable Account', $branchID, 'asset');
+
+            $cash_ledger_id = $cash_ledger ? (int)$cash_ledger['id'] : 1;
+            $bank_ledger_id = $bank_ledger ? (int)$bank_ledger['id'] : 2;
+            $product_sales_ledger_id = $product_sales_ledger ? (int)$product_sales_ledger['id'] : 19;
+            $student_receivable_id = $student_receivable_ledger ? (int)$student_receivable_ledger['id'] : 5;
+
+            $is_cash = strtolower($payment_type) === 'cash';
+            $payment_ledger_id = $is_cash ? $cash_ledger_id : $bank_ledger_id;
+
+            $discount = (float)($postData['discount'] ?? 0);
+            $gross_total = (float)($postData['total_payable_amount'] ?? 0);
+            $net_total = round(max(0, $gross_total - $discount), 2);
+
+            $received_amount_gross = (float)($postData['amount'] ?? 0);
+            $received_amount = round(max(0, $received_amount_gross - $discount), 2);
+
+            $due_amount = round($net_total - $received_amount, 2);
+            if ($due_amount < 0) {
+                $due_amount = 0.0;
+            }
+
+            $entries = [];
+            if ($received_amount > 0) {
+                $entries[] = [
+                    'ledger_id' => $payment_ledger_id,
+                    'amount' => $received_amount,
+                    'entry_type' => 'Dr',
+                    'line_narration' => 'Store product payment received'
+                ];
+            }
+
+            if ($due_amount > 0) {
+                $entries[] = [
+                    'ledger_id' => $student_receivable_id,
+                    'amount' => $due_amount,
+                    'entry_type' => 'Dr',
+                    'line_narration' => 'Student receivable (store sale)'
+                ];
+            }
+
+            if ($net_total > 0) {
+                $entries[] = [
+                    'ledger_id' => $product_sales_ledger_id,
+                    'amount' => $net_total,
+                    'entry_type' => 'Cr',
+                    'line_narration' => 'Product sales income'
+                ];
+            }
+
+            if (count($entries) < 2) {
+                return null;
+            }
+
+            $voucher_type = ($due_amount <= 0) ? 'Receipt' : 'Journal';
+
+            $product_names = [];
+            foreach ($product_data as $row) {
+                if (is_array($row)) {
+                    $name = trim((string)($row['product_name'] ?? $row['name'] ?? ''));
+                    if ($name !== '') {
+                        $product_names[] = $name;
+                    }
+                }
+            }
+            $product_names = array_values(array_unique($product_names));
+
+            $narration = 'Store product sale: ' . ($payment_receipt['receipt_no'] ?? '');
+            if (!empty($postData['student_id'])) {
+                $narration .= ' - Student ID: ' . $postData['student_id'];
+            }
+            if (!empty($product_names)) {
+                $narration .= ' - Items: ' . implode(', ', array_slice($product_names, 0, 5));
+            }
+            if (!empty($postData['notes'])) {
+                $narration .= ' - ' . $postData['notes'];
+            }
+
+            $voucher_id = $this->accountingservice->createVoucher([
+                'voucher_type' => $voucher_type,
+                'date' => $receipt_date,
+                'branch_id' => $branchID,
+                'created_by' => $staff_id,
+                'reference_module' => 'store_sale',
+                'reference_id' => $receipt_id,
+                'narration' => $narration,
+                'payment_mode_id' => $payment_mode_id,
+                'entries' => $entries
+            ]);
+        } catch (Exception $e) {
+            log_message('error', 'Accounting Service Error (Store Sale): ' . $e->getMessage());
+        }
+
+        return $voucher_id;
     }
 
     public function purchaseProduct()
