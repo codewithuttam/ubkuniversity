@@ -735,7 +735,7 @@ class FessStatement extends MY_Controller
                 return null;
             }
 
-            $voucher_type = ($payment_status === 'paid') ? 'Receipt' : 'Journal';
+            $voucher_type = 'Receipt';
             $narration = 'Fees master payment: ' . ($payment_receipt['receipt_no'] ?? '');
             if (!empty($postData['notes'])) {
                 $narration .= ' - ' . $postData['notes'];

@@ -1,0 +1,122 @@
+<?php
+declare(strict_types=1);
+
+defined('BASEPATH') or exit('No direct script access allowed');
+
+final class AccountsReportModel extends CI_Model
+{
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->database();
+    }
+
+    public function getActiveAcademicYear(): ?array
+    {
+        $row = $this->db
+            ->select('*')
+            ->from('academy_years')
+            ->where('status', 'Active')
+            ->order_by('id', 'DESC')
+            ->get()
+            ->row_array();
+
+        return is_array($row) ? $row : null;
+    }
+
+    public function getLedgerById(int $branchId, int $ledgerId): ?array
+    {
+        $row = $this->db
+            ->select('al.*, ag.name as group_name, ag.nature as group_nature')
+            ->from('account_ledgers al')
+            ->join('account_groups ag', 'ag.id = al.group_id')
+            ->where('al.branch_id', $branchId)
+            ->where('al.id', $ledgerId)
+            ->get()
+            ->row_array();
+
+        return is_array($row) ? $row : null;
+    }
+
+    public function getLedgerOpeningNetBalance(int $branchId, int $ledgerId, string $fromDate): float
+    {
+        $ledger = $this->db
+            ->select('opening_balance, opening_balance_type')
+            ->from('account_ledgers')
+            ->where('branch_id', $branchId)
+            ->where('id', $ledgerId)
+            ->get()
+            ->row_array();
+
+        $openingBalance = is_array($ledger) ? (float) ($ledger['opening_balance'] ?? 0) : 0.0;
+        $openingType = is_array($ledger) ? (string) ($ledger['opening_balance_type'] ?? 'Dr') : 'Dr';
+
+        $openingNet = $openingType === 'Cr' ? -$openingBalance : $openingBalance;
+
+        $sums = $this->db
+            ->select("SUM(CASE WHEN ve.entry_type = 'Dr' THEN ve.amount ELSE 0 END) as debit_total", false)
+            ->select("SUM(CASE WHEN ve.entry_type = 'Cr' THEN ve.amount ELSE 0 END) as credit_total", false)
+            ->from('voucher_entries ve')
+            ->join('account_vouchers av', 'av.id = ve.voucher_id')
+            ->where('av.branch_id', $branchId)
+            ->where('ve.ledger_id', $ledgerId)
+            ->where('av.transaction_date <', $fromDate)
+            ->get()
+            ->row_array();
+
+        $debitTotal = is_array($sums) ? (float) ($sums['debit_total'] ?? 0) : 0.0;
+        $creditTotal = is_array($sums) ? (float) ($sums['credit_total'] ?? 0) : 0.0;
+
+        return $openingNet + ($debitTotal - $creditTotal);
+    }
+
+    public function getLedgerEntries(
+        int $branchId,
+        int $ledgerId,
+        string $fromDate,
+        string $toDate
+    ): array {
+        return $this->db
+            ->select(
+                'av.id as voucher_id, av.voucher_no, av.voucher_type, av.transaction_date, av.narration,' .
+                ' ve.id as entry_id, ve.amount, ve.entry_type, ve.line_narration'
+            )
+            ->from('voucher_entries ve')
+            ->join('account_vouchers av', 'av.id = ve.voucher_id')
+            ->where('av.branch_id', $branchId)
+            ->where('ve.ledger_id', $ledgerId)
+            ->where('av.transaction_date >=', $fromDate)
+            ->where('av.transaction_date <=', $toDate)
+            ->order_by('av.transaction_date', 'ASC')
+            ->order_by('av.id', 'ASC')
+            ->order_by('ve.id', 'ASC')
+            ->get()
+            ->result_array();
+    }
+
+    public function getTrialBalanceTotals(int $branchId, string $fromDate, string $toDate): array
+    {
+        return $this->db
+            ->select('al.id as ledger_id, al.name as ledger_name, ag.nature as group_nature')
+            ->select("SUM(CASE WHEN ve.entry_type = 'Dr' THEN ve.amount ELSE 0 END) as debit_total", false)
+            ->select("SUM(CASE WHEN ve.entry_type = 'Cr' THEN ve.amount ELSE 0 END) as credit_total", false)
+            ->from('account_ledgers al')
+            ->join('account_groups ag', 'ag.id = al.group_id')
+            ->join('voucher_entries ve', 've.ledger_id = al.id', 'left')
+            ->join('account_vouchers av', 'av.id = ve.voucher_id', 'left')
+            ->where('al.branch_id', $branchId)
+            ->group_start()
+            ->where('av.id IS NULL', null, false)
+            ->or_group_start()
+            ->where('av.branch_id', $branchId)
+            ->where('av.transaction_date >=', $fromDate)
+            ->where('av.transaction_date <=', $toDate)
+            ->group_end()
+            ->group_end()
+            ->group_by(['al.id', 'al.name', 'ag.nature'])
+            ->order_by('al.name', 'ASC')
+            ->get()
+            ->result_array();
+    }
+}
+

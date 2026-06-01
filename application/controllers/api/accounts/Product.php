@@ -530,7 +530,7 @@ class Product extends CI_Controller
                 return null;
             }
 
-            $voucher_type = ($due_amount <= 0) ? 'Receipt' : 'Journal';
+            $voucher_type = 'Receipt';
 
             $product_names = [];
             foreach ($product_data as $row) {
