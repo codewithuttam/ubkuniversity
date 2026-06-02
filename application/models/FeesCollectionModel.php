@@ -370,86 +370,136 @@ class FeesCollectionModel extends CI_Model
      }
      public function collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)
      {
-          $this->db->trans_start();
-          $this->db->select('*');
-          $this->db->from('before_paymentgateway');
-          $this->db->where('order_id', $clientTxnId);
-          $this->db->where('recipt_genrated', 'NO');
-          $query = $this->db->get();
-          $before_paymentgateway = $query->result_array();
-          if ($before_paymentgateway[0]['order_amount'] == $payment_reciept['receipt_amount']) {
-               $payment_reciept['total_fine'] = $before_paymentgateway[0]['total_fine'];
-               $payment_reciept['fine_details'] = $before_paymentgateway[0]['fine_details'];
-               $fees_data = json_decode($before_paymentgateway[0]['order_data'], true);
-               $fees_recipt_id = '';
-               if ($this->db->insert('fee_receipt', $payment_reciept)) {
-                    $fees_recipt_id = $this->db->insert_id();
-                    if ($this->db->trans_status() === false) {
-                         $this->db->trans_rollback();
-                         return false;
-                    } else {
-                         $all_collect = false;
-                         foreach ($fees_data as  $fees_masterData) {
-                              if ($fees_masterData['fess_type'] == 'fess') {
-                                   $collect_fess = array(
-                                        'student_id ' => $student_id,
-                                        'fee_session_group_id ' => $fees_masterData['id'],
-                                        'academy_session_id ' => $fees_masterData['session_id'],
-                                        'fee_collect_for ' => $fees_masterData['next_due_date'],
-                                        'late_fine' => $fees_masterData['late_fine'],
-                                        'amount ' => $fees_masterData['due_amount'],
-                                        'fess_collect_date' => date('Y-m-d'),
-                                        'fk_receipt_id' => $fees_recipt_id,
-                                   );
-                                   if ($this->db->insert('student_fees_master', $collect_fess)) {
-                                        $all_collect = true;
-                                   }
-                              } else {
-                                   $collect_trasfort_fess = array(
-                                        'fk_student_id ' => $student_id,
-                                        'academy_session_id ' => $fees_masterData['session_id'],
-                                        'fee_collect_for ' => $fees_masterData['next_due_date'],
-                                        'amount ' => $fees_masterData['due_amount'],
-                                        'late_fine' => $fees_masterData['late_fine'],
-                                        'fess_collect_date' => date('Y-m-d'),
-                                        'fk_receipt_id' => $fees_recipt_id,
-                                        'payment_status' => 'Paid',
-                                   );
-                                   if ($this->db->insert('student_trasport_fees_master', $collect_trasfort_fess)) {
-                                        $all_collect = true;
-                                   }
-                              }
+          $result = $this->collectFessmasterPaymentOnlineDetails($student_id, $payment_reciept, $clientTxnId);
+          if (!is_array($result)) {
+               return false;
+          }
+
+          return $result['receipt_id'] ?? false;
+     }
+
+     public function collectFessmasterPaymentOnlineDetails($student_id, $payment_reciept, $clientTxnId)
+     {
+          $this->db->trans_begin();
+
+          try {
+               $this->db->select('*');
+               $this->db->from('before_paymentgateway');
+               $this->db->where('order_id', $clientTxnId);
+               $this->db->where('recipt_genrated', 'NO');
+               $query = $this->db->get();
+               $before_paymentgateway = $query->result_array();
+
+               if (!is_array($before_paymentgateway) || count($before_paymentgateway) === 0) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               if (($before_paymentgateway[0]['order_amount'] ?? null) != ($payment_reciept['receipt_amount'] ?? null)) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $payment_reciept['total_fine'] = $before_paymentgateway[0]['total_fine'] ?? 0;
+               $payment_reciept['fine_details'] = $before_paymentgateway[0]['fine_details'] ?? '';
+               $fees_data = json_decode($before_paymentgateway[0]['order_data'] ?? '[]', true);
+               if (!is_array($fees_data)) {
+                    $fees_data = [];
+               }
+
+               if (!$this->db->insert('fee_receipt', $payment_reciept)) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $fees_recipt_id = (int) $this->db->insert_id();
+
+               $all_collect = false;
+               foreach ($fees_data as $fees_masterData) {
+                    if (!is_array($fees_masterData)) {
+                         continue;
+                    }
+
+                    if (($fees_masterData['fess_type'] ?? '') == 'fess') {
+                         $collect_fess = array(
+                              'student_id ' => $student_id,
+                              'fee_session_group_id ' => $fees_masterData['id'],
+                              'academy_session_id ' => $fees_masterData['session_id'],
+                              'fee_collect_for ' => $fees_masterData['next_due_date'],
+                              'late_fine' => ($fees_masterData['late_fine'] ?? 0),
+                              'amount ' => $fees_masterData['due_amount'],
+                              'fess_collect_date' => date('Y-m-d'),
+                              'fk_receipt_id' => $fees_recipt_id,
+                         );
+                         if ($this->db->insert('student_fees_master', $collect_fess)) {
+                              $all_collect = true;
                          }
-                         if ($all_collect) {
-                              $trans_data = array(
-                                   'transaction_id' => transactionreceiptNumber($payment_reciept['fk_branchID']),
-                                   'transaction_amount' => $payment_reciept['receipt_amount'],
-                                   'transaction_date' => date('Y-m-d H:i:s'),
-                                   'trans_type' => 'Credit',
-                                   'session_id' => $payment_reciept['academy_session_id'],
-                                   'type' => $payment_reciept['role_type'],
-                                   'fk_branchID' => $payment_reciept['fk_branchID']
-                              );
-                              if ($this->db->insert('transactions', $trans_data)) {
-                                   $fk_transaction_id = $this->db->insert_id();
-                                   $fees_transction = array(
-                                        'fk_transaction_id' => $fk_transaction_id,
-                                        'receipt_id' => $fees_recipt_id,
-                                        'student_id' => $student_id,
-                                        'employee_id' => $payment_reciept['recived_by']
-                                   );
-                                   if ($this->db->insert('transaction_fee_collection', $fees_transction)) {
-                                        $this->db->update('before_paymentgateway', array('recipt_genrated' => 'YES'), array('order_id' => $clientTxnId));
-                                        $this->db->trans_commit();
-                                        return $fees_recipt_id;
-                                   }
-                              }
-                         } else {
-                              $this->db->trans_rollback();
-                              return false;
+                    } else {
+                         $collect_trasfort_fess = array(
+                              'fk_student_id ' => $student_id,
+                              'academy_session_id ' => $fees_masterData['session_id'],
+                              'fee_collect_for ' => $fees_masterData['next_due_date'],
+                              'amount ' => $fees_masterData['due_amount'],
+                              'late_fine' => $fees_masterData['late_fine'],
+                              'fess_collect_date' => date('Y-m-d'),
+                              'fk_receipt_id' => $fees_recipt_id,
+                              'payment_status' => 'Paid',
+                         );
+                         if ($this->db->insert('student_trasport_fees_master', $collect_trasfort_fess)) {
+                              $all_collect = true;
                          }
                     }
                }
+
+               if (!$all_collect) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $trans_data = array(
+                    'transaction_id' => transactionreceiptNumber($payment_reciept['fk_branchID']),
+                    'transaction_amount' => $payment_reciept['receipt_amount'],
+                    'transaction_date' => date('Y-m-d H:i:s'),
+                    'trans_type' => 'Credit',
+                    'session_id' => $payment_reciept['academy_session_id'],
+                    'type' => $payment_reciept['role_type'],
+                    'fk_branchID' => $payment_reciept['fk_branchID']
+               );
+
+               if (!$this->db->insert('transactions', $trans_data)) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $fk_transaction_id = (int) $this->db->insert_id();
+               $fees_transction = array(
+                    'fk_transaction_id' => $fk_transaction_id,
+                    'receipt_id' => $fees_recipt_id,
+                    'student_id' => $student_id,
+                    'employee_id' => $payment_reciept['recived_by']
+               );
+
+               if (!$this->db->insert('transaction_fee_collection', $fees_transction)) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $this->db->update('before_paymentgateway', array('recipt_genrated' => 'YES'), array('order_id' => $clientTxnId));
+               if ($this->db->trans_status() === false) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $this->db->trans_commit();
+
+               return [
+                    'receipt_id' => $fees_recipt_id,
+                    'fees_data' => $fees_data,
+                    'payment_receipt' => $payment_reciept,
+               ];
+          } catch (Throwable $throwable) {
+               $this->db->trans_rollback();
+               return false;
           }
      }
      public function PartiallyPaid($student_id, $payment_reciept, $recipt_id)

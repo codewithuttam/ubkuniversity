@@ -19,6 +19,8 @@ class Library extends CI_Controller
         $this->load->model('LibraryModel');
         $this->load->model('StudentModel');
         $this->load->model('FeesCollectionModel');
+        $this->load->model('Account_model');
+        $this->load->library('AccountingService');
         $this->load->helper('main_helper');
         $this->load->model('NotificationModel');
         $this->load->model('BranchModel');
@@ -664,12 +666,11 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
+                    
                 if ($libraryID != '') {
                     if ($data = $this->LibraryModel->studentlistforlibrary($branchID, $libraryID)) {
                         http_response_code('200');
@@ -953,6 +954,17 @@ class Library extends CI_Controller
                             'payment_status' => 'paid',
                         );
                         if ($fees_recipt_id = $this->FeesCollectionModel->add_receipt_transction($payment_reciept)) {
+                            //  Book late fine collection 
+                            $this->createLibraryLateFineAccountingVoucher(
+                                (int) $branchID,
+                                (int) $staffID,
+                                (string) $payment_reciept['receipt_date'],
+                                (array) $params,
+                                (array) $payment_reciept,
+                                (int) $fees_recipt_id
+                            );
+
+
                             http_response_code('200');
                             $arr = array('Status' => "Success", "data" => $payment_reciept);
                         } else {
@@ -1033,6 +1045,91 @@ class Library extends CI_Controller
             }
             echo json_encode($arr);
         }
+    }
+
+    private function createLibraryLateFineAccountingVoucher(
+        int $branchId,
+        int $staffId,
+        string $receiptDate,
+        array $params,
+        array $paymentReceipt,
+        int $receiptId
+    ): ?int {
+        $voucherId = null;
+
+        try {
+            $paymentType = isset($params['payment_type']) ? trim((string) $params['payment_type']) : 'Cash';
+            if ($paymentType === '') {
+                $paymentType = 'Cash';
+            }
+
+            $paymentModeId = $this->Account_model->get_payment_mode_id_by_name($paymentType);
+
+            $cashLedger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchId, 'asset');
+            if (!$cashLedger) {
+                $cashLedger = $this->Account_model->get_ledger_by_name('Cash Account', $branchId, 'asset');
+            }
+
+            $bankLedger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchId, 'asset');
+            if (!$bankLedger) {
+                $bankLedger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchId, 'asset');
+            }
+
+            $fineLedger = $this->Account_model->get_ledger_by_name('Fine Collection', $branchId, 'income');
+
+            $cashLedgerId = $cashLedger ? (int) $cashLedger['id'] : 1;
+            $bankLedgerId = $bankLedger ? (int) $bankLedger['id'] : 2;
+            $fineLedgerId = $fineLedger ? (int) $fineLedger['id'] : 12;
+
+            $isCash = strtolower($paymentType) === 'cash';
+            $paymentLedgerId = $isCash ? $cashLedgerId : $bankLedgerId;
+
+            $amount = isset($params['amount']) ? (float) $params['amount'] : 0.0;
+            $amount = round(max(0.0, $amount), 2);
+            if ($amount <= 0) {
+                return null;
+            }
+
+            $receiptNo = (string) ($paymentReceipt['receipt_no'] ?? '');
+            $studentId = isset($params['member_id']) ? (int) $params['member_id'] : 0;
+
+            $narration = 'Library late fine';
+            if ($receiptNo !== '') {
+                $narration .= ': ' . $receiptNo;
+            }
+            if ($studentId > 0) {
+                $narration .= ' - Student ID: ' . $studentId;
+            }
+
+            $voucherId = $this->accountingservice->createVoucher([
+                'voucher_type' => 'Receipt',
+                'date' => $receiptDate,
+                'branch_id' => $branchId,
+                'created_by' => $staffId,
+                'reference_module' => 'library_fine',
+                'reference_id' => $receiptId,
+                'narration' => $narration,
+                'payment_mode_id' => $paymentModeId,
+                'entries' => [
+                    [
+                        'ledger_id' => $paymentLedgerId,
+                        'amount' => $amount,
+                        'entry_type' => 'Dr',
+                        'line_narration' => 'Fine received'
+                    ],
+                    [
+                        'ledger_id' => $fineLedgerId,
+                        'amount' => $amount,
+                        'entry_type' => 'Cr',
+                        'line_narration' => 'Library fine income'
+                    ]
+                ]
+            ]);
+        } catch (Exception $e) {
+            log_message('error', 'Accounting Service Error (Library Fine): ' . $e->getMessage());
+        }
+
+        return $voucherId;
     }
 
     public function searchStudentandBook()

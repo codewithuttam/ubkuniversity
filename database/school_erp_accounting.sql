@@ -7,19 +7,6 @@ SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
 
 -- ---------------------------------------------------------
--- 1. account_fiscal_years
--- Description: Stores financial years (e.g., Apr to Mar)
--- ---------------------------------------------------------
-CREATE TABLE `academy_years` (
-    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(50) NOT NULL COMMENT 'e.g. FY 2023-24',
-    `start_date` DATE NOT NULL,
-    `end_date` DATE NOT NULL,
-    `status` ENUM('Active', 'Deactive') DEFAULT 'Active',
-    INDEX `idx_fiscal_dates` (`start_date`, `end_date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ---------------------------------------------------------
 -- 2. payment_modes
 -- Description: Master table for payment methods
 -- ---------------------------------------------------------
@@ -126,35 +113,5 @@ CREATE TABLE `account_transaction_logs` (
     INDEX `idx_voucher_log` (`voucher_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ---------------------------------------------------------
--- SAMPLE SEED DATA
--- ---------------------------------------------------------
-
--- Academy Year
-INSERT INTO `academy_years` (`name`, `start_date`, `end_date`, `status`) 
-VALUES ('FY 2023-24', '2023-04-01', '2024-03-31', 'Active');
-
--- Payment Modes
-INSERT INTO `payment_modes` (`name`) VALUES 
-('Cash'), ('Bank'), ('UPI'), ('Cheque'), ('Card'), ('Online');
-
--- Core Account Groups
-INSERT INTO `account_groups` (`name`, `parent_id`, `nature`, `is_system`) VALUES 
-('Current Assets', NULL, 'asset', 1),
-('Fixed Assets', NULL, 'asset', 1),
-('Current Liabilities', NULL, 'liability', 1),
-('Long Term Liabilities', NULL, 'liability', 1),
-('Direct Income', NULL, 'income', 1),
-('Indirect Income', NULL, 'income', 1),
-('Direct Expense', NULL, 'expense', 1),
-('Indirect Expense', NULL, 'expense', 1),
-('Equity/Capital', NULL, 'equity', 1);
-
--- Nested Groups Example
-INSERT INTO `account_groups` (`name`, `parent_id`, `nature`, `is_system`) VALUES 
-('Cash in Hand', 1, 'asset', 1),
-('Bank Accounts', 1, 'asset', 1),
-('Sundry Debtors', 1, 'asset', 1),
-('Sundry Creditors', 3, 'liability', 1);
 
 

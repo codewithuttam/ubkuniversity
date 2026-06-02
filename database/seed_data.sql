@@ -40,7 +40,7 @@ INSERT INTO `account_groups` (`id`, `name`, `parent_id`, `nature`, `is_system`) 
 (19, 'Product Sales', 5, 'income', 1),
 (20, 'Operational Expenses', NULL, 'expense', 1),
 (21, 'Administrative Expenses', NULL, 'expense', 1),
-(22, 'Maintenance & Utilities', NULL, 'expense', 1),
+(22, 'Maintenance & Utilities', NULL, 'expense', 1)
 ON DUPLICATE KEY UPDATE name=VALUES(name);
 
 -- ---------------------------------------------------------
@@ -102,3 +102,7 @@ INSERT INTO `account_ledgers` (`group_id`, `name`, `code`, `is_system`) VALUES
 (11, 'Main Bank Account', 'BANK001', 1),
 (14, 'Default Sales/Fee Ledger', 'FEE001', 1),
 (19, 'Product Sales', 'SALE-PRODUCT', 1);
+
+-- Payment Modes
+INSERT INTO `payment_modes` (`name`) VALUES 
+('Cash'), ('Bank'), ('UPI'), ('Cheque'), ('Card'), ('Online');

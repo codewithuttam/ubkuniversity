@@ -16,6 +16,7 @@ class PaymentProcess extends CI_Controller
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('FeesCollectionModel');
         $this->load->model('CommonModel');
+        $this->load->library('FeesAccountingService');
         $this->load->helper('main_helper');
         $this->load->helper('alert_helper');
         $this->load->helper('notification_helper');
@@ -146,7 +147,27 @@ class PaymentProcess extends CI_Controller
                          $txn_id = $postData['sabpaisaTxnId'];
                          $clientTxnId = $postData['clientTxnId'];
                          $payment_reciept['TxnId'] = $txn_id;
-                         if ($fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)) {
+                         if ($paymentResult = $this->FeesCollectionModel->collectFessmasterPaymentOnlineDetails($student_id, $payment_reciept, $clientTxnId)) {
+                             $fees_recipt_id = (int) ($paymentResult['receipt_id'] ?? 0);
+                             $payment_reciept = (array) ($paymentResult['payment_receipt'] ?? $payment_reciept);
+                             $fees_data = (array) ($paymentResult['fees_data'] ?? []);
+
+                             $this->feesaccountingservice->createFeesMasterReceiptVoucher(
+                                 (int) $branchID,
+                                 (int) $staffID,
+                                 (string) $payment_reciept['receipt_date'],
+                                 [
+                                     'payment_type' => 'online',
+                                     'amount' => $postData['amount'],
+                                     'emi_discount' => 0,
+                                     'total_fine' => (float) ($payment_reciept['total_fine'] ?? 0),
+                                     'notes' => '',
+                                 ],
+                                 (array) $payment_reciept,
+                                 (array) $fees_data,
+                                 (int) $fees_recipt_id
+                             );
+                          
                              $arr = array(
                                 'Status' => "Success",
                                 "msg" => "Fees Recipt Generated Successfully",
