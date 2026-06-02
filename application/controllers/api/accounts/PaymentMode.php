@@ -17,7 +17,7 @@ class PaymentMode extends MY_Controller
         try {
             $this->requireJwtData();
             $active_only = $this->input->get('active_only') == 'true';
-            $data = $$this->AccountGroupModel->get_payment_modes($active_only);
+            $data = $this->AccountGroupModel->get_payment_modes($active_only);
             $this->response(200, 'Payment modes fetched successfully', ['payment_modes' => $data]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());

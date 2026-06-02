@@ -1244,12 +1244,10 @@ class StudentModel extends CI_Model
     public function updateStudentSdk(array $student_data, array $student_session)
     {
         $this->db->trans_start();
-
         $this->db->select('id');
         $this->db->from('students');
         $this->db->where('id', $student_data['id']);
         $query = $this->db->get();
-
         if ($query->num_rows() > 0) {
 
             $this->db->update(
@@ -1264,7 +1262,6 @@ class StudentModel extends CI_Model
                 array('student_id' => $student_data['id'])
             );
         } else {
-
             $this->db->insert('students', $student_data);
             $this->db->insert('student_session', $student_session);
         }
