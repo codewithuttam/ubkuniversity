@@ -1241,43 +1241,159 @@ class StudentModel extends CI_Model
             return false;
         }
     }
-    public function updateStudentSdk(array $student_data, array $student_session)
+       public function updateStudentSdk(array $student_data, array $student_session)
+    {
+        $this->db->trans_begin();
+
+        try {
+            $studentId = isset($student_data['id']) ? (int) $student_data['id'] : 0;
+            $createdBy = isset($student_data['created_by']) ? (int) $student_data['created_by'] : 0;
+            if ($studentId <= 0 && empty($student_data)) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            $existingStudent = $this->db
+                ->select('id')
+                ->from('students')
+                ->where('id', $studentId)
+                ->get();
+
+            if ($existingStudent->num_rows() > 0) {
+                $updated = $this->db->update('students', $student_data, array('id' => $studentId));
+                if (!$updated) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+            } else {
+                $inserted = $this->db->insert('students', $student_data);
+                if (!$inserted) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+
+                $studentId = (int) $this->db->insert_id();
+            }
+
+            $student_session['student_id'] = $studentId;
+
+            $existingSession = $this->db
+                ->select('id')
+                ->from('student_session')
+                ->where('student_id', $studentId)
+                ->get();
+
+            if ($existingSession->num_rows() > 0) {
+                $updatedSession = $this->db->update('student_session', $student_session, array('student_id' => $studentId));
+                if (!$updatedSession) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+            } else {
+                $insertedSession = $this->db->insert('student_session', $student_session);
+                if (!$insertedSession) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+            }
+            $userQuery = $this->db
+                ->select('id,username,password')
+                ->from('users')
+                ->where('user_id', $studentId)
+                ->get();
+
+            if ($userQuery->num_rows() == 0) {
+                $student_login = array(
+                    'created_byadmin' => $createdBy,
+                    'user_id' => $studentId,
+                    'username' => 'std' . $studentId,
+                    'password' => getRandomPassword(10, 10, true),
+                    'role' => 'student',
+                    'is_active' => 'yes'
+                );
+
+                $userInserted = $this->db->insert('users', $student_login);
+                if (!$userInserted) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+            } else {
+                $row = $userQuery->row();
+                $student_login = array(
+                    'created_byadmin' => $createdBy,
+                    'user_id' => $studentId,
+                    'username' => (string) $row->username,
+                    'password' => (string) $row->password,
+                    'role' => 'student',
+                    'is_active' => 'yes'
+                );
+            }
+
+            if ($this->db->trans_status() === FALSE) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            $this->db->trans_commit();
+            return $student_login;
+        } catch (Throwable $throwable) {
+            $this->db->trans_rollback();
+            return false;
+        }
+    }
+    public function addStudentSdk(array $payload, int $id, int $branchID, string $gender)
     {
         $this->db->trans_start();
-        $this->db->select('id');
-        $this->db->from('students');
-        $this->db->where('id', $student_data['id']);
-        $query = $this->db->get();
-        if ($query->num_rows() > 0) {
 
-            $this->db->update(
-                'students',
-                $student_data,
-                array('id' => $student_data['id'])
-            );
+        $student_data = array(
+            'id' => $id,
+            'admission_date' => $payload['admission_date'],
+            'firstname' => $payload['firstname'],
+            'lastname' => $payload['lastname'],
+            'roll_no' => $payload['roll_no'],
+            'dob' => '2000-01-01',
+            'gender' => $gender,
+            'steps' => 3,
+            'is_active' => 'yes',
+            'Profile_status' => 'Completed',
+            'created_by' => $branchID
+        );
+        $this->db->insert('students', $student_data);
+        $inserted_id = $this->db->insert_id();
 
-            $this->db->update(
-                'student_session',
-                $student_session,
-                array('student_id' => $student_data['id'])
-            );
-        } else {
-            $this->db->insert('students', $student_data);
-            $this->db->insert('student_session', $student_session);
-        }
-
+        $student_login = array(
+            'created_byadmin' => $branchID,
+            'user_id' => $inserted_id,
+            'username' => 'std' . $inserted_id,
+            'password' => getRandomPassword(10, 10, true),
+            'role' => 'student',
+            'is_active' => 'yes'
+        );
+        $student_session = array(
+            'fk_createdby' => $branchID,
+            'session_id' => $payload['session_id'],
+            'ec_no' => 0,
+            'mc_no' => 1,
+            'is_active' => 'yes',
+            'student_id' => $inserted_id,
+            'class_id' => $payload['class_id'],
+            'section_id' => $payload['section_id'],
+        );
+        $student_history = array(
+            'student_id' => $inserted_id,
+            'session_id' => $payload['session_id'],
+            'class_id' => $payload['class_id'],
+            'section_id' => $payload['section_id'],
+            'admission_date' => $payload['admission_date'],
+        );
+        $this->db->insert('users', $student_login);
+        $this->db->insert('student_session', $student_session);
+        $this->db->insert('student_history', $student_history);
         $this->db->trans_complete();
-
         if ($this->db->trans_status() === FALSE) {
             return false;
         } else {
-            return true;
+            return $student_login;
         }
-    }
-    public function addStudentSdk(array $student_data, array $student_session,)
-    {
-        $this->db->insert('students', $student_data);
-        $this->db->insert('student_session', $student_session);
-        return true;
     }
 }
