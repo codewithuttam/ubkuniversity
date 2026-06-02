@@ -1809,6 +1809,7 @@ class FeesCollectionModel extends CI_Model
      public function editEmiReceipt(array $payload)
      {
           $admission_id = $payload['admission_id'];
+          $receipt_id = $payload['recipt_id'];
           $receipt_amount = $payload['receipt_amount'];
           $due_amount = $payload['due_amount'];
           $receipt_date = $payload['receipt_date'];
@@ -1844,16 +1845,7 @@ class FeesCollectionModel extends CI_Model
                     $this->db->insert('admission_fees_details', $previous_due_data);
                }
                if ($this->db->update('admission_details', $admissionData, array('id' => $admission_id))) {
-
-                    $this->db->select('id as receipt_id');
-                    $this->db->from('fee_receipt');
-                    $this->db->where('addmission_id', $admission_id);
-                    $query = $this->db->get();
-                    $result = $query->num_rows();
-                    if ($result == 1) {
-                         $receipt_id = $query->row_array()['receipt_id'];
                          $this->db->update('fee_receipt', $receiptData, array('id' => $receipt_id));
-
                          $this->db->select('fk_transaction_id');
                          $this->db->from('transaction_fee_collection');
                          $this->db->where('receipt_id', $receipt_id);
@@ -1863,7 +1855,7 @@ class FeesCollectionModel extends CI_Model
                               $transaction_id = $query->row_array()['fk_transaction_id'];
                               $this->db->update('transactions', array('transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date), array('id' => $transaction_id));
                          }
-                    }
+                    
                } else {
                     return false;
                }
