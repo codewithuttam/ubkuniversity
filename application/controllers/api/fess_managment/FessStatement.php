@@ -1529,4 +1529,34 @@ class FessStatement extends MY_Controller
             }
         }
     }
+
+public function editEmiReceipt()
+    {
+       $this->validateRequest('POST');
+        try {
+             $this->getJwtData();
+              $payload = $this->getJsonBody();
+               if ($payload === array()) {
+                  $payload = (array) $this->input->post();
+               }
+               if (empty($payload['admission_id']||$payload['receipt_amount'])) {
+                    http_response_code('400');
+                    echo json_encode(array('Status' => 'failed', 'message' => 'Admission ID or Receipt Amount is required'));
+                    exit;
+               }else{
+
+                $this->FeesCollectionModel->editEmiReceipt($payload);
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'message' => 'Emi Receipt Updated Successfully');
+                echo json_encode($arr);
+                exit;
+               }
+        }catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
+            }
+        
+    }
+
 }

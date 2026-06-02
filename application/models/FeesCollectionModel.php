@@ -959,7 +959,7 @@ class FeesCollectionModel extends CI_Model
           $this->db->join('admission_details', 'admission_details.student_id  = students.id');
           $this->db->join('fee_receipt', 'fee_receipt.addmission_id = admission_details.id');
           $this->db->where("admission_details.student_id ", $student_id);
-            $this->db->where("student_session.session_id", $academy_session_id);
+          $this->db->where("student_session.session_id", $academy_session_id);
           $this->db->from('students');
           $query = $this->db->get();
           return $query->result_array();
@@ -1803,5 +1803,72 @@ class FeesCollectionModel extends CI_Model
           $this->db->where("DATE(transactions.transaction_date) BETWEEN '$start_date' AND '$end_date'");
           $query = $this->db->get();
           return $query->result_array();
+     }
+
+
+     public function editEmiReceipt(array $payload)
+     {
+          $admission_id = $payload['admission_id'];
+          $receipt_amount = $payload['receipt_amount'];
+          $due_amount = $payload['due_amount'];
+          $receipt_date = $payload['receipt_date'];
+          $next_payment_date  = $payload['due_amount_payment_date'];
+          $this->db->select('id');
+          $this->db->from('admission_details');
+          $this->db->where('id', $admission_id);
+          $query = $this->db->get();
+          $result = $query->num_rows();
+          if ($result == 1) {
+               $admissionData = array(
+                    'net_fees' => $receipt_amount,
+                    'due_amount_payment_date' => $next_payment_date,
+               );
+               $receiptData = array(
+                    'receipt_amount' => $receipt_amount,
+                    'receipt_date' => $receipt_date,
+                    'next_due_date' => $next_payment_date,
+               );
+               if ($due_amount > 0) {
+                    $admissionData['due_amount'] = $due_amount;
+                    $admissionData['payment_status'] = 'partially_paid';
+                    $receiptData['due_amount'] = $due_amount;
+                    $receiptData['payment_status'] = 'partially_paid';
+
+
+                    $previous_due_data = array(
+                         'fees_info' => 'Previous Due',
+                         'amount' => $due_amount,
+                         'fk_fees_id' => 0,
+                         'fk_admission_details_id' => $admission_id
+                    );
+                    $this->db->insert('admission_fees_details', $previous_due_data);
+               }
+               if ($this->db->update('admission_details', $admissionData, array('id' => $admission_id))) {
+
+                    $this->db->select('id as receipt_id');
+                    $this->db->from('fee_receipt');
+                    $this->db->where('addmission_id', $admission_id);
+                    $query = $this->db->get();
+                    $result = $query->num_rows();
+                    if ($result == 1) {
+                         $receipt_id = $query->row_array()['receipt_id'];
+                         $this->db->update('fee_receipt', $receiptData, array('id' => $receipt_id));
+
+                         $this->db->select('fk_transaction_id');
+                         $this->db->from('transaction_fee_collection');
+                         $this->db->where('receipt_id', $receipt_id);
+                         $query = $this->db->get();
+                         $result = $query->num_rows();
+                         if ($result == 1) {
+                              $transaction_id = $query->row_array()['fk_transaction_id'];
+                              $this->db->update('transactions', array('transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date), array('id' => $transaction_id));
+                         }
+                    }
+               } else {
+                    return false;
+               }
+          } else {
+               return false;
+          }
      }
 }
