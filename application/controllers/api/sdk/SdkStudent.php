@@ -30,10 +30,10 @@ class SdkStudent extends MY_Controller
             }else{
                 $gender = 'Female';
             }
-                if($this->StudentModel->addStudentsdk($payload,$id,$branchID,$gender)){
+                if($student_login=$this->StudentModel->addStudentsdk($payload,$id,$branchID,$gender)){
 
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => [], "msg" => "Student Admission  Is Completed");
+                    $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Admission  Is Completed");
                     echo json_encode($arr);
                     exit;
                 }else{
