@@ -125,7 +125,13 @@ final class AccountsReportService
             throw new RuntimeException('Cash ledger not found.');
         }
 
-        return $this->getBookByLedger($branchId, $cashLedgerId, $fromDate, $toDate);
+        $book = $this->getBookByLedger($branchId, $cashLedgerId, $fromDate, $toDate);
+
+        return [
+            'opening_balance' => (float) ($book['opening_balance'] ?? 0),
+            'closing_balance' => (float) ($book['closing_balance'] ?? 0),
+            'transactions' => (array) ($book['transactions'] ?? []),
+        ];
     }
 
     public function getBankBook(int $branchId, int $ledgerId, string $fromDate, string $toDate): array
