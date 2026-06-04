@@ -32,7 +32,7 @@ class Product extends CI_Controller
         } else {
             $header = $this->input->request_headers();
             $params   = $this->input->post();
-            if (empty($params['name']) || empty($params['vendor_id']) || empty($params['fk_categoryID']) || empty($params['price']) || empty($params['hsn_code'])) {
+            if (empty($params['name']) || empty($params['vendor_id']) || empty($params['fk_categoryID']) || empty($params['price']) ) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
@@ -54,7 +54,7 @@ class Product extends CI_Controller
                         'quantity' => $params['quantity'],
                         'hsn_code' => $params['hsn_code'],
                         'description' => $params['description'],
-                        'image' => $params['image'],
+                        'image' => @$params['image'],
                         'fk_branchID' => $branchID,
                         'price' => $params['price'],
                         'unitID' => $params['unit'],

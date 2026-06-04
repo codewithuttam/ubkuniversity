@@ -5,6 +5,10 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 final class AccountsReportService
 {
+    private const DEFAULT_PAGE = 1;
+    private const DEFAULT_PER_PAGE = 20;
+    private const MAX_PER_PAGE = 100;
+
     private AccountsReportModel $accountsReportModel;
 
     public function __construct(array $params = [])
@@ -203,6 +207,53 @@ final class AccountsReportService
         ];
     }
 
+    public function getDayBook(
+        int $branchId,
+        string $fromDate,
+        string $toDate,
+        ?string $voucherType,
+        ?string $search,
+        int $page,
+        int $perPage
+    ): array {
+        [$page, $perPage, $offset] = $this->sanitizePagination($page, $perPage);
+
+        $totalRows = $this->accountsReportModel->countVouchers($branchId, $fromDate, $toDate, $voucherType, $search);
+        $vouchers = $this->accountsReportModel->getVouchers($branchId, $fromDate, $toDate, $voucherType, $search, $perPage, $offset);
+        $voucherIds = $this->extractVoucherIds($vouchers);
+        $entries = $this->accountsReportModel->getVoucherEntriesByVoucherIds($branchId, $voucherIds);
+
+        return [
+            'from_date' => $fromDate,
+            'to_date' => $toDate,
+            'voucher_type' => $voucherType,
+            'search' => $search,
+            'pagination' => $this->formatPagination($page, $perPage, $totalRows),
+            'data' => $this->formatDayBook($vouchers, $entries),
+        ];
+    }
+
+    public function getCashBook(int $branchId, string $fromDate, string $toDate): array
+    {
+        $cashLedgerId = $this->accountsReportModel->getLedgerIdByNames($branchId, ['Main Cash Account', 'Cash Account']);
+        if ($cashLedgerId <= 0) {
+            throw new RuntimeException('Cash ledger not found.');
+        }
+
+        $book = $this->getBookByLedger($branchId, $cashLedgerId, $fromDate, $toDate);
+
+        return [
+            'opening_balance' => (float) ($book['opening_balance'] ?? 0),
+            'closing_balance' => (float) ($book['closing_balance'] ?? 0),
+            'transactions' => (array) ($book['transactions'] ?? []),
+        ];
+    }
+
+    public function getBankBook(int $branchId, int $ledgerId, string $fromDate, string $toDate): array
+    {
+        return $this->getBookByLedger($branchId, $ledgerId, $fromDate, $toDate);
+    }
+
     private function requireLedger(int $branchId, int $ledgerId): array
     {
         $ledger = $this->accountsReportModel->getLedgerById($branchId, $ledgerId);
@@ -249,6 +300,162 @@ final class AccountsReportService
         }
 
         return $formatted;
+    }
+
+    private function getBookByLedger(int $branchId, int $ledgerId, string $fromDate, string $toDate): array
+    {
+        $ledger = $this->requireLedger($branchId, $ledgerId);
+        $openingNet = $this->accountsReportModel->getLedgerOpeningNetBalance($branchId, $ledgerId, $fromDate);
+        $entries = $this->accountsReportModel->getLedgerEntries($branchId, $ledgerId, $fromDate, $toDate);
+
+        return $this->formatBookResponse($ledger, $openingNet, $entries);
+    }
+
+    private function formatBookResponse(array $ledger, float $openingNet, array $entries): array
+    {
+        [$rows, $closingNet] = $this->buildBookTransactions($openingNet, $entries);
+
+        return [
+            'ledger_id' => (int) $ledger['id'],
+            'ledger_name' => (string) $ledger['name'],
+            'opening_balance' => round($openingNet, 2),
+            'closing_balance' => round($closingNet, 2),
+            'transactions' => $rows,
+        ];
+    }
+
+    private function buildBookTransactions(float $openingNet, array $entries): array
+    {
+        $runningNet = $openingNet;
+        $rows = [];
+
+        foreach ($entries as $entry) {
+            [$row, $runningNet] = $this->buildBookTransactionRow($entry, $runningNet);
+            $rows[] = $row;
+        }
+
+        return [$rows, $runningNet];
+    }
+
+    private function buildBookTransactionRow(array $entry, float $currentNet): array
+    {
+        $amount = (float) ($entry['amount'] ?? 0);
+        $entryType = (string) ($entry['entry_type'] ?? '');
+
+        $debit = $entryType === 'Dr' ? $amount : 0.0;
+        $credit = $entryType === 'Cr' ? $amount : 0.0;
+        $newNet = $currentNet + $debit - $credit;
+
+        return [
+            [
+                'date' => (string) $entry['transaction_date'],
+                'voucher_no' => (string) $entry['voucher_no'],
+                'voucher_type' => (string) $entry['voucher_type'],
+                'particulars' => (string) ($entry['narration'] ?? ''),
+                'debit' => round($debit, 2),
+                'credit' => round($credit, 2),
+                'running_balance' => round($newNet, 2),
+            ],
+            $newNet,
+        ];
+    }
+
+    private function formatDayBook(array $vouchers, array $entries): array
+    {
+        $entriesByVoucher = $this->groupEntriesByVoucher($entries);
+        $result = [];
+
+        foreach ($vouchers as $voucher) {
+            $voucherId = (int) ($voucher['id'] ?? 0);
+            $voucherEntries = $entriesByVoucher[$voucherId] ?? [];
+
+            $result[] = [
+                'transaction_date' => (string) $voucher['transaction_date'],
+                'voucher_no' => (string) $voucher['voucher_no'],
+                'voucher_type' => (string) $voucher['voucher_type'],
+                'narration' => (string) ($voucher['narration'] ?? ''),
+                'amount' => $this->sumVoucherDebit($voucherEntries),
+                'entries' => $this->formatVoucherEntries($voucherEntries),
+            ];
+        }
+
+        return $result;
+    }
+
+    private function formatVoucherEntries(array $entries): array
+    {
+        $formatted = [];
+
+        foreach ($entries as $entry) {
+            $amount = (float) ($entry['amount'] ?? 0);
+            $entryType = (string) ($entry['entry_type'] ?? '');
+
+            $formatted[] = [
+                'ledger_name' => (string) ($entry['ledger_name'] ?? ''),
+                'debit' => $entryType === 'Dr' ? round($amount, 2) : 0.0,
+                'credit' => $entryType === 'Cr' ? round($amount, 2) : 0.0,
+            ];
+        }
+
+        return $formatted;
+    }
+
+    private function sumVoucherDebit(array $entries): float
+    {
+        $sum = 0.0;
+        foreach ($entries as $entry) {
+            if (($entry['entry_type'] ?? '') === 'Dr') {
+                $sum += (float) ($entry['amount'] ?? 0);
+            }
+        }
+
+        return round($sum, 2);
+    }
+
+    private function groupEntriesByVoucher(array $entries): array
+    {
+        $grouped = [];
+        foreach ($entries as $entry) {
+            $voucherId = (int) ($entry['voucher_id'] ?? 0);
+            if ($voucherId <= 0) {
+                continue;
+            }
+            $grouped[$voucherId][] = $entry;
+        }
+
+        return $grouped;
+    }
+
+    private function extractVoucherIds(array $vouchers): array
+    {
+        $ids = [];
+        foreach ($vouchers as $voucher) {
+            $id = (int) ($voucher['id'] ?? 0);
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        return $ids;
+    }
+
+    private function sanitizePagination(int $page, int $perPage): array
+    {
+        $page = $page > 0 ? $page : self::DEFAULT_PAGE;
+        $perPage = $perPage > 0 ? $perPage : self::DEFAULT_PER_PAGE;
+        $perPage = min($perPage, self::MAX_PER_PAGE);
+        $offset = ($page - 1) * $perPage;
+
+        return [$page, $perPage, $offset];
+    }
+
+    private function formatPagination(int $page, int $perPage, int $totalRows): array
+    {
+        return [
+            'current_page' => $page,
+            'per_page' => $perPage,
+            'total_rows' => $totalRows,
+            'total_pages' => (int) ceil($totalRows / $perPage),
+        ];
     }
 
     private function calculateClosingBalanceForNature(string $nature, float $debit, float $credit): float

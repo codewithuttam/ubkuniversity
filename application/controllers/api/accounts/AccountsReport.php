@@ -14,8 +14,8 @@ final class AccountsReport extends MY_Controller
     {
         parent::__construct();
         $this->load->model('AccountsReportModel');
-        require_once APPPATH . 'services/AccountsReportService.php';
-        $this->accountsReportService = new AccountsReportService(['accountsReportModel' => $this->AccountsReportModel]);
+        $this->load->library('AccountsReportService', ['accountsReportModel' => $this->AccountsReportModel]);
+        $this->accountsReportService = $this->accountsreportservice;
     }
 
     public function trialBalance(): void
