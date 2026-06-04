@@ -1095,17 +1095,17 @@ class HumanResource extends CI_Controller
             $payment_type = trim((string)($params['payment_type'] ?? 'Cash'));
             $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name($payment_type);
 
-            $cash_ledger = $this->Account_model->get_ledger_by_name('Cash Account', $branchID, 'asset');
+            $cash_ledger = $this->Account_model->get_ledger_by_name('Cash Account', 'asset');
             if (!$cash_ledger) {
-                $cash_ledger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchID, 'asset');
+                $cash_ledger = $this->Account_model->get_ledger_by_name('Main Cash Account', 'asset');
             }
 
-            $bank_ledger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchID, 'asset');
+            $bank_ledger = $this->Account_model->get_ledger_by_name('Main Bank Account', 'asset');
             if (!$bank_ledger) {
-                $bank_ledger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchID, 'asset');
+                $bank_ledger = $this->Account_model->get_ledger_by_name('State Bank of India', 'asset');
             }
 
-            $salary_expense_ledger = $this->Account_model->get_ledger_by_name('Staff Salary Expense', $branchID, 'expense');
+            $salary_expense_ledger = $this->Account_model->get_ledger_by_name('Staff Salary Expense', 'expense');
 
             $cash_ledger_id = $cash_ledger ? (int)$cash_ledger['id'] : 1;
             $bank_ledger_id = $bank_ledger ? (int)$bank_ledger['id'] : 2;

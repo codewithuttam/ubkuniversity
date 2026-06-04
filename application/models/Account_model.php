@@ -120,11 +120,10 @@ class Account_model extends CI_Model
      * @param string|null $nature
      * @return array|null
      */
-    public function get_ledger_by_name($name, $branch_id, $nature = null)
+    public function get_ledger_by_name($name, $nature = null)
     {
         $this->db->select('account_ledgers.*');
         $this->db->from('account_ledgers');
-        $this->db->where('account_ledgers.branch_id', $branch_id);
         $this->db->where('LOWER(account_ledgers.name)', strtolower($name));
         
         if ($nature) {

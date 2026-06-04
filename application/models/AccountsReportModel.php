@@ -5,6 +5,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 final class AccountsReportModel extends CI_Model
 {
+    private const DEFAULT_VOUCHER_SELECT = 'id, voucher_no, voucher_type, transaction_date, narration';
+
     public function __construct()
     {
         parent::__construct();
@@ -30,11 +32,9 @@ final class AccountsReportModel extends CI_Model
             ->select('al.*, ag.name as group_name, ag.nature as group_nature')
             ->from('account_ledgers al')
             ->join('account_groups ag', 'ag.id = al.group_id')
-            ->where('al.branch_id', $branchId)
             ->where('al.id', $ledgerId)
             ->get()
             ->row_array();
-
         return is_array($row) ? $row : null;
     }
 
@@ -43,7 +43,6 @@ final class AccountsReportModel extends CI_Model
         $ledger = $this->db
             ->select('opening_balance, opening_balance_type')
             ->from('account_ledgers')
-            ->where('branch_id', $branchId)
             ->where('id', $ledgerId)
             ->get()
             ->row_array();
@@ -58,7 +57,6 @@ final class AccountsReportModel extends CI_Model
             ->select("SUM(CASE WHEN ve.entry_type = 'Cr' THEN ve.amount ELSE 0 END) as credit_total", false)
             ->from('voucher_entries ve')
             ->join('account_vouchers av', 'av.id = ve.voucher_id')
-            ->where('av.branch_id', $branchId)
             ->where('ve.ledger_id', $ledgerId)
             ->where('av.transaction_date <', $fromDate)
             ->get()
@@ -83,7 +81,6 @@ final class AccountsReportModel extends CI_Model
             )
             ->from('voucher_entries ve')
             ->join('account_vouchers av', 'av.id = ve.voucher_id')
-            ->where('av.branch_id', $branchId)
             ->where('ve.ledger_id', $ledgerId)
             ->where('av.transaction_date >=', $fromDate)
             ->where('av.transaction_date <=', $toDate)
@@ -104,11 +101,9 @@ final class AccountsReportModel extends CI_Model
             ->join('account_groups ag', 'ag.id = al.group_id')
             ->join('voucher_entries ve', 've.ledger_id = al.id', 'left')
             ->join('account_vouchers av', 'av.id = ve.voucher_id', 'left')
-            ->where('al.branch_id', $branchId)
             ->group_start()
             ->where('av.id IS NULL', null, false)
             ->or_group_start()
-            ->where('av.branch_id', $branchId)
             ->where('av.transaction_date >=', $fromDate)
             ->where('av.transaction_date <=', $toDate)
             ->group_end()
@@ -117,6 +112,108 @@ final class AccountsReportModel extends CI_Model
             ->order_by('al.name', 'ASC')
             ->get()
             ->result_array();
+    }
+
+    public function countVouchers(
+        int $branchId,
+        string $fromDate,
+        string $toDate,
+        ?string $voucherType,
+        ?string $search
+    ): int {
+        $builder = $this->buildVouchersQuery($fromDate, $toDate, $voucherType, $search);
+        $row = $builder
+            ->select('COUNT(*) as total_rows', false)
+            ->get()
+            ->row_array();
+
+        return is_array($row) ? (int) ($row['total_rows'] ?? 0) : 0;
+    }
+
+    public function getVouchers(
+        int $branchId,
+        string $fromDate,
+        string $toDate,
+        ?string $voucherType,
+        ?string $search,
+        int $limit,
+        int $offset
+    ): array {
+        return $this->buildVouchersQuery($fromDate, $toDate, $voucherType, $search)
+            ->select(self::DEFAULT_VOUCHER_SELECT)
+            ->order_by('transaction_date', 'ASC')
+            ->order_by('id', 'ASC')
+            ->limit($limit, $offset)
+            ->get()
+            ->result_array();
+    }
+
+    public function getVoucherEntriesByVoucherIds(int $branchId, array $voucherIds): array
+    {
+        $voucherIds = array_values(array_filter($voucherIds, static fn ($id) => (int) $id > 0));
+        if ($voucherIds === []) {
+            return [];
+        }
+
+        return $this->db
+            ->select('ve.voucher_id, ve.amount, ve.entry_type, al.name as ledger_name')
+            ->from('voucher_entries ve')
+            ->join('account_ledgers al', 'al.id = ve.ledger_id')
+            ->where_in('ve.voucher_id', $voucherIds)
+            ->order_by('ve.voucher_id', 'ASC')
+            ->order_by('ve.id', 'ASC')
+            ->get()
+            ->result_array();
+    }
+
+    public function getLedgerIdByNames(int $branchId, array $names, ?string $nature = null): int
+    {
+        $names = array_values(array_filter($names, static fn ($name) => trim((string) $name) !== ''));
+        if ($names === []) {
+            return 0;
+        }
+
+        $builder = $this->db
+            ->select('al.id')
+            ->from('account_ledgers al')
+            ->where_in('al.name', $names)
+            ->limit(1);
+
+        if ($nature !== null && $nature !== '') {
+            $builder
+                ->join('account_groups ag', 'ag.id = al.group_id')
+                ->where('ag.nature', $nature);
+        }
+
+        $row = $builder->get()->row_array();
+
+        return is_array($row) ? (int) ($row['id'] ?? 0) : 0;
+    }
+
+    private function buildVouchersQuery(
+        string $fromDate,
+        string $toDate,
+        ?string $voucherType,
+        ?string $search
+    ): CI_DB_query_builder {
+        $builder = $this->db
+            ->from('account_vouchers')
+            ->where('transaction_date >=', $fromDate)
+            ->where('transaction_date <=', $toDate);
+
+        if ($voucherType !== null && $voucherType !== '') {
+            $builder->where('voucher_type', $voucherType);
+        }
+
+        if ($search !== null && trim($search) !== '') {
+            $builder
+                ->group_start()
+                ->like('voucher_no', $search)
+                ->or_like('narration', $search)
+                ->group_end();
+        }
+
+        return $builder;
     }
 }
 

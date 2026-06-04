@@ -124,7 +124,7 @@ class Ledger extends MY_Controller
             if (isset($payload['opening_balance_type'])) $update_data['opening_balance_type'] = $payload['opening_balance_type'];
             if (isset($payload['status'])) $update_data['status'] = $payload['status'];
 
-            $$this->AccountGroupModel->update_account_ledger($id, $update_data);
+            $this->AccountGroupModel->update_account_ledger($id, $update_data);
             $ledger = $$this->AccountGroupModel->get_account_ledger_by_id($id, $branch_id);
             $this->response(200, 'Account ledger updated successfully', ['account_ledger' => $ledger]);
         } catch (Exception $e) {
@@ -160,7 +160,7 @@ class Ledger extends MY_Controller
             $filters = ['status' => 'active'];
             if ($nature) $filters['nature'] = $nature;
 
-            $ledgers = $$this->AccountGroupModel->get_account_ledgers($branch_id, false, null, null, $filters);
+            $ledgers = $this->AccountGroupModel->get_account_ledgers($branch_id, false, null, null, $filters);
             $dropdown = array_map(function ($l) {
                 return ['id' => $l['id'], 'name' => $l['name'], 'group_name' => $l['group_name']];
             }, $ledgers);

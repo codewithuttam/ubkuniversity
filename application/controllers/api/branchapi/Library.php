@@ -1065,17 +1065,17 @@ class Library extends CI_Controller
 
             $paymentModeId = $this->Account_model->get_payment_mode_id_by_name($paymentType);
 
-            $cashLedger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchId, 'asset');
+            $cashLedger = $this->Account_model->get_ledger_by_name('Main Cash Account', 'asset');
             if (!$cashLedger) {
-                $cashLedger = $this->Account_model->get_ledger_by_name('Cash Account', $branchId, 'asset');
+                $cashLedger = $this->Account_model->get_ledger_by_name('Cash Account', 'asset');
             }
 
-            $bankLedger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchId, 'asset');
+            $bankLedger = $this->Account_model->get_ledger_by_name('Main Bank Account', 'asset');
             if (!$bankLedger) {
-                $bankLedger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchId, 'asset');
+                $bankLedger = $this->Account_model->get_ledger_by_name('State Bank of India', 'asset');
             }
 
-            $fineLedger = $this->Account_model->get_ledger_by_name('Fine Collection', $branchId, 'income');
+            $fineLedger = $this->Account_model->get_ledger_by_name('Fine Collection', 'income');
 
             $cashLedgerId = $cashLedger ? (int) $cashLedger['id'] : 1;
             $bankLedgerId = $bankLedger ? (int) $bankLedger['id'] : 2;

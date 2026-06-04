@@ -256,28 +256,24 @@ class Student extends MY_Controller
         try {
             $cash_ledger = $this->Account_model->get_ledger_by_name(
                 'Main Cash Account',
-                $branchID,
                 'asset'
             );
             $bank_ledger = $this->Account_model->get_ledger_by_name(
                 'Main Bank Account',
-                $branchID,
                 'asset'
             );
             $admission_fee_ledger = $this->Account_model->get_ledger_by_name(
                 'Admission Fee',
-                $branchID,
                 'income'
             );
             $student_receivable_ledger = $this->Account_model->get_ledger_by_name(
                 'Student Receivable Account',
-                $branchID,
                 'asset'
             );
 
             $cash_ledger_id = $cash_ledger ? $cash_ledger['id'] : 1;
             $bank_ledger_id = $bank_ledger ? $bank_ledger['id'] : 2;
-            $admission_fee_ledger_id = $admission_fee_ledger ? $admission_fee_ledger['id'] : 15;
+            $admission_fee_ledger_id = $admission_fee_ledger ? $admission_fee_ledger['id'] : 8;
             $student_receivable_id = $student_receivable_ledger ? $student_receivable_ledger['id'] : 5;
 
             $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name(

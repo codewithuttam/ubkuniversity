@@ -5,14 +5,17 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 final class AccountsReport extends MY_Controller
 {
+    private const DEFAULT_PAGE = 1;
+    private const DEFAULT_PER_PAGE = 20;
+
     private AccountsReportService $accountsReportService;
 
     public function __construct()
     {
         parent::__construct();
         $this->load->model('AccountsReportModel');
-        $this->load->library('AccountsReportService', ['accountsReportModel' => $this->AccountsReportModel]);
-        $this->accountsReportService = $this->accountsreportservice;
+        require_once APPPATH . 'services/AccountsReportService.php';
+        $this->accountsReportService = new AccountsReportService(['accountsReportModel' => $this->AccountsReportModel]);
     }
 
     public function trialBalance(): void
@@ -69,6 +72,59 @@ final class AccountsReport extends MY_Controller
         }
     }
 
+    public function dayBook(): void
+    {
+        $this->validateRequest('GET');
+
+        try {
+            [$branchId, $fromDate, $toDate] = $this->getDateRangeRequest();
+            $voucherType = $this->optionalVoucherTypeQueryParam('voucher_type');
+            $search = $this->optionalTrimmedQueryParam('search');
+            $page = $this->optionalIntQueryParam('page', self::DEFAULT_PAGE);
+            $perPage = $this->optionalIntQueryParam('per_page', self::DEFAULT_PER_PAGE);
+
+            $data = $this->accountsReportService->getDayBook(
+                $branchId,
+                $fromDate,
+                $toDate,
+                $voucherType,
+                $search,
+                $page,
+                $perPage
+            );
+            $this->jsonResponse(true, 'Success', $data);
+        } catch (Throwable $throwable) {
+            $this->jsonResponse(false, $throwable->getMessage(), []);
+        }
+    }
+
+    public function cashBook(): void
+    {
+        $this->validateRequest('GET');
+
+        try {
+            [$branchId, $fromDate, $toDate] = $this->getDateRangeRequest();
+            $data = $this->accountsReportService->getCashBook($branchId, $fromDate, $toDate);
+            $this->jsonResponse(true, 'Success', $data);
+        } catch (Throwable $throwable) {
+            $this->jsonResponse(false, $throwable->getMessage(), []);
+        }
+    }
+
+    public function bankBook(): void
+    {
+        $this->validateRequest('GET');
+
+        try {
+            [$branchId, $fromDate, $toDate] = $this->getDateRangeRequest();
+            $ledgerId = $this->requireIntQueryParam('ledger_id');
+            $data = $this->accountsReportService->getBankBook($branchId, $ledgerId, $fromDate, $toDate);
+            $this->jsonResponse(true, 'Success', $data);
+        } catch (Throwable $throwable) {
+            $this->jsonResponse(false, $throwable->getMessage(), []);
+        }
+    }
+
     private function getBranchIdFromJwt(): int
     {
         $jwtData = $this->requireJwtData();
@@ -110,6 +166,45 @@ final class AccountsReport extends MY_Controller
         $dateTime = DateTime::createFromFormat('Y-m-d', $value);
         if (!$dateTime || $dateTime->format('Y-m-d') !== $value) {
             throw new InvalidArgumentException($key . ' must be in Y-m-d format.');
+        }
+
+        return $value;
+    }
+
+    private function optionalTrimmedQueryParam(string $key): ?string
+    {
+        $value = $this->input->get($key);
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim((string) $value);
+
+        return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function optionalIntQueryParam(string $key, int $default): int
+    {
+        $value = $this->input->get($key);
+        if ($value === null || $value === '' || !is_numeric($value)) {
+            return $default;
+        }
+
+        $intValue = (int) $value;
+
+        return $intValue > 0 ? $intValue : $default;
+    }
+
+    private function optionalVoucherTypeQueryParam(string $key): ?string
+    {
+        $value = $this->optionalTrimmedQueryParam($key);
+        if ($value === null) {
+            return null;
+        }
+
+        $allowed = ['Journal', 'Payment', 'Receipt', 'Contra'];
+        if (!in_array($value, $allowed, true)) {
+            throw new InvalidArgumentException($key . ' is invalid.');
         }
 
         return $value;

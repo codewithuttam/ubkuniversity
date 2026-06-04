@@ -465,22 +465,22 @@ class Product extends CI_Controller
             $payment_type = trim((string)($postData['payment_type'] ?? 'Cash'));
             $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name($payment_type);
 
-            $cash_ledger = $this->Account_model->get_ledger_by_name('Cash Account', $branchID, 'asset');
+            $cash_ledger = $this->Account_model->get_ledger_by_name('Cash Account',  'asset');
             if (!$cash_ledger) {
-                $cash_ledger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchID, 'asset');
+                $cash_ledger = $this->Account_model->get_ledger_by_name('Main Cash Account', 'asset');
             }
 
-            $bank_ledger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchID, 'asset');
+            $bank_ledger = $this->Account_model->get_ledger_by_name('Main Bank Account', 'asset');
             if (!$bank_ledger) {
-                $bank_ledger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchID, 'asset');
+                $bank_ledger = $this->Account_model->get_ledger_by_name('State Bank of India', 'asset');
             }
 
-            $product_sales_ledger = $this->Account_model->get_ledger_by_name('Product Sales', $branchID, 'income');
-            $student_receivable_ledger = $this->Account_model->get_ledger_by_name('Student Receivable Account', $branchID, 'asset');
+            $product_sales_ledger = $this->Account_model->get_ledger_by_name('Product Sales', 'income');
+            $student_receivable_ledger = $this->Account_model->get_ledger_by_name('Student Receivable Account', 'asset');
 
             $cash_ledger_id = $cash_ledger ? (int)$cash_ledger['id'] : 1;
             $bank_ledger_id = $bank_ledger ? (int)$bank_ledger['id'] : 2;
-            $product_sales_ledger_id = $product_sales_ledger ? (int)$product_sales_ledger['id'] : 19;
+            $product_sales_ledger_id = $product_sales_ledger ? (int)$product_sales_ledger['id'] : 31;
             $student_receivable_id = $student_receivable_ledger ? (int)$student_receivable_ledger['id'] : 5;
 
             $is_cash = strtolower($payment_type) === 'cash';
