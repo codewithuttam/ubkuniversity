@@ -47,18 +47,18 @@ final class FeesAccountingService
 
             $paymentModeId = $this->accountModel->get_payment_mode_id_by_name($paymentType);
 
-            $cashLedger = $this->findLedger($branchId, ['Main Cash Account', 'Cash Account'], 'asset');
-            $bankLedger = $this->findLedger($branchId, ['Main Bank Account', 'State Bank of India'], 'asset');
+            $cashLedger = $this->findLedger( ['Main Cash Account', 'Cash Account'], 'asset');
+            $bankLedger = $this->findLedger( ['Main Bank Account', 'State Bank of India'], 'asset');
 
-            $studentReceivableLedger = $this->findLedger($branchId, ['Student Receivable Account'], 'asset');
-            $tuitionFeeLedger = $this->findLedger($branchId, ['Tuition Fee', 'Default Sales/Fee Ledger'], 'income');
-            $transportFeeLedger = $this->findLedger($branchId, ['Transport Fee', 'Transport Fees'], 'income');
-            $fineLedger = $this->findLedger($branchId, ['Fine Collection'], 'income');
+            $studentReceivableLedger = $this->findLedger( ['Student Receivable Account'], 'asset');
+            $tuitionFeeLedger = $this->findLedger( ['Tuition Fee', 'Default Sales/Fee Ledger'], 'income');
+            $transportFeeLedger = $this->findLedger( ['Transport Fee', 'Transport Fees'], 'income');
+            $fineLedger = $this->findLedger( ['Fine Collection'], 'income');
 
             $cashLedgerId = $cashLedger ? (int) $cashLedger['id'] : 1;
             $bankLedgerId = $bankLedger ? (int) $bankLedger['id'] : 2;
             $studentReceivableId = $studentReceivableLedger ? (int) $studentReceivableLedger['id'] : 5;
-            $tuitionFeeLedgerId = $tuitionFeeLedger ? (int) $tuitionFeeLedger['id'] : 15;
+            $tuitionFeeLedgerId = $tuitionFeeLedger ? (int) $tuitionFeeLedger['id'] : 9;
             $transportFeeLedgerId = $transportFeeLedger ? (int) $transportFeeLedger['id'] : $tuitionFeeLedgerId;
             $fineLedgerId = $fineLedger ? (int) $fineLedger['id'] : $tuitionFeeLedgerId;
 
@@ -147,10 +147,10 @@ final class FeesAccountingService
         }
     }
 
-    private function findLedger(int $branchId, array $names, ?string $nature): ?array
+    private function findLedger( array $names, ?string $nature): ?array
     {
         foreach ($names as $name) {
-            $ledger = $this->accountModel->get_ledger_by_name((string) $name, $branchId, $nature);
+            $ledger = $this->accountModel->get_ledger_by_name((string) $name, $nature);
             if (is_array($ledger) && !empty($ledger)) {
                 return $ledger;
             }

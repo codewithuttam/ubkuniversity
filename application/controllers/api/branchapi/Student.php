@@ -2213,8 +2213,7 @@ class Student extends MY_Controller
 
    }
 
-
-       public function currentSessionStudentlist()
+    public function currentSessionStudentlist()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
@@ -2224,10 +2223,11 @@ class Student extends MY_Controller
             $perPage = $this->input->get('per_page');
             $classID = $this->input->get('cID');
             $sectionID = $this->input->get('sID');
-            $active_session=$this->input->get('session_id');
+           
             $header = $this->input->request_headers();
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+               $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $active_session= $jwtData['active_session'];
                 $totalRows = $this->StudentModel->getstudentTotalActiveSession($classID, $sectionID, $active_session);
                 //echo $totalRows; exit;
                 $totalPages = ceil($totalRows / $perPage);

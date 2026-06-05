@@ -1049,7 +1049,7 @@ class Academy extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-
+                $academy_session_id = $jwtData['active_session'];
                 $params   = $this->input->post();
                 $start_date = $params['from'];
                 $newStartDate = date("Y-m-d", strtotime($start_date));
@@ -1059,7 +1059,7 @@ class Academy extends MY_Controller
                     $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
                 } else {
                     $holidaysData = array(
-                        'session' => $params['session'],
+                        'session' => $academy_session_id,
                         'holiday_title' => $params['title'],
                         'holiday_description' => $params['description'],
                         'start_date' => $newStartDate,
@@ -1105,8 +1105,9 @@ class Academy extends MY_Controller
                     } else {
                         $branchID = $jwtData['branchID'];
                     }
+                    $academy_session_id = $jwtData['active_session'];
                     $holidaysData = array(
-                        'session' => $params['session'],
+                        'session' => $academy_session_id,
                         'holiday_title' => $params['title'],
                         'start_date' => $newStartDate,
                         'end_date' => $newEndDate,
@@ -1145,9 +1146,10 @@ class Academy extends MY_Controller
                 $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $academy_session_id = $jwtData['active_session'];
                     $holidaysData = array(
-                        'session' => $params['session'],
+                        'session' => $academy_session_id,
                         'holiday_title' => $params['title'],
                         'holiday_description' => $params['description'],
                         'start_date' => $newStartDate,
@@ -1759,12 +1761,13 @@ class Academy extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                $academy_session_id = $jwtData['active_session'];
                 if (!empty($params)) {
-                    if (!empty($params['session_id']) || !empty($params['teacher_id']) || !empty($params['section_id']) || isset($params['section_id']) || !empty($params['class_id']) || isset($params['subject_ids']) && is_array($params['subject_ids']) && !empty($params['subject_ids'])) {
+                    if (!empty($params['teacher_id']) || !empty($params['section_id']) || isset($params['section_id']) || !empty($params['class_id']) || isset($params['subject_ids']) && is_array($params['subject_ids']) && !empty($params['subject_ids'])) {
                         $result = false;
                         if ($this->AcademyModel->insertClassTeacher($params['section_id'], $params['class_id'], $params['teacher_id'], $branchID, $params['isClassTeacher'])) {
                             if (!empty($params['delete_subject']) && isset($params['delete_subject']) && is_array($params['delete_subject'])) {
-                                if ($this->AcademyModel->deleteassignedSubject($params['delete_subject'], $params['session_id'], $params['class_id'], $params['section_id'], $params['teacher_id'])) {
+                                if ($this->AcademyModel->deleteassignedSubject($params['delete_subject'], $academy_session_id, $params['class_id'], $params['section_id'], $params['teacher_id'])) {
                                 } else {
                                     http_response_code('200');
                                     $arr = array(
@@ -1778,7 +1781,7 @@ class Academy extends MY_Controller
                             }
                             foreach ($params['subject_ids'] as $assignment) {
                                 $data = array(
-                                    'session_id' => $params['session_id'],
+                                    'session_id' => $academy_session_id,
                                     'class_id' => $params['class_id'],
                                     'section_id' => $params['section_id'],
                                     'subject_id' => $assignment,
@@ -1836,14 +1839,15 @@ class Academy extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
-            $teacher = $this->input->get('teacher_id');
-            $class = $this->input->get('class_id');
-            $section = $this->input->get('section_id');
-            $session = $this->input->get('session_id');
+           
 
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $teacher = $this->input->get('teacher_id');
+                $class = $this->input->get('class_id');
+                $section = $this->input->get('section_id');
+                $session =  $jwtData['active_session'];
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
@@ -2163,24 +2167,8 @@ class Academy extends MY_Controller
                     );
                     if ($data = $this->CommonModel->data_insert('timegroups', $insert_array)) {
                         $insert_array['id'] = $data;
-                        // $assign = [];
-                        // foreach ($params['classes_id'] as $dt) {
-                        //     $insert = array(
-                        //         'fk_branchID' => $branchID,
-                        //         'fk_timegroupId' => $data,
-                        //         'fk_classId' => $dt
-                        //     );
-                        //     $assign[] = $this->CommonModel->data_insert('timegroup_assign', $insert);
-                        // }
-                        // if (count($params['classes_id']) == count($assign)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Time Group added Successfully");
-                        // } else {
-                        //     $this->CommonModel->data_remove('timegroup_assign', $insert_array, array('fk_timegroupId' => $params['id'], 'fk_branchID' => $branchID));
-                        //     $this->CommonModel->data_remove('timegroups', $insert_array, array('id' => $params['id'], 'fk_branchID' => $branchID));
-                        //     http_response_code('500');
-                        //     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                        // }
                     } else {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);

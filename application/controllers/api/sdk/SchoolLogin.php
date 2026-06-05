@@ -63,8 +63,11 @@ class SchoolLogin extends MY_Controller
     public function refreshToken()
     {
         $this->validateRequest('POST');
-        $params   = json_decode(file_get_contents('php://input'), true);
-        $refreshToken = isset($params['refreshToken']) ? $params['refreshToken'] : '';
+        $payload = $this->getJsonBody();
+            if ($payload === array()) {
+                $payload = (array) $this->input->post();
+            }
+        $refreshToken = isset($payload['refreshToken']) ? $payload['refreshToken'] : '';
         if ($refreshToken === '' || !is_string($refreshToken)) {
             echo json_encode(array('status' => 400, 'message' => 'Please enter refreshToken'));
             exit;

@@ -460,7 +460,6 @@ class Product extends CI_Controller
         int $receipt_id
     ): ?int {
         $voucher_id = null;
-
         try {
             $payment_type = trim((string)($postData['payment_type'] ?? 'Cash'));
             $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name($payment_type);
@@ -486,12 +485,34 @@ class Product extends CI_Controller
             $is_cash = strtolower($payment_type) === 'cash';
             $payment_ledger_id = $is_cash ? $cash_ledger_id : $bank_ledger_id;
 
-            $discount = (float)($postData['discount'] ?? 0);
-            $gross_total = (float)($postData['total_payable_amount'] ?? 0);
-            $net_total = round(max(0, $gross_total - $discount), 2);
+            $discount = round(max(0.0, (float) ($postData['discount'] ?? 0)), 2);
 
-            $received_amount_gross = (float)($postData['amount'] ?? 0);
-            $received_amount = round(max(0, $received_amount_gross - $discount), 2);
+            $computedGrossTotal = 0.0;
+            foreach ($product_data as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $price = (float) ($row['price'] ?? 0);
+                $qty = (float) ($row['quantity'] ?? 0);
+                if ($price <= 0 || $qty <= 0) {
+                    continue;
+                }
+                $computedGrossTotal += ($price * $qty);
+            }
+            $computedGrossTotal = round($computedGrossTotal, 2);
+
+            $totalPayableAmount = round(max(0.0, (float) ($postData['total_payable_amount'] ?? 0)), 2);
+            $net_total = $computedGrossTotal > 0
+                ? round(max(0.0, $computedGrossTotal - $discount), 2)
+                : $totalPayableAmount;
+
+            $received_amount = round(max(0.0, (float) ($payment_receipt['receipt_amount'] ?? 0)), 2);
+            if ($received_amount <= 0) {
+                $received_amount_raw = round(max(0.0, (float) ($postData['amount'] ?? 0)), 2);
+                $received_amount = ($discount > 0 && $received_amount_raw > $net_total)
+                    ? round(max(0.0, $received_amount_raw - $discount), 2)
+                    : $received_amount_raw;
+            }
 
             $due_amount = round($net_total - $received_amount, 2);
             if ($due_amount < 0) {

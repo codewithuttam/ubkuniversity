@@ -860,7 +860,7 @@ class FessStatement extends MY_Controller
                         'fk_emi_id' => 0
                     );
                     if ($fees_recipt_id = $this->FeesCollectionModel->PartiallyPaid($student_id, $payment_reciept, $recipt_id)) {
-                          //  Admission due collection
+                        //  Admission due collection
                         $this->createAdmissionDueAccountingVoucher(
                             (int) $branchID,
                             (int) $staffID,
@@ -1104,7 +1104,7 @@ class FessStatement extends MY_Controller
                             (array) $payment_reciept,
                             (int) $fees_recipt_id
                         );
-                        
+
 
 
                         http_response_code('200');
@@ -1529,33 +1529,87 @@ class FessStatement extends MY_Controller
         }
     }
 
-public function editEmiReceipt()
+    public function editEmiReceipt()
     {
-       $this->validateRequest('POST');
+        $this->validateRequest('POST');
         try {
-             $this->getJwtData();
-              $payload = $this->getJsonBody();
-               if ($payload === array()) {
-                  $payload = (array) $this->input->post();
-               }
-               if (empty($payload['admission_id']||$payload['receipt_amount'])) {
-                    http_response_code('400');
-                    echo json_encode(array('Status' => 'failed', 'message' => 'Admission ID or Receipt Amount is required'));
-                    exit;
-               }else{
+            $this->getJwtData();
+            $payload = $this->getJsonBody();
+            if ($payload === array()) {
+                $payload = (array) $this->input->post();
+            }
+            if (empty($payload['admission_id'] || $payload['receipt_amount'])) {
+                http_response_code('400');
+                echo json_encode(array('Status' => 'failed', 'message' => 'Admission ID or Receipt Amount is required'));
+                exit;
+            } else {
 
                 $this->FeesCollectionModel->editEmiReceipt($payload);
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'message' => 'Emi Receipt Updated Successfully');
                 echo json_encode($arr);
                 exit;
-               }
-        }catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
-        
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
     }
 
+    public function editPreviousDue()
+    {
+        $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
+            $payload = $this->getJsonBody();
+            if ($payload === array()) {
+                $payload = (array) $this->input->post();
+            }
+            if(empty($payload['student_id'] || empty($payload['previous_title']) || empty($payload['previous_due'])|| $payload['previous_due'] == 0)){
+                http_response_code('400');
+                echo json_encode(array('Status' => 'failed', 'message' => 'Student ID or Previous Due is required'));
+                exit;
+            }else{
+                if($this->FeesCollectionModel->editPreviousDue($payload))
+                {
+                    $this->response('200', 'Previous Due Updated Successfully');
+                }else{
+                    $this->response('400', 'Previous Due Updated Failed');
+                    }
+               
+            }
+            
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+    }
+    public function editFeesReceipt()
+    {
+        $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
+            $payload = $this->getJsonBody();
+            if ($payload === array()) {
+                $payload = (array) $this->input->post();
+            }
+            if (empty($payload['receipt_id'] || empty($payload['receipt_amount']) || $payload['receipt_amount'] == 0)) {
+                http_response_code('400');
+                echo json_encode(array('Status' => 'failed', 'message' => 'Receipt ID or Receipt Amount is required'));
+                exit;
+            } else {
+                $this->FeesCollectionModel->editFeesReceipt($payload);
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'message' => 'Fees Receipt Updated Successfully');
+                echo json_encode($arr);
+                exit;
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+    }
 }

@@ -941,7 +941,7 @@ class FeesCollectionModel extends CI_Model
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
           $this->db->join('admission_details', 'admission_details.student_id  = students.id');
-          $this->db->join('fee_receipt', 'fee_receipt.addmission_id = admission_details.id');
+          $this->db->join('fee_receipt', 'fee_receipt.addmission_id = admission_details.id', 'left');
           $this->db->where("admission_details.student_id ", $student_id);
           $this->db->where("student_session.session_id", $academy_session_id);
           $this->db->where("fee_receipt.academy_session_id", $academy_session_id);
@@ -1845,21 +1845,155 @@ class FeesCollectionModel extends CI_Model
                     $this->db->insert('admission_fees_details', $previous_due_data);
                }
                if ($this->db->update('admission_details', $admissionData, array('id' => $admission_id))) {
-                         $this->db->update('fee_receipt', $receiptData, array('id' => $receipt_id));
-                         $this->db->select('fk_transaction_id');
-                         $this->db->from('transaction_fee_collection');
-                         $this->db->where('receipt_id', $receipt_id);
-                         $query = $this->db->get();
-                         $result = $query->num_rows();
-                         if ($result == 1) {
-                              $transaction_id = $query->row_array()['fk_transaction_id'];
-                              $this->db->update('transactions', array('transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date), array('id' => $transaction_id));
-                         }
-                    
+                    $this->db->update('fee_receipt', $receiptData, array('id' => $receipt_id));
+                    $this->db->select('fk_transaction_id');
+                    $this->db->from('transaction_fee_collection');
+                    $this->db->where('receipt_id', $receipt_id);
+                    $query = $this->db->get();
+                    $result = $query->num_rows();
+                    if ($result == 1) {
+                         $transaction_id = $query->row_array()['fk_transaction_id'];
+                         $this->db->update('transactions', array('transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date), array('id' => $transaction_id));
+                    }
                } else {
                     return false;
                }
           } else {
+               return false;
+          }
+     }
+
+     public function editPreviousDue(array $payload): bool
+     {
+          $student_id = (int) ($payload['student_id'] ?? 0);
+          $previous_title = (string) ($payload['previous_title'] ?? '');
+          $due_amount = (float) ($payload['previous_due'] ?? 0);
+          $previous_due_date = (string) ($payload['previous_due_date'] ?? '');
+
+          if ($student_id <= 0 || $due_amount < 0 || trim($previous_due_date) === '') {
+               return false;
+          }
+
+          $exists = $this->db
+               ->select('id')
+               ->from('admission_details')
+               ->where('student_id', $student_id)
+               ->limit(1)
+               ->get()
+               ->num_rows() > 0;
+
+          if ($exists) {
+               return false;
+          }
+
+          $this->db->trans_begin();
+
+          try {
+               $admissionData = [
+                    'student_id' => $student_id,
+                    'due_amount' => $due_amount,
+                    'due_amount_payment_date' => $previous_due_date,
+                    'net_fees' => 0,
+                    'payment_status' => 'due',
+               ];
+
+               $insertedAdmission = $this->db->insert('admission_details', $admissionData);
+               $admissionDetailsId = (int) $this->db->insert_id();
+               if (!$insertedAdmission || $admissionDetailsId <= 0) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $previewDueData = [
+                    'fees_info' => $previous_title,
+                    'amount' => $due_amount,
+                    'fk_fees_id' => 0,
+                    'fk_admission_details_id' => $admissionDetailsId,
+               ];
+               $insertedDetails = $this->db->insert('admission_fees_details', $previewDueData);
+               if (!$insertedDetails || (int) $this->db->insert_id() <= 0) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               if ($this->db->trans_status() === false) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $this->db->trans_commit();
+               return true;
+          } catch (Throwable $throwable) {
+               $this->db->trans_rollback();
+               return false;
+          }
+     }
+     public function editFeesReceipt(array $payload): bool
+     {
+          $receipt_id = (int) ($payload['receipt_id'] ?? 0);
+          $receipt_amount = (float) ($payload['receipt_amount'] ?? 0);
+          $receipt_date = (string) ($payload['receipt_date'] ?? '');
+          $due_amount = (float) ($payload['due_amount'] ?? 0);
+          $fees_discount = (float) ($payload['fees_discount'] ?? 0);
+          $next_payment_date = (string) ($payload['next_payment_date'] ?? '');
+          if ($receipt_id <= 0 || $receipt_amount < 0 || trim($receipt_date) === '') {
+               return false;
+          }
+
+          if ($due_amount > 0 && trim($next_payment_date) === '') {
+               return false;
+          }
+
+          $receiptData = [
+               'receipt_amount' => $receipt_amount,
+               'receipt_date' => $receipt_date,
+               'fees_discount' => $fees_discount,
+          ];
+          if ($due_amount > 0) {
+               $receiptData['due_amount'] = $due_amount;
+               $receiptData['next_due_date'] = $next_payment_date;
+               $receiptData['payment_status'] = 'partially_paid';
+          }
+
+          $this->db->trans_begin();
+
+          try {
+               $updatedReceipt = $this->db->update('fee_receipt', $receiptData, ['id' => $receipt_id]);
+               if (!$updatedReceipt) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $transactionRow = $this->db
+                    ->select('fk_transaction_id')
+                    ->from('transaction_fee_collection')
+                    ->where('receipt_id', $receipt_id)
+                    ->limit(1)
+                    ->get()
+                    ->row_array();
+
+               $transactionId = is_array($transactionRow) ? (int) ($transactionRow['fk_transaction_id'] ?? 0) : 0;
+               if ($transactionId > 0) {
+                    $updatedTransaction = $this->db->update(
+                         'transactions',
+                         ['transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date],
+                         ['id' => $transactionId]
+                    );
+                    if (!$updatedTransaction) {
+                         $this->db->trans_rollback();
+                         return false;
+                    }
+               }
+
+               if ($this->db->trans_status() === false) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
+               $this->db->trans_commit();
+               return true;
+          } catch (Throwable $throwable) {
+               $this->db->trans_rollback();
                return false;
           }
      }
