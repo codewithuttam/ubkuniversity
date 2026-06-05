@@ -57,11 +57,11 @@ class Attendence extends CI_Controller
             $role = $this->input->get('role');
             $date = $this->input->get('date');
             $shift_id = $this->input->get('shift_id');
-            $session = $this->input->get('session_id');
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
+                $session = $jwtData['active_session'];
                 $this->AttendaceModel->getTotalRowsofstaff($branchID, $role);
                 $header = $this->input->request_headers();
                 if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRoleForMultiShift($branchID, $date, $role, $shift_id)) {
@@ -90,6 +90,7 @@ class Attendence extends CI_Controller
 
     public function stafflistforAttendence()
     {
+      //  echo 1111; exit;
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
@@ -97,11 +98,12 @@ class Attendence extends CI_Controller
         } else {
             $role = $this->input->get('role');
             $date = $this->input->get('date');
-            $session = $this->input->get('session_id');
+          
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
+                $session = $jwtData['active_session'];
                 $header = $this->input->request_headers();
                 if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRole($branchID, $date, $role)) {
                     $data['sunday'] = weekdaysoff($date, $branchID);

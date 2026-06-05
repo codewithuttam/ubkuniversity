@@ -689,9 +689,7 @@ class Product extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-
-
-                $academy_session_id = $this->input->get("session_id");
+                $academy_session_id = $jwtData['active_session'];
                 $class = $this->input->get("class");
                 $section = $this->input->get("section");
                 $student_id = $this->input->get("student_id");

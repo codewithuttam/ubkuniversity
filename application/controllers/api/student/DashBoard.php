@@ -4,7 +4,7 @@ if (!defined('BASEPATH')) {
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class DashBoard extends CI_Controller
+class DashBoard extends MY_Controller
 {
     public function __construct()
     {
@@ -15,13 +15,9 @@ class DashBoard extends CI_Controller
     }
     public function update_token()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+          $this->validateRequest('GET');
             try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->getJwtData();
                 $params   = json_decode(file_get_contents('php://input'), true);
                 $studentId = $jwtData['ID'];
                 if ($this->StudentAppModel->student_common_update('students', array('device_token' => $params['device_token']), array('id' => $studentId))) {
@@ -38,7 +34,7 @@ class DashBoard extends CI_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-        }
+        
     }
 }
 
