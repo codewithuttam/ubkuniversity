@@ -1780,7 +1780,6 @@ class FeesCollectionModel extends CI_Model
                               }
                          }
                     } elseif ($fine_type == 'daily') {
-                         // Daily fine calculation
                          $applicable_days = $days_difference - $setting['fine_start_after_nodays'] + 1;
                          if ($applicable_days > 0) {
                               $total_fine += $setting['fine_amount'] * $applicable_days;
@@ -1863,17 +1862,17 @@ class FeesCollectionModel extends CI_Model
           }
      }
 
-     public function editPreviousDue(array $payload): bool
+     public function editPreviousDue(array $payload,int $branchID,int $academy_session_id,string $receipt_number,string $role_type,int $staffID): bool
      {
           $student_id = (int) ($payload['student_id'] ?? 0);
           $previous_title = (string) ($payload['previous_title'] ?? '');
           $due_amount = (float) ($payload['previous_due'] ?? 0);
           $previous_due_date = (string) ($payload['previous_due_date'] ?? '');
 
-          if ($student_id <= 0 || $due_amount < 0 || trim($previous_due_date) === '') {
+          if ($student_id <= 0 || $due_amount <= 0 || trim($previous_due_date) === '') {
+             
                return false;
           }
-
           $exists = $this->db
                ->select('id')
                ->from('admission_details')
@@ -1883,12 +1882,11 @@ class FeesCollectionModel extends CI_Model
                ->num_rows() > 0;
 
           if ($exists) {
+                 
                return false;
           }
-
-          $this->db->trans_begin();
-
-          try {
+         $this->db->trans_begin();
+         try {
                $admissionData = [
                     'student_id' => $student_id,
                     'due_amount' => $due_amount,
@@ -1896,7 +1894,6 @@ class FeesCollectionModel extends CI_Model
                     'net_fees' => 0,
                     'payment_status' => 'due',
                ];
-
                $insertedAdmission = $this->db->insert('admission_details', $admissionData);
                $admissionDetailsId = (int) $this->db->insert_id();
                if (!$insertedAdmission || $admissionDetailsId <= 0) {
@@ -1915,8 +1912,30 @@ class FeesCollectionModel extends CI_Model
                     $this->db->trans_rollback();
                     return false;
                }
+               $feeReciptData=[
+                    'receipt_no'=>$receipt_number,
+                    'Fees_info'=>$previous_title,
+                    'receipt_amount' => 0,
+                    'total_payable_amount' => 0,
+                    'fees_discount'=>0,
+                    'due_amount' => $due_amount,
+                    'next_due_date' => $previous_due_date,
+                    'fk_branchID' => $branchID,
+                    'receipt_date' => date('Y-m-d'),
+                    'fk_student_id'=>$student_id,
+                    'payment_status'=>'due',
+                    'receipt_type'=>'Course_fees',
+                    'recived_by' => $staffID,
+                    'role_type' => $role_type,
+                    'payment_mode'=>'Cash',
+                    'addmission_id'=>$admissionDetailsId,
+                    'academy_session_id'=>$academy_session_id,
+                    'fk_emi_id' => 0
 
-               if ($this->db->trans_status() === false) {
+               ];
+              
+               $insertedReceipt = $this->db->insert('fee_receipt', $feeReciptData);
+               if (!$insertedReceipt || (int) $this->db->insert_id() <= 0) {
                     $this->db->trans_rollback();
                     return false;
                }

@@ -1561,25 +1561,34 @@ class FessStatement extends MY_Controller
     {
         $this->validateRequest('POST');
         try {
-            $this->getJwtData();
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+                $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                $role_type = 'Branch_manager';
+            } else {
+                $staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+                $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                $role_type = 'Employee';
+            }
+            $academy_session_id = $jwtData['active_session'];
+
             $payload = $this->getJsonBody();
             if ($payload === array()) {
                 $payload = (array) $this->input->post();
             }
-            if(empty($payload['student_id'] || empty($payload['previous_title']) || empty($payload['previous_due'])|| $payload['previous_due'] == 0)){
+            if (empty($payload['student_id'] || empty($payload['previous_title']) || empty($payload['previous_due']) || $payload['previous_due'] == 0)) {
                 http_response_code('400');
                 echo json_encode(array('Status' => 'failed', 'message' => 'Student ID or Previous Due is required'));
                 exit;
-            }else{
-                if($this->FeesCollectionModel->editPreviousDue($payload))
-                {
+            } else {
+
+                if ($this->FeesCollectionModel->editPreviousDue($payload, $branchID, $academy_session_id, receiptNumber($branchID), $role_type, $staffID)) {
                     $this->response('200', 'Previous Due Updated Successfully');
-                }else{
+                } else {
                     $this->response('400', 'Previous Due Updated Failed');
-                    }
-               
+                }
             }
-            
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
