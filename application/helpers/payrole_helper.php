@@ -26,7 +26,7 @@ class Payrole_helper
             $leaves_count = $attendanceData['leaves'];
             $payroll_allowances=0;
             $payroll_dedection=0;
-            $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+            $daysInMonth =  date('t', strtotime("$year-$month-01"));
             $user_details = $CI->HumanResourceModel->fetchstaffpayroll($staffID,$year,$month,$branchID);
             $net_amount = $user_details['net_amount'];
             if($dedection_total=$CI->HumanResourceModel->payroll_dedection($branchID,$staffID))
