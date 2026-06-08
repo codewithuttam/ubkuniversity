@@ -393,8 +393,6 @@ class HumanResourceModel extends CI_Model
         $result = $query->num_rows();
     
         if ($result == 0) {
-
-
         $this->db->select('setting_payroll_allowances_dedection.*,staff_payroll_allowances_dedection.amount as total_amount,staff_payroll.fk_staffID');
         $this->db->from('staff_payroll');
         $this->db->join('staff_payroll_allowances_dedection', 'staff_payroll_allowances_dedection.fk_staff_payroll_id = staff_payroll.id');
@@ -402,13 +400,7 @@ class HumanResourceModel extends CI_Model
         $this->db->where('staff_payroll.fk_staffID', $insert_array['staff_id']);
         $query = $this->db->get();
         $payroll_breakups = $query->result_array();
-    
-        //foreach()
-        // $payroll_breakup['month']=$months;
-        // $payroll_breakup['year']=$insert_array['year'];
-        //print_r($payroll_breakup);exit;
             if ($this->db->insert('staff_payslip', $insert_array)) {
-                //echo $this->db->last_query(); exit;
                 $insertedID = $this->db->insert_id();
                    foreach($payroll_breakups as $key=>$payroll_breakup)
                    {
@@ -447,7 +439,8 @@ class HumanResourceModel extends CI_Model
             
         
         }else{
-            echo 11; exit;
+            echo $this->db->trans_rollback(); 
+            return false;
         }
     }
 

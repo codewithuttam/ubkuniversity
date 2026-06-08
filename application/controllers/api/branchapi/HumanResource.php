@@ -1083,13 +1083,11 @@ class HumanResource extends CI_Controller
         string $payment_date,
         array $params,
         float $amount
-    ): ?int {
-        $voucher_id = null;
-
+    ): bool {
         try {
             $amount = round((float)$amount, 2);
             if ($amount <= 0) {
-                return null;
+                return false;
             }
 
             $payment_type = trim((string)($params['payment_type'] ?? 'Cash'));
@@ -1129,7 +1127,7 @@ class HumanResource extends CI_Controller
                 $narration .= ' - ' . $params['notes'];
             }
 
-            $voucher_id = $this->accountingservice->createVoucher([
+            $this->accountingservice->createVoucher([
                 'voucher_type' => 'Payment',
                 'date' => $payment_date,
                 'branch_id' => $branchID,
@@ -1157,7 +1155,7 @@ class HumanResource extends CI_Controller
             log_message('error', 'Accounting Service Error (Payroll): ' . $e->getMessage());
         }
 
-        return $voucher_id;
+        return true;
     }
     public function monthlyPayRolereport()
     {
