@@ -721,6 +721,67 @@ class TransportModel extends CI_Model
             return false;
         }
     }
+    public function addstoppageToRoute(int $route_id, array $add_stoppage, array $edit_stoppage, array $delete_stoppage): bool
+    {
+       if (empty($add_stoppage) && empty($edit_stoppage) && empty($delete_stoppage)) {
+            return true;
+       }
+
+       $this->db->trans_begin();
+
+       try {
+            foreach ($add_stoppage as $value) {
+                $data = array(
+                    'fk_route_id' => $route_id,
+                    'stop_name' => $value['name'],
+                    'pickup_time' => $value['pickTime'],
+                    'drop_time' => $value['drop_time']
+                );
+
+                if (!$this->db->insert('route_stoppage', $data)) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+            }
+
+            foreach ($edit_stoppage as $value) {
+                $updated = $this->db
+                    ->where('id', $value['id'])
+                    ->update('route_stoppage', array(
+                        'stop_name' => $value['name'],
+                        'pickup_time' => $value['pickTime'],
+                        'drop_time' => $value['drop_time']
+                    ));
+
+                if (!$updated) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+            }
+
+            if (!empty($delete_stoppage)) {
+                $deleted = $this->db
+                    ->where_in('id', $delete_stoppage)
+                    ->delete('route_stoppage');
+
+                if (!$deleted) {
+                    $this->db->trans_rollback();
+                    return false;
+                }
+            }
+
+            if ($this->db->trans_status() === false) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            $this->db->trans_commit();
+            return true;
+       } catch (Throwable $throwable) {
+            $this->db->trans_rollback();
+            return false;
+       }
+    }
     
 }
 ?>

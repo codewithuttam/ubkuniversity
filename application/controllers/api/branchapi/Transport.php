@@ -9,7 +9,7 @@ if (!defined('BASEPATH')) {
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Transport extends CI_Controller
+class Transport extends MY_Controller
 {
     public function __construct()
     {
@@ -1433,56 +1433,37 @@ class Transport extends CI_Controller
 
     public function addstoppageToRoute()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+        $this->validateRequest('POST');
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
+                 $this->getJwtData();
+               $params = $this->getJsonBody();
+                if ($params === array()) {
+                    $params = (array) $this->input->post();
                 }
-                $params   = $this->input->post();
                 $route_id = $params['route_id'];
                 if (empty($route_id)) {
-                    $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                    echo json_encode(array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD));
                 } else {
-                    $all_assign = false;
-                    //$this->TransportModel->deleteaddedStopage($route_id);
-                    foreach ($params['stoppage'] as $key => $stoppage) {
-                        $assign_route_stoppage = array(
-                            'fk_route_id' => $route_id,
-                            'stop_name' => $stoppage['name'],
-                            'pickup_time' => $stoppage['pickTime'],
-                            'drop_time' => $stoppage['drop_time'],
-                        );
-                        if ($this->CommonModel->data_insert('route_stoppage', $assign_route_stoppage)) {
-                            $all_assign = true;
-                        } else {
-                            $all_assign = false;
+                        $add_stoppage=$params['add_stoppage'];
+                        $edit_stoppage=$params['edit_stoppage'];
+                        $delete_stoppage=$params['delete_stoppage'];
+
+                        if($this->TransportModel->addstoppageToRoute($route_id,$add_stoppage,$edit_stoppage,$delete_stoppage)){
+                          $this->response(200, "Route stoppage added successfully");
                         }
-                    }
-                    if ($all_assign) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "data" => [$params]);
-                    } else {
-                        http_response_code('200');
-                        $arr = array('Status' => "Failed");
-                    }
+                        else{
+                           $this->response(400, "Route stoppage added failed");
+                        }
+                   
                 }
-                echo json_encode($arr);
-                exit;
+             
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
-        }
+        
     }
 
     public function getrouteStoppageData()

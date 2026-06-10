@@ -249,8 +249,12 @@ class FessStatement extends MY_Controller
                     $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
                 } else {
                     $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+                   
                     $session_end = $session_details[0]['end_date'];
+                    
                     $upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
+                    
+                    
                     $upcoming_feescount = count($upcoming_fees);
                     if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id)) {
                         $trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);

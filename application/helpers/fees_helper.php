@@ -130,6 +130,8 @@ class Feeshelper
 
 
                 $fees_master_data = $ci->FeesCollectionModel->getFeesMasterDetails($branchID, $class, $academy_session_id, $category_id);
+                //print_r($fees_master_data); exit;
+              
                 $fees_master_extraCurricular = $ci->FeesCollectionModel->extraCurricularFeesMasterDetails($branchID, $academy_session_id, $student_id);
                 if (count($fees_master_extraCurricular) > 0) {
                         $final_fees_master = array_merge($fees_master_data, $fees_master_extraCurricular);

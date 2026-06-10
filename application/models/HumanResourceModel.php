@@ -381,65 +381,91 @@ class HumanResourceModel extends CI_Model
 
     public function addtopayslip($insert_array, $expense_data, $transactionData, $months)
     {
-        $this->db->trans_start(); 
         $this->db->select('id');
         $this->db->from('staff_payslip');
         $this->db->where('status', 'paid');
-        $this->db->where('YEAR(payment_date)', $insert_array['year']);
-        $this->db->where('MONTH(payment_date)', $months);
+        $this->db->where('year', $insert_array['year']);
+        $this->db->where('month', $months);
         $this->db->where('staff_id', $insert_array['staff_id']);
         $this->db->where('fk_branchID', $insert_array['fk_branchID']);
         $query = $this->db->get();
-        $result = $query->num_rows();
-    
-        if ($result == 0) {
-        $this->db->select('setting_payroll_allowances_dedection.*,staff_payroll_allowances_dedection.amount as total_amount,staff_payroll.fk_staffID');
-        $this->db->from('staff_payroll');
-        $this->db->join('staff_payroll_allowances_dedection', 'staff_payroll_allowances_dedection.fk_staff_payroll_id = staff_payroll.id');
-        $this->db->join('setting_payroll_allowances_dedection', 'setting_payroll_allowances_dedection.id = staff_payroll_allowances_dedection.fk_allowances_dedection_id');
-        $this->db->where('staff_payroll.fk_staffID', $insert_array['staff_id']);
-        $query = $this->db->get();
-        $payroll_breakups = $query->result_array();
-            if ($this->db->insert('staff_payslip', $insert_array)) {
-                $insertedID = $this->db->insert_id();
-                   foreach($payroll_breakups as $key=>$payroll_breakup)
-                   {
-                        $payroll_breakup_arr= array(
-                        'title'=>$payroll_breakup['title'],
-                        'amount'=>$payroll_breakup['Amount'],
-                        'total_amount'=>$payroll_breakup['total_amount'],
-                        'amount_type'=>$payroll_breakup['amount_type'],
-                        'type'=>$payroll_breakup['type'],
-                        'staff_id'=>$payroll_breakup['fk_staffID'],
-                        'fk_staff_payslip_id'=>$insertedID
-                      );
-                      $this->db->insert('staff_payroll_breakup', $payroll_breakup_arr);
-                   }
-                    
-                if ($this->db->insert('expenses', $expense_data)) {
-                    $incomeID = $this->db->insert_id();
-                    if ($this->db->insert('transactions', $transactionData)) {
-                        $tansactionID = $this->db->insert_id();
-                        $payment_reciept = array(
-                            'fk_transaction_id' => $tansactionID,
-                            'fk_expense_id' => $incomeID,
-                            'expense_voucher_id' => 1,
-                        );
-                        if ($this->db->insert('transaction_expense', $payment_reciept)) {
-                            $this->db->trans_commit(); 
-                            return $insertedID; 
-                        } else {
-                            $this->db->trans_rollback(); 
-                            return false;
-                        }
-                    }
-                    
+        $alreadyPaid = $query->num_rows() > 0;
+
+        if ($alreadyPaid) {
+            return false;
+        }
+
+        $payroll_breakups = $this->db
+            ->select('setting_payroll_allowances_dedection.*,staff_payroll_allowances_dedection.amount as total_amount,staff_payroll.fk_staffID')
+            ->from('staff_payroll')
+            ->join('staff_payroll_allowances_dedection', 'staff_payroll_allowances_dedection.fk_staff_payroll_id = staff_payroll.id')
+            ->join('setting_payroll_allowances_dedection', 'setting_payroll_allowances_dedection.id = staff_payroll_allowances_dedection.fk_allowances_dedection_id')
+            ->where('staff_payroll.fk_staffID', $insert_array['staff_id'])
+            ->get()
+            ->result_array();
+
+        $this->db->trans_begin();
+
+        try {
+            $insertedPayslip = $this->db->insert('staff_payslip', $insert_array);
+            $insertedID = (int) $this->db->insert_id();
+            if (!$insertedPayslip || $insertedID <= 0) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            foreach ($payroll_breakups as $payroll_breakup) {
+                $payroll_breakup_arr = array(
+                    'title' => $payroll_breakup['title'],
+                    'amount' => $payroll_breakup['Amount'],
+                    'total_amount' => $payroll_breakup['total_amount'],
+                    'amount_type' => $payroll_breakup['amount_type'],
+                    'type' => $payroll_breakup['type'],
+                    'staff_id' => $payroll_breakup['fk_staffID'],
+                    'fk_staff_payslip_id' => $insertedID,
+                );
+
+                if (!$this->db->insert('staff_payroll_breakup', $payroll_breakup_arr)) {
+                    $this->db->trans_rollback();
+                    return false;
                 }
             }
-            
-        
-        }else{
-            echo $this->db->trans_rollback(); 
+
+            $insertedExpense = $this->db->insert('expenses', $expense_data);
+            $incomeID = (int) $this->db->insert_id();
+            if (!$insertedExpense || $incomeID <= 0) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            $insertedTransaction = $this->db->insert('transactions', $transactionData);
+            $tansactionID = (int) $this->db->insert_id();
+            if (!$insertedTransaction || $tansactionID <= 0) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            $payment_reciept = array(
+                'fk_transaction_id' => $tansactionID,
+                'fk_expense_id' => $incomeID,
+                'expense_voucher_id' => 1,
+            );
+
+            if (!$this->db->insert('transaction_expense', $payment_reciept)) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            if ($this->db->trans_status() === false) {
+                $this->db->trans_rollback();
+                return false;
+            }
+
+            $this->db->trans_commit();
+            return $insertedID;
+        } catch (Throwable $throwable) {
+          // echo $throwable->getMessage(); exit;
+            $this->db->trans_rollback();
             return false;
         }
     }
