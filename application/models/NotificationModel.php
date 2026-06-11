@@ -400,7 +400,6 @@ class NotificationModel extends CI_Model
         $this->db->select('students.device_token');
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->where('students.created_by', $branchID);
-        $this->db->where('students.device_token!=', '');
         $this->db->from('students');
         $query = $this->db->get();
         return $ids = array_column($query->result_array(), 'device_token');
@@ -411,7 +410,6 @@ class NotificationModel extends CI_Model
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->where('students.created_by', $branchID);
         $this->db->where_in('students.id', $stduentids);
-        $this->db->where('students.device_token!=', '');
         $this->db->from('students');
         $query = $this->db->get();
         return $query->result_array();
