@@ -407,14 +407,14 @@ class NotificationModel extends CI_Model
     }
     public function getpushNotificationByStudentIds($branchID, $stduentids)
     {
-        $this->db->select('students.device_token');
+        $this->db->select('students.device_token,students.guardian_phone');
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->where('students.created_by', $branchID);
         $this->db->where_in('students.id', $stduentids);
         $this->db->where('students.device_token!=', '');
         $this->db->from('students');
         $query = $this->db->get();
-        return $ids = array_column($query->result_array(), 'device_token');
+        return $query->result_array();
     }
     public function getStudentPhoneNo($branchID, $stduentids)
     {
@@ -429,16 +429,15 @@ class NotificationModel extends CI_Model
     public function getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids)
     {
         $this->db->distinct();
-        $this->db->select('students.device_token');
+        $this->db->select('students.device_token,students.guardian_phone');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->where('students.created_by', $branchID);
         $this->db->where_in('student_session.section_id', $section_ids);
         $this->db->where('student_session.class_id', $class_id);
-        $this->db->where('students.device_token!=', '');
         $this->db->from('students');
         $query = $this->db->get();
-        return  array_column($query->result_array(), 'device_token');
+        return $query->result_array();
     }
     public function getPhoneNoClassSection($branchID, $class_id, $section_ids)
     {

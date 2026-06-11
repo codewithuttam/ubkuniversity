@@ -11,6 +11,13 @@ require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Message extends CI_Controller
 {
+    private const BHASHSMS_BASE_URL = 'http://bhashsms.com/api/sendmsgutil.php';
+    private const BHASHSMS_USER = 'kolkatainterbwa';
+    private const BHASHSMS_PASS = '123456';
+    private const BHASHSMS_SENDER = 'BUZWAP';
+    private const BHASHSMS_PRIORITY = 'wa';
+    private const BHASHSMS_STYPE = 'normal';
+
     public function __construct()
     {
         parent::__construct();
@@ -55,11 +62,17 @@ class Message extends CI_Controller
                         if ($notificationID = $this->CommonModel->data_insert('messages', $notficationData)) {
                             $status = true;
                             if ($params['is_individual'] == "1" && array_key_exists('student_ids', $params)) {
-                                $student_token = $this->NotificationModel->getpushNotificationByStudentIds($branchID, $params['student_ids']);
-
-                                if (count($student_token) > 0) {
-                                    pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
+                                
+                                $student_data = $this->NotificationModel->getpushNotificationByStudentIds($branchID, $params['student_ids']);
+                                $student_token = array_column($student_data, 'device_token');
+                                $student_phone = array_column($student_data, 'guardian_phone');
+                                if($branchID=='17990'){
+                                    $this->sendBhashSmsWhatsappMessage($student_phone, $message);
                                 }
+                                if (count($student_token) > 0) {
+                                    pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
+                                }
+
 
                                 foreach ($params['student_ids'] as $val) {
                                     $roledata = array(
@@ -75,7 +88,7 @@ class Message extends CI_Controller
                                 if (count($params['staff_ids']) > 0) {
                                     $staff_token = $this->NotificationModel->pushNotificationByStaffIds($branchID, $params['staff_ids']);
                                     if (count($staff_token) > 0) {
-                                        pushnotificationCommunication($title, $message, $staff_token, 'NoticeBoard', $branchID);
+                                        pushnotificationCommunicationNew($title, $message, $staff_token, 'NoticeBoard', $branchID);
                                     }
                                 }
                                 foreach ($params['staff_ids'] as $val) {
@@ -91,11 +104,14 @@ class Message extends CI_Controller
 
                                 $class_id = $params['classArr'][0]['class_id'];
                                 $section_ids = $params['classArr'][0]['section_ids'];
-
-
-                                $student_token = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids);
+                                $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids);  
+                                $student_token = array_column($student_data, 'device_token');
+                                $student_phone = array_column($student_data, 'guardian_phone');
+                                if($branchID=='17990'){
+                                    $this->sendBhashSmsWhatsappMessage($student_phone, $message);
+                                }
                                 if (count($student_token) > 0) {
-                                    pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
+                                    pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
                                 }
 
 
@@ -137,6 +153,65 @@ class Message extends CI_Controller
             echo json_encode($arr);
         }
     }
+
+    private function sendBhashSmsWhatsappMessage(array $studentPhone, string $message): void
+    {
+        $phones = $this->normalizePhoneList($studentPhone);
+        if ($phones === '' || trim($message) === '') {
+            return;
+        }
+
+        $query = http_build_query([
+            'user' => self::BHASHSMS_USER,
+            'pass' => self::BHASHSMS_PASS,
+            'sender' => self::BHASHSMS_SENDER,
+            'phone' => $phones,
+            'text' => $message,
+            'priority' => self::BHASHSMS_PRIORITY,
+            'stype' => self::BHASHSMS_STYPE,
+        ]);
+
+        $url = self::BHASHSMS_BASE_URL . '?' . $query;
+        $curl = curl_init();
+        if ($curl === false) {
+            log_message('error', 'BhashSMS init failed.');
+            return;
+        }
+
+        curl_setopt_array($curl, [
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_CONNECTTIMEOUT => 5,
+        ]);
+
+        $response = curl_exec($curl);
+        $curlError = curl_error($curl);
+        curl_close($curl);
+
+        if ($response === false) {
+            log_message('error', 'BhashSMS request failed: ' . $curlError);
+        }
+    }
+
+    private function normalizePhoneList(array $studentPhone): string
+    {
+        $phones = [];
+
+        foreach ($studentPhone as $phone) {
+            $digits = preg_replace('/\D+/', '', (string) $phone);
+            if ($digits === null || $digits === '') {
+                continue;
+            }
+
+            $phones[] = $digits;
+        }
+
+        $phones = array_values(array_unique($phones));
+
+        return implode(',', $phones);
+    }
+
     public function Whatsapp()
     {
         $method = $this->input->server('REQUEST_METHOD');
