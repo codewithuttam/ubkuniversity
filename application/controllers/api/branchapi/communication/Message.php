@@ -67,7 +67,7 @@ class Message extends CI_Controller
                                 $student_token = array_column($student_data, 'device_token');
                                 $student_phone = array_column($student_data, 'guardian_phone');
                                 if($branchID=='17990'){
-                                    print_r($student_phone);exit;
+                                    //print_r($student_phone);exit;
                                     $this->sendBhashSmsWhatsappMessage($student_phone, $message);
                                 }
                                 if (count($student_token) > 0) {
