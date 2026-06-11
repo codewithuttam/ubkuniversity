@@ -79,19 +79,19 @@ $active_group = 'default';
 $query_builder = TRUE;
 
 // Default values based on ENVIRONMENT
-// if (ENVIRONMENT === 'production') {
+if (ENVIRONMENT === 'production') {
     $db_hostname = 'erp-mysql';
     $db_username = 'root';
     $db_password = 'kbu@2026!!#';
     $db_database = 'ubk_admin_db';
     $db_port = 3306;
-// } else {
-//     $db_hostname = '127.0.0.1';
-//     $db_username = 'root';
-//     $db_password = 'admin@123';
-//     $db_database = 'ubk_admin_db';
-//     $db_port = 3306;
-// }
+} else {
+    $db_hostname = '127.0.0.1';
+    $db_username = 'root';
+    $db_password = 'admin@123';
+    $db_database = 'ubk_admin_db';
+    $db_port = 3306;
+}
 
 // Override with .env variables if available
 // $db_hostname = getenv('DB_HOSTNAME') ?: (isset($_ENV['DB_HOSTNAME']) ? $_ENV['DB_HOSTNAME'] : (isset($_SERVER['DB_HOSTNAME']) ? $_SERVER['DB_HOSTNAME'] : $db_hostname));
