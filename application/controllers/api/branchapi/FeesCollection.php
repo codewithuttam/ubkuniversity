@@ -534,84 +534,91 @@ class FeesCollection extends MY_Controller
     //-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_FEES DISCOUNT-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-//
     public function addfeesdiscount()
     {
+        $responseCode = null;
+        $responseBody = null;
+
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            $responseBody = array('status' => 400, 'message' => BAD_REQUEST);
         } else {
             $header = $this->input->request_headers();
             $params = $this->input->post();
             $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
             if ($auth === '') {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                return;
-            }
-            $name_raw = isset($params['name']) ? $params['name'] : '';
-            $code_raw = isset($params['code']) ? $params['code'] : '';
-            $amount_raw = isset($params['amount']) ? $params['amount'] : null;
-            $session_raw = isset($params['session_id']) ? $params['session_id'] : 0;
-            $name = is_string($name_raw) ? trim($name_raw) : '';
-            if (strlen($name) > 100) {
-                $name = substr($name, 0, 100);
-            }
-            $code = is_string($code_raw) ? trim($code_raw) : '';
-            if (strlen($code) > 32) {
-                $code = substr($code, 0, 32);
-            }
-            if ($code !== '' && !preg_match('/^[A-Za-z0-9_-]+$/', $code)) {
-                http_response_code('400');
-                echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => "invalid code"));
-                return;
-            }
-            $amount = is_numeric($amount_raw) ? floatval($amount_raw) : -1;
-            if ($amount < 0) {
-                $amount = -1;
-            }
-            $session_id = is_numeric($session_raw) ? intval($session_raw) : 0;
-            $description_raw = isset($params['description']) ? $params['description'] : '';
-            $description = is_string($description_raw) ? trim($description_raw) : '';
-            if (strlen($description) > 2000) {
-                $description = substr($description, 0, 2000);
-            }
-            if ($name === '' || $amount < 0 || $code === '') {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                $responseCode = 401;
+                $responseBody = array("status" => false, "message" => "Authorization header missing");
             } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($auth);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
-                    } else {
-                        $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                $name_raw = isset($params['name']) ? $params['name'] : '';
+                $code_raw = isset($params['code']) ? $params['code'] : '';
+                $amount_raw = isset($params['amount']) ? $params['amount'] : null;
+                $session_raw = isset($params['session_id']) ? $params['session_id'] : 0;
+                $name = is_string($name_raw) ? trim($name_raw) : '';
+                if (strlen($name) > 100) {
+                    $name = substr($name, 0, 100);
+                }
+                $code = is_string($code_raw) ? trim($code_raw) : '';
+                if (strlen($code) > 32) {
+                    $code = substr($code, 0, 32);
+                }
+                $amount = is_numeric($amount_raw) ? floatval($amount_raw) : -1;
+                if ($amount < 0) {
+                    $amount = -1;
+                }
+                $session_id = is_numeric($session_raw) ? intval($session_raw) : 0;
+                $description_raw = isset($params['description']) ? $params['description'] : '';
+                $description = is_string($description_raw) ? trim($description_raw) : '';
+                if (strlen($description) > 2000) {
+                    $description = substr($description, 0, 2000);
+                }
+
+                if ($code !== '' && !preg_match('/^[A-Za-z0-9_-]+$/', $code)) {
+                    $responseCode = 400;
+                    $responseBody = array('Status' => "Failed", 'data' => [], "msg" => "invalid code");
+                } elseif ($name === '' || $amount < 0 || $code === '') {
+                    $responseBody = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                } else {
+                    try {
+                        $jwtData = $this->objOfJwt->DecodeToken($auth);
+                        if ($jwtData['role'] == 'school') {
+                            $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+                        } else {
+                            $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                        }
+
+                        if ($branchID <= 0) {
+                            $responseCode = 400;
+                            $responseBody = array("status" => false, "message" => "invalid branch id");
+                        } else {
+                            $insert_array = array(
+                                'name' => $name,
+                                'code' => $code,
+                                'description' => $description,
+                                'amount' => $amount,
+                                'is_active' => 'yes',
+                                'session_id' => $session_id,
+                                'fk_branchID' => $branchID
+                            );
+                            if ($data = $this->CommonModel->data_insert('fees_discounts', $insert_array)) {
+                                $insert_array['id'] = $data;
+                                $responseCode = 200;
+                                $responseBody = array('Status' => "Success", 'data' => $insert_array, "msg" => "Fees discount added Successfully");
+                            } else {
+                                $responseBody = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                            }
+                        }
+                    } catch (Exception $e) {
+                        $responseCode = 401;
+                        $responseBody = array("status" => false, "message" => $e->getMessage());
                     }
-                    if ($branchID <= 0) {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "invalid branch id"));
-                        return;
-                    }
-                    $insert_array = array(
-                        'name' => $name,
-                        'code' => $code,
-                        'description' => $description,
-                        'amount' => $amount,
-                        'is_active' => 'yes',
-                        'session_id' => $session_id,
-                        'fk_branchID' => $branchID
-                    );
-                    if ($data = $this->CommonModel->data_insert('fees_discounts', $insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Fees discount added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
                 }
             }
-            echo json_encode($arr);
         }
+
+        if ($responseCode !== null) {
+            http_response_code($responseCode);
+        }
+        echo json_encode($responseBody);
+        return;
     }
     public function editfeesdiscount()
     {

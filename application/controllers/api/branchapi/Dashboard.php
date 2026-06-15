@@ -27,14 +27,14 @@ class Dashboard extends MY_Controller
          $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
             if ($auth === '') {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                exit;
+                return;
             }
             try {
                 $data = array();
@@ -75,7 +75,7 @@ class Dashboard extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -103,7 +103,7 @@ class Dashboard extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("Status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -115,7 +115,7 @@ class Dashboard extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -154,14 +154,14 @@ class Dashboard extends MY_Controller
                         }
                     }
                     echo json_encode($graphData);
-                    exit;
+                    return;
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -171,14 +171,14 @@ class Dashboard extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
             if ($auth === '') {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                exit;
+                return;
             }
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($auth);
@@ -191,7 +191,7 @@ class Dashboard extends MY_Controller
                 if ($branch_id <= 0) {
                     http_response_code('400');
                     echo json_encode(array("status" => false, "message" => "invalid branch id"));
-                    exit;
+                    return;
                 }
                 $active_session_raw = $this->input->get('session_id');
                 $active_session = is_numeric($active_session_raw) ? intval($active_session_raw) : 0;
@@ -213,7 +213,7 @@ class Dashboard extends MY_Controller
                             }
                         }
                         echo json_encode($donutChart);
-                        exit;
+                        return;
                     } else {
                         http_response_code('200');
                         $arr = array("labels" => [], "datasets" => []);
@@ -226,7 +226,7 @@ class Dashboard extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -242,7 +242,7 @@ class Dashboard extends MY_Controller
             if ($auth === '') {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                exit;
+                return;
             }
             try {
                 $data = array();
@@ -264,7 +264,7 @@ class Dashboard extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

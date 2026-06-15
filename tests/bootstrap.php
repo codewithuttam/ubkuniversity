@@ -136,5 +136,15 @@ if (!class_exists('MY_Controller', false)) {
             $decoded = json_decode($raw, true);
             return is_array($decoded) ? $decoded : [];
         }
+
+        public function response(int $code, string $message, array $data = []): void
+        {
+            http_response_code($code);
+            echo json_encode([
+                'Status' => $code === 200 ? 'Success' : 'Failed',
+                'data' => $data,
+                'msg' => $message,
+            ]);
+        }
     }
 }
