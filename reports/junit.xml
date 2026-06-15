@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites>
+<<<<<<< HEAD
   <testsuite name="" tests="700" assertions="1264" errors="0" warnings="0" failures="0" skipped="0" time="1.559772">
     <testsuite name="ERP Test Suite" tests="700" assertions="1264" errors="0" warnings="0" failures="0" skipped="0" time="1.559772">
       <testsuite name="FeesCollectionAddFeesTypeTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\FeesCollectionAddFeesTypeTest.php" tests="5" assertions="21" errors="0" warnings="0" failures="0" skipped="0" time="0.030130">
@@ -881,5 +882,23 @@
         <testcase name="testFeesGroupTableRejectsInvalidPage" class="FeesCollectionTest" classname="FeesCollectionTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Controllers\api\branchapi\FeesCollectionTest.php" line="230" assertions="3" time="0.003239"/>
       </testsuite>
     </testsuite>
+=======
+  <testsuite name="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" tests="15" assertions="532" errors="0" warnings="0" failures="0" skipped="0" time="0.286907">
+    <testcase name="testGeneratePayslipEmptyData" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="879" assertions="2" time="0.054314"/>
+    <testcase name="testCreateStaffPayrollAccountingVoucherBranches" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="739" assertions="5" time="0.122842"/>
+    <testcase name="testConstruct" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="517" assertions="2" time="0.014569"/>
+    <testcase name="testGeneratePayslipDatabaseException" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="850" assertions="2" time="0.001051"/>
+    <testcase name="testEndpointMatrixCoversAllPublicMethods" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="524" assertions="500" time="0.069575"/>
+    <testcase name="testGeneratePayslipSuccessResponseShape" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="778" assertions="3" time="0.001692"/>
+    <testcase name="testGeneratePayslipValidationFailure" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="810" assertions="2" time="0.000889"/>
+    <testcase name="testGeneratePayslipInvalidMethod" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="825" assertions="1" time="0.000856"/>
+    <testcase name="testGeneratePayslipUnauthorized" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="835" assertions="2" time="0.000875"/>
+    <testcase name="testPayslipSuccess" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="908" assertions="5" time="0.000968"/>
+    <testcase name="testPayslipValidationFailure" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="931" assertions="1" time="0.003307"/>
+    <testcase name="testPayslipInvalidMethod" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="949" assertions="1" time="0.000742"/>
+    <testcase name="testPayslipUnauthorized" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="959" assertions="2" time="0.004383"/>
+    <testcase name="testPayslipDatabaseException" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="974" assertions="2" time="0.002832"/>
+    <testcase name="testPayslipEmptyData" class="HumanResourceTest" classname="HumanResourceTest" file="C:\xampp\htdocs\ubkerp_multi_db\tests\Controllers\api\branchapi\HumanResourceTest.php" line="990" assertions="2" time="0.008013"/>
+>>>>>>> 573f1ecd8b3bf19d2ae660bf3df7313e482829ef
   </testsuite>
 </testsuites>
