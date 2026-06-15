@@ -26,6 +26,23 @@ class Library extends CI_Controller
         $this->load->model('BranchModel');
         $this->load->helper('notification_helper');
     }
+
+    protected function getRawInput(): string
+    {
+        $raw = file_get_contents('php://input');
+        return is_string($raw) ? $raw : '';
+    }
+
+    protected function getJsonInput(): array
+    {
+        $raw = $this->getRawInput();
+        if (trim($raw) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
+    }
     /*------------------------------------------TESTED OK---------------------------------------------**/
     public function addBook()
     {
@@ -79,7 +96,7 @@ class Library extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -176,7 +193,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -227,7 +244,7 @@ class Library extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -257,14 +274,14 @@ class Library extends CI_Controller
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $data,"msg" => "books data");
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -326,7 +343,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -355,7 +372,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -399,7 +416,7 @@ class Library extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -434,7 +451,7 @@ class Library extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -467,7 +484,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -528,7 +545,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -557,7 +574,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -589,7 +606,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -648,7 +665,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -675,21 +692,21 @@ class Library extends CI_Controller
                     if ($data = $this->LibraryModel->studentlistforlibrary($branchID, $libraryID)) {
                         http_response_code('200');
                         echo  json_encode($data);
-                        exit;
+                        return;
                     } else {
                         http_response_code('200');
                         echo  json_encode([]);
-                        exit;
+                        return;
                     }
                 } else {
                     http_response_code('200');
                     echo  json_encode([]);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -735,7 +752,7 @@ class Library extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -772,7 +789,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -803,16 +820,16 @@ class Library extends CI_Controller
                 if ($data = $this->LibraryModel->libraryBooklist($branchID, $book, $catID, $subID, $classID, $mermber_id, $assignedBookIds)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     echo json_encode([]);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -823,10 +840,10 @@ class Library extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
-            $post_data   = json_decode(file_get_contents('php://input'), true);
-            $params = $post_data['arg'];
+            $post_data = $this->getJsonInput();
+            $params = (array) ($post_data['arg'] ?? []);
             //print_r($params);exit;
             $header = $this->input->request_headers();
             if (!empty($params)) {
@@ -899,11 +916,11 @@ class Library extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
         }
@@ -917,11 +934,14 @@ class Library extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $post_data   = json_decode(file_get_contents('php://input'), true);
-            $params = $post_data['arg'];
+            $post_data = $this->getJsonInput();
+            $params = (array) ($post_data['arg'] ?? []);
 
             $header = $this->input->request_headers();
-            $books = json_decode($params['books'], true);
+            $books = json_decode((string) ($params['books'] ?? '[]'), true);
+            if (!is_array($books)) {
+                $books = [];
+            }
             $total_books = count($books);
             if (!empty($params)) {
                 try {
@@ -1040,7 +1060,7 @@ class Library extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1206,7 +1226,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1219,8 +1239,8 @@ class Library extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $studentID = $params['id'];
+            $params = $this->getJsonInput();
+            $studentID = $params['id'] ?? null;
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -1260,7 +1280,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1315,7 +1335,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1327,7 +1347,7 @@ class Library extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonInput();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1347,7 +1367,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1359,7 +1379,7 @@ class Library extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonInput();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1379,7 +1399,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1418,7 +1438,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1457,7 +1477,7 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1467,8 +1487,9 @@ class Library extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
+            $arr = [];
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1484,7 +1505,7 @@ class Library extends CI_Controller
                 if ($student_data = $this->LibraryModel->memberDropdown($branchID, $class_id, $section_id)) {
                     http_response_code('200');
                     echo json_encode($student_data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "Failed", "data" => []);
@@ -1492,8 +1513,9 @@ class Library extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
+            echo json_encode($arr);
         }
     }
 }

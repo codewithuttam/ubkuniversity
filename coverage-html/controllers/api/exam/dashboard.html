@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\exam</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../../../_css/bootstrap.min.css?v=9.2.32" rel="stylesheet" type="text/css">
+  <link href="../../../_css/nv.d3.min.css?v=9.2.32" rel="stylesheet" type="text/css">
+  <link href="../../../_css/style.css?v=9.2.32" rel="stylesheet" type="text/css">
+  <link href="../../../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../../../index.html">E:\xampp\htdocs\easy_erp_multi_jwt\application</a></li>
+         <li class="breadcrumb-item"><a href="../../index.html">controllers</a></li>
+         <li class="breadcrumb-item"><a href="../index.html">api</a></li>
+         <li class="breadcrumb-item"><a href="index.html">exam</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Assesment.php.html#9">Assesment</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#8">Exam</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#8">Mark</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#9">Observation</a></td><td class="text-right">0%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Exam.php.html#8">Exam</a></td><td class="text-right">170156</td></tr>
+       <tr><td><a href="Mark.php.html#8">Mark</a></td><td class="text-right">26406</td></tr>
+       <tr><td><a href="Observation.php.html#9">Observation</a></td><td class="text-right">6480</td></tr>
+       <tr><td><a href="Assesment.php.html#9">Assesment</a></td><td class="text-right">4032</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Assesment.php.html#11"><abbr title="Assesment::__construct">__construct</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#18"><abbr title="Assesment::addAssesment">addAssesment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#78"><abbr title="Assesment::cloneAssesment">cloneAssesment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#130"><abbr title="Assesment::editAssesment">editAssesment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#217"><abbr title="Assesment::getAssesmentTable">getAssesmentTable</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#258"><abbr title="Assesment::getAssesmentDatabyID">getAssesmentDatabyID</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#307"><abbr title="Assesment::getAssesmentDropDown">getAssesmentDropDown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#343"><abbr title="Assesment::deleteAssesment">deleteAssesment</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Assesment.php.html#372"><abbr title="Assesment::assesmentDropdown">assesmentDropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#10"><abbr title="Exam::__construct">__construct</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#22"><abbr title="Exam::addExamSchedule">addExamSchedule</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#100"><abbr title="Exam::editExamSchedule">editExamSchedule</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#125"><abbr title="Exam::examlist">examlist</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#194"><abbr title="Exam::getExamData">getExamData</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#227"><abbr title="Exam::deleteexam">deleteexam</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#251"><abbr title="Exam::classdropdown">classdropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#290"><abbr title="Exam::examdropdown">examdropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#323"><abbr title="Exam::examGroupdropdown">examGroupdropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#361"><abbr title="Exam::examdropdownInstraction">examdropdownInstraction</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#394"><abbr title="Exam::addexamMarks">addexamMarks</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#443"><abbr title="Exam::assignCoscholasticMarks">assignCoscholasticMarks</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#484"><abbr title="Exam::getExamTypeBYExamId">getExamTypeBYExamId</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#513"><abbr title="Exam::getstudentlistforExam">getstudentlistforExam</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#626"><abbr title="Exam::getstudentlistforExam_backup">getstudentlistforExam_backup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#729"><abbr title="Exam::getstudentlistforCoscholastic">getstudentlistforCoscholastic</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#768"><abbr title="Exam::getAdmitCard">getAdmitCard</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#824"><abbr title="Exam::addGrade">addGrade</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#866"><abbr title="Exam::addGradeCoScholastic">addGradeCoScholastic</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#907"><abbr title="Exam::editGrade">editGrade</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#950"><abbr title="Exam::editGradeCoScholastic">editGradeCoScholastic</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#993"><abbr title="Exam::getGradeDatabyID">getGradeDatabyID</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1025"><abbr title="Exam::getCoScholasticGradeDatabyID">getCoScholasticGradeDatabyID</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1058"><abbr title="Exam::deleteGrade">deleteGrade</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1082"><abbr title="Exam::deleteGradeCoScholastic">deleteGradeCoScholastic</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1107"><abbr title="Exam::gradeDropdown">gradeDropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1138"><abbr title="Exam::gradeDropdownCoScholastic">gradeDropdownCoScholastic</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1170"><abbr title="Exam::getgradeTable">getgradeTable</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1195"><abbr title="Exam::getgradeTableCoScholastic">getgradeTableCoScholastic</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1224"><abbr title="Exam::addExamType">addExamType</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1265"><abbr title="Exam::getExamtypeTable">getExamtypeTable</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1290"><abbr title="Exam::editExamtype">editExamtype</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1325"><abbr title="Exam::deleteExamType">deleteExamType</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1350"><abbr title="Exam::getExamTypeDropdown">getExamTypeDropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1380"><abbr title="Exam::getExamtypebyID">getExamtypebyID</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1410"><abbr title="Exam::genratemarksheet">genratemarksheet</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1449"><abbr title="Exam::getClassforAssignMarksSheetType">getClassforAssignMarksSheetType</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1474"><abbr title="Exam::assign_marksheetClass">assign_marksheetClass</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1516"><abbr title="Exam::ClassforAssignMarksSheetType">ClassforAssignMarksSheetType</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1543"><abbr title="Exam::updateExamInstraction">updateExamInstraction</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1583"><abbr title="Exam::getExamInstraction">getExamInstraction</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1622"><abbr title="Exam::upload_signature">upload_signature</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1677"><abbr title="Exam::addExamSetting">addExamSetting</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1740"><abbr title="Exam::getExamSettingTable">getExamSettingTable</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1810"><abbr title="Exam::templeteDetails">templeteDetails</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1850"><abbr title="Exam::studentExamRemarks">studentExamRemarks</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1907"><abbr title="Exam::addExamgroup">addExamgroup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1940"><abbr title="Exam::getExamGrouplist">getExamGrouplist</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#1978"><abbr title="Exam::examSlUpdate">examSlUpdate</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2009"><abbr title="Exam::examSubjectGroup">examSubjectGroup</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2040"><abbr title="Exam::examisMainadditional">examisMainadditional</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2071"><abbr title="Exam::addClassRoom">addClassRoom</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2106"><abbr title="Exam::editClassRoom">editClassRoom</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2137"><abbr title="Exam::listClassRoom">listClassRoom</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2162"><abbr title="Exam::listClassRoomById">listClassRoomById</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2197"><abbr title="Exam::removeClassRoom">removeClassRoom</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2225"><abbr title="Exam::assignClassRoom">assignClassRoom</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2270"><abbr title="Exam::getClassRoomdata">getClassRoomdata</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2296"><abbr title="Exam::roomDropdown">roomDropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2323"><abbr title="Exam::examDropdown_new">examDropdown_new</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2352"><abbr title="Exam::remove_exam_class_room">remove_exam_class_room</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2381"><abbr title="Exam::reportCardSetting">reportCardSetting</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2421"><abbr title="Exam::updateAdmitCardSettings">updateAdmitCardSettings</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Exam.php.html#2459"><abbr title="Exam::getAdmitCardSettings">getAdmitCardSettings</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#10"><abbr title="Mark::__construct">__construct</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#21"><abbr title="Mark::getstudentMarklist">getstudentMarklist</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#109"><abbr title="Mark::getstudentMarklistNew">getstudentMarklistNew</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#203"><abbr title="Mark::getstudentMarklistBulk">getstudentMarklistBulk</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#277"><abbr title="Mark::getmarksDetailsbyID">getmarksDetailsbyID</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#348"><abbr title="Mark::getSubjectsaccordingtoExam">getSubjectsaccordingtoExam</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#386"><abbr title="Mark::getExamSubject">getExamSubject</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#417"><abbr title="Mark::getmarkssheetDetails">getmarkssheetDetails</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#567"><abbr title="Mark::getmarkssheetDetailsNew">getmarkssheetDetailsNew</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#614"><abbr title="Mark::getmarkssheetDetailsV2">getmarkssheetDetailsV2</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Mark.php.html#716"><abbr title="Mark::getstudentExammarks">getstudentExammarks</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#11"><abbr title="Observation::__construct">__construct</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#22"><abbr title="Observation::addObservationType">addObservationType</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#65"><abbr title="Observation::getObservationtypeTable">getObservationtypeTable</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#116"><abbr title="Observation::editObservationtype">editObservationtype</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#151"><abbr title="Observation::getObservationtypebyID">getObservationtypebyID</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#183"><abbr title="Observation::deleteObservationType">deleteObservationType</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#210"><abbr title="Observation::getObservationTypeDropdown">getObservationTypeDropdown</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#244"><abbr title="Observation::addObservation">addObservation</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#317"><abbr title="Observation::editObservation">editObservation</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#394"><abbr title="Observation::deleteObservation">deleteObservation</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#420"><abbr title="Observation::getObservationTable">getObservationTable</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#464"><abbr title="Observation::getObservationDatabyID">getObservationDatabyID</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Observation.php.html#501"><abbr title="Observation::deleteAssesment">deleteAssesment</abbr></a></td><td class="text-right">0%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Mark.php.html#716"><abbr title="Mark::getstudentExammarks">getstudentExammarks</abbr></a></td><td class="text-right">4692</td></tr>
+       <tr><td><a href="Exam.php.html#22"><abbr title="Exam::addExamSchedule">addExamSchedule</abbr></a></td><td class="text-right">1482</td></tr>
+       <tr><td><a href="Exam.php.html#513"><abbr title="Exam::getstudentlistforExam">getstudentlistforExam</abbr></a></td><td class="text-right">870</td></tr>
+       <tr><td><a href="Exam.php.html#626"><abbr title="Exam::getstudentlistforExam_backup">getstudentlistforExam_backup</abbr></a></td><td class="text-right">650</td></tr>
+       <tr><td><a href="Mark.php.html#417"><abbr title="Mark::getmarkssheetDetails">getmarkssheetDetails</abbr></a></td><td class="text-right">600</td></tr>
+       <tr><td><a href="Assesment.php.html#130"><abbr title="Assesment::editAssesment">editAssesment</abbr></a></td><td class="text-right">210</td></tr>
+       <tr><td><a href="Mark.php.html#21"><abbr title="Mark::getstudentMarklist">getstudentMarklist</abbr></a></td><td class="text-right">210</td></tr>
+       <tr><td><a href="Mark.php.html#109"><abbr title="Mark::getstudentMarklistNew">getstudentMarklistNew</abbr></a></td><td class="text-right">210</td></tr>
+       <tr><td><a href="Exam.php.html#2225"><abbr title="Exam::assignClassRoom">assignClassRoom</abbr></a></td><td class="text-right">156</td></tr>
+       <tr><td><a href="Observation.php.html#244"><abbr title="Observation::addObservation">addObservation</abbr></a></td><td class="text-right">156</td></tr>
+       <tr><td><a href="Observation.php.html#317"><abbr title="Observation::editObservation">editObservation</abbr></a></td><td class="text-right">156</td></tr>
+       <tr><td><a href="Assesment.php.html#258"><abbr title="Assesment::getAssesmentDatabyID">getAssesmentDatabyID</abbr></a></td><td class="text-right">132</td></tr>
+       <tr><td><a href="Exam.php.html#125"><abbr title="Exam::examlist">examlist</abbr></a></td><td class="text-right">132</td></tr>
+       <tr><td><a href="Exam.php.html#1740"><abbr title="Exam::getExamSettingTable">getExamSettingTable</abbr></a></td><td class="text-right">110</td></tr>
+       <tr><td><a href="Mark.php.html#203"><abbr title="Mark::getstudentMarklistBulk">getstudentMarklistBulk</abbr></a></td><td class="text-right">110</td></tr>
+       <tr><td><a href="Mark.php.html#277"><abbr title="Mark::getmarksDetailsbyID">getmarksDetailsbyID</abbr></a></td><td class="text-right">110</td></tr>
+       <tr><td><a href="Observation.php.html#65"><abbr title="Observation::getObservationtypeTable">getObservationtypeTable</abbr></a></td><td class="text-right">90</td></tr>
+       <tr><td><a href="Exam.php.html#394"><abbr title="Exam::addexamMarks">addexamMarks</abbr></a></td><td class="text-right">72</td></tr>
+       <tr><td><a href="Exam.php.html#907"><abbr title="Exam::editGrade">editGrade</abbr></a></td><td class="text-right">72</td></tr>
+       <tr><td><a href="Exam.php.html#1677"><abbr title="Exam::addExamSetting">addExamSetting</abbr></a></td><td class="text-right">72</td></tr>
+       <tr><td><a href="Assesment.php.html#18"><abbr title="Assesment::addAssesment">addAssesment</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="Assesment.php.html#78"><abbr title="Assesment::cloneAssesment">cloneAssesment</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="Assesment.php.html#217"><abbr title="Assesment::getAssesmentTable">getAssesmentTable</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="Assesment.php.html#307"><abbr title="Assesment::getAssesmentDropDown">getAssesmentDropDown</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="Exam.php.html#443"><abbr title="Exam::assignCoscholasticMarks">assignCoscholasticMarks</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="Exam.php.html#824"><abbr title="Exam::addGrade">addGrade</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="Exam.php.html#1474"><abbr title="Exam::assign_marksheetClass">assign_marksheetClass</abbr></a></td><td class="text-right">56</td></tr>
+       <tr><td><a href="Exam.php.html#768"><abbr title="Exam::getAdmitCard">getAdmitCard</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Exam.php.html#866"><abbr title="Exam::addGradeCoScholastic">addGradeCoScholastic</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Exam.php.html#950"><abbr title="Exam::editGradeCoScholastic">editGradeCoScholastic</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Exam.php.html#1224"><abbr title="Exam::addExamType">addExamType</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Exam.php.html#1622"><abbr title="Exam::upload_signature">upload_signature</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Mark.php.html#567"><abbr title="Mark::getmarkssheetDetailsNew">getmarkssheetDetailsNew</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Observation.php.html#22"><abbr title="Observation::addObservationType">addObservationType</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Observation.php.html#420"><abbr title="Observation::getObservationTable">getObservationTable</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Observation.php.html#464"><abbr title="Observation::getObservationDatabyID">getObservationDatabyID</abbr></a></td><td class="text-right">42</td></tr>
+       <tr><td><a href="Assesment.php.html#343"><abbr title="Assesment::deleteAssesment">deleteAssesment</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#194"><abbr title="Exam::getExamData">getExamData</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#251"><abbr title="Exam::classdropdown">classdropdown</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#290"><abbr title="Exam::examdropdown">examdropdown</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#323"><abbr title="Exam::examGroupdropdown">examGroupdropdown</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#361"><abbr title="Exam::examdropdownInstraction">examdropdownInstraction</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#729"><abbr title="Exam::getstudentlistforCoscholastic">getstudentlistforCoscholastic</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#993"><abbr title="Exam::getGradeDatabyID">getGradeDatabyID</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1025"><abbr title="Exam::getCoScholasticGradeDatabyID">getCoScholasticGradeDatabyID</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1107"><abbr title="Exam::gradeDropdown">gradeDropdown</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1138"><abbr title="Exam::gradeDropdownCoScholastic">gradeDropdownCoScholastic</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1290"><abbr title="Exam::editExamtype">editExamtype</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1350"><abbr title="Exam::getExamTypeDropdown">getExamTypeDropdown</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1380"><abbr title="Exam::getExamtypebyID">getExamtypebyID</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1410"><abbr title="Exam::genratemarksheet">genratemarksheet</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1543"><abbr title="Exam::updateExamInstraction">updateExamInstraction</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1583"><abbr title="Exam::getExamInstraction">getExamInstraction</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1810"><abbr title="Exam::templeteDetails">templeteDetails</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1850"><abbr title="Exam::studentExamRemarks">studentExamRemarks</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#1940"><abbr title="Exam::getExamGrouplist">getExamGrouplist</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2071"><abbr title="Exam::addClassRoom">addClassRoom</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2162"><abbr title="Exam::listClassRoomById">listClassRoomById</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2197"><abbr title="Exam::removeClassRoom">removeClassRoom</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2296"><abbr title="Exam::roomDropdown">roomDropdown</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2323"><abbr title="Exam::examDropdown_new">examDropdown_new</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2352"><abbr title="Exam::remove_exam_class_room">remove_exam_class_room</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2421"><abbr title="Exam::updateAdmitCardSettings">updateAdmitCardSettings</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Exam.php.html#2459"><abbr title="Exam::getAdmitCardSettings">getAdmitCardSettings</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Mark.php.html#348"><abbr title="Mark::getSubjectsaccordingtoExam">getSubjectsaccordingtoExam</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Mark.php.html#386"><abbr title="Mark::getExamSubject">getExamSubject</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Mark.php.html#614"><abbr title="Mark::getmarkssheetDetailsV2">getmarkssheetDetailsV2</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Observation.php.html#116"><abbr title="Observation::editObservationtype">editObservationtype</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Observation.php.html#151"><abbr title="Observation::getObservationtypebyID">getObservationtypebyID</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Observation.php.html#210"><abbr title="Observation::getObservationTypeDropdown">getObservationTypeDropdown</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Observation.php.html#501"><abbr title="Observation::deleteAssesment">deleteAssesment</abbr></a></td><td class="text-right">30</td></tr>
+       <tr><td><a href="Assesment.php.html#372"><abbr title="Assesment::assesmentDropdown">assesmentDropdown</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#100"><abbr title="Exam::editExamSchedule">editExamSchedule</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#227"><abbr title="Exam::deleteexam">deleteexam</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#484"><abbr title="Exam::getExamTypeBYExamId">getExamTypeBYExamId</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1058"><abbr title="Exam::deleteGrade">deleteGrade</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1082"><abbr title="Exam::deleteGradeCoScholastic">deleteGradeCoScholastic</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1170"><abbr title="Exam::getgradeTable">getgradeTable</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1195"><abbr title="Exam::getgradeTableCoScholastic">getgradeTableCoScholastic</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1265"><abbr title="Exam::getExamtypeTable">getExamtypeTable</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1325"><abbr title="Exam::deleteExamType">deleteExamType</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1449"><abbr title="Exam::getClassforAssignMarksSheetType">getClassforAssignMarksSheetType</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1516"><abbr title="Exam::ClassforAssignMarksSheetType">ClassforAssignMarksSheetType</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1907"><abbr title="Exam::addExamgroup">addExamgroup</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#1978"><abbr title="Exam::examSlUpdate">examSlUpdate</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#2009"><abbr title="Exam::examSubjectGroup">examSubjectGroup</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#2040"><abbr title="Exam::examisMainadditional">examisMainadditional</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#2106"><abbr title="Exam::editClassRoom">editClassRoom</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#2137"><abbr title="Exam::listClassRoom">listClassRoom</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#2270"><abbr title="Exam::getClassRoomdata">getClassRoomdata</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Exam.php.html#2381"><abbr title="Exam::reportCardSetting">reportCardSetting</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Observation.php.html#183"><abbr title="Observation::deleteObservationType">deleteObservationType</abbr></a></td><td class="text-right">20</td></tr>
+       <tr><td><a href="Observation.php.html#394"><abbr title="Observation::deleteObservation">deleteObservation</abbr></a></td><td class="text-right">20</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 9.2.32</a> using <a href="https://secure.php.net/" target="_top">PHP 8.2.12</a> and <a href="https://phpunit.de/">PHPUnit 9.6.34</a> at Mon Jun 15 11:03:03 CEST 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../../../_js/jquery.min.js?v=9.2.32" type="text/javascript"></script>
+  <script src="../../../_js/d3.min.js?v=9.2.32" type="text/javascript"></script>
+  <script src="../../../_js/nv.d3.min.js?v=9.2.32" type="text/javascript"></script>
+  <script type="text/javascript">
+$(document).ready(function() {
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#classCoverageDistribution svg')
+      .datum(getCoverageDistributionData([4,0,0,0,0,0,0,0,0,0,0,0], "Class Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.multiBarChart();
+    chart.tooltips(false)
+      .showControls(false)
+      .showLegend(false)
+      .reduceXTicks(false)
+      .staggerLabels(true)
+      .yAxis.tickFormat(d3.format('d'));
+
+    d3.select('#methodCoverageDistribution svg')
+      .datum(getCoverageDistributionData([97,0,0,0,0,0,0,0,0,0,0,0], "Method Coverage"))
+      .transition().duration(500).call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getCoverageDistributionData(data, label) {
+    var labels = [
+      '0%',
+      '0-10%',
+      '10-20%',
+      '20-30%',
+      '30-40%',
+      '40-50%',
+      '50-60%',
+      '60-70%',
+      '70-80%',
+      '80-90%',
+      '90-100%',
+      '100%'
+    ];
+    var values = [];
+    $.each(labels, function(key) {
+      values.push({x: labels[key], y: data[key]});
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Cyclomatic Complexity');
+
+    d3.select('#classComplexity svg')
+      .datum(getComplexityData([[0,63,"<a href=\"Assesment.php.html#9\">Assesment<\/a>"],[0,412,"<a href=\"Exam.php.html#8\">Exam<\/a>"],[0,162,"<a href=\"Mark.php.html#8\">Mark<\/a>"],[0,80,"<a href=\"Observation.php.html#9\">Observation<\/a>"]], 'Class Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  nv.addGraph(function() {
+    var chart = nv.models.scatterChart()
+      .showDistX(true)
+      .showDistY(true)
+      .showLegend(false)
+      .forceX([0, 100]);
+    chart.tooltipContent(function(graph) {
+      return '<p>' + graph.point.class + '</p>';
+    });
+
+    chart.xAxis.axisLabel('Code Coverage (in percent)');
+    chart.yAxis.axisLabel('Method Complexity');
+
+    d3.select('#methodComplexity svg')
+      .datum(getComplexityData([[0,1,"<a href=\"Assesment.php.html#11\">Assesment::__construct<\/a>"],[0,7,"<a href=\"Assesment.php.html#18\">Assesment::addAssesment<\/a>"],[0,7,"<a href=\"Assesment.php.html#78\">Assesment::cloneAssesment<\/a>"],[0,14,"<a href=\"Assesment.php.html#130\">Assesment::editAssesment<\/a>"],[0,7,"<a href=\"Assesment.php.html#217\">Assesment::getAssesmentTable<\/a>"],[0,11,"<a href=\"Assesment.php.html#258\">Assesment::getAssesmentDatabyID<\/a>"],[0,7,"<a href=\"Assesment.php.html#307\">Assesment::getAssesmentDropDown<\/a>"],[0,5,"<a href=\"Assesment.php.html#343\">Assesment::deleteAssesment<\/a>"],[0,4,"<a href=\"Assesment.php.html#372\">Assesment::assesmentDropdown<\/a>"],[0,1,"<a href=\"Exam.php.html#10\">Exam::__construct<\/a>"],[0,38,"<a href=\"Exam.php.html#22\">Exam::addExamSchedule<\/a>"],[0,4,"<a href=\"Exam.php.html#100\">Exam::editExamSchedule<\/a>"],[0,11,"<a href=\"Exam.php.html#125\">Exam::examlist<\/a>"],[0,5,"<a href=\"Exam.php.html#194\">Exam::getExamData<\/a>"],[0,4,"<a href=\"Exam.php.html#227\">Exam::deleteexam<\/a>"],[0,5,"<a href=\"Exam.php.html#251\">Exam::classdropdown<\/a>"],[0,5,"<a href=\"Exam.php.html#290\">Exam::examdropdown<\/a>"],[0,5,"<a href=\"Exam.php.html#323\">Exam::examGroupdropdown<\/a>"],[0,5,"<a href=\"Exam.php.html#361\">Exam::examdropdownInstraction<\/a>"],[0,8,"<a href=\"Exam.php.html#394\">Exam::addexamMarks<\/a>"],[0,7,"<a href=\"Exam.php.html#443\">Exam::assignCoscholasticMarks<\/a>"],[0,4,"<a href=\"Exam.php.html#484\">Exam::getExamTypeBYExamId<\/a>"],[0,29,"<a href=\"Exam.php.html#513\">Exam::getstudentlistforExam<\/a>"],[0,25,"<a href=\"Exam.php.html#626\">Exam::getstudentlistforExam_backup<\/a>"],[0,5,"<a href=\"Exam.php.html#729\">Exam::getstudentlistforCoscholastic<\/a>"],[0,6,"<a href=\"Exam.php.html#768\">Exam::getAdmitCard<\/a>"],[0,7,"<a href=\"Exam.php.html#824\">Exam::addGrade<\/a>"],[0,6,"<a href=\"Exam.php.html#866\">Exam::addGradeCoScholastic<\/a>"],[0,8,"<a href=\"Exam.php.html#907\">Exam::editGrade<\/a>"],[0,6,"<a href=\"Exam.php.html#950\">Exam::editGradeCoScholastic<\/a>"],[0,5,"<a href=\"Exam.php.html#993\">Exam::getGradeDatabyID<\/a>"],[0,5,"<a href=\"Exam.php.html#1025\">Exam::getCoScholasticGradeDatabyID<\/a>"],[0,4,"<a href=\"Exam.php.html#1058\">Exam::deleteGrade<\/a>"],[0,4,"<a href=\"Exam.php.html#1082\">Exam::deleteGradeCoScholastic<\/a>"],[0,5,"<a href=\"Exam.php.html#1107\">Exam::gradeDropdown<\/a>"],[0,5,"<a href=\"Exam.php.html#1138\">Exam::gradeDropdownCoScholastic<\/a>"],[0,4,"<a href=\"Exam.php.html#1170\">Exam::getgradeTable<\/a>"],[0,4,"<a href=\"Exam.php.html#1195\">Exam::getgradeTableCoScholastic<\/a>"],[0,6,"<a href=\"Exam.php.html#1224\">Exam::addExamType<\/a>"],[0,4,"<a href=\"Exam.php.html#1265\">Exam::getExamtypeTable<\/a>"],[0,5,"<a href=\"Exam.php.html#1290\">Exam::editExamtype<\/a>"],[0,4,"<a href=\"Exam.php.html#1325\">Exam::deleteExamType<\/a>"],[0,5,"<a href=\"Exam.php.html#1350\">Exam::getExamTypeDropdown<\/a>"],[0,5,"<a href=\"Exam.php.html#1380\">Exam::getExamtypebyID<\/a>"],[0,5,"<a href=\"Exam.php.html#1410\">Exam::genratemarksheet<\/a>"],[0,4,"<a href=\"Exam.php.html#1449\">Exam::getClassforAssignMarksSheetType<\/a>"],[0,7,"<a href=\"Exam.php.html#1474\">Exam::assign_marksheetClass<\/a>"],[0,4,"<a href=\"Exam.php.html#1516\">Exam::ClassforAssignMarksSheetType<\/a>"],[0,5,"<a href=\"Exam.php.html#1543\">Exam::updateExamInstraction<\/a>"],[0,5,"<a href=\"Exam.php.html#1583\">Exam::getExamInstraction<\/a>"],[0,6,"<a href=\"Exam.php.html#1622\">Exam::upload_signature<\/a>"],[0,8,"<a href=\"Exam.php.html#1677\">Exam::addExamSetting<\/a>"],[0,10,"<a href=\"Exam.php.html#1740\">Exam::getExamSettingTable<\/a>"],[0,5,"<a href=\"Exam.php.html#1810\">Exam::templeteDetails<\/a>"],[0,5,"<a href=\"Exam.php.html#1850\">Exam::studentExamRemarks<\/a>"],[0,4,"<a href=\"Exam.php.html#1907\">Exam::addExamgroup<\/a>"],[0,5,"<a href=\"Exam.php.html#1940\">Exam::getExamGrouplist<\/a>"],[0,4,"<a href=\"Exam.php.html#1978\">Exam::examSlUpdate<\/a>"],[0,4,"<a href=\"Exam.php.html#2009\">Exam::examSubjectGroup<\/a>"],[0,4,"<a href=\"Exam.php.html#2040\">Exam::examisMainadditional<\/a>"],[0,5,"<a href=\"Exam.php.html#2071\">Exam::addClassRoom<\/a>"],[0,4,"<a href=\"Exam.php.html#2106\">Exam::editClassRoom<\/a>"],[0,4,"<a href=\"Exam.php.html#2137\">Exam::listClassRoom<\/a>"],[0,5,"<a href=\"Exam.php.html#2162\">Exam::listClassRoomById<\/a>"],[0,5,"<a href=\"Exam.php.html#2197\">Exam::removeClassRoom<\/a>"],[0,12,"<a href=\"Exam.php.html#2225\">Exam::assignClassRoom<\/a>"],[0,4,"<a href=\"Exam.php.html#2270\">Exam::getClassRoomdata<\/a>"],[0,5,"<a href=\"Exam.php.html#2296\">Exam::roomDropdown<\/a>"],[0,5,"<a href=\"Exam.php.html#2323\">Exam::examDropdown_new<\/a>"],[0,5,"<a href=\"Exam.php.html#2352\">Exam::remove_exam_class_room<\/a>"],[0,4,"<a href=\"Exam.php.html#2381\">Exam::reportCardSetting<\/a>"],[0,5,"<a href=\"Exam.php.html#2421\">Exam::updateAdmitCardSettings<\/a>"],[0,5,"<a href=\"Exam.php.html#2459\">Exam::getAdmitCardSettings<\/a>"],[0,1,"<a href=\"Mark.php.html#10\">Mark::__construct<\/a>"],[0,14,"<a href=\"Mark.php.html#21\">Mark::getstudentMarklist<\/a>"],[0,14,"<a href=\"Mark.php.html#109\">Mark::getstudentMarklistNew<\/a>"],[0,10,"<a href=\"Mark.php.html#203\">Mark::getstudentMarklistBulk<\/a>"],[0,10,"<a href=\"Mark.php.html#277\">Mark::getmarksDetailsbyID<\/a>"],[0,5,"<a href=\"Mark.php.html#348\">Mark::getSubjectsaccordingtoExam<\/a>"],[0,5,"<a href=\"Mark.php.html#386\">Mark::getExamSubject<\/a>"],[0,24,"<a href=\"Mark.php.html#417\">Mark::getmarkssheetDetails<\/a>"],[0,6,"<a href=\"Mark.php.html#567\">Mark::getmarkssheetDetailsNew<\/a>"],[0,5,"<a href=\"Mark.php.html#614\">Mark::getmarkssheetDetailsV2<\/a>"],[0,68,"<a href=\"Mark.php.html#716\">Mark::getstudentExammarks<\/a>"],[0,1,"<a href=\"Observation.php.html#11\">Observation::__construct<\/a>"],[0,6,"<a href=\"Observation.php.html#22\">Observation::addObservationType<\/a>"],[0,9,"<a href=\"Observation.php.html#65\">Observation::getObservationtypeTable<\/a>"],[0,5,"<a href=\"Observation.php.html#116\">Observation::editObservationtype<\/a>"],[0,5,"<a href=\"Observation.php.html#151\">Observation::getObservationtypebyID<\/a>"],[0,4,"<a href=\"Observation.php.html#183\">Observation::deleteObservationType<\/a>"],[0,5,"<a href=\"Observation.php.html#210\">Observation::getObservationTypeDropdown<\/a>"],[0,12,"<a href=\"Observation.php.html#244\">Observation::addObservation<\/a>"],[0,12,"<a href=\"Observation.php.html#317\">Observation::editObservation<\/a>"],[0,4,"<a href=\"Observation.php.html#394\">Observation::deleteObservation<\/a>"],[0,6,"<a href=\"Observation.php.html#420\">Observation::getObservationTable<\/a>"],[0,6,"<a href=\"Observation.php.html#464\">Observation::getObservationDatabyID<\/a>"],[0,5,"<a href=\"Observation.php.html#501\">Observation::deleteAssesment<\/a>"]], 'Method Complexity'))
+      .transition()
+      .duration(500)
+      .call(chart);
+
+    nv.utils.windowResize(chart.update);
+
+    return chart;
+  });
+
+  function getComplexityData(data, label) {
+    var values = [];
+    $.each(data, function(key) {
+      var value = Math.round(data[key][0]*100) / 100;
+      values.push({
+        x: value,
+        y: data[key][1],
+        class: data[key][2],
+        size: 0.05,
+        shape: 'diamond'
+      });
+    });
+
+    return [
+      {
+        key: label,
+        values: values,
+        color: "#4572A7"
+      }
+    ];
+  }
+});
+  </script>
+ </body>
+</html>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+    bootstrap="tests/bootstrap.php"
+    colors="true"
+    stderr="true"
+    executionOrder="depends,defects"
+    failOnRisky="true"
+    failOnWarning="true"
+    stopOnFailure="false"
+>
+    <testsuites>
+        <testsuite name="ERP Test Suite">
+            <directory suffix="Test.php">tests</directory>
+        </testsuite>
+    </testsuites>
+
+    <coverage processUncoveredFiles="false">
+        <include>
+            <directory suffix=".php">application</directory>
+        </include>
+        <exclude>
+            <directory suffix=".php">system</directory>
+            <directory suffix=".php">vendor</directory>
+            <directory suffix=".php">application/libraries/PHPExcel</directory>
+        </exclude>
+        <report>
+            <clover outputFile="reports/clover.xml"/>
+            <html outputDirectory="reports/coverage"/>
+        </report>
+    </coverage>
+
+    <logging>
+        <junit outputFile="reports/junit.xml"/>
+        <testdoxHtml outputFile="reports/testdox.html"/>
+    </logging>
+</phpunit>

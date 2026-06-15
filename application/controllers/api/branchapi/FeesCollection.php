@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class FeesCollection extends CI_Controller
+class FeesCollection extends MY_Controller
 {
     public function __construct()
     {
@@ -19,6 +19,18 @@ class FeesCollection extends CI_Controller
         $this->load->model('AcademyModel');
         $this->load->model('CommonModel');
     }
+
+    protected function getJsonInput(): array
+    {
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
     //----------------------------------------FeesType-------------------------------------------//
     public function addfeestype()
     {
@@ -27,21 +39,25 @@ class FeesCollection extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonInput();
             if (empty($params['name']) || empty($params['duration'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $branchID = $jwtData['ID'];
+                    if (isset($jwtData['role']) && $jwtData['role'] === 'school') {
+                        $branchID = $jwtData['ID'];
+                    } else {
+                        $branchID = $jwtData['branchID'];
+                    }
                     $insert_array = array(
                         'type' => $params['name'],
                         'fees_duration' => $params['duration'],
-                        'extra_curricular_activity' => $params['extra_curricular_activity'],
-                        'code' => $params['code'],
-                        'description' => $params['description'],
+                        'extra_curricular_activity' => $params['extra_curricular_activity'] ?? '',
+                        'code' => $params['code'] ?? '',
+                        'description' => $params['description'] ?? '',
                         'fk_branchID' => $branchID,
-                        'fk_subject_id' => $params['subject'],
+                        'fk_subject_id' => $params['subject'] ?? 0,
                         'is_active' => 'yes'
                     );
                     if ($data = $this->CommonModel->data_insert('feetype', $insert_array)) {
@@ -55,7 +71,7 @@ class FeesCollection extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -69,9 +85,12 @@ class FeesCollection extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params = $_POST;
-            $id      = $params['id'];
-            if (empty($params['name']) || empty($params['duration'])) {
+            $params = $this->getJsonInput();
+            if (empty($params)) {
+                $params = (array) $this->input->post();
+            }
+            $id = (int) ($params['id'] ?? 0);
+            if ($id <= 0 || empty($params['name']) || empty($params['duration'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
@@ -79,8 +98,8 @@ class FeesCollection extends CI_Controller
                     $insert_array = array(
                         'type' => $params['name'],
                         'fees_duration' => $params['duration'],
-                        'code' => $params['code'],
-                        'description' => $params['description'],
+                        'code' => $params['code'] ?? '',
+                        'description' => $params['description'] ?? '',
                     );
                     if ($this->CommonModel->data_update('feetype', $insert_array, array('id' => $id))) {
                         $insert_array['id'] = $id;
@@ -92,8 +111,8 @@ class FeesCollection extends CI_Controller
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -124,7 +143,7 @@ class FeesCollection extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -136,7 +155,7 @@ class FeesCollection extends CI_Controller
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonInput();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -150,7 +169,7 @@ class FeesCollection extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -173,7 +192,7 @@ class FeesCollection extends CI_Controller
                 if ($data = $this->FeesCollectionModel->getfeestype($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('500');
                     $arr = array();
@@ -181,7 +200,7 @@ class FeesCollection extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -199,11 +218,10 @@ class FeesCollection extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['ID'];
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+                if (($jwtData['role'] ?? '') == 'school') {
+                    $branchID = (int) ($jwtData['ID'] ?? 0);
                 } else {
-                    $branchID = $jwtData['branchID'];
+                    $branchID = (int) ($jwtData['branchID'] ?? 0);
                 }
                 if (isset($all) && $all == 'YES') {
                     if ($data = $this->CommonModel->fetchfrontofficeAllDdata('feetype', $branchID)) {
@@ -216,7 +234,8 @@ class FeesCollection extends CI_Controller
                             'msg' => NO_DATA_FOUND
                         );
                     }
-                    exit;
+                    echo json_encode($arr);
+                    return;
                 } else {
                     $totalRows = $this->CommonModel->getTotalRows("feetype", $branchID);
                     if ($totalRows == 0) {
@@ -247,7 +266,7 @@ class FeesCollection extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -260,7 +279,7 @@ class FeesCollection extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonInput();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->FeesCollectionModel->durationdata($params['id'])) {
@@ -272,7 +291,7 @@ class FeesCollection extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -321,7 +340,7 @@ class FeesCollection extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -355,7 +374,7 @@ class FeesCollection extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
 
             echo json_encode($arr);

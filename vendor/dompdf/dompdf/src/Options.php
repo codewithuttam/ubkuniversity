@@ -214,7 +214,7 @@ class Options
      * This will be used to filter which resources can be loaded in combination with
      * isRemoteEnabled. If isRemoteEnabled is FALSE, then this will have no effect.
      *
-     * Leave to null to allow any remote host.
+     * Leave to NULL to allow any remote host.
      *
      * @var array|null
      */
@@ -356,7 +356,7 @@ class Options
 
         $ver = "";
         $versionFile = realpath(__DIR__ . '/../VERSION');
-        if (($version = file_get_contents($versionFile)) !== false) {
+        if (file_exists($versionFile) && ($version = file_get_contents($versionFile)) !== false) {
             $version = trim($version);
             if ($version !== '$Format:<%h>$') {
                 $ver = "/$version";

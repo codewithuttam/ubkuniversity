@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <title>Test Documentation</title>
+        <style>
+            body {
+                text-rendering: optimizeLegibility;
+                font-family: Source SansSerif Pro, Arial, sans-serif;
+                font-variant-ligatures: common-ligatures;
+                font-kerning: normal;
+                margin-left: 2rem;
+                background-color: #fff;
+                color: #000;
+            }
+
+            body > ul > li {
+                font-size: larger;
+            }
+
+            h2 {
+                font-size: larger;
+                text-decoration-line: underline;
+                text-decoration-thickness: 2px;
+                margin: 0;
+                padding: 0.5rem 0;
+            }
+
+            ul {
+                list-style: none;
+                margin: 0 0 2rem;
+                padding: 0 0 0 1rem;
+                text-indent: -1rem;
+            }
+
+            .success:before {
+                color: #4e9a06;
+                content: '✓';
+                padding-right: 0.5rem;
+            }
+
+            .defect {
+                color: #a40000;
+            }
+
+            .defect:before {
+                color: #a40000;
+                content: '✗';
+                padding-right: 0.5rem;
+            }
+        </style>
+    </head>
+    <body>
+        <h2>Fees Collection Add Fees Type</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns 500 when insert fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+            <li class="success">Requires name and duration</li>
+            <li class="success">Inserts fees type and returns inserted data</li>
+        </ul>
+        <h2>Fees Collection Edit Fees Type</h2>
+        <ul>
+            <li class="success">Requires name and duration</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+            <li class="success">Updates fees type and returns updated data</li>
+            <li class="success">Returns 500 when update fails</li>
+            <li class="success">Returns bad request when not post</li>
+        </ul>
+        <h2>Fees Collection Fees Type Table</h2>
+        <ul>
+            <li class="success">Returns all data when all flag is yes</li>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns no data when all flag is yes and nothing found</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated data with pagination meta</li>
+            <li class="success">Returns no data when paginated fetch returns nothing</li>
+            <li class="success">Returns unauthorized when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Issue Librarybook</h2>
+        <ul>
+            <li class="success">Issues library book successfully</li>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns failed when book issue fails</li>
+            <li class="success">Returns failed when book is unavailable</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Member Dropdown</h2>
+        <ul>
+            <li class="success">Returns failed payload when dropdown is empty</li>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns member dropdown data</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Add Route</h2>
+        <ul>
+            <li class="success">Returns 500 when insert fails</li>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires title and fare</li>
+            <li class="success">Inserts route and returns inserted data</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Add Stoppage To Route</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires route id</li>
+            <li class="success">Adds stoppages successfully</li>
+            <li class="success">Returns failed when final insert fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Add Vehicles</h2>
+        <ul>
+            <li class="success">Returns 500 when insert fails</li>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires vehicle number</li>
+            <li class="success">Inserts vehicle for school role and returns inserted data</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Edit Route</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires title and fare</li>
+            <li class="success">Updates route and returns updated data</li>
+            <li class="success">Returns 404 when update fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Edit Vehicle</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires vehicle number</li>
+            <li class="success">Updates vehicle and returns updated data</li>
+            <li class="success">Returns 404 when update fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Search Transport Fees By Class Due Date</h2>
+        <ul>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns paginated due fees</li>
+            <li class="success">Returns no data when due fees query is empty</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Creator Jwt</h2>
+        <ul>
+            <li class="success">Extract token strips bearer prefix</li>
+            <li class="success">Extract token keeps raw token</li>
+            <li class="success">Extract token rejects empty token</li>
+            <li class="success">Generate token returns jwt string by default</li>
+            <li class="success">Generate token can return refresh token bundle</li>
+            <li class="success">Refresh token rejects access token</li>
+            <li class="success">Refresh token returns new access token for valid refresh token</li>
+        </ul>
+        <h2>Fees Collection Delete Fees Type</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Returns success when record removed</li>
+            <li class="success">Returns 500 when remove fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Fees Collection Fees Type Dropdown</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns dropdown data for employee branch</li>
+            <li class="success">Returns empty array when no dropdown data found</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Fees Collection Fees Type Duration</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns duration data when found</li>
+            <li class="success">Returns no data when duration not found</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Fees Collection Fees Type Showdata</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns data for employee branch</li>
+            <li class="success">Returns no data message when nothing found</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Add Book Category</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires title</li>
+            <li class="success">Adds book category successfully</li>
+            <li class="success">Returns failure when insert fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Add Book</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires title</li>
+            <li class="success">Inserts book and generates barcode when missing</li>
+            <li class="success">Returns please try again when insert fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Addmembershipfor Student</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires library number</li>
+            <li class="success">Adds membership successfully</li>
+            <li class="success">Returns failure when insert fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Book Category Showdata</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns category data</li>
+            <li class="success">Returns no data when category is missing</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Book Category Table</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated category data</li>
+            <li class="success">Returns no data when table fetch fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Book Categorydropdown</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns book category dropdown data</li>
+            <li class="success">Returns empty array when no dropdown data found</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Library Book Search By Bar Code</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns book data by barcode</li>
+            <li class="success">Returns no data when barcode is missing</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Book Table</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated book data</li>
+            <li class="success">Returns no data when table fetch fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Books Showdata</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns raw book data for school role</li>
+            <li class="success">Returns no data when book is missing</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Booksearch Bybookname</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns book search results</li>
+            <li class="success">Returns empty array when no books match</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Create Library Late Fine Accounting Voucher</h2>
+        <ul>
+            <li class="success">Returns null when amount is zero</li>
+            <li class="success">Creates cash voucher using cash ledger and narration</li>
+            <li class="success">Creates bank voucher using fallback ledgers</li>
+            <li class="success">Returns null when voucher creation throws exception</li>
+        </ul>
+        <h2>Library Delete Book Category</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Deletes book category successfully</li>
+            <li class="success">Returns failure when delete fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Delete Books</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Deletes book successfully</li>
+            <li class="success">Returns failure when delete fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Edit Book Category</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires title</li>
+            <li class="success">Updates book category successfully</li>
+            <li class="success">Returns failure when update fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Edit Book</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires title</li>
+            <li class="success">Updates book successfully</li>
+            <li class="success">Returns failure when update fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library First Ten</h2>
+        <ul>
+            <li class="success">File is discovered without warnings</li>
+        </ul>
+        <h2>Library Issued Book List</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns issued book list with late fine calculation</li>
+            <li class="success">Returns no books assigned when list is empty</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Monthdropdownfor Library</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns month dropdown data</li>
+            <li class="success">Returns no data when month dropdown is empty</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Notissued Booklistby ID</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns not issued book list</li>
+            <li class="success">Returns all books when no issued books exist</li>
+            <li class="success">Returns please try again when fallback list fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Removemembershipfor Student</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Removes membership successfully</li>
+            <li class="success">Returns failure when delete fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Returned Librarybook</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns book successfully without fine</li>
+            <li class="success">Returns failed when book return fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Search Studentand Book</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated student books with fine calculation</li>
+            <li class="success">Returns no data when search query fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Student Member Id</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns student member id data</li>
+            <li class="success">Returns no data when barcode is missing</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Studentsearch By Name ID</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns student search data</li>
+            <li class="success">Returns empty array when library id is missing</li>
+            <li class="success">Returns empty array when search finds no student</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Studenttable For Library</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated student data</li>
+            <li class="success">Returns no data when table fetch fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Library Upload Csv</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns choose file when file is missing</li>
+            <li class="success">Returns csv upload error for wrong extension</li>
+            <li class="success">Returns validation failure when csv data is incomplete</li>
+            <li class="success">Uploads csv books successfully</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Library Yeardropdownfor Library</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Returns year dropdown data</li>
+            <li class="success">Returns no data when year dropdown is empty</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Number To Words Helper</h2>
+        <ul>
+            <li class="success">Indian currency words for single digit</li>
+            <li class="success">Indian currency words for teens</li>
+            <li class="success">Indian currency words for tens</li>
+            <li class="success">Indian currency words for hundreds</li>
+            <li class="success">Indian currency words for thousands</li>
+        </ul>
+        <h2>Transliterator</h2>
+        <ul>
+            <li class="success">Seems utf 8 accepts ascii</li>
+            <li class="success">Seems utf 8 rejects invalid utf 8 sequence</li>
+            <li class="success">Unaccent returns same string when no high bytes</li>
+            <li class="success">Unaccent replaces accented letters</li>
+        </ul>
+        <h2>Transport Add Driver</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires mandatory fields</li>
+            <li class="success">Adds driver successfully</li>
+            <li class="success">Returns failed when insert fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Assign Route Time List</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns assigned route time list</li>
+            <li class="success">Returns no data payload when list is empty</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Assign Route Time</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Assigns route time successfully</li>
+            <li class="success">Returns failed when assign route time fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Assign Transport Routes Student</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires route and student id</li>
+            <li class="success">Returns failure when student already assigned</li>
+            <li class="success">Assigns transport successfully without notification token</li>
+            <li class="success">Assigns transport and sends notification</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Assign Vehicle</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires route id and vehicle ids</li>
+            <li class="success">Assigns vehicles successfully</li>
+            <li class="success">Returns failed when any insert leaves final state false</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Assigned Vehicle Table</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns assigned vehicle table with children and index</li>
+            <li class="success">Returns no data when routes are missing</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Delete Assign Route Time</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Deletes assigned route time successfully</li>
+            <li class="success">Returns failed when delete fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Delete Driver</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Deletes driver and image successfully</li>
+            <li class="success">Returns failure when delete fails</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Delete Route</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Returns empty object when delete succeeds</li>
+            <li class="success">Returns failure when delete fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Delete Vehicle Routes</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Returns empty object when delete succeeds</li>
+            <li class="success">Returns failure when delete fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Delete Vehicle</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Returns empty object when delete succeeds</li>
+            <li class="success">Returns failure when delete fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Driver Dropdown</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns driver dropdown data</li>
+            <li class="success">Returns empty array when no dropdown data found</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Edit Assign Route Time</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Updates assigned route time successfully</li>
+            <li class="success">Returns failed when update fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Edit Driver</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires mandatory fields</li>
+            <li class="success">Updates driver and deletes old image when changed</li>
+            <li class="success">Returns failed when update fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Checked Vehicle Data</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns checked vehicle data</li>
+            <li class="success">Returns no data when checked vehicles missing</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Driver Data By Id</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns driver data by id</li>
+            <li class="success">Returns no data when driver missing</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Get Driver Table</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated driver table</li>
+            <li class="success">Returns no data when pagination query fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Route Dropdown</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns route dropdown data</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Route Stoppage Data</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns route stoppage data</li>
+            <li class="success">Returns no data when route stoppage is missing</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Route Stoppage Table</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns route stoppage table with children and indexes</li>
+            <li class="success">Returns failed when no routes exist</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Get Stoppage Dropdown</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns stoppage dropdown data</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Student List By Vehicle Id</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns student list for vehicle</li>
+            <li class="success">Returns no data when vehicle has no students</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Get Student Transport Fees Details</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns aggregated student transport fees details</li>
+            <li class="success">Sets paid to null when no paid fees exist</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Get Vehicle Dropdown</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns vehicle dropdown data</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Vehicle List By Route Id</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns vehicle list by route id</li>
+            <li class="success">Returns empty array when no vehicle list found</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Get Vehicle List By Route Id With Count</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns vehicle list with count</li>
+            <li class="success">Returns empty array when no data found</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Remove Student Transport</h2>
+        <ul>
+            <li class="success">Returns bad request when not delete</li>
+            <li class="success">Returns empty object when remove succeeds</li>
+            <li class="success">Returns failure when remove fails</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Route Showdata</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns route data for school role</li>
+            <li class="success">Returns no data when route is missing</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Route Student List</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated student route list</li>
+            <li class="success">Returns no data when fetch fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Route Table List</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns all routes when all flag is yes</li>
+            <li class="success">Returns no data when all flag is yes and no rows found</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated routes with pagination meta</li>
+            <li class="success">Returns no data when pagination query fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+        <h2>Transport Route Timetable Showdata</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns route timetable data</li>
+            <li class="success">Returns no data when timetable missing</li>
+            <li class="success">Returns jwt exception message when decode fails</li>
+        </ul>
+        <h2>Transport Show Route Assign Student</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns assigned route data</li>
+            <li class="success">Returns no data when assignment is missing</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Update Transport Routes Student</h2>
+        <ul>
+            <li class="success">Returns bad request when not post</li>
+            <li class="success">Requires route and student id</li>
+            <li class="success">Updates student route successfully</li>
+            <li class="success">Returns please try again when update fails</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Vehicles Showdata</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns vehicle data for school role</li>
+            <li class="success">Returns no data when vehicle is missing</li>
+            <li class="success">Returns 401 when jwt decode throws exception</li>
+        </ul>
+        <h2>Transport Vehicles Table List</h2>
+        <ul>
+            <li class="success">Returns bad request when not get</li>
+            <li class="success">Returns all vehicles count when all flag is yes</li>
+            <li class="success">Returns no data when all flag is yes and no rows found</li>
+            <li class="success">Returns no data when total rows is zero</li>
+            <li class="success">Returns invalid page number for out of range page</li>
+            <li class="success">Returns paginated vehicles with pagination meta</li>
+            <li class="success">Returns no data when pagination query fails</li>
+            <li class="success">Returns invalid token when jwt decode fails</li>
+        </ul>
+    </body>
+</html>

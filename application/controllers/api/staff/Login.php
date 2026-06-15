@@ -43,6 +43,7 @@ class Login extends CI_Controller
                         $arr = array('Status' => "Failed",'data' => [],"msg" => "Unable to connect school database");
                     } elseif ($data = $this->StaffModel->staffLoginApi($phone)) {
                         $storedHashedPassword = $data[0]['password'];
+                       
                         if (password_verify($password, $storedHashedPassword)) {
                             $tokenData['uniqueId'] = $data[0]['id'];
                             $tokenData['ID'] = $data[0]['id'];
@@ -52,6 +53,7 @@ class Login extends CI_Controller
                             $tokenData['active_session'] = $data[0]['session_id'];
                             $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
                             $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
+                             unset($data[0]['password']);
                             $arr = array(
                                 'Status' => "Success",
                                 'data' => $data,

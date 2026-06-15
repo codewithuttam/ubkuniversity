@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+use PHPUnit\Framework\TestCase;
+
+if (!defined('BAD_REQUEST')) {
+    define('BAD_REQUEST', 'BAD REQUEST');
+}
+if (!defined('INVALID_TOKEN')) {
+    define('INVALID_TOKEN', 'INVALID TOKEN');
+}
+
+if (!class_exists('CI_Controller', false)) {
+    class CI_Controller
+    {
+        public $load;
+        private array $dynamic = [];
+
+        public function __construct()
+        {
+            $this->load = new class {
+                public function model(string $name): void {}
+                public function helper(string $name): void {}
+                public function database(string $name = '', bool $return = false) { return null; }
+            };
+        }
+
+        public function __set(string $name, $value): void
+        {
+            $this->dynamic[$name] = $value;
+        }
+
+        public function __get(string $name)
+        {
+            return $this->dynamic[$name] ?? null;
+        }
+    }
+}
+
+final class TransportGetRouteDropdownTest extends TestCase
+{
+    private function makeController(array $options): Transport
+    {
+        if (!class_exists(Transport::class, false)) {
+            require APPPATH . 'controllers/api/branchapi/Transport.php';
+        }
+
+        $controller = new Transport();
+
+        $controller->input = new class($options) {
+            private array $options;
+
+            public function __construct(array $options)
+            {
+                $this->options = $options;
+            }
+
+            public function server(string $key)
+            {
+                return $this->options['server'][$key] ?? null;
+            }
+
+            public function request_headers(): array
+            {
+                return $this->options['headers'] ?? [];
+            }
+        };
+
+        $controller->objOfJwt = new class($options) {
+            public function __construct(private array $options) {}
+
+            public function DecodeToken($token)
+            {
+                if (!empty($this->options['jwtExceptionMessage'])) {
+                    throw new Exception((string) $this->options['jwtExceptionMessage']);
+                }
+
+                return $this->options['jwtData'] ?? [];
+            }
+        };
+
+        $controller->TransportModel = new class($options) {
+            public array $calls = [];
+
+            public function __construct(private array $options) {}
+
+            public function getrouteDropdown($branchID)
+            {
+                $this->calls[] = ['getrouteDropdown', $branchID];
+                return $this->options['routeDropdownData'] ?? [];
+            }
+        };
+
+        return $controller;
+    }
+
+    public function testReturnsBadRequestWhenNotGet(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+        ]);
+
+        ob_start();
+        $controller->getrouteDropdown();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame(['status' => 400, 'message' => BAD_REQUEST], $decoded);
+    }
+
+    public function testReturnsRouteDropdownData(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'GET'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'jwtData' => ['role' => 'school', 'ID' => 12],
+            'routeDropdownData' => [
+                ['id' => 1, 'route_title' => 'Route A'],
+            ],
+        ]);
+
+        ob_start();
+        $controller->getrouteDropdown();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame([['id' => 1, 'route_title' => 'Route A']], $decoded);
+        $this->assertSame(['getrouteDropdown', 12], $controller->TransportModel->calls[0]);
+    }
+
+    public function testReturnsInvalidTokenWhenJwtDecodeFails(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'GET'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'jwtExceptionMessage' => 'Bad token',
+        ]);
+
+        ob_start();
+        $controller->getrouteDropdown();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame(false, $decoded['status']);
+        $this->assertSame(INVALID_TOKEN, $decoded['message']);
+    }
+}
+
