@@ -11,7 +11,7 @@ class CreatorJwt
     public function __construct()
     {
         if (function_exists('get_instance')) {
-            $this->CI =& get_instance();
+            $this->CI = get_instance();
             if ($this->CI && isset($this->CI->config)) {
                 $configuredKey = $this->CI->config->item('jwt_key');
                 $configuredTtl = $this->CI->config->item('jwt_token_ttl');

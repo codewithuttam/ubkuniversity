@@ -58,7 +58,7 @@ class HumanResource extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -92,7 +92,7 @@ class HumanResource extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -117,14 +117,14 @@ class HumanResource extends CI_Controller
                 if ($data = $this->CommonModel->showalldata('staff_designation', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -149,7 +149,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -172,14 +172,14 @@ class HumanResource extends CI_Controller
                 if ($data = $this->CommonModel->getdropdown('staff_designation', $branchID, 'id', 'designation')) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array();
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -229,7 +229,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -269,7 +269,7 @@ class HumanResource extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -321,7 +321,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -353,7 +353,7 @@ class HumanResource extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -379,7 +379,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -402,14 +402,14 @@ class HumanResource extends CI_Controller
                 if ($data = $this->CommonModel->getdropdown('department', $branchID, 'id', 'department_name')) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array();
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -433,14 +433,14 @@ class HumanResource extends CI_Controller
                 if ($data = $this->CommonModel->showalldata('department', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -479,7 +479,7 @@ class HumanResource extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -506,14 +506,14 @@ class HumanResource extends CI_Controller
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         echo json_encode([$insert_array]);
-                        exit;
+                        return;
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -573,7 +573,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -598,7 +598,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -622,16 +622,16 @@ class HumanResource extends CI_Controller
                 if ($data = $this->CommonModel->showalldata('leave_types', $id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -653,14 +653,14 @@ class HumanResource extends CI_Controller
                 if ($data = $this->CommonModel->getdropdown('leave_types', $branchID, 'id', 'type')) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -717,7 +717,7 @@ class HumanResource extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -776,7 +776,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -835,7 +835,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -864,7 +864,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -879,7 +879,7 @@ class HumanResource extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -908,12 +908,12 @@ class HumanResource extends CI_Controller
                     }
                     http_response_code('200');
                     echo json_encode($staffdata);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -962,14 +962,14 @@ class HumanResource extends CI_Controller
                     $data[0]['childern'] = $children;
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -997,7 +997,7 @@ class HumanResource extends CI_Controller
                     http_response_code('200');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
                 $monthName = date('m', strtotime($params['month']));
                 //echo $nmonth; exit;
@@ -1071,7 +1071,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1187,7 +1187,7 @@ class HumanResource extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1219,7 +1219,7 @@ class HumanResource extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
                     http_response_code('200');
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
                 $joiningYearMonth = date('Y-m', strtotime($staffDetails[0]['date_of_joining']));
                 $sessionYearMonth = date('Y-m', strtotime($session_start));
@@ -1241,11 +1241,11 @@ class HumanResource extends CI_Controller
                 }
                 http_response_code('200');
                 echo json_encode($staffpayRole);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1277,11 +1277,11 @@ class HumanResource extends CI_Controller
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $payslip_data, 'receipt_info' => $receipt_info);
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
