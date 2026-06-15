@@ -52,6 +52,11 @@ if (!class_exists('CI_Controller', false)) {
         {
             return $this->dynamic[$name] ?? null;
         }
+
+        public function __isset(string $name): bool
+        {
+            return array_key_exists($name, $this->dynamic);
+        }
     }
 }
 
@@ -61,6 +66,75 @@ if (!class_exists('MY_Controller', false)) {
         public function __construct()
         {
             parent::__construct();
+        }
+
+        public function validateRequest(string $expectedMethod): void
+        {
+            $expected = strtoupper($expectedMethod);
+            $actual = '';
+            $input = $this->__get('input');
+            if (is_object($input) && method_exists($input, 'server')) {
+                $actual = (string) $input->server('REQUEST_METHOD');
+            } else {
+                $actual = (string) ($_SERVER['REQUEST_METHOD'] ?? '');
+            }
+            $actual = strtoupper($actual);
+
+            if ($actual !== $expected) {
+                if (!defined('BAD_REQUEST')) {
+                    define('BAD_REQUEST', 'BAD REQUEST');
+                }
+                http_response_code(400);
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                throw new Error('__CI_BAD_REQUEST__');
+            }
+        }
+
+        public function getJwtData(): array
+        {
+            $headers = [];
+            $input = $this->__get('input');
+            if (is_object($input) && method_exists($input, 'request_headers')) {
+                $headers = (array) $input->request_headers();
+            }
+            $auth = $headers['Authorization'] ?? '';
+
+            $objOfJwt = $this->__get('objOfJwt');
+            if (!is_object($objOfJwt) || !method_exists($objOfJwt, 'DecodeToken')) {
+                throw new Exception('JWT decoder not configured');
+            }
+
+            $decoded = $objOfJwt->DecodeToken($auth);
+            return is_array($decoded) ? $decoded : [];
+        }
+
+        public function getRawRequestBody(): string
+        {
+            $rawInput = $this->__get('rawInput');
+            if (is_string($rawInput)) {
+                return $rawInput;
+            }
+
+            $raw = file_get_contents('php://input');
+            return is_string($raw) ? $raw : '';
+        }
+
+        public function getJsonBody(): array
+        {
+            if (method_exists($this, 'getJsonInput')) {
+                $jsonInput = $this->getJsonInput();
+                if (is_array($jsonInput) && $jsonInput !== []) {
+                    return $jsonInput;
+                }
+            }
+
+            $raw = $this->getRawRequestBody();
+            if (trim($raw) === '') {
+                return [];
+            }
+
+            $decoded = json_decode($raw, true);
+            return is_array($decoded) ? $decoded : [];
         }
     }
 }

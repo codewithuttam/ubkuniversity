@@ -70,18 +70,37 @@ class MY_Controller extends CI_Controller
     }
 
     /**
+     * @return string
+     */
+    protected function getRawRequestBody(): string
+    {
+        $injected = $this->rawInput ?? null;
+        if (is_string($injected)) {
+            return $injected;
+        }
+
+        $raw = file_get_contents('php://input');
+        return is_string($raw) ? $raw : '';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected function getJsonBody(): array
     {
-        $raw = file_get_contents('php://input');
-        if (!is_string($raw) || trim($raw) === '') {
+        if (method_exists($this, 'getJsonInput')) {
+            $jsonInput = $this->getJsonInput();
+            if (is_array($jsonInput) && $jsonInput !== []) {
+                return $jsonInput;
+            }
+        }
+
+        $raw = $this->getRawRequestBody();
+        if (trim($raw) === '') {
             return [];
         }
 
         $decoded = json_decode($raw, true);
         return is_array($decoded) ? $decoded : [];
-
-        
     }
 }
