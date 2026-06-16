@@ -2,7 +2,7 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 
 if (!defined('BASEPATH')) {
@@ -832,7 +832,7 @@ if (!function_exists('isweekDayOff')) {
 		$CI->load->model('GeneralSettingModel');
 		$getweekoff = $CI->GeneralSettingModel->getweekoff($branchID);
 		$format = 'Y-m-d';
-		$weekoffBranch =  json_decode($getweekoff[0]['weekly_off'], true); //["Sunday","Saturday"];
+		$weekoffBranch =  json_decode($getweekoff[0]['weekly_off'], true);
 		$dayname = date('l', strtotime($date));
 		if (in_array($dayname, $weekoffBranch)) {
 			return true;
@@ -849,7 +849,7 @@ if (!function_exists('collect_payment')) {
 		$CI->load->model('SuperAdminModel');
 		$receipt_date = new DateTime($params['receipt_date']);
 		$formatted_date = $receipt_date->format('m/y');
-		$rand=rand(1000,9999);
+		$rand = random_int(1000, 9999);
 		$receipt_no = "UBK/INV/" . $rand . "/" . $formatted_date;
 		$insert_array = array(
 			'fk_admin_id' => $admin_id,
@@ -886,9 +886,9 @@ if (!function_exists('collect_payment')) {
 		}
 		if ($CI->SuperAdminModel->paymonthlyBill($insert_array, $data)) {
 			 $invoice_data = array_merge(['admin' => $adminData[0]], ['total_payment' => $insert_array], ['monthly_payments' => $data]);
-		 	 send_invoice($invoice_data);		    
-			 return  true;				
-		} else {
+		 	 send_invoice($invoice_data);
+			 return  true;
+				} else {
 			return false;
 		}
 	}

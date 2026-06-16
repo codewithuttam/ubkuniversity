@@ -11,7 +11,7 @@ require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Message extends CI_Controller
 {
-    private const BHASHSMS_BASE_URL = 'http://bhashsms.com/api/sendmsgutil.php';
+    private const BHASHSMS_BASE_URL = 'https://bhashsms.com/api/sendmsgutil.php';
     private const BHASHSMS_USER = 'kolkatainterbwa';
     private const BHASHSMS_PASS = '123456';
     private const BHASHSMS_SENDER = 'BUZWAP';
