@@ -32,13 +32,37 @@ if (!class_exists('CI_Controller', false)) {
 
         public function __construct()
         {
-            $this->load = new class {
-                public function model(string $name): void {}
+            $this->load = new class($this) {
+                public function __construct(private CI_Controller $owner) {}
+
+                public function model(string $name): void
+                {
+                    $factory = $GLOBALS['ci_test_model_factory'] ?? null;
+                    if (is_callable($factory)) {
+                        $this->owner->{$name} = $factory($name, $this->owner);
+                    }
+                }
+
                 public function helper(string $name): void {}
-                public function library(string $name, array $params = []): void {}
+
+                public function library(string $name, array $params = []): void
+                {
+                    $factory = $GLOBALS['ci_test_library_factory'] ?? null;
+                    if (is_callable($factory)) {
+                        $instance = $factory($name, $params, $this->owner);
+                        $this->owner->{$name} = $instance;
+                        $this->owner->{strtolower($name)} = $instance;
+                    }
+                }
+
                 public function database(string $name = '', bool $return = false)
                 {
-                    return null;
+                    $factory = $GLOBALS['ci_test_database_factory'] ?? null;
+                    $database = is_callable($factory) ? $factory($name, $return, $this->owner) : null;
+                    if (!$return) {
+                        $this->owner->db = $database;
+                    }
+                    return $database;
                 }
             };
         }
@@ -108,6 +132,15 @@ if (!class_exists('MY_Controller', false)) {
             return is_array($decoded) ? $decoded : [];
         }
 
+        public function requireJwtData(): array
+        {
+            try {
+                return $this->getJwtData();
+            } catch (Throwable $throwable) {
+                throw new Exception('Unauthorized', 401, $throwable);
+            }
+        }
+
         public function getRawRequestBody(): string
         {
             $rawInput = $this->__get('rawInput');
@@ -145,6 +178,9 @@ if (!class_exists('MY_Controller', false)) {
                 'data' => $data,
                 'msg' => $message,
             ]);
+            if (!empty($GLOBALS['ci_test_throw_on_response'])) {
+                throw new Error('__CI_RESPONSE__');
+            }
         }
     }
 }

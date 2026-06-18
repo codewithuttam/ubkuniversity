@@ -3,7 +3,7 @@ if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Homeworks extends CI_Controller
+class Homeworks extends MY_Controller
 {
     public function __construct()
     {
@@ -19,7 +19,7 @@ class Homeworks extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -71,7 +71,7 @@ class Homeworks extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -81,7 +81,7 @@ class Homeworks extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $params   = $this->input->post();
             $header = $this->input->request_headers();
@@ -120,7 +120,7 @@ class Homeworks extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -132,7 +132,7 @@ class Homeworks extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -147,7 +147,7 @@ class Homeworks extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
 
             echo json_encode($arr);
@@ -172,7 +172,7 @@ class Homeworks extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
 
             echo json_encode($arr);
@@ -236,11 +236,11 @@ class Homeworks extends CI_Controller
                     }
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -303,11 +303,11 @@ class Homeworks extends CI_Controller
                     }
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -316,7 +316,7 @@ class Homeworks extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -341,7 +341,7 @@ class Homeworks extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
 
             echo json_encode($arr);
@@ -355,7 +355,7 @@ class Homeworks extends CI_Controller
         } else {
             if ($_FILES['file']['name'] != '') {
                 if (!is_dir('uploads/student/homework/')) {
-                    mkdir('uploads/student/homework/', 0777);
+                    mkdir('uploads/student/homework/', 0777, true);
                 }
                 $time = time();
                 $config['upload_path'] = 'uploads/student/homework/';
@@ -367,9 +367,6 @@ class Homeworks extends CI_Controller
                 $config['encrypt_name'] = FALSE;
                 $config['remove_spaces'] = FALSE;
                 $this->load->library('upload', $config);
-                if (! is_dir($config['upload_path'])) {
-                    mkdir($config['upload_path'], 0777);
-                }
                 if (! $this->upload->do_upload('file')) {
                     $arr = array(
                         'Status' => "Failed",
@@ -377,7 +374,7 @@ class Homeworks extends CI_Controller
                         "msg" => $this->upload->display_errors()
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     $this->upload->initialize($config);
                     $source_image = realpath('uploads/student/homework/' . $uploadfile);
@@ -410,11 +407,11 @@ class Homeworks extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 if (empty($params['id']) || empty($params['remark']) || empty($params['number'])) {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -434,7 +431,7 @@ class Homeworks extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }

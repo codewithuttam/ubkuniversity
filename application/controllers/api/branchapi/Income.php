@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Income extends CI_Controller
+class Income extends MY_Controller
 {
     public function __construct()
     {
@@ -80,7 +80,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -90,6 +90,7 @@ class Income extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
             $header = $this->input->request_headers();
             $params   = $this->input->post();
@@ -136,7 +137,7 @@ class Income extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
         }
@@ -170,7 +171,8 @@ class Income extends CI_Controller
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
-                    exit;
+                    echo json_encode($arr);
+                    return;
                 } else {
                     $totalRows = $this->CommonModel->getTotalRows('income', $branchID);
                     if ($totalRows > $perPage) {
@@ -206,7 +208,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -236,7 +238,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -260,7 +262,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -310,7 +312,7 @@ class Income extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -360,7 +362,7 @@ class Income extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -390,7 +392,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -423,7 +425,8 @@ class Income extends CI_Controller
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
-                    exit;
+                    echo json_encode($arr);
+                    return;
                 } else {
                     $totalRows = $this->CommonModel->getTotalRows('income_head', $branchID);
                     if ($totalRows > $perPage) {
@@ -459,7 +462,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -489,7 +492,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -514,7 +517,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -571,7 +574,7 @@ class Income extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

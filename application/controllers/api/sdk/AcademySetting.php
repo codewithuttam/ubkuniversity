@@ -13,7 +13,7 @@ class AcademySetting extends MY_Controller
     public function addsections()
     {
         $this->validateRequest('POST');
-        $params   = json_decode(file_get_contents('php://input'), true);
+        $params   = $this->getJsonBody();
         if (empty($params['section'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -42,7 +42,7 @@ class AcademySetting extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
 
@@ -66,6 +66,7 @@ class AcademySetting extends MY_Controller
             $id    =  $payload['id'];
             if (empty($payload['section'])||empty($id)) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                echo json_encode($arr);
                 return;
             }
             $insert_array = array(
@@ -101,7 +102,7 @@ class AcademySetting extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
 
         echo json_encode($arr);
@@ -137,7 +138,7 @@ class AcademySetting extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         
@@ -145,7 +146,7 @@ class AcademySetting extends MY_Controller
     public function addclasses()
     {
         $this->validateRequest('POST');
-        $params   = json_decode(file_get_contents('php://input'), true);
+        $params   = $this->getJsonBody();
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -181,7 +182,7 @@ class AcademySetting extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -200,7 +201,7 @@ class AcademySetting extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -209,7 +210,7 @@ class AcademySetting extends MY_Controller
     {
 
         $this->validateRequest('POST');
-        $params   = json_decode(file_get_contents('php://input'), true);
+        $params   = $this->getJsonBody();
         if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -233,7 +234,7 @@ class AcademySetting extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -241,7 +242,7 @@ class AcademySetting extends MY_Controller
     public function editsession()
 	{
         $this->validateRequest('POST');
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params   = $this->getJsonBody();
 			if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
@@ -267,7 +268,7 @@ class AcademySetting extends MY_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -289,7 +290,7 @@ class AcademySetting extends MY_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		
@@ -298,7 +299,7 @@ class AcademySetting extends MY_Controller
     {
 
         $this->validateRequest('POST');
-        $params   = json_decode(file_get_contents('php://input'), true);
+        $params   = $this->getJsonBody();
         if (empty($params['session_id'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -320,7 +321,7 @@ class AcademySetting extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -349,7 +350,7 @@ class AcademySetting extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }

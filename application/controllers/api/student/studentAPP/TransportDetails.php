@@ -72,13 +72,14 @@ class TransportDetails extends MY_Controller
                 http_response_code('401');
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => 'Try To unauthorized Access');
                 echo json_encode($arr);
-                exit;
+                return;
             }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
+        return;
     }
 
     public function studentRoutedetails()
@@ -96,17 +97,17 @@ class TransportDetails extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } else {
                 http_response_code('401');
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => 'Try To unauthorized Access');
                 echo json_encode($arr);
-                exit;
+                return;
             }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 }

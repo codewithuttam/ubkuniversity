@@ -25,6 +25,7 @@
         </exclude>
         <report>
             <clover outputFile="reports/clover.xml"/>
+            <cobertura outputFile="reports/coverage.xml"/>
             <html outputDirectory="reports/coverage"/>
         </report>
     </coverage>

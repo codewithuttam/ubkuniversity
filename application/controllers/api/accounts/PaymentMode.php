@@ -30,7 +30,7 @@ class PaymentMode extends MY_Controller
         $this->validateRequest('GET');
         try {
             $this->requireJwtData();
-            $mode = $$this->AccountGroupModel->get_payment_mode_by_id($id);
+            $mode = $this->AccountGroupModel->get_payment_mode_by_id($id);
             if (!$mode) {
                 $this->response(404, 'Payment mode not found');
             }
@@ -61,8 +61,8 @@ class PaymentMode extends MY_Controller
                 'status' => isset($payload['status']) ? $payload['status'] : 'active'
             ];
 
-            $id = $$this->AccountGroupModel->insert_payment_mode($insert_data);
-            $mode = $$this->AccountGroupModel->get_payment_mode_by_id($id);
+            $id = $this->AccountGroupModel->insert_payment_mode($insert_data);
+            $mode = $this->AccountGroupModel->get_payment_mode_by_id($id);
             $this->response(200, 'Payment mode created successfully', ['payment_mode' => $mode]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -78,7 +78,7 @@ class PaymentMode extends MY_Controller
             $payload = $this->getJsonBody();
             if (empty($payload)) $payload = (array)$this->input->post();
 
-            $mode = $$this->AccountGroupModel->get_payment_mode_by_id($id);
+            $mode = $this->AccountGroupModel->get_payment_mode_by_id($id);
             if (!$mode) {
                 $this->response(404, 'Payment mode not found');
             }
@@ -87,8 +87,8 @@ class PaymentMode extends MY_Controller
             if (isset($payload['name'])) $update_data['name'] = $payload['name'];
             if (isset($payload['status'])) $update_data['status'] = $payload['status'];
 
-            $$this->AccountGroupModel->update_payment_mode($id, $update_data);
-            $mode = $$this->AccountGroupModel->get_payment_mode_by_id($id);
+            $this->AccountGroupModel->update_payment_mode($id, $update_data);
+            $mode = $this->AccountGroupModel->get_payment_mode_by_id($id);
             $this->response(200, 'Payment mode updated successfully', ['payment_mode' => $mode]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -101,7 +101,7 @@ class PaymentMode extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->requireJwtData();
-            $$this->AccountGroupModel->delete_payment_mode($id);
+            $this->AccountGroupModel->delete_payment_mode($id);
             $this->response(200, 'Payment mode deleted successfully');
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());

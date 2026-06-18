@@ -1,7 +1,7 @@
 <?php
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class StudentDetails extends CI_Controller
+class StudentDetails extends MY_Controller
 {
     public function __construct()
     {
@@ -39,9 +39,10 @@ class StudentDetails extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
+            return;
         }
     }
 
@@ -100,9 +101,10 @@ class StudentDetails extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
+            return;
         }
     }
 
@@ -113,7 +115,10 @@ class StudentDetails extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
+            if (empty($params)) {
+                $params = $this->input->post();
+            }
             if (empty($params['username'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -149,10 +154,11 @@ class StudentDetails extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
+            return;
         }
     }
 
@@ -163,7 +169,7 @@ class StudentDetails extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $_POST;
+            $params   = $this->input->post();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -191,10 +197,11 @@ class StudentDetails extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
+            return;
         }
     }
 
@@ -205,7 +212,7 @@ class StudentDetails extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $_POST;
+            $params   = $this->input->post();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -232,10 +239,11 @@ class StudentDetails extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
+            return;
         }
     }
 
@@ -260,16 +268,17 @@ class StudentDetails extends CI_Controller
                     http_response_code('200');
                     //$arr = array('Status' => "Success",'data' => $,"msg" => "visitor book");
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
+            return;
         }
     }
 
@@ -292,9 +301,10 @@ class StudentDetails extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
+            return;
         }
     }
 
@@ -344,9 +354,10 @@ class StudentDetails extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
+            return;
         }
     }
     public function getstudentDetailsById()
@@ -374,10 +385,11 @@ class StudentDetails extends CI_Controller
                     $arr = array('Status' => "failed", "data" => []);
                 }
                 echo json_encode($arr);
+                return;
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
         }
     }

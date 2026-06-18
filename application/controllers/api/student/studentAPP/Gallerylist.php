@@ -30,16 +30,17 @@ class Gallerylist extends MY_Controller
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            exit;
+            return;
         }
         echo json_encode($arr);
+        return;
     }
     public function galleryTableList()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -59,9 +60,10 @@ class Gallerylist extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
+            return;
         }
     }
 }

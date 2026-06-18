@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Staff extends CI_Controller
+class Staff extends MY_Controller
 {
     public function __construct()
     {
@@ -45,7 +45,7 @@ class Staff extends CI_Controller
                     $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
                     if ($data = $this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
-                        exit;
+                        return;
                     } else {
                         $user_password = getRandomPassword(10, 10, true);
                         $data_insert = array(
@@ -86,7 +86,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -136,7 +136,7 @@ class Staff extends CI_Controller
                     } catch (Exception $e) {
                         http_response_code('401');
                         echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                        exit;
+                        return;
                     }
                 }
             } else {
@@ -209,7 +209,7 @@ class Staff extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -225,7 +225,7 @@ class Staff extends CI_Controller
             if ($_FILES['file']['name'] != '') {
 
                 if (!is_dir('uploads/staff/document/')) {
-                    mkdir('uploads/staff/document/', 0777);
+                    mkdir('uploads/staff/document/', 0777, true);
                 }
                 $time = time();
                 $config['upload_path'] = 'uploads/staff/document/';
@@ -239,7 +239,9 @@ class Staff extends CI_Controller
 
                 $this->load->library('upload', $config);
 
-                if (!is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+                if (!is_dir($config['upload_path'])) {
+                    mkdir($config['upload_path'], 0777, true);
+                }
                 if (!$this->upload->do_upload('file')) {
                 } else {
 
@@ -279,7 +281,7 @@ class Staff extends CI_Controller
             if ($_FILES['file']['name'] != '') {
 
                 if (!is_dir('uploads/staff/Profile_picture/')) {
-                    mkdir('uploads/staff/Profile_picture/', 0777);
+                    mkdir('uploads/staff/Profile_picture/', 0777, true);
                 }
                 $time = time();
                 $config['upload_path'] = 'uploads/staff/Profile_picture/';
@@ -293,7 +295,9 @@ class Staff extends CI_Controller
 
                 $this->load->library('upload', $config);
 
-                if (!is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+                if (!is_dir($config['upload_path'])) {
+                    mkdir($config['upload_path'], 0777, true);
+                }
                 if (!$this->upload->do_upload('file')) {
                 } else {
 
@@ -355,7 +359,7 @@ class Staff extends CI_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        //echo $offset; exit;
+                        //echo $offset; return;
                         if ($data = $this->StaffModel->stafflist($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
@@ -375,7 +379,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -427,7 +431,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -485,7 +489,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -508,7 +512,7 @@ class Staff extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $params = $this->input->post();
-                // print_r($params);exit;
+                // print_r($params);return;
                 $id = $params["staff_id"];
                 $email = $params["email"];
                 if (empty($params["emp_number"]) || empty($params["role"]) || empty($params["f_name"]) || empty($params["gender"]) || empty($params["dob"]) || empty($email)) {
@@ -518,10 +522,10 @@ class Staff extends CI_Controller
                     $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
                     if ($data = $this->CommonModel->checkIsExistEdit('staff', $check_uniqueEmp, $id)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
-                        exit;
+                        return;
                     } elseif ($data = $this->CommonModel->checkIsExistEdit('staff', $check_uniqueEmail, $id)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'This Email ID Already Exist'));
-                        exit;
+                        return;
                     } else {
                         $data_insert = array(
                             'fk_roleid'     => $params["role"],
@@ -572,7 +576,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -640,7 +644,7 @@ class Staff extends CI_Controller
                     } catch (Exception $e) {
                         http_response_code('401');
                         echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                        exit;
+                        return;
                     }
                 }
             } else {
@@ -656,7 +660,7 @@ class Staff extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            //$params_new   = json_decode(file_get_contents('php://input'), true);
+            //$params_new   = $this->getJsonBody();
             $allowances =   $this->input->post('Allowances');
             $dedection = $this->input->post('Dedection');
             $allowancesArr = json_decode($allowances, true);
@@ -678,7 +682,7 @@ class Staff extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                //echo $params["type"];exit;
+                //echo $params["type"];return;
                 if ($type == "Permanent") {
                     $data_insert = array(
                         'fk_branchID'     => $branchID,
@@ -703,11 +707,11 @@ class Staff extends CI_Controller
                     $arr = array('Status' => "Success", 'data' => array('staff_id' => $id), "msg" => "No changes");
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -717,6 +721,7 @@ class Staff extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
             // $params   = $this->input->post();
             $header = $this->input->request_headers();
@@ -738,7 +743,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -765,14 +770,14 @@ class Staff extends CI_Controller
                     http_response_code('200');
                     // $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees sdd type data");
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -798,17 +803,17 @@ class Staff extends CI_Controller
                 if ($data = $this->StaffModel->getstaffdetails2($id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                     //$arr = array('Status' => "Success",'data' => $data,"msg" => "Fees sdd type data");
                 } else {
                     $data = [];
                     echo json_encode($data);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             //echo json_encode($arr);
         }
@@ -844,7 +849,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -873,10 +878,10 @@ class Staff extends CI_Controller
                         $this->load->library('CSVReader');
                         $result = $this->csvreader->parse_file($file);
                         // echo "<pre>";
-                        // print_r($result);exit;
+                        // print_r($result);return;
                         $validationPassed = true;
                         foreach ($result as $key => $val) {
-                            // echo$val['email'];exit;
+                            // echo$val['email'];return;
                             if (empty($val["emp_number"]) || empty($val["role"]) || empty($val["f_name"]) || empty($val["gender"]) || empty($val["dob"]) || empty($val['email'])) {
                                 $validationPassed = false;
                                 break;
@@ -888,7 +893,7 @@ class Staff extends CI_Controller
                                     $check_uniqueEmp = array('employee_id' => $val['emp_number'], 'fk_branchID' => $branchID);
                                     if ($data = $this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
                                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
-                                        exit;
+                                        return;
                                     } else {
                                         $user_password = getRandomPassword(10, 10, true);
                                         $data_insert = array(
@@ -943,7 +948,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -954,6 +959,7 @@ class Staff extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -966,7 +972,7 @@ class Staff extends CI_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->StaffModel->getLastStaffEMPnumber($branchID)) {
-                    // print_r($data);exit;
+                    // print_r($data);return;
                     $newEMPnumber = $data['employee_id'] + 1;
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $newEMPnumber);
@@ -976,7 +982,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -993,7 +999,7 @@ class Staff extends CI_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    $params   = json_decode(file_get_contents('php://input'), true);
+                    $params   = $this->getJsonBody();
                     $staff_id = $params['staff_id'];
                     $new_passwod = $params['new_passwod'];
                     $newPassword = array(
@@ -1009,7 +1015,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1041,7 +1047,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1066,7 +1072,7 @@ class Staff extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

@@ -1,6 +1,8 @@
 application/config/*
 .scannerwork/*
 uploads/*
+reports/*
+coverage-html/*
 
 
 

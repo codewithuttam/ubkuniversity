@@ -9,7 +9,7 @@ if (!defined('BASEPATH')) {
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Attendence extends CI_Controller
+class Attendence extends MY_Controller
 {
     public function __construct()
     {
@@ -24,159 +24,129 @@ class Attendence extends CI_Controller
     public function getStaffDropDownByRoleId()
     {
 
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $role_id = $this->input->get('role_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                if ($section_details = $this->StaffModel->getDropdownByRole(array('fk_branchID' => $branchID, 'fk_roleid' => $role_id, 'status' => 'Active'))) {
-                    $arr = $section_details;
-                } else {
-                    $arr = array();
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('GET');
+        $role_id = $this->input->get('role_id');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($section_details = $this->StaffModel->getDropdownByRole(array('fk_branchID' => $branchID, 'fk_roleid' => $role_id, 'status' => 'Active'))) {
+                $arr = $section_details;
+            } else {
+                $arr = array();
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
+        echo json_encode($arr);
     }
 
     public function stafflistforAttendenceForMultipleShift()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
+        try {
             $role = $this->input->get('role');
             $date = $this->input->get('date');
             $shift_id = $this->input->get('shift_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['ID'];
-                $session = $jwtData['active_session'];
-                $this->AttendaceModel->getTotalRowsofstaff($branchID, $role);
-                $header = $this->input->request_headers();
-                if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRoleForMultiShift($branchID, $date, $role, $shift_id)) {
-                    $data['sunday'] = weekdaysoff($date, $branchID);
-                    $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $session, $branchID);
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        'msg' => NO_DATA_FOUND
-                    );
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['ID'];
+            $session = $jwtData['active_session'];
+            $this->AttendaceModel->getTotalRowsofstaff($branchID, $role);
+            if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRoleForMultiShift($branchID, $date, $role, $shift_id)) {
+                $data['sunday'] = weekdaysoff($date, $branchID);
+                $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $session, $branchID);
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    'msg' => NO_DATA_FOUND
+                );
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
         }
+        echo json_encode($arr);
     }
 
     public function stafflistforAttendence()
     {
-      //  echo 1111; exit;
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
             $role = $this->input->get('role');
             $date = $this->input->get('date');
-          
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['ID'];
-                $session = $jwtData['active_session'];
-                $header = $this->input->request_headers();
-                if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRole($branchID, $date, $role)) {
-                    $data['sunday'] = weekdaysoff($date, $branchID);
-                    $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $session, $branchID);
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        'msg' => NO_DATA_FOUND
-                    );
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+            $branchID = $jwtData['ID'];
+            $session = $jwtData['active_session'];
+            if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRole($branchID, $date, $role)) {
+                $data['sunday'] = weekdaysoff($date, $branchID);
+                $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $session, $branchID);
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    'msg' => NO_DATA_FOUND
+                );
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
         }
+        echo json_encode($arr);
     }
 
     public function addattendencetoStaffbyBranch()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                    $remark = 'by branch';
-                } else {
-                    $branchID = $jwtData['branchID'];
-                    $remark = 'by staff';
-                }
-                $all_assigned = false;
-                foreach ($params as $val) {
-                    $data = array(
-                        'staff_id' => $val['staff_id'],
-                        'date' => $val['date'],
-                        'staff_attendance_type_id' => $val['attendence_type_id'],
-                        'intime' =>  $val['in_time'],
-                        'outtime' =>  $val['out_time'],
-                        'is_active' => 'yes',
-                        'status' => 'active',
-                        'remark' => $remark,
-                        'fk_branchID' => $branchID,
-                    );
-                    if ($this->AttendaceModel->staffAttendenceStatusupdate($data, $branchID)) {
-                        $all_assigned = true;
-                    } else {
-                        $all_assigned = false;
-                    }
-                }
-                if ($all_assigned) {
-                    $arr = array('Status' => "Success", "msg" => "Staff attendence added");
-                } else {
-                    $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
-                }
-                http_response_code('200');
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('POST');
+        $params   = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+                $remark = 'by branch';
+            } else {
+                $branchID = $jwtData['branchID'];
+                $remark = 'by staff';
             }
+            $all_assigned = false;
+            foreach ($params as $val) {
+                $data = array(
+                    'staff_id' => $val['staff_id'],
+                    'date' => $val['date'],
+                    'staff_attendance_type_id' => $val['attendence_type_id'],
+                    'intime' =>  $val['in_time'],
+                    'outtime' =>  $val['out_time'],
+                    'is_active' => 'yes',
+                    'status' => 'active',
+                    'remark' => $remark,
+                    'fk_branchID' => $branchID,
+                );
+                if ($this->AttendaceModel->staffAttendenceStatusupdate($data, $branchID)) {
+                    $all_assigned = true;
+                } else {
+                    $all_assigned = false;
+                }
+            }
+            if ($all_assigned) {
+                $arr = array('Status' => "Success", "msg" => "Staff attendence added");
+            } else {
+                $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
+            }
+            http_response_code('200');
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
 
@@ -186,9 +156,9 @@ class Attendence extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            die;
         } else {
-            $params = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -226,11 +196,9 @@ class Attendence extends CI_Controller
                 }
                 http_response_code('200');
                 echo json_encode($arr);
-                exit;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
         }
     }
@@ -244,7 +212,10 @@ class Attendence extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params   = $params = $this->input->post();
+                $params = $this->getJsonBody();
+                if (empty($params)) {
+                    $params = $this->input->post();
+                }
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
@@ -273,7 +244,6 @@ class Attendence extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
         }
     }
@@ -283,7 +253,6 @@ class Attendence extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -307,6 +276,9 @@ class Attendence extends CI_Controller
                             if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID, $attendance_date, $employee['id'])) {
                                 foreach ($stff_attendance as $k => $staff_attend) {
                                     $late_time = '';
+                                    $checkintime = '';
+                                    $checkouttime = '';
+                                    $attendance_status = 'Good';
                                     if ($stff_attendance[$k]['staff_attendance_type_id'] == 1) {
                                         $checkintime = $stff_attendance[$k]['intime'];
                                         $checkouttime = $stff_attendance[$k]['outtime'];
@@ -358,7 +330,6 @@ class Attendence extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
         }
     }
@@ -368,7 +339,6 @@ class Attendence extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -381,6 +351,7 @@ class Attendence extends CI_Controller
 
                 $generalsetting = $this->StaffModel->getInoutsetting($branchID);
                 $attendance_date = $this->input->get('attendance_date');
+                $employees = [];
                 if ($holiday = checkHolidays($branchID, $attendance_date)) {
                     $data['holidays'] = $holiday;
                     $data['isholidays'] = "true";
@@ -428,7 +399,6 @@ class Attendence extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
         }
     }
@@ -438,7 +408,6 @@ class Attendence extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -450,12 +419,15 @@ class Attendence extends CI_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                $params   = json_decode(file_get_contents('php://input'), true);
-                $staffID = $this->input->post('staffID');
-                $shift_id = $this->input->post('shift_id');
-                $attendance_date =   $this->input->post('attendance_date');
-                $intime =  $this->input->post('intime');
-                $outime =  $this->input->post('outime');
+                $params = $this->getJsonBody();
+                if (empty($params)) {
+                    $params = $this->input->post();
+                }
+                $staffID = $params['staffID'] ?? $this->input->post('staffID');
+                $shift_id = $params['shift_id'] ?? $this->input->post('shift_id');
+                $attendance_date = $params['attendance_date'] ?? $this->input->post('attendance_date');
+                $intime = $params['intime'] ?? $this->input->post('intime');
+                $outime = $params['outime'] ?? $this->input->post('outime');
                 $attendance_data = array(
                     'date' => $attendance_date,
                     'fk_branchID' => $branchID,
@@ -474,7 +446,6 @@ class Attendence extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
         }
     }

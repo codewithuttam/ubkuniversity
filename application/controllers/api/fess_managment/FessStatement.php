@@ -31,8 +31,7 @@ class FessStatement extends MY_Controller
         $fees_helper = new Feeshelper();
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));die;
         } else {
             $header = $this->input->request_headers();
             $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -79,7 +78,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -89,7 +88,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -167,11 +166,11 @@ class FessStatement extends MY_Controller
                     }
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -180,7 +179,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            die;
         } else {
             $header = $this->input->request_headers();
             $due_date = $this->input->get('date');
@@ -213,13 +212,14 @@ class FessStatement extends MY_Controller
                         $getFeesDue = $this->FeesCollectionModel->searchfeesByDueDateStatus($branchID, $due_date, $payment_status);
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $getFeesDue, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
-                        echo json_encode($arr);
                     }
                 }
+                echo json_encode($arr);
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -229,9 +229,9 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            die;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = $this->getJsonBody();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -358,7 +358,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -370,9 +370,9 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = json_decode($this->getRawRequestBody(), true);
             $postData = $params['arg'];
             $header = $this->input->request_headers();
             $emi_id = $postData['emi_id'];
@@ -397,7 +397,7 @@ class FessStatement extends MY_Controller
                         "msg" => REQUIRED_FIELD
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
 
                     $collect_fess = array(
@@ -454,12 +454,12 @@ class FessStatement extends MY_Controller
                         $arr = array('Status' => "failed", "data" => []);
                     }
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -468,9 +468,9 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = json_decode($this->getRawRequestBody(), true);
             $postData = $params['arg'];
             $fees_data = json_decode($postData['data'], true);
             $header = $this->input->request_headers();
@@ -496,7 +496,7 @@ class FessStatement extends MY_Controller
                         "msg" => REQUIRED_FIELD
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     $due_amount = $postData['main_amount'] - ($postData['amount'] + $postData['emi_discount']);
                     if ($due_amount == 0) {
@@ -562,12 +562,12 @@ class FessStatement extends MY_Controller
                     }
 
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -576,7 +576,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -610,7 +610,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('400');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -619,7 +619,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -639,6 +639,8 @@ class FessStatement extends MY_Controller
                         'Status' => "Failed",
                         "msg" => REQUIRED_FIELD
                     );
+                    echo json_encode($arr);
+                    return;
                 } else {
                     $trsportFees = false;
                     if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsFeesMaster($receipt_id, $branchID, $active_session)) {
@@ -652,7 +654,7 @@ class FessStatement extends MY_Controller
                         http_response_code('200');
                         $arr = array('Status' => "Success", "trsportFees" => $trsportFees,  'paymentHistory' => $paymentHistory,  "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
                         echo json_encode($arr);
-                        exit;
+                        return;
                     } else {
                         $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                         $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
@@ -662,13 +664,13 @@ class FessStatement extends MY_Controller
                             $arr = array('Status' => "failed", "data" => []);
                         }
                         echo json_encode($arr);
-                        exit;
+                        return;
                     }
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -677,7 +679,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -696,18 +698,24 @@ class FessStatement extends MY_Controller
                         'Status' => "Failed",
                         "msg" => REQUIRED_FIELD
                     );
+                    echo json_encode($arr);
+                    return;
                 } else {
                     if ($payment_recipt_data = $this->FeesCollectionModel->PartiallyPaidRecipt($receipt_id, $branchID)) {
 
                         $arr = array('Status' => "Success", 'paymentHistory' => [], "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
                         echo json_encode($arr);
-                        exit;
+                        return;
+                    } else {
+                        http_response_code('400');
+                        echo json_encode(array('Status' => "failed", "data" => []));
+                        return;
                     }
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -716,7 +724,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -749,7 +757,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -758,7 +766,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -796,7 +804,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -805,9 +813,9 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = json_decode($this->getRawRequestBody(), true);
             $postData = $params['arg'];
             $header = $this->input->request_headers();
             $payment_type = $postData['payment_type'];
@@ -836,7 +844,7 @@ class FessStatement extends MY_Controller
                         "msg" => REQUIRED_FIELD
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     if ($due_amount == 0) {
                         $payment_status = 'paid';
@@ -885,12 +893,12 @@ class FessStatement extends MY_Controller
                     }
 
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -988,13 +996,13 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = json_decode($this->getRawRequestBody(), true);
             if (!is_array($params) || !isset($params['arg']) || !is_array($params['arg'])) {
                 http_response_code('400');
                 echo json_encode(array('Status' => "Failed", 'msg' => 'invalid request body'));
-                exit;
+                return;
             }
             $postData = $params['arg'];
             $header = $this->input->request_headers();
@@ -1024,7 +1032,7 @@ class FessStatement extends MY_Controller
                 if ($auth === '') {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => INVALID_TOKEN));
-                    exit;
+                    return;
                 }
                 $jwtData = $this->objOfJwt->DecodeToken($auth);
                 if ($jwtData['role'] == 'school') {
@@ -1039,7 +1047,7 @@ class FessStatement extends MY_Controller
                 if ($branchID <= 0) {
                     http_response_code('400');
                     echo json_encode(array('Status' => "Failed", 'msg' => INVALID_BRANCH_ID));
-                    exit;
+                    return;
                 }
                 if ($payment_type === '' || $recipt_id <= 0 || $student_id <= 0 || $academy_session_id <= 0) {
                     http_response_code('400');
@@ -1048,7 +1056,7 @@ class FessStatement extends MY_Controller
                         "msg" => REQUIRED_FIELD
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     $amount_raw = isset($postData['amount']) ? $postData['amount'] : 0;
                     $amount = is_numeric($amount_raw) ? floatval($amount_raw) : 0.0;
@@ -1073,7 +1081,7 @@ class FessStatement extends MY_Controller
                         if ($next_due_date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $next_due_date)) {
                             http_response_code('400');
                             echo json_encode(array('Status' => "Failed", 'msg' => 'invalid next due date'));
-                            exit;
+                            return;
                         }
                     }
                     $payment_reciept = array(
@@ -1119,12 +1127,12 @@ class FessStatement extends MY_Controller
                     }
 
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1223,7 +1231,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1240,11 +1248,11 @@ class FessStatement extends MY_Controller
                 http_response_code('200');
                 $arr = array('Status' => "Success", "payment_log" => $payment_log, 'receipt_info' => $receipt_info, "data" => $getStudentinformation);
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1253,7 +1261,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1267,11 +1275,11 @@ class FessStatement extends MY_Controller
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'receipt_info' => $receipt_info);
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1281,7 +1289,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1289,7 +1297,7 @@ class FessStatement extends MY_Controller
                 if ($auth === '') {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => INVALID_TOKEN));
-                    exit;
+                    return;
                 }
                 $jwtData = $this->objOfJwt->DecodeToken($auth);
                 if ($jwtData['role'] == 'school') {
@@ -1311,7 +1319,7 @@ class FessStatement extends MY_Controller
                 if ($fine_amount < 0 || $fine_start_after_nodays < 0 || $to_days < 0 || $fine_type === '') {
                     http_response_code('400');
                     echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));
-                    exit;
+                    return;
                 }
                 if ($fine_amount > 100000) {
                     $fine_amount = 100000;
@@ -1341,7 +1349,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1351,7 +1359,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1359,7 +1367,7 @@ class FessStatement extends MY_Controller
                 if ($auth === '') {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                    exit;
+                    return;
                 }
                 $jwtData = $this->objOfJwt->DecodeToken($auth);
                 $isSchool = ($jwtData['role'] == 'school');
@@ -1371,7 +1379,7 @@ class FessStatement extends MY_Controller
                 if ($branchID <= 0) {
                     http_response_code('400');
                     echo json_encode(array('Status' => 'failed', 'message' => INVALID_BRANCH_ID));
-                    exit;
+                    return;
                 }
 
                 $fine_id_raw = $this->input->post('fine_id');
@@ -1379,7 +1387,7 @@ class FessStatement extends MY_Controller
                 if ($fine_id <= 0) {
                     http_response_code('400');
                     echo json_encode(array('Status' => 'failed', 'message' => REQUIRED_FIELD));
-                    exit;
+                    return;
                 }
                 $fine_amount_raw = $this->input->post('fine_amount');
                 $fine_amount = is_numeric($fine_amount_raw) ? floatval($fine_amount_raw) : -1;
@@ -1395,7 +1403,7 @@ class FessStatement extends MY_Controller
                 if ($fine_amount < 0 || $fine_start_after_nodays < 0 || $to_days < 0 || $fine_type === '') {
                     http_response_code('400');
                     echo json_encode(array('Status' => "Failed", 'message' => 'please entered all required field'));
-                    exit;
+                    return;
                 }
                 if ($fine_amount > 100000) {
                     $fine_amount = 100000;
@@ -1425,7 +1433,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1435,7 +1443,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1446,24 +1454,24 @@ class FessStatement extends MY_Controller
                 if (empty($fine_id)) {
                     http_response_code('400');
                     echo json_encode(array('Status' => 'failed', 'message' => 'Fine ID is required'));
-                    exit;
+                    return;
                 }
                 $where = array('id' => $fine_id, 'fk_branchID' => $branchID);
                 $fine_details = $this->CommonModel->fetch_all_table_new('manage_fine', $where);
                 if (empty($fine_details)) {
                     http_response_code('400');
                     echo json_encode(array('Status' => 'failed', 'message' => PLEASE_TRY_AGAIN));
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $fine_details);
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1474,7 +1482,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1488,11 +1496,11 @@ class FessStatement extends MY_Controller
                 http_response_code('200');
                 $arr = array('Status' => "Success", "data" => $fine_list, 'pagination' => array('current_page' => 1, 'total_pages' => 1, 'total_rows' => count($fine_list)));
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1501,7 +1509,7 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1511,7 +1519,7 @@ class FessStatement extends MY_Controller
                 if (empty($fine_id)) {
                     http_response_code('400');
                     echo json_encode(array('Status' => 'failed', 'message' => 'Fine ID is required'));
-                    exit;
+                    return;
                 }
                 $arr = array(
                     'fk_branchID' => $branchID,
@@ -1528,7 +1536,7 @@ class FessStatement extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1545,19 +1553,19 @@ class FessStatement extends MY_Controller
             if (empty($payload['admission_id'] || $payload['receipt_amount'])) {
                 http_response_code('400');
                 echo json_encode(array('Status' => 'failed', 'message' => 'Admission ID or Receipt Amount is required'));
-                exit;
+                return;
             } else {
 
                 $this->FeesCollectionModel->editEmiReceipt($payload);
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'message' => 'Emi Receipt Updated Successfully');
                 echo json_encode($arr);
-                exit;
+                return;
             }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 
@@ -1584,7 +1592,7 @@ class FessStatement extends MY_Controller
             if (empty($payload['student_id'] || empty($payload['previous_title']) || empty($payload['previous_due']) || $payload['previous_due'] == 0)) {
                 http_response_code('400');
                 echo json_encode(array('Status' => 'failed', 'message' => 'Student ID or Previous Due is required'));
-                exit;
+                return;
             } else {
 
                 if ($this->FeesCollectionModel->editPreviousDue($payload, $branchID, $academy_session_id, receiptNumber($branchID), $role_type, $staffID)) {
@@ -1596,7 +1604,7 @@ class FessStatement extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
     public function editFeesReceipt()
@@ -1611,18 +1619,18 @@ class FessStatement extends MY_Controller
             if (empty($payload['receipt_id'] || empty($payload['receipt_amount']) || $payload['receipt_amount'] == 0)) {
                 http_response_code('400');
                 echo json_encode(array('Status' => 'failed', 'message' => 'Receipt ID or Receipt Amount is required'));
-                exit;
+                return;
             } else {
                 $this->FeesCollectionModel->editFeesReceipt($payload);
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'message' => 'Fees Receipt Updated Successfully');
                 echo json_encode($arr);
-                exit;
+                return;
             }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 }

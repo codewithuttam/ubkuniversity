@@ -69,7 +69,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
                 
                 echo json_encode($arr);
@@ -86,7 +87,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 try{
                     $this->objOfJwt->DecodeToken($header['Authorization']);
 
-                    $params   = json_decode(file_get_contents('php://input'), true);
+                    $params = method_exists($this, 'getJsonBody') ? $this->getJsonBody() : json_decode(file_get_contents('php://input'), true);
                     if (empty($params['image'])) {
                         $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
                     }else{
@@ -123,7 +124,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     catch (Exception $e)
                     {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                     }
                 echo json_encode($arr);
             }
@@ -159,7 +161,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 } catch (Exception $e) {
                     http_response_code(401);
                     echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                    exit;
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -196,7 +198,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 } catch (Exception $e) {
                     http_response_code(401);
                     echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                    exit;
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -230,7 +232,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 }
                 catch (Exception $e){
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -265,7 +268,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 catch (Exception $e)
                 {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -313,7 +317,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
                 
                 echo json_encode($arr);
@@ -366,7 +371,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     catch (Exception $e)
                     {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                     }
                 echo json_encode($arr);
             }
@@ -398,7 +404,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 catch (Exception $e)
                 {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -434,7 +441,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             } else {
                                 $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
                             }
-                            exit;
+                            echo json_encode($arr);
+                            return;
                     }else{
                         $totalRows = $this->CommonModel->fetch_all_table_RowCount('gallery_category',array("fk_branchID" => $branchID));
                         if($totalRows > $perPage ){
@@ -471,7 +479,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 } catch (Exception $e) {
                     http_response_code(401);
                     echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                    exit;
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -503,7 +511,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 }
                 catch (Exception $e){
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -538,7 +547,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 catch (Exception $e)
                 {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -553,7 +563,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 if($_FILES['file']['name']!='')
                 {
                     if(!is_dir('uploads/branch/gallery/')) {
-                        mkdir('uploads/branch/gallery/',0777);
+                        mkdir('uploads/branch/gallery/',0777, true);
                     }
                     $time=time();
                     $config['upload_path'] = 'uploads/branch/gallery/';
@@ -572,7 +582,9 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }
                     if ( ! $this->upload->do_upload('file'))
                     {
-                        echo 'error';
+                        http_response_code('400');
+                        echo json_encode(array('Status' => "Failed",'data' => [],"msg" => "Image upload failed"));
+                        return;
                     } else {
                         $this->upload->initialize($config);
                         $source_image=realpath('uploads/branch/gallery/'.$uploadfile);

@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class GeneralSettings extends CI_Controller
+class GeneralSettings extends MY_Controller
 {
 	public function __construct()
 	{
@@ -21,42 +21,38 @@ class GeneralSettings extends CI_Controller
 
 	public function addfeesreceipt()
 	{
-		$method = $this->input->server('REQUEST_METHOD');
-		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
-			$header = $this->input->request_headers();
+		
+		$this->validateRequest('POST');
+		$params = $this->getJsonBody();
+		try {
+			$jwtData = $this->getJwtData();
+			$branchID = $jwtData['ID'];
 			if (empty($params['businessName']) || empty($params['businessAddress'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-			} else {
-				try {
-					$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-					$branchID = $jwtData['ID'];
-					$insert_array = array(
-						'name' => $params['businessName'],
-						'fk_branchID' => $branchID,
-						'cin' => $params['cin'],
-						'address' => $params['businessAddress'],
-						'email_id' => $params['email'],
-						'note' => $params['note'],
-					);
-					if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_info', $insert_array, $branchID)) {
-						if ($this->CommonModel->data_update('branch', array('genrall_settings' => 'Complete'), array('branch_id' => $branchID))) {
-							http_response_code('200');
-							$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees added Successfully");
-						}
-					} else {
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-					}
-				} catch (Exception $e) {
-					http_response_code('401');
-					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
-				}
+				echo json_encode(array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD));
+				die;
 			}
-			echo json_encode($arr);
-		}
+			$insert_array = array(
+				'name' => $params['businessName'],
+				'fk_branchID' => $branchID,
+				'cin' => $params['cin'],
+				'address' => $params['businessAddress'],
+				'email_id' => $params['email'],
+				'note' => $params['note'],
+			);
+			if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_info', $insert_array, $branchID)) {
+				if ($this->CommonModel->data_update('branch', array('genrall_settings' => 'Complete'), array('branch_id' => $branchID))) {
+					http_response_code('200');
+					echo json_encode(array('Status' => "Success", 'data' => $data, "msg" => "Fees added Successfully"));
+				}
+			} else {
+				echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN));die;
+			}
+		} catch (Exception $e) {
+			http_response_code('401');
+			echo json_encode(array("status" => false, "message" => $e->getMessage()));
+			return;
+		};
+		
 	}
 
 	public function feereceiptdata()
@@ -73,12 +69,12 @@ class GeneralSettings extends CI_Controller
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees list");
 				} else {
-					$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -169,11 +165,11 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
-			exit;
+			return;
 		}
 	}
 
@@ -197,10 +193,15 @@ class GeneralSettings extends CI_Controller
 				$config['encrypt_name'] = FALSE;
 				$config['remove_spaces'] = FALSE;
 				$this->load->library('upload', $config);
-				if (! is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+				if (!is_dir($config['upload_path'])) {
+					http_response_code(500);
+					echo json_encode(array('Status' => "Failed", 'data' => [], 'msg' => "THE UPLOAD DIRECTORY DOES NOT EXIST"));
+					return;
+				}
 				if (! $this->upload->do_upload('file')) {
-					echo 'Not Uploaded';
-					exit;
+					http_response_code(400);
+					echo json_encode(array('Status' => "Failed", 'data' => [], 'msg' => "Not Uploaded"));
+					return;
 				} else {
 					$this->upload->initialize($config);
 					$source_image = realpath('uploads/firebase-token/' . $uploadfile);
@@ -233,10 +234,8 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$postData   = json_decode(file_get_contents('php://input'), true);
-
+			$postData = $this->getJsonBody();
 			$params = $postData['arg'];
-			//	print_r($params);exit;
 			$header = $this->input->request_headers();
 			if (empty($params['Bussiness_name']) || empty($params['receipt_prefix']) || empty($params['Bussiness_address']) || empty($params['recipt_start_number']) || empty($params['offical_number'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -266,58 +265,42 @@ class GeneralSettings extends CI_Controller
 						'fontcolor_code' => $params['fontcolor_code'],
 						'note' => $params['note'],
 						'fk_state_id' => isset($params['state_id']) ? $params['state_id'] : '',
-						//'website' => $params['website'],
 					);
-					// echo "<pre>";
-					// print_r($insert_array); exit;
 					$fees_recipt_settings = array(
 						'fk_branchId' => $branchID,
 					);
-					// $manage_fine = array(
-					// 	'fine_amount' => $params['fine_amount'],
-					// 	'fine_type' => $params['fine_type'],
-					// 	'fk_branchID' => $branchID
-					// );
+
 					if ($image = $this->CommonModel->getimagebyID('fees_receipt_logo,principal_signature,manager_signature,stamp', 'fee_receipt_info', array('fk_branchId' => $branchID))) {
-						if ($image[0]['fees_receipt_logo'] != " " || $image[0]['fees_receipt_logo'] != null) {
-							if ($params['fees_receipt_logo'] != $image[0]['fees_receipt_logo']) {
-								$fileToDelete = 'uploads/branch/logo/' . $image[0]['fees_receipt_logo'];
-								if (file_exists($fileToDelete)) {
-									unlink($fileToDelete);
-								}
+						if (($image[0]['fees_receipt_logo'] != " " || $image[0]['fees_receipt_logo'] != null) && $params['fees_receipt_logo'] != $image[0]['fees_receipt_logo']) {
+							$fileToDelete = 'uploads/branch/logo/' . $image[0]['fees_receipt_logo'];
+							if (file_exists($fileToDelete)) {
+								unlink($fileToDelete);
 							}
 						}
-						if ($image[0]['principal_signature'] != " " || $image[0]['principal_signature'] != null) {
-							if ($params['principal_signature'] != $image[0]['principal_signature']) {
-								$fileToDelete = 'uploads/branch/logo/' . $image[0]['principal_signature'];
-								if (file_exists($fileToDelete)) {
-									unlink($fileToDelete);
-								}
+						if (($image[0]['principal_signature'] != " " || $image[0]['principal_signature'] != null) && $params['principal_signature'] != $image[0]['principal_signature']) {
+							$fileToDelete = 'uploads/branch/logo/' . $image[0]['principal_signature'];
+							if (file_exists($fileToDelete)) {
+								unlink($fileToDelete);
 							}
 						}
-						if ($image[0]['manager_signature'] != " " || $image[0]['manager_signature'] != null) {
-							if ($params['manager_signature'] != $image[0]['manager_signature']) {
-								$fileToDelete = 'uploads/branch/logo/' . $image[0]['manager_signature'];
-								if (file_exists($fileToDelete)) {
-									unlink($fileToDelete);
-								}
+						if (($image[0]['manager_signature'] != " " || $image[0]['manager_signature'] != null) && $params['manager_signature'] != $image[0]['manager_signature']) {
+							$fileToDelete = 'uploads/branch/logo/' . $image[0]['manager_signature'];
+							if (file_exists($fileToDelete)) {
+								unlink($fileToDelete);
 							}
 						}
-						if ($image[0]['stamp'] != " " || $image[0]['stamp'] != null) {
-							if ($params['stamp'] != $image[0]['stamp']) {
-								$fileToDelete = 'uploads/branch/logo/' . $image[0]['stamp'];
-								if (file_exists($fileToDelete)) {
-									unlink($fileToDelete);
-								}
+						if (($image[0]['stamp'] != " " || $image[0]['stamp'] != null) && $params['stamp'] != $image[0]['stamp']) {
+							$fileToDelete = 'uploads/branch/logo/' . $image[0]['stamp'];
+							if (file_exists($fileToDelete)) {
+								unlink($fileToDelete);
 							}
 						}
 					}
-					if ($data = $this->GeneralSettingModel->addFeesInfo($insert_array, $fees_recipt_settings, $branchID)) {
-						//echo 111111; exit;
-						if ($data = $this->GeneralSettingModel->fees_recipt_settings($fees_recipt_settings, $branchID)) {
+					if ($this->GeneralSettingModel->addFeesInfo($insert_array, $fees_recipt_settings, $branchID)) {
+						if ($this->GeneralSettingModel->fees_recipt_settings($fees_recipt_settings, $branchID)) {
 
-							//$manage_fine = $this->GeneralSettingModel->manage_fine($manage_fine, $branchID);
-							$updatedata = $this->CommonModel->data_update('branch', array('genrall_settings' => 'Complete'), array("branch_id" => $branchID));
+							
+							 $this->CommonModel->data_update('branch', array('genrall_settings' => 'Complete'), array("branch_id" => $branchID));
 							// echo $branchID;exit;
 
 							$get_branch_data = $this->BranchModel->getbranchDataFirstTimemulti($branchID);
@@ -332,7 +315,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -359,7 +342,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 
 			echo json_encode($arr);
@@ -384,7 +367,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -422,7 +405,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -430,30 +413,23 @@ class GeneralSettings extends CI_Controller
 
 	public function currencyDropdown()
 	{
-		$method = $this->input->server('REQUEST_METHOD');
-		if ($method != 'GET') {
-			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
-			$header = $this->input->request_headers();
-			//$params = $_POST;
+		$this->validateRequest('GET');
 			try {
-				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-				$branchID = $jwtData['ID'];
+				  $this->getJwtData();
 				if ($data = $this->GeneralSettingModel->currencyDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
-					exit;
+					return;
 				} else {
 					$arr = array();
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
-		}
+		
 	}
 
 	public function contrycodeDropdown()
@@ -471,14 +447,14 @@ class GeneralSettings extends CI_Controller
 				if ($data = $this->GeneralSettingModel->contrycodeDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
-					exit;
+					return;
 				} else {
 					$arr = array();
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -499,14 +475,14 @@ class GeneralSettings extends CI_Controller
 				if ($data = $this->GeneralSettingModel->timezoneDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
-					exit;
+					return;
 				} else {
 					$arr = array();
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -527,14 +503,14 @@ class GeneralSettings extends CI_Controller
 				if ($data = $this->GeneralSettingModel->boardsDropdown()) {
 					http_response_code('200');
 					echo json_encode($data);
-					exit;
+					return;
 				} else {
 					$arr = array();
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -572,7 +548,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -627,7 +603,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -666,7 +642,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -678,7 +654,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'DELETE') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params = $this->getJsonBody();
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -691,7 +667,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -713,14 +689,14 @@ class GeneralSettings extends CI_Controller
 				if ($data = $this->CommonModel->getdropdown('academy_years', $branchID, 'id', 'name')) {
 					http_response_code('200');
 					echo json_encode($data);
-					exit;
+					return;
 				} else {
 					$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -755,7 +731,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -781,7 +757,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code(401);
 				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-				exit;
+				return;
 			}
 		}
 	}
@@ -808,7 +784,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -820,7 +796,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params = $this->getJsonBody();
 			$header = $this->input->request_headers();
 			if (empty($params['title'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -846,7 +822,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -861,7 +837,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params = $this->getJsonBody();
 			$header = $this->input->request_headers();
 			if (empty($params['title'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -901,7 +877,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -927,7 +903,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -939,7 +915,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params = $this->getJsonBody();
 			$header = $this->input->request_headers();
 			if (empty($params['fees']) || empty($params['notice']) || empty($params['promotion'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -966,7 +942,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -995,7 +971,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1023,7 +999,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1061,7 +1037,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1087,7 +1063,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1135,7 +1111,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -1182,7 +1158,7 @@ class GeneralSettings extends CI_Controller
 				} catch (Exception $e) {
 					http_response_code('401');
 					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					exit;
+					return;
 				}
 			}
 			echo json_encode($arr);
@@ -1215,7 +1191,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1239,7 +1215,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1262,14 +1238,14 @@ class GeneralSettings extends CI_Controller
 				if ($data = $this->GeneralSettingModel->fetchshiftdropdown($branchID)) {
 					http_response_code('200');
 					echo json_encode($data);
-					exit;
+					return;
 				} else {
 					$arr = array();
 				}
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1315,7 +1291,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code(401);
 				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1347,7 +1323,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code(401);
 				echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1390,7 +1366,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1434,7 +1410,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1446,7 +1422,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params = $this->getJsonBody();
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1470,7 +1446,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1481,7 +1457,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params = $this->getJsonBody();
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1505,7 +1481,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1516,7 +1492,7 @@ class GeneralSettings extends CI_Controller
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
 		} else {
-			$params   = json_decode(file_get_contents('php://input'), true);
+			$params = $this->getJsonBody();
 			$header = $this->input->request_headers();
 			try {
 				$jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -1540,7 +1516,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1571,7 +1547,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1610,7 +1586,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1649,7 +1625,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1696,7 +1672,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1733,7 +1709,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1765,7 +1741,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -1792,9 +1768,17 @@ class GeneralSettings extends CI_Controller
 
 				$this->load->library('upload', $config);
 
-				if (!is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+				if (!is_dir($config['upload_path'])) {
+					http_response_code(500);
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "THE UPLOAD DIRECTORY DOES NOT EXIST");
+					echo json_encode($arr);
+					return;
+				}
 				if (!$this->upload->do_upload('file')) {
-					echo 'error';
+					http_response_code(400);
+					$arr = array('Status' => "Failed", 'data' => [], "msg" => "signature upload failed");
+					echo json_encode($arr);
+					return;
 				} else {
 
 					$this->upload->initialize($config);
@@ -1828,7 +1812,7 @@ class GeneralSettings extends CI_Controller
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-			exit;
+			return;
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1853,11 +1837,11 @@ class GeneralSettings extends CI_Controller
 				}
 				http_response_code('200');
 				echo json_encode($arr);
-				exit;
+				return;
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 		}
 	}
@@ -1867,7 +1851,7 @@ class GeneralSettings extends CI_Controller
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-			exit;
+			return;
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1886,11 +1870,11 @@ class GeneralSettings extends CI_Controller
 				}
 				http_response_code('200');
 				echo json_encode($arr);
-				exit;
+				return;
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 		}
 	}
@@ -1900,7 +1884,7 @@ class GeneralSettings extends CI_Controller
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'POST') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-			exit;
+			return;
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1915,11 +1899,11 @@ class GeneralSettings extends CI_Controller
 				}
 				http_response_code('200');
 				echo json_encode($arr);
-				exit;
+				return;
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 		}
 	}
@@ -1928,7 +1912,7 @@ class GeneralSettings extends CI_Controller
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-			exit;
+			return;
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1945,11 +1929,11 @@ class GeneralSettings extends CI_Controller
 				}
 				http_response_code('200');
 				echo json_encode($arr);
-				exit;
+				return;
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 		}
 	}
@@ -1958,7 +1942,7 @@ class GeneralSettings extends CI_Controller
 		$method = $this->input->server('REQUEST_METHOD');
 		if ($method != 'GET') {
 			echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-			exit;
+			return;
 		} else {
 			$header = $this->input->request_headers();
 			try {
@@ -1978,11 +1962,11 @@ class GeneralSettings extends CI_Controller
 				}
 				http_response_code('200');
 				echo json_encode($arr);
-				exit;
+				return;
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 		}
 	}
@@ -2004,7 +1988,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}
@@ -2024,7 +2008,7 @@ class GeneralSettings extends CI_Controller
 			} catch (Exception $e) {
 				http_response_code('401');
 				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				exit;
+				return;
 			}
 			echo json_encode($arr);
 		}

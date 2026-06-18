@@ -1,7 +1,7 @@
 <?php
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class Login extends CI_Controller
+    class Login extends MY_Controller
     {
         public function __construct()
         {
@@ -16,7 +16,7 @@
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             } else {
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
                 if (empty($params)) {
                     $params = $this->input->post();
                 }
@@ -65,6 +65,7 @@
                 }
             }
                 echo json_encode($arr);
+                return;
             }
         }
         public function studentexistence()
@@ -73,8 +74,11 @@
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             } else {
-                $params = json_decode(file_get_contents('php://input'), true);
-                $userNAME = $params['user_name'];
+                $params = $this->getJsonBody();
+                if (empty($params)) {
+                    $params = $this->input->post();
+                }
+                $userNAME = $params['user_name'] ?? '';
                 if (empty($userNAME))
                 {
                     $arr= array(
@@ -98,6 +102,7 @@
                     }
                 }
                 echo json_encode($arr);
+                return;
             }
         }
 
@@ -107,7 +112,10 @@
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             } else {
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
+                if (empty($params)) {
+                    $params = $this->input->post();
+                }
                 $userID = isset($params['id']) ? $params['id'] : '';
                 $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
                 $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
@@ -145,6 +153,7 @@
                     }
                 }
                 echo json_encode($arr);
+                return;
             }
         }
 
@@ -153,9 +162,12 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
                 echo json_encode (array('status' => 400, 'message' => BAD_REQUEST));
-                exit;
+                return;
             } else {
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
+                if (empty($params)) {
+                    $params = $this->input->post();
+                }
                 $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';
                 $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
                 $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
@@ -181,10 +193,12 @@
                     catch (Exception $e)
                     {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                     }
                 }
                 echo json_encode($arr);
+                return;
             }
         }
     }

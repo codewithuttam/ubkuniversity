@@ -9,6 +9,7 @@
             $this->objOfJwt = new CreatorJwt();
             $this->load->model('HomeworkModel');
             $this->load->model('CommonModel');
+            $this->load->model('SuperAdminModel');
 
         }
         public function homeworklist()
@@ -53,9 +54,11 @@
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
                 echo json_encode($arr);
+                return;
             
         }
 
@@ -69,6 +72,7 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
@@ -127,9 +131,11 @@
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
                 echo json_encode($arr);
+                return;
             }
         }
 
@@ -138,6 +144,7 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 if($_FILES['file']['name']!=''){
                     if(!is_dir('uploads/student/homework/')) {
@@ -153,10 +160,6 @@
                     $config['encrypt_name'] = FALSE;
                     $config['remove_spaces'] = FALSE;
                     $this->load->library('upload',$config);
-                    if ( ! is_dir($config['upload_path']) ) {
-                        mkdir($config['upload_path'], 0777);
-                        die("THE UPLOAD DIRECTORY DOES NOT EXIST");
-                    }
                     if ( ! $this->upload->do_upload('file'))
                     {
                         $arr = array(
@@ -165,7 +168,7 @@
                             "msg" => $this->upload->display_errors()
                         );
                         echo json_encode($arr);
-                        exit;
+                        return;
                     } else {
                         $this->upload->initialize($config);
                         $source_image=realpath('uploads/student/homework/'.$uploadfile);
@@ -190,6 +193,7 @@
                     );
                 }
                 echo json_encode($arr);
+                return;
             }
         }
         
@@ -198,8 +202,12 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
+                if (empty($params)) {
+                    $params = $this->input->post();
+                }
                 $header= $this->input->request_headers();
                 if (!empty($params)){
                     try{
@@ -230,7 +238,8 @@
                     catch (Exception $e)
                     {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                     }
                 }else{
                     $arr = array(
@@ -240,6 +249,7 @@
                     );
                 }
                 echo json_encode($arr);
+                return;
             }
         }
 
@@ -248,6 +258,7 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
             $params   = $this->input->post();
             $header= $this->input->request_headers();
@@ -287,10 +298,12 @@
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
             }
             echo json_encode($arr);
+            return;
           }
         }
         public function updateHomework()
@@ -298,6 +311,7 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
             $params   = $this->input->post();
             $header= $this->input->request_headers();
@@ -347,10 +361,12 @@
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
             }
             echo json_encode($arr);
+            return;
           }
         }
         public function showHomeWork()
@@ -358,6 +374,7 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                  $header= $this->input->request_headers();
                 try{
@@ -373,10 +390,12 @@
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
             
             echo json_encode($arr);
+            return;
           }
         }
         public function deleteHomework($id)
@@ -384,6 +403,7 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'DELETE') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                  $header= $this->input->request_headers();
                 try{
@@ -415,10 +435,12 @@
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
             
             echo json_encode($arr);
+            return;
           }
         }
 
@@ -427,6 +449,7 @@
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
@@ -488,9 +511,11 @@
                 catch (Exception $e)
                 {
                 http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                return;
                 }
                 echo json_encode($arr);
+                return;
             }
         }
     }

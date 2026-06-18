@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class ReportGraph extends CI_Controller
+class ReportGraph extends MY_Controller
 {
     public function __construct()
     {
@@ -23,7 +23,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -42,7 +42,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -52,7 +52,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -71,7 +71,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -82,7 +82,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -101,7 +101,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -112,7 +112,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -131,7 +131,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -142,7 +142,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -161,7 +161,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -172,7 +172,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -191,7 +191,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -202,7 +202,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -221,7 +221,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -232,7 +232,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -251,7 +251,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -262,7 +262,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -281,7 +281,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -292,7 +292,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -311,7 +311,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -322,7 +322,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -341,7 +341,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("Status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -352,7 +352,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -401,7 +401,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -412,7 +412,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -431,7 +431,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -442,7 +442,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -461,7 +461,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -472,7 +472,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -497,7 +497,7 @@ class ReportGraph extends CI_Controller
                         if (isset($mergedData[$month])) {
                             $mergedData[$month]['return_books'] = $item['return_books'];
                         } else {
-                            $mergedData[$month] = ['month' => $month, 'return_books' => $item['return_books']];
+                            $mergedData[$month] = ['month' => $month, 'issue_books' => 0, 'return_books' => $item['return_books']];
                         }
                     }
                     $mergedData = array_values($mergedData);
@@ -513,7 +513,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -524,7 +524,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -566,7 +566,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -577,7 +577,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -595,7 +595,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -606,7 +606,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -624,7 +624,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -635,7 +635,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -653,7 +653,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -664,7 +664,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -682,7 +682,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -693,7 +693,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -711,7 +711,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -722,7 +722,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -740,7 +740,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -751,7 +751,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -769,7 +769,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -780,7 +780,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -798,7 +798,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -809,7 +809,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -828,7 +828,7 @@ class ReportGraph extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -840,7 +840,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -878,14 +878,14 @@ class ReportGraph extends CI_Controller
                 if ($mergedData) {
                     $graphData = genratevsgraph($mergedData, 'Sell', 'Buy');
                     echo json_encode($graphData);
-                    exit;
+                    return;
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -896,7 +896,7 @@ class ReportGraph extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -933,14 +933,14 @@ class ReportGraph extends CI_Controller
                 if ($mergedData) {
                     $graphData = genratevsgraphweelky($mergedData, 'Sell', 'Buy');
                     echo json_encode($graphData);
-                    exit;
+                    return;
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

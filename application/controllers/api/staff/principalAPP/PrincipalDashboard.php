@@ -40,9 +40,10 @@ class PrincipalDashboard extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
+        return;
     }
 
     public function incomeVSexpenseBarChartforBranch()
@@ -81,9 +82,10 @@ class PrincipalDashboard extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
+        return;
     }
 
     public function getPrinipalProfile()
@@ -100,11 +102,11 @@ class PrincipalDashboard extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
             echo json_encode($arr);
-            exit;
+            return;
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
     public function list_product()
@@ -122,17 +124,17 @@ class PrincipalDashboard extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
+        return;
     }
     public function approve_product()
     {
         $this->validateRequest('POST');
-        $params   = json_decode(file_get_contents('php://input'), true);
-        $header = $this->input->request_headers();
+        $params   = $this->getJsonBody();
         try {
-            $this->objOfJwt->DecodeToken($header['authorization']);
+            $this->getJwtData();
             if ($this->StoreModel->approve_product($params)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'msg' => "Product approved successfully.");
@@ -142,8 +144,9 @@ class PrincipalDashboard extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
+        return;
     }
 }

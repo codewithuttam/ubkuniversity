@@ -45,7 +45,7 @@ class AccountGroup extends MY_Controller
         $this->validateRequest('GET');
         try {
             $this->requireJwtData();
-            $group = $$this->AccountGroupModel->get_account_group_by_id($id);
+            $group = $this->AccountGroupModel->get_account_group_by_id($id);
             if (!$group) {
                 $this->response(404, 'Account group not found');
             }
@@ -80,7 +80,7 @@ class AccountGroup extends MY_Controller
             ];
 
             $id = $this->AccountGroupModel->insert_account_group($insert_data);
-            $group = $$this->AccountGroupModel->get_account_group_by_id($id);
+            $group = $this->AccountGroupModel->get_account_group_by_id($id);
             $this->response(200, 'Account group created successfully', ['account_group' => $group]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -96,7 +96,7 @@ class AccountGroup extends MY_Controller
             $payload = $this->getJsonBody();
             if (empty($payload)) $payload = (array)$this->input->post();
 
-            $group = $$this->AccountGroupModel->get_account_group_by_id($id);
+            $group = $this->AccountGroupModel->get_account_group_by_id($id);
             if (!$group) {
                 $this->response(404, 'Account group not found');
             }
@@ -109,8 +109,8 @@ class AccountGroup extends MY_Controller
             if (isset($payload['parent_id'])) $update_data['parent_id'] = $payload['parent_id'];
             if (isset($payload['nature'])) $update_data['nature'] = $payload['nature'];
 
-            $$this->AccountGroupModel->update_account_group($id, $update_data);
-            $group = $$this->AccountGroupModel->get_account_group_by_id($id);
+            $this->AccountGroupModel->update_account_group($id, $update_data);
+            $group = $this->AccountGroupModel->get_account_group_by_id($id);
             $this->response(200, 'Account group updated successfully', ['account_group' => $group]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -123,7 +123,7 @@ class AccountGroup extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->requireJwtData();
-            $deleted = $$this->AccountGroupModel->delete_account_group($id);
+            $deleted = $this->AccountGroupModel->delete_account_group($id);
             if (!$deleted) {
                 $this->response(403, 'Cannot delete system account group');
             }

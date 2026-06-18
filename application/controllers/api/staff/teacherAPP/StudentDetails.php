@@ -43,7 +43,7 @@ class StudentDetails extends MY_Controller
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -62,7 +62,7 @@ class StudentDetails extends MY_Controller
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            exit;
+            return;
         }
     }
     public function promotestudent()
@@ -75,7 +75,7 @@ class StudentDetails extends MY_Controller
             } else {
                 $branchID = $jwtData['branchID'];
             }
-            $params = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $session_id = $params['session_id'];
             $class_id = $params['class_id'];
             $students = $params['students'];
@@ -83,24 +83,24 @@ class StudentDetails extends MY_Controller
                 http_response_code('200');
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please fill all the fields.");
                 echo json_encode($arr);
-                exit;
+                return;
             } else {
                 if ($this->StudentModel->promotestudent($session_id, $class_id, $students, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "success", 'success' => true, 'data' => [], "msg" => "Student Promoted Successfully.");
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     $arr = array('Status' => "failed", 'success' => false, 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             }
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            exit;
+            return;
         }
     }
 }

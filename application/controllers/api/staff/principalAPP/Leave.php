@@ -73,29 +73,30 @@ class Leave extends MY_Controller
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            exit;
+            return;
         }
         echo json_encode($arr);
+        return;
     }
     public function approveleaveRequest()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
-            $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = $this->getJsonBody();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 if ($jwtData['role'] == 'principal') {
                     $insert_array = array(
-                        'status' => $params['status']
+                        'status' => $params['status'] ?? ''
                     );
-                    $staff_id = $params['staff_id'];
+                    $staff_id = $params['staff_id'] ?? '';
                     $staff_token = $this->NotificationModel->pushNotificationByStaffIds($branchID, $staff_id);
 
-                    if ($params['status'] == 'approved') {
+                    if (($params['status'] ?? '') == 'approved') {
                         $title = 'Leave Approved';
                         $message = 'Your leave request has been approved';
                     } else {
@@ -105,20 +106,24 @@ class Leave extends MY_Controller
                     if (!empty($staff_token)) {
                         pushnotificationCommunication($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
                     }
-                    if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
+                    if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id'] ?? 0))) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
                     } else {
                         http_response_code('500');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
+                } else {
+                    http_response_code(401);
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => 'Try To unauthorized Access');
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
+            return;
         }
     }
 }

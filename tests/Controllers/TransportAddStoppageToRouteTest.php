@@ -66,17 +66,13 @@ final class TransportAddStoppageToRouteTest extends TestCase
                 return $this->options['jwtData'] ?? [];
             }
         };
-        $controller->CommonModel = new class($options) {
+        $controller->TransportModel = new class($options) {
             public array $calls = [];
-            private int $index = 0;
             public function __construct(private array $options) {}
-            public function data_insert(string $table, array $data)
+            public function addstoppageToRoute($routeId, $addStoppage, $editStoppage, $deleteStoppage)
             {
-                $this->calls[] = ['data_insert', $table, $data];
-                $results = $this->options['insertResults'] ?? [false];
-                $result = $results[$this->index] ?? end($results);
-                $this->index++;
-                return $result;
+                $this->calls[] = [$routeId, $addStoppage, $editStoppage, $deleteStoppage];
+                return $this->options['addstoppageToRouteResult'] ?? false;
             }
         };
 
@@ -87,8 +83,15 @@ final class TransportAddStoppageToRouteTest extends TestCase
     {
         $controller = $this->makeController(['server' => ['REQUEST_METHOD' => 'GET']]);
         ob_start();
-        $controller->addstoppageToRoute();
-        $output = ob_get_clean();
+        $thrown = null;
+        try {
+            $controller->addstoppageToRoute();
+        } catch (Throwable $t) {
+            $thrown = $t;
+        }
+        $output = (string) ob_get_clean();
+        $this->assertInstanceOf(Error::class, $thrown);
+        $this->assertSame('__CI_BAD_REQUEST__', $thrown->getMessage());
         $this->assertSame(['status' => 400, 'message' => BAD_REQUEST], json_decode($output, true));
     }
 
@@ -98,7 +101,7 @@ final class TransportAddStoppageToRouteTest extends TestCase
             'server' => ['REQUEST_METHOD' => 'POST'],
             'headers' => ['Authorization' => 'Bearer token'],
             'jwtData' => ['role' => 'school', 'ID' => 12],
-            'post' => ['route_id' => '', 'stoppage' => []],
+            'post' => ['route_id' => '', 'add_stoppage' => [], 'edit_stoppage' => [], 'delete_stoppage' => []],
         ]);
         ob_start();
         $controller->addstoppageToRoute();
@@ -112,25 +115,25 @@ final class TransportAddStoppageToRouteTest extends TestCase
     {
         $params = [
             'route_id' => 5,
-            'stoppage' => [
-                ['name' => 'Stop A', 'pickTime' => '08:00', 'drop_time' => '15:00'],
-                ['name' => 'Stop B', 'pickTime' => '08:30', 'drop_time' => '15:30'],
-            ],
+            'add_stoppage' => [['name' => 'Stop A']],
+            'edit_stoppage' => [['id' => 9, 'name' => 'Stop B']],
+            'delete_stoppage' => [4],
         ];
         $controller = $this->makeController([
             'server' => ['REQUEST_METHOD' => 'POST'],
             'headers' => ['Authorization' => 'Bearer token'],
             'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99],
             'post' => $params,
-            'insertResults' => [true, true],
+            'addstoppageToRouteResult' => true,
         ]);
         ob_start();
         $controller->addstoppageToRoute();
         $output = ob_get_clean();
         $decoded = json_decode($output, true);
         $this->assertSame('Success', $decoded['Status']);
-        $this->assertSame([$params], $decoded['data']);
-        $this->assertCount(2, $controller->CommonModel->calls);
+        $this->assertSame([], $decoded['data']);
+        $this->assertSame('Route stoppage added successfully', $decoded['msg']);
+        $this->assertCount(1, $controller->TransportModel->calls);
     }
 
     public function testReturnsFailedWhenFinalInsertFails(): void
@@ -141,19 +144,24 @@ final class TransportAddStoppageToRouteTest extends TestCase
             'jwtData' => ['role' => 'school', 'ID' => 12],
             'post' => [
                 'route_id' => 5,
-                'stoppage' => [
-                    ['name' => 'Stop A', 'pickTime' => '08:00', 'drop_time' => '15:00'],
-                    ['name' => 'Stop B', 'pickTime' => '08:30', 'drop_time' => '15:30'],
-                ],
+                'add_stoppage' => [['name' => 'Stop A']],
+                'edit_stoppage' => [],
+                'delete_stoppage' => [],
             ],
-            'insertResults' => [true, false],
+            'addstoppageToRouteResult' => false,
         ]);
         ob_start();
         $controller->addstoppageToRoute();
         $output = ob_get_clean();
-        $this->assertSame('Failed', json_decode($output, true)['Status']);
+        $decoded = json_decode($output, true);
+        $this->assertSame('Failed', $decoded['Status']);
+        $this->assertSame('Route stoppage added failed', $decoded['msg']);
     }
 
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function testReturnsInvalidTokenWhenJwtDecodeFails(): void
     {
         $controller = $this->makeController([
@@ -167,4 +175,3 @@ final class TransportAddStoppageToRouteTest extends TestCase
         $this->assertSame(['status' => false, 'message' => INVALID_TOKEN], json_decode($output, true));
     }
 }
-

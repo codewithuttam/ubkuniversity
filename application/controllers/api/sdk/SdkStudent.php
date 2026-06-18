@@ -8,6 +8,7 @@ class SdkStudent extends MY_Controller
         $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         $this->load->model('StudentModel');
+        $this->load->model('MenuModel');
     }
     public function addstudent()
     {
@@ -35,17 +36,17 @@ class SdkStudent extends MY_Controller
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Admission  Is Completed");
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }else{
                     http_response_code('200');
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
     public function updatestudent()
@@ -67,7 +68,7 @@ class SdkStudent extends MY_Controller
             if (empty($student_id) || empty($payload['roll_no'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 echo json_encode($arr);
-                exit;
+                return;
             }
             $gender = $payload['gender'];
             if($gender=='M'){
@@ -101,14 +102,14 @@ class SdkStudent extends MY_Controller
            $student_login =  $this->StudentModel->updateStudentSdk($student_data, $student_session);
             $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Information Updated with Class and Section");
             echo json_encode($arr);
-            exit;
+            return;
 
 
 
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 

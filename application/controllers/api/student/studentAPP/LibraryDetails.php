@@ -48,13 +48,14 @@ class LibraryDetails extends MY_Controller
                 http_response_code('401');
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => 'Try To unauthorized Access');
                 echo json_encode($arr);
-                exit;
+                return;
             }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
+        return;
     }
 }

@@ -34,11 +34,11 @@ class TeacherbasicDetails extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
             echo json_encode($arr);
-            exit;
+            return;
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 
@@ -57,11 +57,11 @@ class TeacherbasicDetails extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
             echo json_encode($arr);
-            exit;
+            return;
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 
@@ -118,7 +118,7 @@ class TeacherbasicDetails extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -128,21 +128,21 @@ class TeacherbasicDetails extends MY_Controller
          $this->validateRequest('POST');
             try {
                 $jwtData = $this->getJwtData();
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params   = $this->getJsonBody();
                 $staffID = $jwtData['ID'];
                 if ($this->CommonModel->data_update('staff', array('device_token' => $params['device_token']), array('id' => $staffID))) {
                     http_response_code('200');
                     echo json_encode(array('Status' => "Success"));
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     echo json_encode(array('Status' => "Failed "));
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         
     }
@@ -161,11 +161,11 @@ class TeacherbasicDetails extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         
     }

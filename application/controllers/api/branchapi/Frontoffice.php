@@ -19,296 +19,260 @@ class Frontoffice extends MY_Controller
     }
 
     //--------------------------------------ADDMISSION ENQUIRY----------------------------------------------// 
-    	public function addenquiry()
-	{
-		$method = $this->input->server('REQUEST_METHOD');
-		if ($method != 'POST') {
-			echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
-		} else {
-			$params   = $this->input->post();
-			$header= $this->input->request_headers();
-			$auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
-			if ($auth === '') {
-				http_response_code('401');
-				echo json_encode(array("status" => false, "message" => INVALID_TOKEN));exit;
-			}
-			$name = isset($params['name']) ? trim($params['name']) : '';
-			$phone_raw = isset($params['phone']) ? preg_replace('/\s+/', '', $params['phone']) : '';
-			$source = isset($params['source']) ? trim($params['source']) : '';
-			if ($name === '' || $phone_raw === '' || $source === '') {
-				$arr = array('Status' => "failed",'data' => [],"msg" => "please entered all required field");
-			}else{
-				try{
-					$jwtData = $this->objOfJwt->DecodeToken($auth);
-					if($jwtData['role'] == 'school')
-					{
-						$branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
-					}else{
-						$branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
-					}
+    public function addenquiry()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
 
-					if (!preg_match('/^\+?[0-9]{7,15}$/', $phone_raw)) {
-						http_response_code('400');
-						echo json_encode(array("status" => false, "message" => "invalid phone number"));exit;
-					}
-					$email = isset($params['email']) ? trim($params['email']) : '';
-					if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254)) {
-						http_response_code('400');
-						echo json_encode(array("status" => false, "message" => "invalid email format"));exit;
-					}
-					$address = isset($params['address']) ? trim($params['address']) : '';
-					$reference = isset($params['reference']) ? trim($params['reference']) : '';
-					$date = isset($params['date']) ? trim($params['date']) : '';
-					$description = isset($params['description']) ? trim($params['description']) : '';
-					$follow_up_date = isset($params['next_follow_date']) ? trim($params['next_follow_date']) : '';
-					$note = isset($params['note']) ? trim($params['note']) : '';
-					$class = isset($params['class']) ? trim($params['class']) : '';
-					$num_child = isset($params['num_child']) ? intval($params['num_child']) : 0;
-					if ($num_child < 0) { $num_child = 0; }
-					$userDetails=array(
-						'name' 			=> $name,
-						'contact' 		=> $phone_raw,
-						'address' 		=> $address,
-						'reference' 	=> $reference,
-						'date' 			=> $date,
-						'description' 	=> $description,
-						'follow_up_date'=> $follow_up_date,
-						'note' 			=> $note,
-						'source' 		=> $source,
-						'email' 		=> $email,
-						'class' 		=> $class,
-						'no_of_child' 	=> $num_child,
-						'status' 		=> 'active',
-						'fk_branchID'=>$branchID
-					);
-					if($data = $this->FrontofficeModel->common_insert_frontoffice('enquiry',$userDetails)){
-						http_response_code('200');
-						$arr= array('Status'=>"Success",'data'=>array('id'=>$data),"msg"=>"Addmission enquiry data added Successfully");
-					}else{
-						$arr= array('Status'=>"Failed",'data'=>[],"msg"=>PLEASE_TRY_AGAIN);
-					}
-				}
-				catch (Exception $e){
-					http_response_code('401');
-					echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-				}
-			}
-			echo json_encode($arr);
-		}
-	}
+        $name = isset($params['name']) ? trim($params['name']) : '';
+        $phone_raw = isset($params['phone']) ? preg_replace('/\s+/', '', $params['phone']) : '';
+        $source = isset($params['source']) ? trim($params['source']) : '';
+        if ($name === '' || $phone_raw === '' || $source === '') {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => "please entered all required field");
+        } else {
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+                } else {
+                    $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                }
+
+                if (!preg_match('/^\+?[0-9]{7,15}$/', $phone_raw)) {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "invalid phone number"));
+                    return;
+                }
+                $email = isset($params['email']) ? trim($params['email']) : '';
+                if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254)) {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "invalid email format"));
+                    return;
+                }
+                $address = isset($params['address']) ? trim($params['address']) : '';
+                $reference = isset($params['reference']) ? trim($params['reference']) : '';
+                $date = isset($params['date']) ? trim($params['date']) : '';
+                $description = isset($params['description']) ? trim($params['description']) : '';
+                $follow_up_date = isset($params['next_follow_date']) ? trim($params['next_follow_date']) : '';
+                $note = isset($params['note']) ? trim($params['note']) : '';
+                $class = isset($params['class']) ? trim($params['class']) : '';
+                $num_child = isset($params['num_child']) ? intval($params['num_child']) : 0;
+                if ($num_child < 0) {
+                    $num_child = 0;
+                }
+                $userDetails = array(
+                    'name'             => $name,
+                    'contact'         => $phone_raw,
+                    'address'         => $address,
+                    'reference'     => $reference,
+                    'date'             => $date,
+                    'description'     => $description,
+                    'follow_up_date' => $follow_up_date,
+                    'note'             => $note,
+                    'source'         => $source,
+                    'email'         => $email,
+                    'class'         => $class,
+                    'no_of_child'     => $num_child,
+                    'status'         => 'active',
+                    'fk_branchID' => $branchID
+                );
+                if ($data = $this->FrontofficeModel->common_insert_frontoffice('enquiry', $userDetails)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => array('id' => $data), "msg" => "Addmission enquiry data added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
+            }
+        }
+        echo json_encode($arr);
+    }
 
     public function editenquiry()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+
+        $id_raw = isset($params['id']) ? $params['id'] : 0;
+        $id = is_numeric($id_raw) ? intval($id_raw) : 0;
+        $name = isset($params['name']) ? trim($params['name']) : '';
+        $phone_raw = isset($params['phone']) ? preg_replace('/\s+/', '', $params['phone']) : '';
+        $source = isset($params['source']) ? trim($params['source']) : '';
+        if ($id <= 0 || $name === '' || $phone_raw === '' || $source === '') {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
-            $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
-            if ($auth === '') {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => INVALID_TOKEN));
-                exit;
-            }
-            $id_raw = isset($params['id']) ? $params['id'] : 0;
-            $id = is_numeric($id_raw) ? intval($id_raw) : 0;
-            $name = isset($params['name']) ? trim($params['name']) : '';
-            $phone_raw = isset($params['phone']) ? preg_replace('/\s+/', '', $params['phone']) : '';
-            $source = isset($params['source']) ? trim($params['source']) : '';
-            if ($id <= 0 || $name === '' || $phone_raw === '' || $source === '') {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($auth);
-                    $branchID = 0;
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
-                    } else {
-                        $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
-                    }
-                    if (!preg_match('/^\+?[0-9]{7,15}$/', $phone_raw)) {
-                        http_response_code('400');
-                        echo json_encode(array("Status" => "Failed", "data" => [], "msg" => "invalid phone number"));
-                        exit;
-                    }
-                    $email = isset($params['email']) ? trim($params['email']) : '';
-                    if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254)) {
-                        http_response_code('400');
-                        echo json_encode(array("Status" => "Failed", "data" => [], "msg" => "invalid email format"));
-                        exit;
-                    }
-                    $cat_arr = array(
-                        'name'             => $name,
-                        'contact'         => $phone_raw,
-                        'address'         => isset($params['address']) ? trim($params['address']) : '',
-                        'reference'     => isset($params['reference']) ? trim($params['reference']) : '',
-                        'date'             => isset($params['date']) ? trim($params['date']) : '',
-                        'description'     => isset($params['description']) ? trim($params['description']) : '',
-                        'follow_up_date' => isset($params['next_follow_date']) ? trim($params['next_follow_date']) : '',
-                        'note'             => isset($params['note']) ? trim($params['note']) : '',
-                        'source'         => $source,
-                        'email'         => $email,
-                        'assigned'         => isset($params['assigned']) ? trim($params['assigned']) : '',
-                        'class'         => isset($params['class']) ? trim($params['class']) : '',
-                        'no_of_child'     => isset($params['num_child']) ? max(0, intval($params['num_child'])) : 0,
-                        'status'         => 'active',
-                    );
-                    if ($this->FrontofficeModel->update_frontoffice('enquiry', $cat_arr, array('id' => $id, 'fk_branchID' => $branchID))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$cat_arr], "msg" => "Addmission enquiry updated Successfully");
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+            try {
+                $jwtData = $this->getJwtData();
+                $branchID = 0;
+                if ($jwtData['role'] == 'school') {
+                    $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+                } else {
+                    $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
                 }
+                if (!preg_match('/^\+?[0-9]{7,15}$/', $phone_raw)) {
+                    http_response_code('400');
+                    echo json_encode(array("Status" => "Failed", "data" => [], "msg" => "invalid phone number"));
+                    return;
+                }
+                $email = isset($params['email']) ? trim($params['email']) : '';
+                if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254)) {
+                    http_response_code('400');
+                    echo json_encode(array("Status" => "Failed", "data" => [], "msg" => "invalid email format"));
+                    return;
+                }
+                $cat_arr = array(
+                    'name'             => $name,
+                    'contact'         => $phone_raw,
+                    'address'         => isset($params['address']) ? trim($params['address']) : '',
+                    'reference'     => isset($params['reference']) ? trim($params['reference']) : '',
+                    'date'             => isset($params['date']) ? trim($params['date']) : '',
+                    'description'     => isset($params['description']) ? trim($params['description']) : '',
+                    'follow_up_date' => isset($params['next_follow_date']) ? trim($params['next_follow_date']) : '',
+                    'note'             => isset($params['note']) ? trim($params['note']) : '',
+                    'source'         => $source,
+                    'email'         => $email,
+                    'assigned'         => isset($params['assigned']) ? trim($params['assigned']) : '',
+                    'class'         => isset($params['class']) ? trim($params['class']) : '',
+                    'no_of_child'     => isset($params['num_child']) ? max(0, intval($params['num_child'])) : 0,
+                    'status'         => 'active',
+                );
+                if ($this->FrontofficeModel->update_frontoffice('enquiry', $cat_arr, array('id' => $id, 'fk_branchID' => $branchID))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$cat_arr], "msg" => "Addmission enquiry updated Successfully");
+                } else {
+                    http_response_code('400');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function enquirytablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+            $totalRows = $this->FrontofficeModel->getTotalRows('enquiry', $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRows('enquiry', $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchenquirytable($branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchenquirytable($branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function searchadmissionEnquiry()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
+        try {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
             $to_date = $this->input->get('to_date');
             $class = $this->input->get('class');
             $from_date = $this->input->get('from_date');
             $source = $this->input->get('source');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalEnquiryRows($branchID, $to_date, $from_date, $source, $class);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalEnquiryRows($branchID, $to_date, $from_date, $source, $class);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->getEnquirytable($branchID, $to_date, $from_date, $source, $offset, $perPage, $class)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->getEnquirytable($branchID, $to_date, $from_date, $source, $offset, $perPage, $class)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
 
 
     public function admissionenqueryShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('enquiry', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->frontofficeData('enquiry', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function delete_enquiry($id)
@@ -316,12 +280,12 @@ class Frontoffice extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
                 //$id = $params['id'];
                 if ($this->FrontofficeModel->common_delete($id, 'enquiry')) {
                     http_response_code('200');
@@ -333,7 +297,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -344,7 +308,7 @@ class Frontoffice extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -360,7 +324,7 @@ class Frontoffice extends MY_Controller
                 if ($data = $this->FrontofficeModel->getSourceFrontOffice($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -368,7 +332,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -415,7 +379,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -468,7 +432,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -501,7 +465,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -514,7 +478,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -531,7 +495,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -582,7 +546,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -626,7 +590,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -666,7 +630,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -681,7 +645,7 @@ class Frontoffice extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->FrontofficeModel->common_delete($id, 'general_calls')) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -691,7 +655,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -704,7 +668,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -721,7 +685,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -772,7 +736,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -794,7 +758,7 @@ class Frontoffice extends MY_Controller
                     if ($auth === '') {
                         http_response_code('401');
                         echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                        exit;
+                        return;
                     }
                     $jwtData = $this->objOfJwt->DecodeToken($auth);
                     if ($jwtData['role'] == 'school') {
@@ -805,7 +769,7 @@ class Frontoffice extends MY_Controller
                     if ($branchID <= 0) {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => "invalid branch id"));
-                        exit;
+                        return;
                     }
                     $reference = isset($params['refernce']) ? trim($params['refernce']) : '';
                     if (strlen($reference) > 255) {
@@ -815,7 +779,7 @@ class Frontoffice extends MY_Controller
                     if ($title === '') {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => REQUIRED_FIELD));
-                        exit;
+                        return;
                     }
                     if (strlen($title) > 255) {
                         $title = substr($title, 0, 255);
@@ -836,7 +800,7 @@ class Frontoffice extends MY_Controller
                     if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => "invalid date format"));
-                        exit;
+                        return;
                     }
                     $image = isset($params['image']) ? trim($params['image']) : '';
                     if (strlen($image) > 255) {
@@ -863,7 +827,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -895,7 +859,7 @@ class Frontoffice extends MY_Controller
                         'image' => $params['image'],
                     );
                     if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
-                        if($image[0]['image'] != " " || $image[0]['image'] != null) {
+                        if ($image[0]['image'] != " " || $image[0]['image'] != null) {
                             if ($params['image'] != $image[0]['image']) {
                                 $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
                                 if (file_exists($fileToDelete)) {
@@ -913,7 +877,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -946,7 +910,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -959,7 +923,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -976,7 +940,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1025,7 +989,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1047,7 +1011,7 @@ class Frontoffice extends MY_Controller
                     if ($auth === '') {
                         http_response_code('401');
                         echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                        exit;
+                        return;
                     }
                     $jwtData = $this->objOfJwt->DecodeToken($auth);
                     if ($jwtData['role'] == 'school') {
@@ -1058,7 +1022,7 @@ class Frontoffice extends MY_Controller
                     if ($branchID <= 0) {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => "invalid branch id"));
-                        exit;
+                        return;
                     }
                     $reference = isset($params['refernce']) ? trim($params['refernce']) : '';
                     if (strlen($reference) > 255) {
@@ -1068,7 +1032,7 @@ class Frontoffice extends MY_Controller
                     if ($title === '') {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => "title required"));
-                        exit;
+                        return;
                     }
                     if (strlen($title) > 255) {
                         $title = substr($title, 0, 255);
@@ -1089,7 +1053,7 @@ class Frontoffice extends MY_Controller
                     if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => "invalid date format"));
-                        exit;
+                        return;
                     }
                     $image = isset($params['image']) ? trim($params['image']) : '';
                     if (strlen($image) > 255) {
@@ -1115,7 +1079,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1166,7 +1130,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1219,7 +1183,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1264,7 +1228,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1313,7 +1277,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1364,7 +1328,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1376,7 +1340,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -1393,7 +1357,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1404,7 +1368,7 @@ class Frontoffice extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -1426,7 +1390,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1465,7 +1429,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1484,7 +1448,7 @@ class Frontoffice extends MY_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                     $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $complaint = array(
                         'source' => $params['title'],
                         'description' => $params['description'],
@@ -1497,7 +1461,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1511,7 +1475,7 @@ class Frontoffice extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->FrontofficeModel->common_delete($id, 'source')) {
                     http_response_code('200');
                     $arr = array(
@@ -1525,7 +1489,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1538,7 +1502,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -1555,7 +1519,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1606,7 +1570,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1650,7 +1614,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1669,7 +1633,7 @@ class Frontoffice extends MY_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                  $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $complaint = array(
                         'complaint_type' => $params['title'],
                         'description' => $params['description'],
@@ -1687,7 +1651,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
                 echo json_encode($arr);
             }
@@ -1715,7 +1679,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1749,7 +1713,7 @@ class Frontoffice extends MY_Controller
                         http_response_code('200');
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         echo json_encode($arr);
-                        exit;
+                        return;
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
@@ -1768,7 +1732,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1781,7 +1745,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -1798,7 +1762,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1821,7 +1785,7 @@ class Frontoffice extends MY_Controller
                 if ($data = $this->FrontofficeModel->complaint_type($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -1829,7 +1793,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1868,7 +1832,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1901,7 +1865,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -1926,7 +1890,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1973,7 +1937,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1986,7 +1950,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -2003,7 +1967,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2026,7 +1990,7 @@ class Frontoffice extends MY_Controller
                 if ($data = $this->FrontofficeModel->referencedropdown($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('400');
                     $arr = array();
@@ -2034,7 +1998,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2073,7 +2037,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -2098,7 +2062,7 @@ class Frontoffice extends MY_Controller
                     if ($auth === '') {
                         http_response_code('401');
                         echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                        exit;
+                        return;
                     }
                     $jwtData = $this->objOfJwt->DecodeToken($auth);
                     $branchID = 0;
@@ -2110,13 +2074,13 @@ class Frontoffice extends MY_Controller
                     if ($branchID <= 0 || $id <= 0) {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => "invalid branch or id"));
-                        exit;
+                        return;
                     }
                     $title = isset($params['title']) ? trim($params['title']) : '';
                     if ($title === '') {
                         http_response_code('400');
                         echo json_encode(array("status" => false, "message" => "title required"));
-                        exit;
+                        return;
                     }
                     if (strlen($title) > 255) {
                         $title = substr($title, 0, 255);
@@ -2138,7 +2102,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -2150,7 +2114,7 @@ class Frontoffice extends MY_Controller
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             //$id = $params['id'];
             try {
@@ -2164,7 +2128,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2200,7 +2164,7 @@ class Frontoffice extends MY_Controller
                         http_response_code('200');
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         echo json_encode($arr);
-                        exit;
+                        return;
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
@@ -2219,7 +2183,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2232,7 +2196,7 @@ class Frontoffice extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -2251,7 +2215,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2275,7 +2239,7 @@ class Frontoffice extends MY_Controller
                 if ($data = $this->FrontofficeModel->purposedropdown($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -2283,7 +2247,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2295,7 +2259,7 @@ class Frontoffice extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             if (empty($params['name'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -2317,7 +2281,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -2330,7 +2294,7 @@ class Frontoffice extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             $id = $params['id'];
             if (empty($params['name'])) {
@@ -2351,7 +2315,7 @@ class Frontoffice extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -2363,7 +2327,7 @@ class Frontoffice extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             $id = $params['id'];
             try {
@@ -2377,7 +2341,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2389,7 +2353,7 @@ class Frontoffice extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -2403,7 +2367,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2414,13 +2378,13 @@ class Frontoffice extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
 
             if ($_FILES['file']['name'] != '') {
                 if (!is_dir('uploads/branch/frontoffice/')) {
 
-                    mkdir('uploads/branch/frontoffice/', 0777);
+                    mkdir('uploads/branch/frontoffice/', 0777, true);
                 }
                 $time = time();
                 $config['upload_path'] = 'uploads/branch/frontoffice/';
@@ -2435,8 +2399,10 @@ class Frontoffice extends MY_Controller
 
                 if (! is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
                 if (! $this->upload->do_upload('file')) {
-                    echo 'not move ..';
-                    exit;
+                    http_response_code('400');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "File upload failed");
+                    echo json_encode($arr);
+                    return;
                 } else {
                     $this->upload->initialize($config);
                     $source_image = realpath('uploads/branch/frontoffice/' . $uploadfile);
@@ -2461,7 +2427,7 @@ class Frontoffice extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -2487,7 +2453,7 @@ class Frontoffice extends MY_Controller
                         http_response_code('200');
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         echo json_encode($arr);
-                        exit;
+                        return;
                     } else {
                         if ($data = $this->FrontofficeModel->currentdateEnquiry($branchID, $date)) {
                             http_response_code('200');
@@ -2504,7 +2470,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -2515,7 +2481,7 @@ class Frontoffice extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -2541,7 +2507,7 @@ class Frontoffice extends MY_Controller
                         http_response_code('200');
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                         echo json_encode($arr);
-                        exit;
+                        return;
                     } else {
                         if ($data = $this->FrontofficeModel->currentdatecalls($branchID, $date)) {
                             http_response_code('200');
@@ -2558,7 +2524,7 @@ class Frontoffice extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

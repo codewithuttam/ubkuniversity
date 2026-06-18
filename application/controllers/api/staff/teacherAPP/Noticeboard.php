@@ -61,10 +61,12 @@ if (!defined('BASEPATH')) {
                 catch (Exception $e)
                 {
                     http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                    return;
                 }
             
-            echo json_encode($arr);exit;
+            echo json_encode($arr);
+            return;
         }
     }
 

@@ -8,8 +8,10 @@ if (!defined('BASEPATH')) {
     ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class PaymentProcess extends CI_Controller
+class PaymentProcess extends My_Controller
 {
+   
+
     public function __construct()
     {
         parent::__construct();
@@ -26,7 +28,7 @@ class PaymentProcess extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -36,7 +38,7 @@ class PaymentProcess extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params   = json_decode($this->getRawRequestBody(), true);
                 
                 $arr = array(
                     'fk_branchID' => $branchID,
@@ -50,11 +52,11 @@ class PaymentProcess extends CI_Controller
                     $arr = array('Status' => "failed", 'message' => PLEASE_TRY_AGAIN);
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                die;
             }
         }
     }
@@ -63,7 +65,7 @@ class PaymentProcess extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -81,11 +83,11 @@ class PaymentProcess extends CI_Controller
                     $arr = array('Status' => "failed", 'message' => PLEASE_TRY_AGAIN);
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -97,7 +99,7 @@ class PaymentProcess extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -111,7 +113,7 @@ class PaymentProcess extends CI_Controller
                     $branchID = $jwtData['branchID'];
                     $role_type = 'Staff';
                 }
-                $postData   = json_decode(file_get_contents('php://input'), true);
+                $postData   = json_decode($this->getRawRequestBody(), true);
                 $student_id = $postData['student_id'];
                 $academy_session_id = $postData['academy_session_id'];
                 $service_provider = $postData['service_provider'];
@@ -122,7 +124,7 @@ class PaymentProcess extends CI_Controller
                         "msg" => REQUIRED_FIELD
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     $receipt_no= receiptNumber($branchID);
                         $payment_reciept = array(
@@ -183,25 +185,24 @@ class PaymentProcess extends CI_Controller
                             
                           }
                            echo json_encode($arr);
-                           break;
+                           return;
                     case 'Razorpay':
-                        break;
                     case 'HDFC':
-                        break;
                     case 'Pinelab':
-                        break;
+                        http_response_code('400');
+                        echo json_encode(array('Status' => "Failed", 'msg' => 'Unsupported payment gateway'));
+                        return;
                     default:
                         http_response_code('400');
                         $arr = array('Status' => "failed", 'message' => '!ohh something went Wrong please try Again');
                         echo json_encode($arr);
-                        exit;
-                        break;
+                        return;
                 }
             }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -210,14 +211,14 @@ class PaymentProcess extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
                 
-                $postData   = json_decode(file_get_contents('php://input'), true);
+                $postData   = json_decode($this->getRawRequestBody(), true);
                 $order_id = $postData['order_id'];
                 $udf3 = $postData['udf3'];
                 $udf5 = json_decode($postData['udf5'], true);
@@ -232,7 +233,7 @@ class PaymentProcess extends CI_Controller
                         "msg" => REQUIRED_FIELD
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     $orderencpData = [];
                     foreach ($udf5 as $order_data) {
@@ -242,7 +243,7 @@ class PaymentProcess extends CI_Controller
                         } catch (Exception $e) {
                             http_response_code('403');
                             echo json_encode(array("status" => "Failed", "message" => $e->getMessage()));
-                            exit;
+                            return;
                         }
                     }
                     $total_due = array_sum(array_column($orderencpData, 'due_amount'));
@@ -267,12 +268,12 @@ class PaymentProcess extends CI_Controller
                         $arr = array('Status' => "Failed2");
                     }
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }

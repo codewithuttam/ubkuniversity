@@ -16,6 +16,7 @@ class StaffLeave extends MY_Controller
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('CommonModel');
         $this->load->model('HumanResourceModel');
+        $this->load->model('StaffModel');
     }
 
     public function leavetypeDropdown()
@@ -33,7 +34,7 @@ class StaffLeave extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -41,7 +42,7 @@ class StaffLeave extends MY_Controller
     public function staffleavetypelist()
     {
         $this->validateRequest('POST');
-        $params   = json_decode(file_get_contents('php://input'), true);
+        $params   = $this->getJsonBody();
         try {
             $jwtData = $this->getJwtData();
             $staffID = $jwtData['ID'];
@@ -61,7 +62,7 @@ class StaffLeave extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -73,7 +74,7 @@ class StaffLeave extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $staffID    = $jwtData['ID'];
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = $this->getJsonBody();
             if (empty($params['leave_type']) || empty($params['to_date']) || empty($params['from_date'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -112,7 +113,7 @@ class StaffLeave extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -158,7 +159,7 @@ class StaffLeave extends MY_Controller
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }

@@ -23,6 +23,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
                 echo json_encode(array('status' => 400, 'message' =>BAD_REQUEST));
+                die;
             } else {
                 $header= $this->input->request_headers();
                 try {
@@ -39,9 +40,10 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 } catch (Exception $e) {
                     http_response_code(401);
                     echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                    exit;
+                    return;
                 }
                 echo json_encode($arr);
+                return;
             }
              
         }
@@ -49,7 +51,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $header= $this->input->request_headers();
                 try {
@@ -67,7 +70,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         {
                             http_response_code(200);
                             $arr = array('Status' => "Success", 'data' =>$role);
-                            echo json_encode($arr);exit;
+                            echo json_encode($arr);
+                            return;
                         }else{
                             http_response_code(400);
                             $arr = array('Status' => "failed", 'data' =>[],'msg'=>'This role is already exist');
@@ -77,12 +81,13 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             http_response_code(401);
                             $arr = array('Status' => "failed", 'msg'=>TRY_TO_UNAUTHORIZED_ACCESS);
                     }
-                    echo json_encode($arr);exit;
+                    echo json_encode($arr);
+                    return;
                     
                 } catch (Exception $e) {
                     http_response_code(401);
                     echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
         }
@@ -90,7 +95,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $header= $this->input->request_headers();
                 try {
@@ -106,7 +112,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         {
                             http_response_code(200);
                             $arr = array('Status' => "Success", 'data' =>[$set_array]);
-                            echo json_encode($arr);exit;
+                            echo json_encode($arr);
+                            return;
                         }else{
                             http_response_code(400);
                             $arr = array('Status' => "failed", 'data' =>[],'msg'=>'This role is already exist');
@@ -116,12 +123,13 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                             http_response_code(401);
                             $arr = array('Status' => "failed", 'msg'=>TRY_TO_UNAUTHORIZED_ACCESS);
                     }
-                    echo json_encode($arr);exit;
+                    echo json_encode($arr);
+                    return;
                     
                 } catch (Exception $e) {
                     http_response_code(401);
                     echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
         }
@@ -130,7 +138,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $header= $this->input->request_headers();
                 try {
@@ -141,7 +150,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         if ($data = $this->MenuModel->getroletabelforAdmin($adminID)) {
                             http_response_code('200');
                             $arr = array('Status' => "Success", 'data' => $data);
-                            echo json_encode($arr); exit;
+                            echo json_encode($arr);
+                            return;
                         } else {
                             http_response_code('400');
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -150,11 +160,12 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         http_response_code(401);
                         $arr = array('Status' => "failed", 'msg'=>TRY_TO_UNAUTHORIZED_ACCESS);
                     }
-                    echo json_encode($arr);exit;
+                    echo json_encode($arr);
+                    return;
                 } catch (Exception $e) {
                     http_response_code(401);
                     echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
         }
@@ -162,7 +173,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $header = $this->input->request_headers();
                 try {
@@ -171,23 +183,27 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     if ($data = $this->MenuModel->getroleforAdmin($adminID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data);
-                        echo json_encode($arr); exit;
+                        echo json_encode($arr);
+                        return;
                     } else {
                         http_response_code('400');
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    return;
                 }
                 echo json_encode($arr);
+                return;
             }
         }
         public function  addBranchPermission()
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'POST') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $header = $this->input->request_headers();
                 try {
@@ -257,7 +273,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 {
                                     http_response_code(200);
                                     $arr = array('Status' => "Success", 'data' =>[$params]);
-                                    echo json_encode($arr);exit;
+                                    echo json_encode($arr);
+                                    return;
                                 }else{
                                     http_response_code(400);
                                     $arr = array('Status' => "failed", 'data' =>[]);
@@ -272,16 +289,19 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         }
                 } catch (Exception $e) {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    return;
                 }
-                echo json_encode($arr);exit;
+                echo json_encode($arr);
+                return;
             }
         }
         public function getbranchPermissionData()
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
             } else {
                 $header = $this->input->request_headers();
                 try {
@@ -300,7 +320,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                                 }
                             }
                             $arr = array('Status' => "Success", 'data' => $data);
-                            echo json_encode($arr); exit;
+                            echo json_encode($arr);
+                            return;
                         } else {
                             http_response_code(400);
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -311,9 +332,11 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     }
                 } catch (Exception $e) {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));exit;
+                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    return;
                 }
                 echo json_encode($arr);
+                return;
             }
         }
     }

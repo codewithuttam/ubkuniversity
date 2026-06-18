@@ -66,7 +66,7 @@ class Vendor extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -121,7 +121,7 @@ class Vendor extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -147,7 +147,7 @@ class Vendor extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
     
             echo json_encode($arr);
@@ -177,7 +177,7 @@ class Vendor extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -201,14 +201,14 @@ class Vendor extends CI_Controller
                 }
                 if ($data = $this->CommonModel->showalldata('vendor', $id, $branchID)) {
                     http_response_code('200');
-                    echo json_encode($data);exit;
+                    echo json_encode($data);return;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' =>NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -261,7 +261,7 @@ class Vendor extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

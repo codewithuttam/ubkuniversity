@@ -41,10 +41,10 @@ class Student extends MY_Controller
                 $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchID);
                 if ($this->CommonModel->checkIsExist('students', $check_uniqueEc)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'EC No is Already Exist'));
-                    exit;
+                    return;
                 } else if ($this->CommonModel->checkIsExist('students', $check_uniqueadmission_no)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
-                    exit;
+                    return;
                 }
                 else {
                     $singlegirl = $this->input->post('singleGirl');
@@ -127,12 +127,12 @@ class Student extends MY_Controller
                         }
                     }
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -142,7 +142,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -160,7 +160,7 @@ class Student extends MY_Controller
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'message' => 'Roll Number Fetched');
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -168,7 +168,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -222,11 +222,11 @@ class Student extends MY_Controller
                 }
 
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -355,14 +355,14 @@ class Student extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $postData = json_decode(file_get_contents('php://input'), true);
+            $postData = $this->getJsonBody();
             $params = $postData['arg'];
             $admissionFeesdetails = $params['admissionFeesdetails'];
             $previous_due = (float)$params['previous_due'];
             $previous_due_description = $params['previous_due_description'];
             if (count($admissionFeesdetails) === 0) {
                 echo json_encode(array('status' => 'failed', 'msg' => 'Admission Fees Details is Requried'));
-                exit;
+                return;
             }
             $header = $this->input->request_headers();
             if (!empty($params)) {
@@ -456,7 +456,7 @@ class Student extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
         }
@@ -467,8 +467,9 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
-            $params = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             $uploadfile = $params['image'];
             try {
@@ -489,8 +490,9 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
+            echo json_encode($arr);
         }
     }
 
@@ -502,7 +504,7 @@ class Student extends MY_Controller
         } else {
             if ($_FILES['file']['name'] != '') {
                 if (!is_dir('uploads/student/profile/')) {
-                    mkdir('uploads/student/profile/', 0777);
+                    mkdir('uploads/student/profile/', 0777, true);
                 }
                 $time = time();
                 $config['upload_path'] = 'uploads/student/profile/';
@@ -514,10 +516,17 @@ class Student extends MY_Controller
                 $config['encrypt_name'] = FALSE;
                 $config['remove_spaces'] = FALSE;
                 $this->load->library('upload', $config);
-                if (!is_dir($config['upload_path']))
-                    die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+                if (!is_dir($config['upload_path'])) {
+                    mkdir($config['upload_path'], 0777, true);
+                }
                 if (!$this->upload->do_upload('file')) {
-                    echo 'error';
+                    $arr = array(
+                        'Status' => "failed",
+                        'data' => [],
+                        "msg" => $this->upload->display_errors()
+                    );
+                    echo json_encode($arr);
+                    return;
                 } else {
                     $this->upload->initialize($config);
                     $source_image = realpath('uploads/student/profile/' . $uploadfile);
@@ -588,7 +597,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -646,7 +655,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -704,7 +713,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -764,7 +773,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -791,11 +800,11 @@ class Student extends MY_Controller
                 $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchID);
                 if ($data = $this->CommonModel->checkIsExistEdit('students', $check_uniqueEc, $studentID)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'EC No is Already Exist'));
-                    exit;
+                    return;
                 }
                 elseif ($this->CommonModel->checkIsExistEdit('students', $check_uniqueadmission_no, $studentID)) {
                     echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique'));
-                    exit;
+                    return;
                 } 
                 else {
                     $student_data = array(
@@ -905,7 +914,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         
@@ -920,7 +929,7 @@ class Student extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params   = json_decode(file_get_contents('php://input'), true);
+                $params   = $this->getJsonBody();
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -965,7 +974,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1035,7 +1044,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('400');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         
     }
@@ -1058,7 +1067,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1071,7 +1080,7 @@ class Student extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -1091,11 +1100,11 @@ class Student extends MY_Controller
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1107,7 +1116,7 @@ class Student extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params = json_decode(file_get_contents('php://input'), true);
+            $params = $this->getJsonBody();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
@@ -1124,11 +1133,11 @@ class Student extends MY_Controller
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1138,12 +1147,12 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
                  $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
                
                 $update = [
                     'steps' => 3,
@@ -1154,7 +1163,7 @@ class Student extends MY_Controller
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, 'message' => 'Student Registered Successfully!');
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -1162,7 +1171,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1173,12 +1182,12 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             try {
                 $header = $this->input->request_headers();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params = json_decode(file_get_contents('php://input'), true);
+                $params = $this->getJsonBody();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
@@ -1207,7 +1216,7 @@ class Student extends MY_Controller
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data);
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -1215,7 +1224,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1235,7 +1244,7 @@ class Student extends MY_Controller
                         $branchID = $jwtData['branchID'];
                     }
                         $active_session =$jwtData['active_session'];
-                        $params = json_decode(file_get_contents('php://input'), true);
+                        $params = $this->getJsonBody();
                         $session_id = $params['session_id'];
                         $class_id = $params['class_id'];
                         $students = $params['students'];
@@ -1243,18 +1252,18 @@ class Student extends MY_Controller
                             http_response_code('200');
                             $arr = array('Status' => "failed", 'data' => [], "msg" => "Please fill all the fields.");
                             echo json_encode($arr);
-                            exit;
+                            return;
                         }else{
                                 if($this->StudentModel->promotestudent($active_session,$session_id, $class_id, $students,$branchID)){
                                     http_response_code('200');
                                     $arr = array('Status' => "success",'success'=>true, 'data' => [], "msg" => "Student Promoted Successfully.");
                                     echo json_encode($arr);
-                                    exit;
+                                    return;
                                 }else{
                                     http_response_code('200');
                                     $arr = array('Status' => "failed", 'success'=>false, 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
                                     echo json_encode($arr);
-                                    exit;
+                                    return;
                                 }
 
                         }
@@ -1264,7 +1273,7 @@ class Student extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code(400);
                     echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
     }
@@ -1274,7 +1283,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -1326,7 +1335,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1339,11 +1348,12 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                //print_r($jwtData);exit;
+                //print_r($jwtData);return;
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
                     $branchID = $jwtData['ID'];
@@ -1354,10 +1364,10 @@ class Student extends MY_Controller
                 $class_id = $this->input->post('class_id');
                 $section_id = $this->input->post('section_id');
                 $active_session = $jwtData['active_session'];
-                //echo 1111; exit;
+                //echo 1111; return;
                 if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
                     $ext = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
-                    //echo $ext; exit;
+                    //echo $ext; return;
                     if ($ext == 'xlsx') {
 
                         $file = $_FILES['file']['tmp_name'];
@@ -1365,7 +1375,7 @@ class Student extends MY_Controller
                         $all_insert = false;
                         if (!empty($result)) {
                             // echo "<pre>";
-                            // print_r($result);exit;
+                            // print_r($result);return;
                             foreach ($result as $key => $val) {
                                 $admission_date = \PHPExcel_Style_NumberFormat::toFormattedString($val['admission_date'], 'YYYY-MM-DD');
                                 $date_birth = \PHPExcel_Style_NumberFormat::toFormattedString($val['dob'], 'YYYY-MM-DD');
@@ -1375,14 +1385,15 @@ class Student extends MY_Controller
                                         'data' => [],
                                         "msg" => "All mandatory Fileds are requireds"
                                     );
-                                    //echo json_encode($arr); exit;
+                                    //echo json_encode($arr); return;
                                 } else {
                                     $check_uniqueEc = array('ec_no' => $val['ec_no'], 'created_by' => $branchID);
                                     $check_uniqueadmission_no = array('admission_no' => $val['admission_no'], 'created_by' => $branchID);
 
                                     if ($this->CommonModel->checkIsExist('students', $check_uniqueadmission_no)) {
-                                        echo json_encode(array('status' => 'failed', 'msg' => 'Admission Number should be Unique', 'data' => $check_uniqueadmission_no));
-                                        //exit;
+                                        $arr = array('status' => 'failed', 'msg' => 'Admission Number should be Unique', 'data' => $check_uniqueadmission_no);
+                                        echo json_encode($arr);
+                                        return;
                                     } else {
 
                                         $student_data = array(
@@ -1418,7 +1429,7 @@ class Student extends MY_Controller
                                             'steps' => 2,
 
                                         );
-                                        //print_r($student_data);exit;
+                                        //print_r($student_data);return;
                                         if ($this->StudentModel->bulkupload($student_data, $class_id, $section_id, $active_session, $val['password'])) {
                                             $all_insert = true;
                                         } else {
@@ -1433,12 +1444,16 @@ class Student extends MY_Controller
                                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "!ohh Someting Went Wrong");
                             }
                         }
+                    } else {
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "please upload xlsx file only");
                     }
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "please choose a file");
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1458,7 +1473,7 @@ class Student extends MY_Controller
                   $excel_path = $data['full_path'];
                   $excel_data = $this->parse_excel_and_insert($excel_path);
                   echo "<pre>";
-                  print_r($excel_data);exit;
+                  print_r($excel_data);return;
               }
           } else {
               echo "No file selected";
@@ -1469,7 +1484,7 @@ class Student extends MY_Controller
     private function parse_excel_and_insert($file)
     {
         $objPHPExcel = PHPExcel_IOFactory::load($file);
-        //print_r($objPHPExcel);exit;
+        //print_r($objPHPExcel);return;
         $cell_collection = $objPHPExcel->getActiveSheet()->getCellCollection();
         $data = array();
         $headers = array();
@@ -1492,11 +1507,11 @@ class Student extends MY_Controller
 
     public function studentDropdown()
     {
-        //echo 1111; exit;
+        //echo 1111; return;
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1510,11 +1525,11 @@ class Student extends MY_Controller
                 }
                 $class_id = $this->input->get("class");
                 $section_id = $this->input->get("section");
-                //print_r($_GET);exit;
+                //print_r($_GET);return;
                 if ($student_data = $this->StudentModel->studentDropdown($branchID, $section_id, $class_id)) {
                     http_response_code('200');
                     echo json_encode($student_data);
-                    exit;
+                    return;
                 } else {
                     http_response_code('200');
                     $arr = [];
@@ -1523,7 +1538,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1533,7 +1548,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $params = $this->input->post();
             $header = $this->input->request_headers();
@@ -1548,11 +1563,11 @@ class Student extends MY_Controller
                 }
                 $class_id = $params['class'];
                 $section_id = $params['section'];
-                //echo 1;exit;
+                //echo 1;return;
                 if ($student_data = $this->StudentModel->exportStudentdata($branchID, $section_id, $class_id)) {
                     http_response_code('200');
                     echo json_encode(array("data" => $student_data, "count" => count($student_data)));
-                    exit;
+                    return;
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "Failed", "data" => []);
@@ -1560,7 +1575,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1571,6 +1586,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1583,7 +1599,7 @@ class Student extends MY_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->StudentModel->getLaststudentRollnumber($branchID)) {
-                    // print_r($data);exit;
+                    // print_r($data);return;
                     $newrollnumber = $data['roll_no'] + 1;
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $newrollnumber,);
@@ -1593,7 +1609,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
         echo json_encode($arr);
@@ -1619,18 +1635,18 @@ class Student extends MY_Controller
                     if ($admission_number = getnew_Admission_Number($branchID)) {
                         $arr = array('Status' => "Success", 'data' => $admission_number, "msg" => "Here is the new admission number");
                         echo json_encode($arr, JSON_UNESCAPED_SLASHES);
-                        exit;
+                        return;
                     } else {
                         http_response_code('200');
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => "You have to set school admission number prefix first!!");
                     }
                 
                 echo json_encode($arr);
-                exit;
+                return;
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -1640,7 +1656,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             $page = $this->input->get('page');
@@ -1693,7 +1709,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1704,7 +1720,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             
@@ -1719,7 +1735,7 @@ class Student extends MY_Controller
                 }
                 $student_id= $this->input->post('student_id');
                 $sibling_student_id= $this->input->post('sibling_student_id');
-                //print_r($student_id);exit;
+                //print_r($student_id);return;
                 if($this->StudentModel->addSibling($student_id,$sibling_student_id))
                 {
                    $arr = array(
@@ -1736,7 +1752,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             //echo json_encode($arr);
         }
@@ -1747,7 +1763,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -1789,7 +1805,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1800,7 +1816,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             
@@ -1835,7 +1851,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1846,7 +1862,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             
@@ -1869,7 +1885,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1880,7 +1896,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             
@@ -1911,7 +1927,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1922,7 +1938,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             
@@ -1965,7 +1981,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -1974,7 +1990,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             
@@ -2024,7 +2040,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }    
@@ -2034,7 +2050,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -2065,7 +2081,7 @@ class Student extends MY_Controller
              catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
              echo json_encode($arr);
 
@@ -2076,7 +2092,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -2094,10 +2110,10 @@ class Student extends MY_Controller
             $perPage = $this->input->get('per_page');
             $offset = ($page - 1) * $perPage;
             $totalRows=$this->StudentModel->studentGatePassCount($branchID);
-            //echo $totalRows; exit;
+            //echo $totalRows; return;
             if($totalRows==0)
             {
-                echo json_encode(array('status' => 200,'data'=>[], 'message' => 'No data found.'));exit;
+                echo json_encode(array('status' => 200,'data'=>[], 'message' => 'No data found.'));return;
                 
             }
                 $totalPages = ceil($totalRows / $perPage);   
@@ -2120,7 +2136,7 @@ class Student extends MY_Controller
              catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
              echo json_encode($arr);
 
@@ -2131,7 +2147,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -2170,7 +2186,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
         }
    }
@@ -2179,7 +2195,7 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -2193,7 +2209,7 @@ class Student extends MY_Controller
                 }
                 //$branchID=77;
                 $keywords=$this->input->get('keywords');
-                //echo $keywords;exit;
+                //echo $keywords;return;
                 if($data=$this->StudentModel->getstudentInfoDetialsByEcnoMobile($branchID,$keywords))
                 {
                     $arr=array('status' => 200,'data'=>$data, 'message' => 'Data updated successfully.');
@@ -2205,7 +2221,7 @@ class Student extends MY_Controller
              catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
              echo json_encode($arr);
 
@@ -2229,7 +2245,7 @@ class Student extends MY_Controller
                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $active_session= $jwtData['active_session'];
                 $totalRows = $this->StudentModel->getstudentTotalActiveSession($classID, $sectionID, $active_session);
-                //echo $totalRows; exit;
+                //echo $totalRows; return;
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -2261,7 +2277,7 @@ class Student extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

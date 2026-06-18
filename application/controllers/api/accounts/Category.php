@@ -55,7 +55,7 @@ class Category extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -89,7 +89,7 @@ class Category extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -115,7 +115,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
 
             echo json_encode($arr);
@@ -139,13 +139,14 @@ class Category extends MY_Controller
                 }
                 if ($data = $this->CommonModel->getdropdown('storecategory', $branchID,'id','name')) {
                     http_response_code('200');
-                    echo  json_encode($data);exit;
+                    echo  json_encode($data);return;
                 } else {
                     $arr = array();
                 }
             } catch (Exception $e) {
                 http_response_code(400);
-                exit;
+                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+                return;
             }
             echo json_encode($arr);
         }
@@ -168,14 +169,14 @@ class Category extends MY_Controller
                 }
                 if ($data = $this->CommonModel->commonDropdown('storesubcategory',array('category_id'=>$category_id,'fk_branchID'=>$branchID),'id  as value,name as label ')) {
                     http_response_code('200');
-                    echo  json_encode($data);exit;
+                    echo  json_encode($data);return;
                 } else {
                     $arr = array();
                 }
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -201,7 +202,7 @@ class Category extends MY_Controller
                 }
                 if ($data = $this->CommonModel->fetch_all_table_new('storecategory',array('id'=>$id,'fk_branchID'=>$branchID))) {
                     http_response_code('200');
-                    echo json_encode($data);exit;
+                    echo json_encode($data);return;
                 } else {
 
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -209,7 +210,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -262,7 +263,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -307,7 +308,7 @@ class Category extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -344,7 +345,7 @@ class Category extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -370,7 +371,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -405,7 +406,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -441,7 +442,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -496,7 +497,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -539,7 +540,7 @@ class Category extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -582,7 +583,7 @@ class Category extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -607,7 +608,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -630,7 +631,7 @@ class Category extends MY_Controller
                 }
                 if ($data = $this->CommonModel->getdropdown('unit', $branchID,'id','name')) {
                     http_response_code('200');
-                        echo json_encode($data);exit;
+                        echo json_encode($data);return;
                 } else {
                     http_response_code('400');
                     $arr = array();
@@ -638,7 +639,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -669,7 +670,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -721,7 +722,7 @@ class Category extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }

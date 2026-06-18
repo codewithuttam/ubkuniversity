@@ -72,7 +72,7 @@ class Product extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -135,7 +135,7 @@ class Product extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
@@ -168,7 +168,7 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -199,7 +199,7 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -232,7 +232,7 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -269,7 +269,7 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -319,7 +319,7 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -357,7 +357,7 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -368,9 +368,10 @@ class Product extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $rawInput = isset($this->rawInput) && is_string($this->rawInput) ? $this->rawInput : file_get_contents('php://input');
+            $params   = json_decode((string) $rawInput, true);
             $postData = $params['arg'];
             $product_data = json_decode($postData['product'], true);
             $header = $this->input->request_headers();
@@ -395,7 +396,7 @@ class Product extends CI_Controller
                         "msg" => REQUIRED_FIELD
                     );
                     echo json_encode($arr);
-                    exit;
+                    return;
                 } else {
                     $payment_reciept = array(
                         'receipt_no' => receiptNumber($branchID),
@@ -440,12 +441,12 @@ class Product extends CI_Controller
                     }
 
                     echo json_encode($arr);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -651,10 +652,10 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
-            exit;
+            return;
         }
     }
     public function searchVendorbyName()
@@ -676,21 +677,21 @@ class Product extends CI_Controller
                     if ($data = $this->StoreModel->getvendorbyNameBarcode($branchID, $key)) {
                         http_response_code('200');
                         echo  json_encode($data);
-                        exit;
+                        return;
                     } else {
                         http_response_code('200');
                         echo  json_encode([]);
-                        exit;
+                        return;
                     }
                 } else {
                     http_response_code('200');
                     echo  json_encode([]);
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                return;
             }
             echo json_encode($arr);
         }
@@ -700,7 +701,7 @@ class Product extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -726,7 +727,7 @@ class Product extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }
@@ -735,7 +736,7 @@ class Product extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
+            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -761,12 +762,12 @@ class Product extends CI_Controller
                 } else {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => "Failed to add stock."));
-                    exit;
+                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                return;
             }
         }
     }

@@ -16,6 +16,8 @@ class Payrole extends MY_Controller
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('HumanResourceModel');
         $this->load->model('StaffModel');
+        $this->load->model('CommonModel');
+        $this->load->model('PayrollModel');
         $this->load->helper('main_helper');
         $this->load->helper('payrole_helper');
     }
@@ -66,11 +68,11 @@ class Payrole extends MY_Controller
             }
 
             echo json_encode($arr);
-            exit;
+            return;
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 
@@ -109,14 +111,14 @@ class Payrole extends MY_Controller
                 $data[0]['childern'] = $children;
                 http_response_code('200');
                 echo json_encode($data);
-                exit;
+                return;
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
             }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -146,12 +148,12 @@ class Payrole extends MY_Controller
                     $arr = array('Status' => "Failed", "data" => [], 'message' => "Please try again later");
                 }
                 echo json_encode($arr);
-                exit;
+                return;
             }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
         echo json_encode($arr);
     }
@@ -172,7 +174,7 @@ class Payrole extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
                 http_response_code('200');
                 echo json_encode($arr);
-                exit;
+                return;
             }
             $joiningYearMonth = date('Y-m', strtotime($staffDetails[0]['date_of_joining']));
             $sessionYearMonth = date('Y-m', strtotime($session_start));
@@ -198,11 +200,11 @@ class Payrole extends MY_Controller
             }
             http_response_code('200');
             echo json_encode($staffpayRole);
-            exit;
+            return;
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            return;
         }
     }
 }

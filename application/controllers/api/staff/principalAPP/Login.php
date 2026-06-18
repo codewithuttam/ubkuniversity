@@ -18,13 +18,14 @@ class Login extends MY_Controller
         $this->load->model('PrincipalModel');
         $this->load->model('CommonModel');
     }
-     public function index()
+    public function index()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            return;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = $this->getJsonBody();
             if (empty($params)) {
                 $params = $this->input->post();
             }
@@ -70,27 +71,29 @@ class Login extends MY_Controller
                 
             }
             echo json_encode($arr);
+            return;
         }
     }
 
     public function checkstaffwithemail()
     {
         $this->validateRequest('POST');
-            $params = json_decode(file_get_contents('php://input'), true);
-            $email = $params['email'];
+            $params = $this->getJsonBody();
+            $email = $params['email'] ?? '';
             if ($notification = $this->StaffModel->usernumbercheck('staff', $email)) {
                 $arr = array('Status' => "Success", 'data' => $notification, "msg" => "All Data Here");
             } else {
                 $arr = array('Status' => "fail", 'data' => [], "msg" => "No user present");
             }
             echo json_encode($arr);
+            return;
         
     }
 
     public function forgotPassword()
     {
         $this->validateRequest('POST');
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $params   = $this->getJsonBody();
             $email = isset($params['email']) ? $params['email'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
             $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
@@ -110,6 +113,7 @@ class Login extends MY_Controller
                 }
             }
             echo json_encode($arr);
+            return;
         
     }
     public function resetPassword()
@@ -118,10 +122,9 @@ class Login extends MY_Controller
         if ($method != 'POST') {
             $arr = array('status' => 400, 'message' => BAD_REQUEST);
             echo json_encode($arr);
-            exit;
+            return;
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
+            $params   = $this->getJsonBody();
             $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
             $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
@@ -159,10 +162,11 @@ class Login extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    exit;
+                    return;
                 }
             }
             echo json_encode($arr);
+            return;
         }
     }
 }
