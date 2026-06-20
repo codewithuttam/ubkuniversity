@@ -47,6 +47,9 @@ class MY_Controller extends CI_Controller
             'data' => $data,
             'msg' => $message
         ]);
+        if (defined('ENVIRONMENT') && ENVIRONMENT === 'testing') {
+            return;
+        }
         exit;
     }
 

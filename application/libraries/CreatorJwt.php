@@ -30,34 +30,6 @@ class CreatorJwt
             $this->key = $this->loadKeyFromEnvironment();
         }
     }
-
-    // public function GenerateToken($data)
-    // {
-    //     $this->ensureKeyConfigured();
-    //     $payload = is_array($data) ? $data : (array) $data;
-    //     $issuedAt = time();
-
-    //     if (!isset($payload['iat'])) {
-    //         $payload['iat'] = $issuedAt;
-    //     }
-
-    //     if (!isset($payload['nbf'])) {
-    //         $payload['nbf'] = $issuedAt;
-    //     }
-
-    //     if (!isset($payload['exp'])) {
-    //         $payload['exp'] = $issuedAt + $this->tokenTtl;
-    //     }
-
-    //     if (empty($payload['schema_name']) && !empty($payload['branchID'])) {
-    //         $schemaName = $this->resolveSchemaName((int) $payload['branchID']);
-    //         if ($schemaName !== null) {
-    //             $payload['schema_name'] = $schemaName;
-    //         }
-    //     }
-
-    //     return JWT::encode($payload, $this->key, $this->algorithm);
-    // }
      public function GenerateToken($data, $withRefreshToken = false)
     {
         $this->ensureKeyConfigured();
@@ -78,8 +50,9 @@ class CreatorJwt
             $payload['nbf'] = $issuedAt;
         }
 
-        // Access token expiry
-        if (!isset($payload['exp'])) {
+        // Only expiring access tokens when refresh-token flow is enabled keeps
+        // legacy one-token logins non-expiring.
+        if ($withRefreshToken && !isset($payload['exp'])) {
             $payload['exp'] = $issuedAt + $this->tokenTtl;
         }
 

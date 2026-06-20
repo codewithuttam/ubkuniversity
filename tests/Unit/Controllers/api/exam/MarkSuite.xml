@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="E:\xampp\htdocs\easy_erp_multi_jwt\tests\bootstrap.php"
+         colors="false"
+         cacheResult="false">
+    <testsuites>
+        <testsuite name="Mark Controller Suite">
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Controllers\api\exam\MarkStudentListTest.php</file>
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Controllers\api\exam\MarkDetailsTest.php</file>
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Controllers\api\exam\MarksheetTest.php</file>
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Controllers\api\exam\StudentExamMarksTest.php</file>
+        </testsuite>
+    </testsuites>
+</phpunit>

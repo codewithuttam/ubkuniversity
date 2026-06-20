@@ -4,7 +4,7 @@ if (!defined('BASEPATH')) {
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class StudentAttendace extends CI_Controller
+class StudentAttendace extends MY_Controller
 {
     public function __construct()
     {
@@ -18,256 +18,262 @@ class StudentAttendace extends CI_Controller
     }
     public function index()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params   = json_decode(file_get_contents('php://input'), true);
-                $student_Session_id = $params['student_Session_id'];
-                $month_year = $params['month_year'];
-                $time = strtotime($month_year);
-                $month = date("m", $time);
-                $year = date("Y", $time);
-                $attendace_data = $this->AttendaceModel->get_studenetAttendace($student_Session_id, $year . '-' . $month);
-                $attendace_report = array(
-                    'presents' => $attendace_data,
-                    'absents' => [],
-                    'holidays' => []
-                );
-                http_response_code('200');
-                echo json_encode($attendace_report);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
+            $params = $this->getJsonBody();
+            if (empty($params['student_Session_id']) || empty($params['month_year'])) {
+                echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
             }
+            $student_Session_id = $params['student_Session_id'];
+            $month_year = $params['month_year'];
+            $time = strtotime($month_year);
+            if ($time === false) {
+                echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid month', 'data' => []));
+            }
+            $month = date("m", $time);
+            $year = date("Y", $time);
+            $attendace_data = $this->AttendaceModel->get_studenetAttendace($student_Session_id, $year . '-' . $month);
+            $attendace_report = array(
+                'presents' => $attendace_data,
+                'absents' => [],
+                'holidays' => []
+            );
+            http_response_code('200');
+            echo json_encode($attendace_report);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
 
     public function studentlistforBranchbyClass()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
+        $this->validateRequest('GET');
+
+        $header = $this->input->request_headers();
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            $branchID = $jwtData['branchID'];
+            $active_session = $jwtData['active_session'];
             $section_id = $this->input->get('sID');
             $class_id = $this->input->get('cID');
             $date = $this->input->get('date');
             $session = $this->input->get('session_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $active_session =$jwtData['active_session'];
-
-
-                $data = array();
-                if ($data['student'] = $this->AttendaceModel->searchAttendenceClassSection($branchID, $date, $section_id, $class_id,$active_session)) {
-                    $data['sunday'] = weekdaysoff($date, $branchID);
-                    $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $session, $branchID);
-                    http_response_code('200');
-                    $arr = $data;
-                } else {
-                    $arr = array();
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+            if (empty($section_id) || empty($class_id) || empty($date) || empty($session)) {
+                echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+                die;
             }
-            echo json_encode($arr);
+
+            $data = array();
+            if ($data['student'] = $this->AttendaceModel->searchAttendenceClassSection($branchID, $date, $section_id, $class_id, $active_session)) {
+                $data['sunday'] = weekdaysoff($date, $branchID);
+                $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $session, $branchID);
+                http_response_code('200');
+                $arr = $data;
+            } else {
+                $arr = array();
+            }
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function addattendencebyBranch()
     {
-        //echo 1111; exit;
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $attendance_date = $params['date'];
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                    $remark = 'by branch';
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    $remark = 'by teacher';
-                }
-                $title = "Attendence Notification";
-                $path = "attendance";
-                $server_key = '';
-                $all_assigned = false;
-                $return_arr = array();
-                foreach ($params['attendenceData'] as $val) {
-                    $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
-                    $first_name = $student_session[0]['firstname'];
-                    $last_name = $student_session[0]['lastname'];
-                    $student_name =  $first_name . ' ' . $last_name;
-                    $current_data_time = date("d-m-Y h:i:sa");
-                    if ($val['attendence_type_id'] == "") {
-                        $attendance_id = 1;
-                    } else {
-                        $attendance_id = $val['attendence_type_id'];
-                    }
-                    //foreach($student_session as $student_sessions){
-                    $section_id = $student_session[0]['section_id'];
-                    $class_id = $student_session[0]['class_id'];
-                    $data = array(
-                        'student_session_id' => $val['student_session_id'],
-                        'staf_id' => $staffID,
-                        'sectons' => $section_id,
-                        'classs' => $class_id,
-                        'date' => $attendance_date,
-                        'intime' => date('H:i:s'),
-                        'attendence_type_id' => $attendance_id,
-                        'is_active' => 'yes',
-                        'remark' => $remark,
-                        'fk_branchID' => $branchID,
-                    );
-                    array_push($return_arr, $data);
-                    //print_r($data);exit;
-                    if ($this->AttendaceModel->studentAttendenceStatusupdate($data, $branchID)) {
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $staffID = '';
+                $branchID = $jwtData['ID'];
+                $remark = 'by branch';
+            } else {
+                $staffID = $jwtData['ID'];
 
-                        if ($attendance_id == '1') {
-                            $message_body = "Dear Parent your child  $student_name has reached at $current_data_time Regards Principal )";
-                        } elseif ($attendance_id == '4') {
-                            $message_body = "Dear parents your child $student_name has left at $current_data_time Regards Principal ";
-                        }
-                        $token = $student_session[0]['device_token'];
-                        //echo $token;
-                        if ($token != '') {
-                            $notification = pushnotification($title, $message_body, $token, $path, $branchID);
-                        }
-                        $notification_data = array(
-                            "student_id" => $student_session[0]['student_id'],
-                            "fk_branchID" => $branchID,
-                            "type" => 'student',
-                            "message" => $message_body,
-                            "title" => $title
-                        );
-                        $notificationID = $this->CommonModel->data_insert('notification_table', $notification_data);
-                        $all_assigned = true;
-                    } else {
-                        $all_assigned = false;
-                    }
-                    //}
-                }
-                if ($all_assigned) {
-                    $arr = array('Status' => "Success", 'data' => [$return_arr], "msg" => "Student attendence added");
-                } else {
-                    $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
-                }
-                http_response_code('200');
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                $remark = 'by teacher';
             }
+            if (empty($params['class_id']) || empty($params['section_id']) || empty($params['date']) || empty($params['attendenceData']) || !is_array($params['attendenceData'])) {
+                echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+                die;
+            }
+            $attendance_date = $params['date'];
+            $attendanceTimestamp = strtotime($attendance_date);
+
+
+            if (date('Y-m-d', $attendanceTimestamp) > date('Y-m-d')) {
+                echo json_encode(array('Status' => 'Failed', 'msg' => 'Future date attendance is not allowed', 'data' => []));
+            }
+            $activeSession = $jwtData['active_session'] ?? ($params['session_id'] ?? null);
+            if (weekdaysoff($attendance_date, $branchID) || $this->AttendaceModel->holidayForErp($attendance_date, $activeSession, $branchID)) {
+                echo json_encode(array('Status' => 'Failed', 'msg' => 'Holiday attendance is not allowed', 'data' => []));
+            }
+            $title = "Attendence Notification";
+            $path = "attendance";
+            $all_assigned = false;
+            $return_arr = array();
+            foreach ($params['attendenceData'] as $val) {
+                if (empty($val['student_session_id'])) {
+                    echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+                    return;
+                }
+                $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
+                if (empty($student_session)) {
+                    echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+                    return;
+                }
+                $first_name = $student_session[0]['firstname'];
+                $last_name = $student_session[0]['lastname'];
+                $student_name =  $first_name . ' ' . $last_name;
+                $current_data_time = date("d-m-Y h:i:sa");
+                if ($val['attendence_type_id'] == "") {
+                    $attendance_id = 1;
+                } else {
+                    $attendance_id = $val['attendence_type_id'];
+                }
+                if (!in_array((string) $attendance_id, ['1', '2', '3', '4', 'EL'], true)) {
+                    echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid attendance status', 'data' => []));
+                    return;
+                }
+                $section_id = $student_session[0]['section_id'];
+                $class_id = $student_session[0]['class_id'];
+                $data = array(
+                    'student_session_id' => $val['student_session_id'],
+                    'staf_id' => $staffID,
+                    'sectons' => $section_id,
+                    'classs' => $class_id,
+                    'date' => $attendance_date,
+                    'intime' => date('H:i:s'),
+                    'attendence_type_id' => $attendance_id,
+                    'is_active' => 'yes',
+                    'remark' => $remark,
+                    'fk_branchID' => $branchID,
+                );
+                array_push($return_arr, $data);
+                if ($this->AttendaceModel->studentAttendenceStatusupdate($data, $branchID)) {
+
+                    if ($attendance_id == '1') {
+                        $message_body = "Dear Parent your child  $student_name has reached at $current_data_time Regards Principal )";
+                    } elseif ($attendance_id == '4') {
+                        $message_body = "Dear parents your child $student_name has left at $current_data_time Regards Principal ";
+                    }
+                    $token = $student_session[0]['device_token'];
+                    if ($token != '') {
+                        pushnotificationCommunicationNew($title, $message_body, $token, $path, $branchID);
+                    }
+                    $notification_data = array(
+                        "student_id" => $student_session[0]['student_id'],
+                        "fk_branchID" => $branchID,
+                        "type" => 'student',
+                        "message" => $message_body,
+                        "title" => $title
+                    );
+                    $this->CommonModel->data_insert('notification_table', $notification_data);
+                    $all_assigned = true;
+                } else {
+                    $all_assigned = false;
+                }
+            }
+            if ($all_assigned) {
+                $arr = array('Status' => "Success", 'data' => [$return_arr], "msg" => "Student attendence added");
+            } else {
+                $arr = array('Status' => "Failed", "msg" => PLEASE_TRY_AGAIN);
+            }
+            http_response_code('200');
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
 
     public function studentattendenceDetails()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $params = json_decode(file_get_contents('php://input'), true);
-            $student_ID    = $params['student_id'];
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->AttendaceModel->studentAttendenceDetails($student_ID)) {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        'msg' => NO_DATA_FOUND
-                    );
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+        $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
+            $params = $this->getJsonBody();
+            if (empty($params['student_id'])) {
+                echo json_encode(array('Status' => 'Failed', 'data' => [], 'msg' => REQUIRED_FIELD));
+                return;
             }
-            echo json_encode($arr);
+            $student_ID    = $params['student_id'];
+            if ($data = $this->AttendaceModel->studentAttendenceDetails($student_ID)) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    'msg' => NO_DATA_FOUND
+                );
+            }
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
     public function subjectwiseAttendence()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params   = json_decode(file_get_contents('php://input'), true);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $params = $this->getJsonBody();
+            if ($jwtData['role'] == 'school') {
+                $staffID = '';
+                $branchID = $jwtData['ID'];
+            } else {
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
+            }
+            if (!empty($params)) {
+                if (empty($params['subject_id']) || empty($params['date']) || empty($params['attendence']) || !is_array($params['attendence'])) {
+                    echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+                    die();
                 }
-                if (!empty($params)) {
-                    $subject_id = $params['subject_id'];
-                    $all_assigned = false;
-                    foreach ($params['attendence'] as $key => $val) {
-                        $data = array(
-                            'fk_class_subject' => $subject_id,
-                            'attendance_type_id' => $val['attendance_type_id'],
-                            'date' => $params['date'],
-                            'student_id' => $val['student_id'],
-                            'staff_id' => $staffID,
-                        );
-                        if ($this->AttendaceModel->studentSubjectAttendenceStatusupdate($data, $branchID)) {
-                            $all_assigned = true;
-                        } else {
-                            $all_assigned = false;
-                        }
+                $subject_id = $params['subject_id'];
+                $all_assigned = false;
+                foreach ($params['attendence'] as  $val) {
+                    if (empty($val['student_id']) || empty($val['attendance_type_id'])) {
+                        echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid student id', 'data' => []));
+                        return;
                     }
-                    if ($all_assigned) {
-                        $arr = array('Status' => "Success", 'data' => [$params], "msg" => "Student attendence added");
+                    $data = array(
+                        'fk_class_subject' => $subject_id,
+                        'attendance_type_id' => $val['attendance_type_id'],
+                        'date' => $params['date'],
+                        'student_id' => $val['student_id'],
+                        'staff_id' => $staffID,
+                    );
+                    if ($this->AttendaceModel->studentSubjectAttendenceStatusupdate($data, $branchID)) {
+                        $all_assigned = true;
                     } else {
-                        $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
+                        $all_assigned = false;
                     }
+                }
+                if ($all_assigned) {
+                    $arr = array('Status' => "Success", 'data' => [$params], "msg" => "Student attendence added");
                 } else {
                     $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
                 }
-
-                http_response_code('200');
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+            } else {
+                $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
             }
+
+            http_response_code('200');
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
 
@@ -289,6 +295,18 @@ class StudentAttendace extends CI_Controller
                 $year = $this->input->get('year');
                 $month = $this->input->get('month');
                 $student_id = $this->input->get('id');
+                if (empty($session) || empty($year) || empty($month) || empty($student_id)) {
+                    echo json_encode(array('Status' => 'failed', 'data' => [], 'message' => REQUIRED_FIELD));
+                    return;
+                }
+                if (!is_numeric($month) || (int) $month < 1 || (int) $month > 12) {
+                    echo json_encode(array('Status' => 'failed', 'data' => [], 'message' => 'Invalid month'));
+                    return;
+                }
+                if (!is_numeric($year) || strlen((string) $year) !== 4) {
+                    echo json_encode(array('Status' => 'failed', 'data' => [], 'message' => 'Invalid year'));
+                    return;
+                }
                 $monthName = date("M", mktime(0, 0, 0, $month, 10));
                 $data['monthName'] = $monthName;
                 $data['yearValue'] = $year;
@@ -324,44 +342,41 @@ class StudentAttendace extends CI_Controller
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
         }
     }
     public function emergency_leave()
     {
-         $method = $this->input->server('REQUEST_METHOD');
+        $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $attedance_id= $params['id'];
-            $message= $params['message'];
-            $outtime= $params['outtime'];
+            $params = $this->getJsonBody();
+            if (empty($params['id']) || empty($params['message']) || empty($params['outtime'])) {
+                echo json_encode(array('Status' => 'failed', 'msg' => REQUIRED_FIELD));
+                return;
+            }
+            $attedance_id = $params['id'];
+            $message = $params['message'];
+            $outtime = $params['outtime'];
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                $data= array(
-                    'remark'=>$message,
-                    'outtime'=>$outtime,
-                    'status'=>'EL'
+                $data = array(
+                    'remark' => $message,
+                    'outtime' => $outtime,
+                    'status' => 'EL'
                 );
-                if($this->CommonModel->data_update('student_attendences',$data,array('id'=>$attedance_id)))
-                {
+                if ($this->CommonModel->data_update('student_attendences', $data, array('id' => $attedance_id))) {
                     $arr = array('Status' => "Success");
-
-                }else{
-                   $arr = array('Status' => "failed");
-
+                } else {
+                    $arr = array('Status' => "failed");
                 }
-                 echo json_encode($arr);
-
-              }catch (Exception $e) {
+                echo json_encode($arr);
+            } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
         }
-
     }
 }

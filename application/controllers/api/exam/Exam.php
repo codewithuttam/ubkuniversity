@@ -40,7 +40,7 @@ class Exam extends CI_Controller
                 if ($params['exam_name'] !== null && $params['class_id'] != null && $params['schedule'] != null && $sections != null) {
                     $validationPassed = true;
                     $validationPassedPractical = true;
-                    foreach ($schedule as $key => $val) {
+                    foreach ($schedule as $val) {
                         if (isset($val['practical'])) {
                             if ((empty($val['practical']['subject_id']) || $val['practical']['subject_id'] == 0) || (empty($val['practical']['date']) || $val['practical']['date'] == 0) || (empty($val['practical']['start_time']) || $val['practical']['start_time'] == 0) || (empty($val['practical']['end_time']) || $val['practical']['end_time'] == 0) || (empty($val['practical']['full_marks']) || $val['practical']['full_marks'] == 0) || (empty($val['practical']['passing_marks']) || $val['practical']['passing_marks'] == 0)) {
                                 $validationPassed = false;
@@ -2222,7 +2222,7 @@ class Exam extends CI_Controller
             echo json_encode($arr);
         }
     }
-    function assignClassRoom()
+    public function assignClassRoom()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
@@ -2267,7 +2267,7 @@ class Exam extends CI_Controller
             }
         }
     }
-    function getClassRoomdata()
+    public function getClassRoomdata()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {

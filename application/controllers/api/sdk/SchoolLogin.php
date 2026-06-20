@@ -23,17 +23,13 @@ class SchoolLogin extends MY_Controller
 
         if ($email === '' || !is_string($email)) {
             echo json_encode(array('status' => 400, 'message' => 'Please enter email'));
-            return;
         } elseif ($password === '' || !is_string($password)) {
             echo json_encode(array('status' => 400, 'message' => 'Please enter password'));
-            return;
         } else {
             if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
                 echo json_encode(array('status' => 400, 'message' => 'Invalid email format'));
-                return;
             } elseif (strlen($password) > 128) {
                 echo json_encode(array('status' => 400, 'message' => 'Invalid password format'));
-                return;
             } else {
                 $tenantContext = $this->BranchModel->BranchLoginSwichDb($email, $password);
                 if ($tenantContext) {
@@ -50,11 +46,9 @@ class SchoolLogin extends MY_Controller
                         'remarks'     => 'Admin Login'
                     ]);
                     echo json_encode(array('status' => 200, 'message' => 'Login success', 'authToken' => $arr['authToken'], 'refreshToken' => $arr['refreshToken'], 'expires_in' => $arr['expires_in']));
-                    return;
                 } else {
 
                     echo json_encode(array('status' => 400, 'message' => 'Branch not found.'));
-                    return;
                 }
             }
         }

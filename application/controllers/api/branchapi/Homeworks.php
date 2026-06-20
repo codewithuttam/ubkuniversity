@@ -51,12 +51,14 @@ class Homeworks extends MY_Controller
                         'document' => $params['file'],
                     );
                     if ($result = $this->CommonModel->data_insert('homework', $data)) {
-                        $push_notification_data = [];
                         $class_id = $params['class_id'];
                         $section_ids = $params['section_id'];
                         $title = $params['title'];
                         $message = $params['description'];
-                        $student_token = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
+                        $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
+                        $student_token = array_column($student_data, 'device_token');
+                        
+                        $push_notification_data = [];
                         if (count($student_token) > 0) {
                             $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
                         }

@@ -74,6 +74,10 @@ define('HOMWORK_ADDED_SUCCESSFULL','Homework added Successfully');
 define('PHP_INPUT','php://input');
 define('STUDENT_GUARDIAN_DETAIL_UPDATED','Student Guardian Detail updated');
 define('STUDENT_BASIC_INFORMATION_UPDATED','Student basic information updated');
+define('UNAUTHORIZED_ACCESS','Try to  unauthorized access');
+define('ADMISSION_NUMBER_SHOULD_BE_UNIQUE','Admission Number should be Unique');
+define('HOMWORK_SUBMITTED_SUCCESSFULL','Homework submitted Successfully');
+
 
 
 /*

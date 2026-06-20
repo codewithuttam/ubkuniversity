@@ -35,7 +35,7 @@ class AttendaceModel extends CI_Model
             return false;
         }
     }
-    public function getTotalRowsofstudent($branchID, $section_id, $class_id,$session_id)
+    public function getTotalRowsofstudent($branchID, $section_id, $class_id, $session_id)
     {
         $this->db->distinct();
         $this->db->from('students');
@@ -533,7 +533,7 @@ class AttendaceModel extends CI_Model
         }
         return ($dateSun);
     }
-    public function searchAttendanceByMonth( $section_id, $class_id, $attDate, $branchID, $student_session_id)
+    public function searchAttendanceByMonth($section_id, $class_id, $attDate, $branchID, $student_session_id)
     {
         $this->db->select('student_attendences.attendence_type_id,student_attendences.date as attendance_date,students.id as Student_id,attendence_type.type,attendence_type.short_type,student_attendences.intime,student_attendences.outtime');
         $this->db->join('student_session', 'student_session.student_id = students.id');
@@ -720,16 +720,15 @@ class AttendaceModel extends CI_Model
         return $result;
     }
     public function fetch_monthly_holiday($branchID, $session)
-    { {
-            $this->db->select('*');
-            $this->db->from('holidays');
-            $this->db->where('created_by', $branchID);
-            $this->db->where('session', $session);
-            $query = $this->db->get();
-            return $query->result_array();
-        }
+    {
+        $this->db->select('*');
+        $this->db->from('holidays');
+        $this->db->where('created_by', $branchID);
+        $this->db->where('session', $session);
+        $query = $this->db->get();
+        return $query->result_array();
     }
-    function fetchHoliday($session, $user_id, $id, $table, $branchID)
+    public function fetchHoliday($session, $user_id, $id, $table, $branchID)
     {
         $this->db->select('ABS(DATEDIFF(start_date,end_date)) as totaldays');
         $this->db->where($id, $user_id);
@@ -762,8 +761,7 @@ class AttendaceModel extends CI_Model
         $this->db->join('student_session', 'students.id = student_session.student_id', 'inner');
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id', 'inner');
         $query = $this->db->get();
-        $result = $query->num_rows();
-        return $result;
+        return $query->num_rows();
     }
     public function totalAbsentData($studentId, $admin_sessionid)
     {
@@ -773,8 +771,7 @@ class AttendaceModel extends CI_Model
         $this->db->join('student_session', 'students.id = student_session.student_id', 'inner');
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id', 'inner');
         $query = $this->db->get();
-        $result = $query->num_rows();
-        return $result;
+        return $query->num_rows();
     }
     public function staffAttendenceStatusupdate($data, $branchID)
     {
@@ -790,11 +787,7 @@ class AttendaceModel extends CI_Model
         if ($result > 0) {
             $row = $query->row();
             $condition = array("id" =>  $row->id);
-            if ($this->db->update('staff_attendance', $data, $condition)) {
-                return true;
-            } else {
-                return true;
-            }
+            return $this->db->update('staff_attendance', $data, $condition);
         } else {
             $this->db->insert('staff_attendance', $data);
             return true;
@@ -816,11 +809,8 @@ class AttendaceModel extends CI_Model
         if ($result > 0) {
             $row = $query->row();
             $condition = array("id" =>  $row->id);
-            if ($this->db->update('staff_attendance', $data, $condition)) {
-                return true;
-            } else {
-                return true;
-            }
+            $this->db->update('staff_attendance', $data, $condition);
+            return true;
         } else {
             $this->db->insert('staff_attendance', $data);
             return true;
@@ -1369,17 +1359,9 @@ class AttendaceModel extends CI_Model
         if ($result > 0) {
             $this->db->where('date', $attendanceDate);
             $this->db->where('staff_id', $staff_id);
-            if ($this->db->update('staff_attendance', $attendance_data)) {
-                return true;
-            } else {
-                return false;
-            }
+            return $this->db->update('staff_attendance', $attendance_data);
         } else {
-            if ($this->db->insert('staff_attendance', $attendance_data)) {
-                return true;
-            } else {
-                return false;
-            }
+            return $this->db->insert('staff_attendance', $attendance_data);
         }
     }
     public function getstudentByEcNo($enroll_id, $branchID)
@@ -1425,7 +1407,6 @@ class AttendaceModel extends CI_Model
         $this->db->where('end_date >=', $start_date);
         $this->db->group_end();
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         $holidays = $query->result_array();
 
         $result = array();
@@ -1446,20 +1427,20 @@ class AttendaceModel extends CI_Model
         }
         return $result;
     }
-    public function studentAttendanceByTeacher($attendancedate, $attendanceData,$staff_id, $branchID,$class_id,$section_id)
+    public function studentAttendanceByTeacher($attendancedate, $attendanceData, $staff_id, $branchID, $class_id, $section_id)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         foreach ($attendanceData as $val) {
             $attendance_data = array(
                 'student_session_id' => $val['student_session_id'],
                 'attendence_type_id' => $val['attendence_type_id'],
                 'date' => $attendancedate,
                 'fk_branchID' => $branchID,
-                'classs'=>$class_id,
-                'sectons'=>$section_id,
-                'remark'=>'By Teacher',
-                'staf_id'=>$staff_id,
+                'classs' => $class_id,
+                'sectons' => $section_id,
+                'remark' => 'By Teacher',
+                'staf_id' => $staff_id,
             );
             $student_session_id = $val['student_session_id'];
             $this->db->select('id');
@@ -1476,16 +1457,15 @@ class AttendaceModel extends CI_Model
                 $exitingAttendanceId = $row->attendence_type_id;
                 if ($exitingAttendanceId != $attendance_data['attendence_type_id']) {
                     $this->db->update('student_attendences', $attendance_data, $condition);
-                } 
+                }
             }
-                
-            }
-            $this->db->trans_complete();
-            if ($this->db->trans_status() === FALSE) {
-                return false;
-            } else {
-                return true;
-            }
+        }
+        $this->db->trans_complete();
+        if ($this->db->trans_status() === FALSE) {
+            return false;
+        } else {
+            return true;
+        }
     }
     public function getAttendenceReportofstaffApp($staffID, $branchID, $month, $year, $sessionID)
     {
@@ -1506,7 +1486,6 @@ class AttendaceModel extends CI_Model
         $this->db->from('staff_attendance');
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('staff_id', $staffID);
-        //$this->db->where('session_id', $sessionID);
         $this->db->where('date >=', $startDate);
         $this->db->where('date <=', $endDate);
         $this->db->order_by('date', 'ASC');
@@ -1567,8 +1546,8 @@ class AttendaceModel extends CI_Model
             if (isset($holidaysByDate[$date])) {
                 $holidays_count += 1;
                 $formatted_report[] = [
-                    'attendanceDate'=>$date,
-                    'attendance'=>'Holiday',
+                    'attendanceDate' => $date,
+                    'attendance' => 'Holiday',
                     'intime' => '',
                     'outtime' => '',
                     'selectedColor' => "#FF7A00",
@@ -1580,12 +1559,12 @@ class AttendaceModel extends CI_Model
             if (isset($leaveByDate[$date])) {
                 $leaves_count += 1;
                 $formatted_report[] = [
-                    'attendanceDate'=>$date,
+                    'attendanceDate' => $date,
                     'intime' => '',
                     'outtime' => '',
                     'selectedColor' => "#0066CC",
                     'description' => 'Leave',
-                    'attendance'=>'Leave',
+                    'attendance' => 'Leave',
                 ];
                 continue;
             }
@@ -1597,8 +1576,8 @@ class AttendaceModel extends CI_Model
                 if ($attType === 1) {
                     $presents++;
                     $formatted_report[] = [
-                        'attendanceDate'=>$date,
-                        'attendance'=>'Present',
+                        'attendanceDate' => $date,
+                        'attendance' => 'Present',
                         'intime' => $inTime,
                         'outtime' => $outTime,
                         'selectedColor' => "#39AC00"
@@ -1607,8 +1586,8 @@ class AttendaceModel extends CI_Model
                 } elseif ($attType === 3) {
                     $presents++;
                     $formatted_report[] = [
-                        'attendanceDate'=>$date,
-                        'attendance'=>'Late',
+                        'attendanceDate' => $date,
+                        'attendance' => 'Late',
                         'intime' => $inTime,
                         'outtime' => $outTime,
                         'selectedColor' => "#39AC00"
@@ -1616,8 +1595,8 @@ class AttendaceModel extends CI_Model
                 } else {
                     $absents++;
                     $formatted_report[] = [
-                        'attendanceDate'=>$date,
-                        'attendance'=>'Absent',
+                        'attendanceDate' => $date,
+                        'attendance' => 'Absent',
                         'intime' => $inTime,
                         'outtime' => $outTime,
                         'selectedColor' => "#DE0000"
@@ -1630,18 +1609,18 @@ class AttendaceModel extends CI_Model
             if ($dateObj < $now) {
                 $absents++;
                 $formatted_report[] = [
-                    'attendanceDate'=>$date,
+                    'attendanceDate' => $date,
                     'selectedColor' => "#DE0000",
-                    'attendance'=>'Absent',
+                    'attendance' => 'Absent',
                     'intime' => '',
                     'outtime' => '',
                 ];
             } else {
                 $formatted_report[] = [
-                    'attendance'=>'Upcoming',
+                    'attendance' => 'Upcoming',
                     'selected' => false,
                     'marked' => false,
-                    'attendanceDate'=>$date,
+                    'attendanceDate' => $date,
                     'intime' => '',
                     'outtime' => '',
                 ];
@@ -1677,7 +1656,6 @@ class AttendaceModel extends CI_Model
         $this->db->from('staff_attendance');
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('staff_id', $staffID);
-        //$this->db->where('session_id', $sessionID);
         $this->db->where('date >=', $startDate);
         $this->db->where('date <=', $endDate);
         $this->db->order_by('date', 'ASC');
@@ -1765,12 +1743,11 @@ class AttendaceModel extends CI_Model
             }
         }
         return array(
-                'presents' => $presents,
-                'absents' => $absents,
-                'holidays' => $holidays_count,
-                'leaves' => $leaves_count,
-            
+            'presents' => $presents,
+            'absents' => $absents,
+            'holidays' => $holidays_count,
+            'leaves' => $leaves_count,
+
         );
     }
-    
 }

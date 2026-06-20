@@ -15,7 +15,7 @@ class DashBoard extends MY_Controller
     }
     public function update_token()
     {
-          $this->validateRequest('GET');
+          $this->validateRequest('POST');
             try {
                 $jwtData = $this->getJwtData();
                 $params   = json_decode(file_get_contents('php://input'), true);

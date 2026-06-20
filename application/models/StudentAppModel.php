@@ -137,7 +137,7 @@ class StudentAppModel extends CI_Model
         $this->db->set($array);
         $this->db->where($condition);
         $this->db->update($table);
-        return TRUE;
+        return true;
     }
     public function fetchdropdownlist($table,$id,$column)
     {

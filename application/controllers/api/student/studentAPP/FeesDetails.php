@@ -269,11 +269,7 @@ class FeesDetails extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['branchID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
             $active_session = $jwtData['active_session'];
             $student_id = $jwtData['ID'];
             $receipt_id = $this->input->get('receipt_id');
@@ -281,12 +277,12 @@ class FeesDetails extends MY_Controller
             $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);
             $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
             if (empty($receipt_id) || empty($branchID)) {
-                http_response_code('500');
-                $arr = array(
+                http_response_code('200');
+                echo json_encode(array(
                     'Status' => "Failed",
                     "msg" => REQUIRED_FIELD
-                );
-            } else {
+                ));
+            }
                 $trsportFees = false;
                 if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsFeesMaster($receipt_id, $branchID, $active_session)) {
                     $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
@@ -311,7 +307,7 @@ class FeesDetails extends MY_Controller
                     echo json_encode($arr);
                     exit;
                 }
-            }
+            
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));

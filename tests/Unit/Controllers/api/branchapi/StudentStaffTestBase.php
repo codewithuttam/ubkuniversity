@@ -35,7 +35,7 @@ if (!function_exists('log_message')) {
 }
 
 if (!function_exists('receiptNumber')) {
-    function receiptNumber($branchID): string
+    function receiptNumber( $branchID): string
     {
         return (string) ($GLOBALS['student_staff_receipt_number'] ?? ('RCT-' . $branchID));
     }

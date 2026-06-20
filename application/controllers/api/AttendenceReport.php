@@ -565,7 +565,6 @@ class AttendenceReport extends CI_Controller
     }
     public function staffmonthlyAttendenceReport_new()
     {
-       // echo 1111; exit;
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));

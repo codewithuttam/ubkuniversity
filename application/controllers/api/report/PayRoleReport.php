@@ -23,33 +23,32 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-            } else {
-                $header= $this->input->request_headers();
-                try
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+            }
+            $header= $this->input->request_headers();
+            try
+            {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                $staff_id= $this->input->get("staff_id");
+                $duration= $this->input->get("duration");
+                $search_date_start =$duration[0];
+                $search_date_end =$duration[1];
+                $start_date = date('Y-m', strtotime($search_date_start));
+                $end_date = date('Y-m', strtotime($search_date_end));
+                if($get_paid = $this->PayrollModel->staffpayrollReportEmployee($start_date, $end_date, $staff_id))
                 {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $staff_id= $this->input->get("staff_id");
-                    $duration= $this->input->get("duration");
-                    $search_date_start =$duration[0];
-                    $search_date_end =$duration[1];
-                    $start_date = date('Y-m', strtotime($search_date_start));
-                    $end_date = date('Y-m', strtotime($search_date_end));
-                    if($get_paid = $this->PayrollModel->staffpayrollReportEmployee($start_date, $end_date, $staff_id))
-                    {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success","data"=>$get_paid);
+                    http_response_code('200');
+                    $arr = array('Status' => "Success","data"=>$get_paid);
 
-                    }else{
-                        http_response_code('200');
-                        $arr = array('Status' => "Failed","data"=>[]);
-                    }
-                  echo json_encode($arr);exit;
+                }else{
+                    http_response_code('200');
+                    $arr = array('Status' => "Failed","data"=>[]);
                 }
-                catch (Exception $e){
-                    http_response_code('401');
-                    echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-                }
+              echo json_encode($arr);
+            }
+            catch (Exception $e){
+                http_response_code('401');
+                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
             }
         }
     }

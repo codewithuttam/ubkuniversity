@@ -27,54 +27,53 @@ class FessReports extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $academy_session_id = $this->input->get("session_id");
-                $class = $this->input->get("class");
-                $section = $this->input->get("section");
-                $student_id = $this->input->get("student_id");
-                $payment_mode = $this->input->get("paymentType");
-                $grand_total = 0;
-                $fees_type = $this->input->get("fees_typeid");
+            return;
+        }
 
-                $duration = $this->input->get("duration");
-                $i = 1;
-                $getPaidReciptReport = $this->FeesCollectionModel->getFeesMasterPaidGroupReports($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
-                $admission_report = $this->FeesCollectionModel->AdmissionFeesCollection($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
-                $getPaidRecipt = array_merge($getPaidReciptReport, $admission_report);
-                foreach ($getPaidRecipt as $key => $receipt) {
-                    $getPaidRecipt[$key]['index'] = $i;
-                    $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-                    $geTransportPaid = $this->FeesCollectionModel->geTransportPaid($receipt['fees_receipt_id'], $payment_mode);
-                    $getStorepaid  = $this->StoreModel->getstudentSelling($academy_session_id, $branchID, $receipt['fees_receipt_id']);
-                    $mergeFeesTransport = array_merge($get_paid, $geTransportPaid);
-                    $mergeFeesTransport_store = array_merge($mergeFeesTransport, $getStorepaid);
-                    if (count($mergeFeesTransport_store) > 0) {
-                        $getPaidRecipt[$key]["details"] = $mergeFeesTransport_store;
-                    }
-                    $i++;
-                }
-                if (!empty($getPaidRecipt)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", "data" => $getPaidRecipt, 'grand_total' => $grand_total);
-                } else {
-                    http_response_code('200');
-                    $arr = array('Status' => "Failed", "data" => []);
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $header = $this->input->request_headers();
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+            $academy_session_id = $this->input->get("session_id");
+            $class = $this->input->get("class");
+            $section = $this->input->get("section");
+            $student_id = $this->input->get("student_id");
+            $payment_mode = $this->input->get("paymentType");
+            $grand_total = 0;
+            $fees_type = $this->input->get("fees_typeid");
+
+            $duration = $this->input->get("duration");
+            $i = 1;
+            $getPaidReciptReport = $this->FeesCollectionModel->getFeesMasterPaidGroupReports($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
+            $admission_report = $this->FeesCollectionModel->AdmissionFeesCollection($branchID, $student_id, $academy_session_id, $duration, $fees_type, $class, $section, $payment_mode);
+            $getPaidRecipt = array_merge($getPaidReciptReport, $admission_report);
+            foreach ($getPaidRecipt as $key => $receipt) {
+                $getPaidRecipt[$key]['index'] = $i;
+                $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+                $geTransportPaid = $this->FeesCollectionModel->geTransportPaid($receipt['fees_receipt_id'], $payment_mode);
+                $getStorepaid  = $this->StoreModel->getstudentSelling($academy_session_id, $branchID, $receipt['fees_receipt_id']);
+                $mergeFeesTransport = array_merge($get_paid, $geTransportPaid);
+                $mergeFeesTransport_store = array_merge($mergeFeesTransport, $getStorepaid);
+                if (count($mergeFeesTransport_store) > 0) {
+                    $getPaidRecipt[$key]["details"] = $mergeFeesTransport_store;
+                }
+                $i++;
+            }
+            if (!empty($getPaidRecipt)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", "data" => $getPaidRecipt, 'grand_total' => $grand_total);
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "Failed", "data" => []);
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
     public function monthlyFeesCollectionAmount()
@@ -82,23 +81,22 @@ class FessReports extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $monthly_fees_collection = $this->FeesReportsModel->monthlyFeesCollectionAmount($branchID);
-                echo json_encode($monthly_fees_collection);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+            return;
+        }
+
+        $header = $this->input->request_headers();
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+            $monthly_fees_collection = $this->FeesReportsModel->monthlyFeesCollectionAmount($branchID);
+            echo json_encode($monthly_fees_collection);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
     public function getfeesReportsForAdmin()
@@ -159,7 +157,6 @@ class FessReports extends MY_Controller
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
         }
     }
 
@@ -248,7 +245,7 @@ class FessReports extends MY_Controller
 
             if (empty($academy_session_id) || empty($student_id)) {
                 echo json_encode(array('Status' => "Success", "msg" => REQUIRED_FIELD));
-                exit;
+                return;
             }
 
             $studentInfo = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
@@ -356,7 +353,6 @@ class FessReports extends MY_Controller
             }
             $feesPaid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
             $transportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id,  $receipt['fees_receipt_id']);
-            //print_r($transportPaid);exit;
             if (count($feesPaid) > 0 ) {
                 $paidReceipts = array_merge($paidReceipts, $feesPaid); 
             }
@@ -364,7 +360,6 @@ class FessReports extends MY_Controller
                 $paidReceipts = array_merge($paidReceipts, $transportPaid);
             }
         }
-        //print_r($paidReceipts);exit;
         $receiptDueApplied = [];
         $receiptDiscountApplied = [];
         foreach ($paidReceipts as $key => $row) {

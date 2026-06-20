@@ -23,34 +23,34 @@ class StoreReport extends CI_Controller
         {
             $method = $this->input->server('REQUEST_METHOD');
             if ($method != 'GET') {
-                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));exit;
-            } else {
-                $header= $this->input->request_headers();
-                try
+                echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+                return;
+            }
+            $header= $this->input->request_headers();
+            try
+            {
+                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                if($jwtData['role'] == 'school')
                 {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($jwtData['role'] == 'school')
-                    {
-                        $branchID = $jwtData['ID'];
+                    $branchID = $jwtData['ID'];
+                }else{
+                    $branchID = $jwtData['branchID'];
+                }
+                $product_id=$this->input->get('product_id');
+                $duration=$this->input->get('duration');
+                    $stock_report=$this->StoreModel->getStockLedgerReport($branchID,$product_id,$duration);
+                    if($stock_report){
+                        http_response_code('200');
+                        $arr = array('Status' => "Success","data"=>$stock_report);
+                        echo json_encode($arr);
                     }else{
-                        $branchID = $jwtData['branchID'];
+                        http_response_code('200');
+                        echo json_encode(array( "Status" => false, "message" => "No stock report found."));
                     }
-                    $product_id=$this->input->get('product_id');
-                    $duration=$this->input->get('duration');
-                        $stock_report=$this->StoreModel->getStockLedgerReport($branchID,$product_id,$duration);
-                        if($stock_report){
-                            http_response_code('200');
-                            $arr = array('Status' => "Success","data"=>$stock_report);
-                            echo json_encode($arr);
-                        }else{
-                            http_response_code('200');
-                            echo json_encode(array( "Status" => false, "message" => "No stock report found."));exit;
-                        }
-                }
-                catch (Exception $e){
-                    http_response_code('401');
-                        echo json_encode(array( "Status" => false, "message" => $e->getMessage()));exit;
-                }
+            }
+            catch (Exception $e){
+                http_response_code('401');
+                    echo json_encode(array( "Status" => false, "message" => $e->getMessage()));
             }
         }
 }
