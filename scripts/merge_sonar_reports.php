@@ -87,28 +87,58 @@ function mergeCloverReports(array $files, string $outputPath): void
         'coveredelements' => 0,
     ];
 
+    $mergedFiles = [];
+
     foreach ($files as $filePath) {
+        if (isEmptyXmlReport($filePath)) {
+            continue;
+        }
+
         $source = new DOMDocument();
         $source->load($filePath);
 
         foreach ($source->getElementsByTagName('file') as $fileNode) {
-            $project->appendChild($dom->importNode($fileNode, true));
-            $totals['files']++;
-
-            $metricsList = $fileNode->getElementsByTagName('metrics');
-            if ($metricsList->length === 0) {
+            if (!$fileNode instanceof DOMElement) {
                 continue;
             }
 
-            /** @var DOMElement $metrics */
-            $metrics = $metricsList->item(0);
-            foreach ($totals as $attribute => $value) {
-                if ($attribute === 'files') {
-                    continue;
-                }
-                $totals[$attribute] += (int) $metrics->getAttribute($attribute);
+            $fileName = normalizePath($fileNode->getAttribute('name'));
+            if (!isset($mergedFiles[$fileName])) {
+                $targetFileNode = $dom->createElement('file');
+                $targetFileNode->setAttribute('name', $fileName);
+                $project->appendChild($targetFileNode);
+                $mergedFiles[$fileName] = [
+                    'node' => $targetFileNode,
+                    'lines' => [],
+                    'classesImported' => false,
+                    'metrics' => [
+                        'loc' => 0,
+                        'ncloc' => 0,
+                        'classes' => 0,
+                        'methods' => 0,
+                        'coveredmethods' => 0,
+                        'conditionals' => 0,
+                        'coveredconditionals' => 0,
+                        'statements' => 0,
+                        'coveredstatements' => 0,
+                        'elements' => 0,
+                        'coveredelements' => 0,
+                    ],
+                ];
             }
+
+            mergeCloverFileNode($dom, $fileNode, $mergedFiles[$fileName]);
         }
+    }
+
+    foreach ($mergedFiles as $fileData) {
+        $metricsNode = $dom->createElement('metrics');
+        foreach ($fileData['metrics'] as $attribute => $value) {
+            $metricsNode->setAttribute($attribute, (string) $value);
+            $totals[$attribute] += $value;
+        }
+        $fileData['node']->appendChild($metricsNode);
+        $totals['files']++;
     }
 
     $metricsNode = $dom->createElement('metrics');
@@ -138,6 +168,10 @@ function mergeJunitReports(array $files, string $outputPath): void
     ];
 
     foreach ($files as $filePath) {
+        if (isEmptyXmlReport($filePath)) {
+            continue;
+        }
+
         $source = new DOMDocument();
         $source->load($filePath);
         $root = $source->documentElement;
@@ -184,4 +218,75 @@ function appendTestsuiteNode(DOMDocument $targetDom, DOMElement $testsuites, DOM
 function normalizePath(string $path): string
 {
     return str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
+}
+
+function isEmptyXmlReport(string $filePath): bool
+{
+    return !is_file($filePath) || filesize($filePath) === 0;
+}
+
+function mergeCloverFileNode(DOMDocument $targetDom, DOMElement $sourceFileNode, array &$targetFileData): void
+{
+    if ($targetFileData['classesImported'] === false) {
+        foreach ($sourceFileNode->childNodes as $childNode) {
+            if (!$childNode instanceof DOMElement || $childNode->tagName !== 'class') {
+                continue;
+            }
+
+            $targetFileData['node']->appendChild($targetDom->importNode($childNode, true));
+        }
+        $targetFileData['classesImported'] = true;
+    }
+
+    foreach ($sourceFileNode->childNodes as $childNode) {
+        if (!$childNode instanceof DOMElement) {
+            continue;
+        }
+
+        if ($childNode->tagName === 'line') {
+            mergeCloverLineNode($targetDom, $childNode, $targetFileData);
+            continue;
+        }
+
+        if ($childNode->tagName === 'metrics') {
+            foreach ($targetFileData['metrics'] as $attribute => $value) {
+                $targetFileData['metrics'][$attribute] = max(
+                    $targetFileData['metrics'][$attribute],
+                    (int) $childNode->getAttribute($attribute)
+                );
+            }
+        }
+    }
+}
+
+function mergeCloverLineNode(DOMDocument $targetDom, DOMElement $sourceLineNode, array &$targetFileData): void
+{
+    $lineKey = implode('|', [
+        $sourceLineNode->getAttribute('num'),
+        $sourceLineNode->getAttribute('type'),
+        $sourceLineNode->getAttribute('name'),
+        $sourceLineNode->getAttribute('visibility'),
+    ]);
+
+    if (!isset($targetFileData['lines'][$lineKey])) {
+        $importedLine = $targetDom->importNode($sourceLineNode, true);
+        $targetFileData['node']->appendChild($importedLine);
+        $targetFileData['lines'][$lineKey] = $importedLine;
+        return;
+    }
+
+    /** @var DOMElement $targetLine */
+    $targetLine = $targetFileData['lines'][$lineKey];
+    $sourceCount = (int) $sourceLineNode->getAttribute('count');
+    $targetCount = (int) $targetLine->getAttribute('count');
+    if ($sourceCount > $targetCount) {
+        $targetLine->setAttribute('count', (string) $sourceCount);
+    }
+
+    foreach (['crap', 'complexity'] as $attribute) {
+        $sourceValue = $sourceLineNode->getAttribute($attribute);
+        if ($sourceValue !== '' && $targetLine->getAttribute($attribute) === '') {
+            $targetLine->setAttribute($attribute, $sourceValue);
+        }
+    }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="E:\xampp\htdocs\easy_erp_multi_jwt\tests\bootstrap.php"
+         colors="false"
+         cacheResult="false">
+    <testsuites>
+        <testsuite name="AdminInvoiceModel Suite">
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Models\AdminInvoiceModelTest.php</file>
+        </testsuite>
+    </testsuites>
+</phpunit>

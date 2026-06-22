@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="E:\xampp\htdocs\easy_erp_multi_jwt\tests\bootstrap.php"
+         colors="false"
+         cacheResult="false">
+    <testsuites>
+        <testsuite name="AcademyModel Suite">
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Models\AcademyDropdownTest.php</file>
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Models\AcademyInsertTest.php</file>
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Models\AcademyUpdateDeleteTest.php</file>
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Models\AcademyTeacherStudentTest.php</file>
+            <file>E:\xampp\htdocs\easy_erp_multi_jwt\tests\Unit\Models\AcademyComplexTest.php</file>
+        </testsuite>
+    </testsuites>
+</phpunit>

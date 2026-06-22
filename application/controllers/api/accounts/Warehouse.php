@@ -25,7 +25,6 @@ class Warehouse extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -48,11 +47,9 @@ class Warehouse extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => []);
                 }
                 echo json_encode($arr);
-                return;
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
             }
         }
     }
@@ -137,7 +134,6 @@ class Warehouse extends CI_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
                 }
             }
             echo json_encode($arr);
@@ -162,17 +158,16 @@ class Warehouse extends CI_Controller
                 if ($data = $this->CommonModel->fetch_all_table_new('warehouse', array('id' => $id, 'fk_branchID' => $branchID))) {
                     http_response_code('200');
                     echo json_encode($data);
-                    return;
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                    echo json_encode($arr);
                 }
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+            
         }
     }
 

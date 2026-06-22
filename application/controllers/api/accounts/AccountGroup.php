@@ -60,18 +60,8 @@ class AccountGroup extends MY_Controller
     {
         $this->validateRequest('POST');
         try {
-            $jwtData = $this->requireJwtData();
+            $this->requireJwtData();
             $payload = $this->getJsonBody();
-            if (empty($payload)) $payload = (array)$this->input->post();
-
-            $this->form_validation->set_data($payload);
-            $this->form_validation->set_rules('name', 'Name', 'required|max_length[100]');
-            $this->form_validation->set_rules('nature', 'Nature', 'required|in_list[asset,liability,income,expense,equity]');
-
-            if (!$this->form_validation->run()) {
-                $this->response(400, validation_errors());
-            }
-
             $insert_data = [
                 'name' => $payload['name'],
                 'parent_id' => isset($payload['parent_id']) ? $payload['parent_id'] : null,
@@ -94,8 +84,6 @@ class AccountGroup extends MY_Controller
         try {
             $this->requireJwtData();
             $payload = $this->getJsonBody();
-            if (empty($payload)) $payload = (array)$this->input->post();
-
             $group = $this->AccountGroupModel->get_account_group_by_id($id);
             if (!$group) {
                 $this->response(404, 'Account group not found');

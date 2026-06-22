@@ -12,7 +12,7 @@ if (!function_exists('feesReciptalert')) {
     function feesReciptalert($type, $msg_type, $student_id, $amount, $receipt_no, $branchID,)
     {
         $dtNow = date('Y-m-d H:i:s');
-        $ci = &get_instance();
+        $ci = get_instance();
         $ci->load->model('CommonModel');
         $ci->load->model('NotificationModel');
         $student_data = $ci->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);

@@ -11,7 +11,7 @@ if (!defined('BASEPATH')) {
 if (!function_exists('checkAuthBranchStaff')) {
     function checkAuthBranchStaff()
     {
-        $ci = & get_instance();
+        $ci = get_instance();
         $ci->load->helper('jwt_auth');
 
         if (jwt_get_authorization_header() === null) {

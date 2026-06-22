@@ -23,89 +23,72 @@ class FeesCollection extends MY_Controller
     //----------------------------------------FeesType-------------------------------------------//
     public function addfeestype()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $params = $this->getJsonBody();
             if (empty($params['name']) || empty($params['duration'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if (isset($jwtData['role']) && $jwtData['role'] === 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $insert_array = array(
-                        'type' => $params['name'],
-                        'fees_duration' => $params['duration'],
-                        'extra_curricular_activity' => $params['extra_curricular_activity'] ?? '',
-                        'code' => $params['code'] ?? '',
-                        'description' => $params['description'] ?? '',
-                        'fk_branchID' => $branchID,
-                        'fk_subject_id' => $params['subject'] ?? 0,
-                        'is_active' => 'yes'
-                    );
-                    if ($data = $this->CommonModel->data_insert('feetype', $insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Fees type added Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
+                $this->response(400, REQUIRED_FIELD);
             }
-            echo json_encode($arr);
+            $insert_array = array(
+                'type' => $params['name'],
+                'fees_duration' => $params['duration'],
+                'extra_curricular_activity' => $params['extra_curricular_activity'] ?? '',
+                'code' => $params['code'] ?? '',
+                'description' => $params['description'] ?? '',
+                'fk_branchID' => $branchID,
+                'fk_subject_id' => $params['subject'] ?? 0,
+                'is_active' => 'yes'
+            );
+            if ($data = $this->CommonModel->data_insert('feetype', $insert_array)) {
+                $insert_array['id'] = $data;
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Fees type added Successfully");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+
+        echo json_encode($arr);
     }
 
     public function editfeesType()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
             $params = $this->getJsonBody();
-            if (empty($params)) {
-                $params = (array) $this->input->post();
-            }
             $id = (int) ($params['id'] ?? 0);
             if ($id <= 0 || empty($params['name']) || empty($params['duration'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $insert_array = array(
-                        'type' => $params['name'],
-                        'fees_duration' => $params['duration'],
-                        'code' => $params['code'] ?? '',
-                        'description' => $params['description'] ?? '',
-                    );
-                    if ($this->CommonModel->data_update('feetype', $insert_array, array('id' => $id))) {
-                        $insert_array['id'] = $id;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Fees type updated Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                    return;
-                }
+                $this->response(400, REQUIRED_FIELD);
             }
-            echo json_encode($arr);
+            $insert_array = array(
+                'type' => $params['name'],
+                'fees_duration' => $params['duration'],
+                'code' => $params['code'] ?? '',
+                'description' => $params['description'] ?? '',
+            );
+            if ($this->CommonModel->data_update('feetype', $insert_array, array('id' => $id))) {
+                $insert_array['id'] = $id;
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Fees type updated Successfully");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
         }
+
+        echo json_encode($arr);
     }
 
     public function feesTypeShowdata()
@@ -138,61 +121,51 @@ class FeesCollection extends MY_Controller
         }
     }
 
-    public function deletefeesType($id)
+    public function deletefeesType(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->getJsonBody();
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('feetype', array("id" => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => NO_DATA_FOUND);
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('feetype', array("id" => $id))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => NO_DATA_FOUND);
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function feesTypeDropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FeesCollectionModel->getfeestype($branchID)) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    http_response_code('500');
-                    $arr = array();
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('GET');
+        $header = $this->input->request_headers();
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FeesCollectionModel->getfeestype($branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
+                return;
+            } else {
+                http_response_code('500');
+                $arr = array();
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function feesTypeTable()
@@ -299,13 +272,8 @@ class FeesCollection extends MY_Controller
             } else {
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $branchID = $jwtData['branchID'];
+
                     $insert_array = array(
                         'class_id' => $params['class_id'],
                         'fk_branchID' => $branchID,
@@ -427,107 +395,79 @@ class FeesCollection extends MY_Controller
 
     public function feesmasterTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $class = $this->input->get('class_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
+            $active_session = $jwtData['active_session'];
+            if (empty($class) || $class == 0) {
+                $this->response(400, REQUIRED_FIELD);
+            } else {
+                $student_category = $this->FeesCollectionModel->student_category($branchID, $class);
+                foreach ($student_category as $key => $category) {
+                    $data = $this->FeesCollectionModel->fetchFeesmasterAllDdata($branchID, $category['student_cat_id'], $class, $active_session);
+                    $student_category[$key]["child"] = $data;
                 }
-                $active_session = $jwtData['active_session'];
-                if (empty($class) || $class == 0) {
-                    $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
-                } else {
-
-                    $student_category = $this->FeesCollectionModel->student_category($branchID, $class);
-                    foreach ($student_category as $key => $category) {
-                        $data = $this->FeesCollectionModel->fetchFeesmasterAllDdata($branchID, $category['student_cat_id'], $class, $active_session);
-                        $student_category[$key]["child"] = $data;
-                    }
-                    http_response_code(200);
-                    echo json_encode($student_category);
-                    return;
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+                http_response_code(200);
+                echo json_encode($student_category);
                 return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
     }
     public function extraCurricularActivitiesFess()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $student_id = $this->input->get('student_id');
             $class = $this->input->get('class_id');
             $student_cat_id = $this->input->get('category_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $active_session = $jwtData['active_session'];
-                if (empty($student_id) || $student_id == 0) {
-                    $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
-                } else {
-                    $data = $this->FeesCollectionModel->extraCurricularActivitiesFess($branchID, $class, $active_session, $student_cat_id);
-                    $assigned_data = $this->CommonModel->fetch_all_table_new('assign_extracurricular', array('fk_student_id' => $student_id));
-                    http_response_code(200);
-                    $arr = array('data' => $data, 'assigned_data' => $assigned_data);
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+            $active_session = $jwtData['active_session'];
+            if (empty($student_id) || $student_id == 0) {
+                $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
+            } else {
+                $data = $this->FeesCollectionModel->extraCurricularActivitiesFess($branchID, $class, $active_session, $student_cat_id);
+                $assigned_data = $this->CommonModel->fetch_all_table_new('assign_extracurricular', array('fk_student_id' => $student_id));
+                http_response_code(200);
+                $arr = array('data' => $data, 'assigned_data' => $assigned_data);
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
     }
     public function extracurricularFees()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $active_session = $jwtData['active_session'];
-                $student_id = $this->input->post('student_id');
-                $fee_groups_feetype_id = $this->input->post('fee_groups_feetype_id');
-                if (empty($student_id) || $student_id == 0) {
-                    $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $active_session = $jwtData['active_session'];
+            $student_id = $this->input->post('student_id');
+            $fee_groups_feetype_id = $this->input->post('fee_groups_feetype_id');
+            if (empty($student_id) || $student_id == 0) {
+                $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
+            } else {
+                if ($this->FeesCollectionModel->extracurricularFees($student_id, $fee_groups_feetype_id, $active_session)) {
+                    http_response_code(200);
+                    $arr = array('Status' => "Success", "msg" => " Assigned Successfully");
                 } else {
-                    if ($this->FeesCollectionModel->extracurricularFees($student_id, $fee_groups_feetype_id, $active_session)) {
-                        http_response_code(200);
-                        $arr = array('Status' => "Success", "msg" => " Assigned Successfully");
-                    } else {
 
-                        $arr = array('Status' => "failed", "msg" => "!ohh someting Went Wrong");
-                    }
+                    $arr = array('Status' => "failed", "msg" => "!ohh someting Went Wrong");
                 }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
     }
 
@@ -862,7 +802,7 @@ class FeesCollection extends MY_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                     $this->objOfJwt->DecodeToken($header['Authorization']);
+                    $this->objOfJwt->DecodeToken($header['Authorization']);
                     $insert_array = array(
                         'name' => $params['name'],
                         'description' => $params['description'],
@@ -919,7 +859,7 @@ class FeesCollection extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('fee_groups', array("id" => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");

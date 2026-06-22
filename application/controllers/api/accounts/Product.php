@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Product extends CI_Controller
+class Product extends MY_Controller
 {
     public function __construct()
     {
@@ -26,428 +26,337 @@ class Product extends CI_Controller
 
     public function addproduct()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
-            if (empty($params['name']) || empty($params['vendor_id']) || empty($params['fk_categoryID']) || empty($params['price']) ) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $barcode = $params['barcode'];
-                    if ($params['barcode'] == '') {
-                        $barcode = generateBarcode();
-                    }
-                    $insert_array = array(
-                        'name' => $params['name'],
-                        'fk_categoryID' => $params['fk_categoryID'],
-                        'fk_vendor_id' => $params['vendor_id'],
-                        'fk_sub_categoryID' => $params['fk_sub_categoryID'],
-                        'quantity' => $params['quantity'],
-                        'hsn_code' => $params['hsn_code'],
-                        'description' => $params['description'],
-                        'image' => @$params['image'],
-                        'fk_branchID' => $branchID,
-                        'price' => $params['price'],
-                        'unitID' => $params['unit'],
-                        'barcode' => $barcode
-                    );
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $params   = $this->getJsonBody();
+            if (empty($params['name']) || empty($params['vendor_id']) || empty($params['fk_categoryID']) || empty($params['price'])) {
+                echo json_encode(array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD));
+                die;
+            }
+            $barcode = $params['barcode'];
+            if ($params['barcode'] == '') {
+                $barcode = generateBarcode();
+            }
+            $insert_array = array(
+                'name' => $params['name'],
+                'fk_categoryID' => $params['fk_categoryID'],
+                'fk_vendor_id' => $params['vendor_id'],
+                'fk_sub_categoryID' => $params['fk_sub_categoryID'],
+                'quantity' => $params['quantity'],
+                'hsn_code' => $params['hsn_code'],
+                'description' => $params['description'],
+                'image' => @$params['image'],
+                'fk_branchID' => $branchID,
+                'price' => $params['price'],
+                'unitID' => $params['unit'],
+                'barcode' => $barcode
+            );
 
-                    if ($data = $this->StoreModel->addproduct($insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product added Successfully");
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
+            if ($data = $this->StoreModel->addproduct($insert_array)) {
+                $insert_array['id'] = $data;
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product added Successfully");
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
 
     public function editproduct()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $params   = $this->getJsonBody();
             if (empty($params['name']) || empty($params['fk_vendor_id']) || empty($params['fk_categoryID']) || empty($params['price']) || empty($params['hsn_code'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $barcode = $params['barcode'];
-                    if ($params['barcode'] == '') {
-                        $barcode = generateBarcode();
-                    }
-                    $set_array = array(
-                        'name' => $params['name'],
-                        'fk_vendor_id' => $params['fk_vendor_id'],
-                        'fk_categoryID' => $params['fk_categoryID'],
-                        'fk_sub_categoryID' => $params['fk_sub_categoryID'],
-                        'hsn_code' => $params['hsn_code'],
-                        'description' => $params['description'],
-                        'image' => $params['image'],
-                        'price' => $params['price'],
-                        'fk_branchID' => $branchID,
-                        'unitID' => $params['unit'],
-                        'barcode' => $barcode
-                    );
-                    if ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $params['id']))) {
-                        if ($image[0]['image'] != " " || $image[0]['image'] != null) {
-                            if ($params['image'] != $image[0]['image']) {
-                                $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                                if (file_exists($fileToDelete)) {
-                                    unlink($fileToDelete);
-                                }
-                            }
-                        }
-                    }
-                    if ($this->CommonModel->data_update('product', $set_array, array('id' => $params['id']))) {
-                        $insert_array['id'] = $params['id'];
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product type updated Successfully");
-                    } else {
-                        http_response_code('200');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+                echo json_encode(array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD));
+                die;
+            }
+            $barcode = $params['barcode'];
+            if ($params['barcode'] == '') {
+                $barcode = generateBarcode();
+            }
+
+            $set_array = array(
+                'name' => $params['name'],
+                'fk_vendor_id' => $params['fk_vendor_id'],
+                'fk_categoryID' => $params['fk_categoryID'],
+                'fk_sub_categoryID' => $params['fk_sub_categoryID'],
+                'hsn_code' => $params['hsn_code'],
+                'description' => $params['description'],
+                'image' => $params['image'],
+                'price' => $params['price'],
+                'fk_branchID' => $branchID,
+                'unitID' => $params['unit'],
+                'barcode' => $barcode
+            );
+            if (
+                ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $params['id'])))
+                && $image[0]['image'] != " "
+                && $image[0]['image'] != null
+                && $params['image'] != $image[0]['image']
+            ) {
+                $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                if (file_exists($fileToDelete)) {
+                    unlink($fileToDelete);
                 }
             }
+            if ($this->CommonModel->data_update('product', $set_array, array('id' => $params['id']))) {
+                $insert_array['id'] = $params['id'];
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product type updated Successfully");
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
     }
 
-    public function removeproduct($id)
+    public function removeproduct(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                 if ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $id))) {
-                    if ($image[0]['image'] != " " || $image[0]['image'] != null) {
-                        $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                        if (file_exists($fileToDelete)) {
-                            unlink($fileToDelete);
-                        }
-                    }
+        $this->validateRequest('DELETE');
+        $header = $this->input->request_headers();
+        try {
+            $this->objOfJwt->DecodeToken($header['Authorization']);
+            if (
+                ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $id)))
+                && $image[0]['image'] != " "
+                && $image[0]['image'] != null
+            ) {
+                $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                if (file_exists($fileToDelete)) {
+                    unlink($fileToDelete);
                 }
-                if ($data = $this->CommonModel->data_remove('product', array('id' => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
             }
-            echo json_encode($arr);
+            if ($data = $this->CommonModel->data_remove('product', array('id' => $id))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Product removed Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function productdropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->getproductdropdownwithdata('product', $branchID, 'id', 'name')) {
-                    http_response_code('200');
-                    $arr = $data;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            if ($data = $this->CommonModel->getproductdropdownwithdata('product', $branchID, 'id', 'name')) {
+                http_response_code('200');
+                $arr = $data;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function productdropdownAccounts()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $type = $this->input->get('type');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->AccountsModel->getproductdropdownwithdataAccounts('product', $branchID, 'id', 'name', $type)) {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
+            if ($data = $this->AccountsModel->getproductdropdownwithdataAccounts('product', $branchID, 'id', 'name', $type)) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function getproductbyid()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $id   = $this->input->get('id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->showalldata('product', $id, $branchID)) {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
+            if ($data = $this->CommonModel->showalldata('product', $id, $branchID)) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function fetchproducttable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
+            $totalRows = $this->CommonModel->getTotalRows("product", $branchID);
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                $totalPages = ceil($totalRows / $perPage);
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->getTotalRows("product", $branchID);
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    $totalPages = ceil($totalRows / $perPage);
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->StoreModel->fetchProductTable($branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-
-                        if ($data = $this->StoreModel->fetchProductTable($branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function searchproductbyNameandBarcode()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $name   = $this->input->get('name');
             $barcode   = $this->input->get('barcode');
             $vendorID   = $this->input->get('vendor_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->StoreModel->fetchproduct($branchID, $name, $barcode, $vendorID)) {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    http_response_code('200');
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
+            if ($data = $this->StoreModel->fetchproduct($branchID, $name, $barcode, $vendorID)) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function sellproduct()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
+        $this->validateRequest('POST');
+        try {
             $rawInput = isset($this->rawInput) && is_string($this->rawInput) ? $this->rawInput : file_get_contents('php://input');
             $params   = json_decode((string) $rawInput, true);
             $postData = $params['arg'];
             $product_data = json_decode($postData['product'], true);
-            $header = $this->input->request_headers();
             $payment_type = $postData['payment_type'];
             $student_id = $postData['student_id'];
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    $role_type = 'Branch_manager';
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    $role_type = 'Employee';
-                }
-                $academy_session_id = $jwtData['active_session'];
-                if (empty($payment_type) || empty($student_id) || empty($academy_session_id)) {
-                    http_response_code('400');
-                    $arr = array(
-                        'Status' => "Failed",
-                        "msg" => REQUIRED_FIELD
-                    );
-                    echo json_encode($arr);
-                    return;
-                } else {
-                    $payment_reciept = array(
-                        'receipt_no' => receiptNumber($branchID),
-                        'Fees_info' => 'Store Product',
-                        'fees_discount' => $postData['discount'],
-                        'receipt_amount' => $postData['amount'] - $postData['discount'],
-                        'total_payable_amount' => $postData['total_payable_amount'],
-                        'receipt_date' => date('Y-m-d'),
-                        'fee_receipt' => $postData['attchement'],
-                        'fk_student_id' => $student_id,
-                        'fk_branchID' => $branchID,
-                        'receipt_type' => 'store_payment',
-                        'payment_mode' => $postData['payment_type'],
-                        'recived_by' => $staffID,
-                        'role_type' => $role_type,
-                        'payment_status' => 'paid',
-                        'academy_session_id' => $academy_session_id,
-                        'fk_emi_id' => 0
-                    );
-                    if ($fees_recipt_id = $this->StoreModel->sell_product($student_id, $payment_reciept, $product_data)) {
-                        $this->createStoreSalesAccountingVoucher(
-                            (int)$branchID,
-                            (int)$staffID,
-                            (string)$payment_reciept['receipt_date'],
-                            (array)$postData,
-                            (array)$payment_reciept,
-                            (array)$product_data,
-                            (int)$fees_recipt_id
-                        );
-
-
-
-                            
-
-
-
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "data" => $fees_recipt_id);
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
-                    }
-
-                    echo json_encode($arr);
-                    return;
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
+                $role_type = 'Branch_manager';
+            } else {
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
+                $role_type = 'Employee';
             }
+            $academy_session_id = $jwtData['active_session'];
+            if (empty($payment_type) || empty($student_id) || empty($academy_session_id)) {
+                http_response_code('400');
+                $arr = array(
+                    'Status' => "Failed",
+                    "msg" => REQUIRED_FIELD
+                );
+                echo json_encode($arr);
+            } else {
+                $payment_reciept = array(
+                    'receipt_no' => receiptNumber($branchID),
+                    'Fees_info' => 'Store Product',
+                    'fees_discount' => $postData['discount'],
+                    'receipt_amount' => $postData['amount'] - $postData['discount'],
+                    'total_payable_amount' => $postData['total_payable_amount'],
+                    'receipt_date' => date('Y-m-d'),
+                    'fee_receipt' => $postData['attchement'],
+                    'fk_student_id' => $student_id,
+                    'fk_branchID' => $branchID,
+                    'receipt_type' => 'store_payment',
+                    'payment_mode' => $postData['payment_type'],
+                    'recived_by' => $staffID,
+                    'role_type' => $role_type,
+                    'payment_status' => 'paid',
+                    'academy_session_id' => $academy_session_id,
+                    'fk_emi_id' => 0
+                );
+                if ($fees_recipt_id = $this->StoreModel->sell_product($student_id, $payment_reciept, $product_data)) {
+                    $this->createStoreSalesAccountingVoucher(
+                        (int)$branchID,
+                        (int)$staffID,
+                        (string)$payment_reciept['receipt_date'],
+                        (array)$postData,
+                        (array)$payment_reciept,
+                        (array)$product_data,
+                        (int)$fees_recipt_id
+                    );
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "data" => $fees_recipt_id);
+                } else {
+                    http_response_code('400');
+                    $arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
+                }
+
+                echo json_encode($arr);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
 
@@ -594,181 +503,86 @@ class Product extends CI_Controller
         return $voucher_id;
     }
 
-    public function purchaseProduct()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->input->post();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($params != null) {
-                    $vendorID = $params['vendor_id'];
-                    foreach ($params['product'] as $value) {
-                        $producID = $value['product_id'];
-                        $quantity = $value['quantity'];
-                        $price = $value['price'];
-                        if ($data = $this->StoreModel->productDetails($branchID, $producID)) {
-                            $availquantity = $data[0]['quantity'];
-                            $totalPrice = $price * $quantity;
-                            $productdetails = array(
-                                'fk_product_id' => $producID,
-                                'fk_branchID' => $branchID,
-                                'perunit_price' => $price,
-                                'quantity' => $quantity,
-                                'vendor_id' => $vendorID,
-                                'total_price' => $totalPrice,
-                                'date' => date('Y-m-d'),
-                            );
-                            if ($this->CommonModel->data_insert('purchase_product', $productdetails)) {
-                                $remainQuantity = $availquantity + $quantity;
-                                $updatedetails = array(
-                                    'quantity' => $remainQuantity,
-                                    'buying_price' => $price
-                                );
-                                if ($data = $this->CommonModel->data_update('product', $updatedetails, array('id' => $producID, 'fk_branchID' => $branchID))) {
-                                    http_response_code(200);
-                                    $arr = array('Status' => "Success", 'data' => $data, 'msg' => "Successfull");
-                                } else {
-                                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "something is wrong");
-                                }
-                            } else {
-                                $arr = array('Status' => "Failed", 'data' => [], 'msg' => "something is wrong");
-                            }
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No product found.");
-                        }
-                    }
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
-            }
-            echo json_encode($arr);
-            return;
-        }
-    }
+
     public function searchVendorbyName()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $key = $this->input->get('id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($key != '') {
-                    if ($data = $this->StoreModel->getvendorbyNameBarcode($branchID, $key)) {
-                        http_response_code('200');
-                        echo  json_encode($data);
-                        return;
-                    } else {
-                        http_response_code('200');
-                        echo  json_encode([]);
-                        return;
-                    }
+            if ($key != '') {
+                if ($data = $this->StoreModel->getvendorbyNameBarcode($branchID, $key)) {
+                    http_response_code('200');
+                    echo  json_encode($data);
                 } else {
                     http_response_code('200');
                     echo  json_encode([]);
-                    return;
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+            } else {
+                http_response_code('200');
+                echo  json_encode([]);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
         }
     }
     public function getstoreSellReports()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $academy_session_id = $jwtData['active_session'];
-                $class = $this->input->get("class");
-                $section = $this->input->get("section");
-                $student_id = $this->input->get("student_id");
-                $duration = $this->input->get("duration");
-                $getstudentSelling = $this->StoreModel->getstudentstoreRecipt($academy_session_id, $branchID, $class, $section, $student_id, $duration);
-                foreach ($getstudentSelling as $key => $val) {
-                    $product_report = $this->StoreModel->getstudentSelling($academy_session_id, $branchID, $val['receipt_id']);
-                    $getstudentSelling[$key]['product_details'] = $product_report;
-                }
-                http_response_code('200');
-                $arr = array('Status' => "Success", "data" => $getstudentSelling);
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $academy_session_id = $jwtData['active_session'];
+            $class = $this->input->get("class");
+            $section = $this->input->get("section");
+            $student_id = $this->input->get("student_id");
+            $duration = $this->input->get("duration");
+            $getstudentSelling = $this->StoreModel->getstudentstoreRecipt($academy_session_id, $branchID, $class, $section, $student_id, $duration);
+            foreach ($getstudentSelling as $key => $val) {
+                $product_report = $this->StoreModel->getstudentSelling($academy_session_id, $branchID, $val['receipt_id']);
+                $getstudentSelling[$key]['product_details'] = $product_report;
             }
+            http_response_code('200');
+            $arr = array('Status' => "Success", "data" => $getstudentSelling);
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
     public function addStock()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-
-                $stackData = array(
-                    'product_id' => $this->input->post('product_id'),
-                    'qty' => $this->input->post('qty'),
-                    'type' => 'IN',
-                    'tran_date' => $this->input->post('tran_date'),
-                    'remarks' => $this->input->post('remarks'),
-                    'reference_no' => $this->input->post('reference_no'),
-                );
-                if ($this->StoreModel->addStock($stackData, $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", "data" => $stackData);
-                    echo json_encode($arr);
-                } else {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => "Failed to add stock."));
-                    return;
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        $header = $this->input->request_headers();
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+            $stackData = array(
+                'product_id' => $this->input->post('product_id'),
+                'qty' => $this->input->post('qty'),
+                'type' => 'IN',
+                'tran_date' => $this->input->post('tran_date'),
+                'remarks' => $this->input->post('remarks'),
+                'reference_no' => $this->input->post('reference_no'),
+            );
+            if ($this->StoreModel->addStock($stackData, $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", "data" => $stackData);
+                echo json_encode($arr);
+            } else {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => "Failed to add stock."));
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
 }

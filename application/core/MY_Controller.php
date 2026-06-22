@@ -3,7 +3,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 
 class MY_Controller extends CI_Controller
 {
-    protected CreatorJwt $objOfJwt;
+    public $objOfJwt;
     private const API_ERROR_LOG_FILE = 'api_errors.log';
 
     public function __construct()
@@ -97,13 +97,16 @@ class MY_Controller extends CI_Controller
                 return $jsonInput;
             }
         }
-
         $raw = $this->getRawRequestBody();
-        if (trim($raw) === '') {
-            return [];
-        }
+        if (trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
 
-        $decoded = json_decode($raw, true);
-        return is_array($decoded) ? $decoded : [];
+            if (is_array($decoded) && $decoded !== []) {
+                return $decoded;
+            }
+        }
+        $postData = $this->input->post();
+
+        return is_array($postData) ? $postData : [];
     }
 }

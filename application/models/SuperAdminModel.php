@@ -6,7 +6,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 class SuperAdminModel extends CI_Model
 {
-    function __construct()
+    public function __construct()
     {
         $this->load->database();
         parent::__construct();
@@ -490,13 +490,8 @@ class SuperAdminModel extends CI_Model
     {
         $this->db->select("SUM($column) as total");
         $this->db->from($table);
-
         if ($conditions !== null && !empty($conditions)) {
-            if (is_array($conditions)) {
                 $this->db->where($conditions);
-            } else {
-                $this->db->where($conditions);
-            }
         }
 
         $query = $this->db->get();

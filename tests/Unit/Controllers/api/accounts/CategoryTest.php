@@ -31,6 +31,17 @@ final class CategoryTest extends AccountsControllerTestBase
         ];
     }
 
+    public static function branchRoleProvider(): array
+    {
+        return [
+            ['addcategory', [], 'POST'],
+            ['categoryDropdown', [], 'GET'],
+            ['subcategoryDropdown', [], 'GET'],
+            ['fetchcategorybyid', [], 'GET'],
+            ['fetchcategorytable', [], 'GET'],
+        ];
+    }
+
     public function testConstructorLoadsDependencies(): void
     {
         $controller = $this->makeController(Category::class, $this->options());
@@ -49,6 +60,18 @@ final class CategoryTest extends AccountsControllerTestBase
         $options['server']['REQUEST_METHOD'] = $requestMethod;
         [$output, $thrown] = $this->invokeController($this->makeController(Category::class, $options), $method, $args);
         $this->assertJsonResponse($output, $thrown, $method . ' success');
+    }
+
+    /**
+     * @dataProvider branchRoleProvider
+     */
+    public function testBranchRoleFallbackToBranchIdForNonSchoolUsers(string $method, array $args, string $requestMethod): void
+    {
+        $options = $this->options();
+        $options['server']['REQUEST_METHOD'] = $requestMethod;
+        $options['jwtData'] = ['role' => 'employee', 'ID' => 8, 'branchID' => 4];
+        [$output, $thrown] = $this->invokeController($this->makeController(Category::class, $options), $method, $args);
+        $this->assertJsonResponse($output, $thrown, $method . ' non-school role');
     }
 
     /**

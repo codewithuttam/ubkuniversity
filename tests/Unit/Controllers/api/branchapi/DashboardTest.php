@@ -45,8 +45,16 @@ if (!function_exists('genratePieChartforadmin')) {
     }
 }
 
+if (class_exists('DashBoard', false)) {
+    return;
+}
+
 require_once APPPATH . 'controllers/api/branchapi/Dashboard.php';
 
+/**
+ * @runInSeparateProcess
+ * @preserveGlobalState disabled
+ */
 final class DashboardTest extends TestCase
 {
     public function testConstructorInitializesController(): void

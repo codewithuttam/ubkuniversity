@@ -6,7 +6,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 class TransportModel extends CI_Model
 {
-    function __construct()
+   public function __construct()
     {
         $this->load->database();
         parent::__construct();

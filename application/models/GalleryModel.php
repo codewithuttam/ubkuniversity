@@ -2,7 +2,7 @@
 /*
 Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
-® ALL RIGHT RESERVED  
+® ALL RIGHT RESERVED
 */
 class GalleryModel extends CI_Model
 {
@@ -24,14 +24,14 @@ class GalleryModel extends CI_Model
         {
             return $query->result_array();
         }
-        else{ 
+        else{
             return false ;
         }
     }
     public function getTotalRows($table)
     {
-        return $this->db->count_all($table);$this->db->where('class_id', $classID);
-        $this->db->where('section_id', $sectionID);
+        return $this->db->count_all($table);
+        
     }
     public function fetchgallery($table,$branchID,$categoryID,$offset,$perPage)
     {

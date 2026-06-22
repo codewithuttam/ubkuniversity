@@ -73,10 +73,8 @@ class Leave extends MY_Controller
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
         }
         echo json_encode($arr);
-        return;
     }
     public function approveleaveRequest()
     {

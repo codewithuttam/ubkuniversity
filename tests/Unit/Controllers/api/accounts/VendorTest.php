@@ -18,6 +18,16 @@ final class VendorTest extends AccountsControllerTestBase
         ];
     }
 
+    public static function branchRoleProvider(): array
+    {
+        return [
+            ['addvendor', [], 'POST'],
+            ['vendorlist', [], 'GET'],
+            ['vendordetailsbyid', [], 'GET'],
+            ['vendorTable', [], 'GET'],
+        ];
+    }
+
     /**
      * @dataProvider methodProvider
      */
@@ -27,6 +37,18 @@ final class VendorTest extends AccountsControllerTestBase
         $options['server']['REQUEST_METHOD'] = $requestMethod;
         [$output, $thrown] = $this->invokeController($this->makeController(Vendor::class, $options), $method, $args);
         $this->assertJsonResponse($output, $thrown, $method . ' success');
+    }
+
+    /**
+     * @dataProvider branchRoleProvider
+     */
+    public function testBranchRoleFallbackToBranchIdForNonSchoolUsers(string $method, array $args, string $requestMethod): void
+    {
+        $options = $this->options();
+        $options['server']['REQUEST_METHOD'] = $requestMethod;
+        $options['jwtData'] = ['role' => 'employee', 'ID' => 9, 'branchID' => 4];
+        [$output, $thrown] = $this->invokeController($this->makeController(Vendor::class, $options), $method, $args);
+        $this->assertJsonResponse($output, $thrown, $method . ' non-school role');
     }
 
     public function testValidationAndDuplicateStyleFailures(): void

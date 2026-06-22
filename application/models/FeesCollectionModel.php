@@ -294,6 +294,8 @@ class FeesCollectionModel extends CI_Model
                     return true;
                }
           }
+          $this->db->trans_rollback();
+          return false;
      }
      public function collectFessmasterPayment($student_id, $payment_reciept, $fees_data)
      {

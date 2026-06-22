@@ -20,153 +20,48 @@ class Login extends MY_Controller
     }
     public function index()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            $params   = $this->getJsonBody();
-            if (empty($params)) {
-                $params = $this->input->post();
-            }
-            $phone = isset($params['phone']) ? trim($params['phone']) : '';
-            $password = isset($params['password']) ? $params['password'] : '';
-            $sub_domain = isset($params['schoolCode']) ? trim($params['schoolCode']) : '';
-            if (empty($phone)) {
-                $arr = array('status' => 400, 'message' => 'please enter phone');
-            }elseif(empty($password)){
-                $arr = array('status' => 400, 'message' => 'please enter password');
-            }elseif(empty($sub_domain)){
-                $arr = array('status' => 400, 'message' => 'please enter School code');
-            }else{ 
-                 if($schema_name = $this->CommonModel->getSchema($sub_domain)){
-                    if (!$this->CommonModel->connectTenantDatabase($schema_name)) {
-                        $arr = array('Status' => "Failed",'data' => [],"msg" => "Unable to connect school database");
-                    } else if ($data = $this->PrincipalModel->principalLoginApi($phone)) {
-                       $storedHashedPassword = $data[0]['password'];
-                        if (password_verify($password, $storedHashedPassword)) {
-                            $tokenData['uniqueId'] = $data[0]['id'];
-                            $tokenData['ID'] = $data[0]['id'];
-                            $tokenData['branchID'] = $data[0]['fk_branchID'];
-                            $tokenData['schema_name'] = $schema_name;
-                            $tokenData['role'] = 'principal';
-                            $tokenData['active_session'] = $data[0]['session_id'];
-                            $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-                            $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'authToken' => $jwtToken,
-                                "msg" => "Login Successful"
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed",'data' => [],"msg" => "Incorrect password");
-                        }
-                    } else {
-                        $arr = array('Status' => "Failed",'data' => [],"msg" => "User not found");
-                    }
-                }else{
-                    $arr = array('Status' => "Failed",'data' => [],"msg" => "School not found");
-                }
-                
-            }
-            echo json_encode($arr);
-            return;
-        }
-    }
-
-    public function checkstaffwithemail()
-    {
         $this->validateRequest('POST');
-            $params = $this->getJsonBody();
-            $email = $params['email'] ?? '';
-            if ($notification = $this->StaffModel->usernumbercheck('staff', $email)) {
-                $arr = array('Status' => "Success", 'data' => $notification, "msg" => "All Data Here");
-            } else {
-                $arr = array('Status' => "fail", 'data' => [], "msg" => "No user present");
-            }
-            echo json_encode($arr);
-            return;
-        
-    }
-
-    public function forgotPassword()
-    {
-        $this->validateRequest('POST');
-            $params   = $this->getJsonBody();
-            $email = isset($params['email']) ? $params['email'] : '';
-            $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
-            $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
-            if (empty($email) || empty($new_password) || empty($new_password2)) {
-                $arr = array('Status' => "Success", 'data' => [], "msg" => "Please enter all required field");
-            } else {
-                if ($new_password == $new_password2) {
-                    $new_password2 = password_hash($new_password, PASSWORD_DEFAULT);
-                    $newPasswordArray = array('password' => $new_password2);
-                    if ($data = $this->StaffModel->changepassword($email, $newPasswordArray)) {
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "Password Reset Successfuly");
-                    } else {
-                        $arr = array('Status' => "Success", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } else {
-                    $arr = array('Status' => "Success", 'data' => [], "msg" => "Password not matched");
-                }
-            }
-            echo json_encode($arr);
-            return;
-        
-    }
-    public function resetPassword()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            $arr = array('status' => 400, 'message' => BAD_REQUEST);
-            echo json_encode($arr);
-            return;
+        $params   = $this->getJsonBody();
+        $phone = isset($params['phone']) ? trim($params['phone']) : '';
+        $password = isset($params['password']) ? $params['password'] : '';
+        $sub_domain = isset($params['schoolCode']) ? trim($params['schoolCode']) : '';
+        if (empty($phone)) {
+            $arr = array('status' => 400, 'message' => 'please enter phone');
+        } elseif (empty($password)) {
+            $arr = array('status' => 400, 'message' => 'please enter password');
+        } elseif (empty($sub_domain)) {
+            $arr = array('status' => 400, 'message' => 'please enter School code');
         } else {
-            $params   = $this->getJsonBody();
-            $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';
-            $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
-            $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
-            if (empty($oldpassword) || empty($new_password) || empty($new_password2)) {
-                $arr = array(
-                    'Status' => "failed",
-                    'data' => [],
-                    "msg" => "Please enter all required field"
-                );
-            } elseif ($new_password != $new_password2) {
-                $arr = array(
-                    'Status' => "failed",
-                    'data' => [],
-                    "msg" => "New password and confrim password should be same"
-                );
-            } else {
-                try {
-                    $jwtData = $this->getJwtData();
-                    $staffID = $jwtData['ID'];
-                    $new_password2 = password_hash($new_password2, PASSWORD_DEFAULT);
-                    $newPasswordArray = array('password' => $new_password2);
-                    if ($data = $this->StaffModel->changepasswordwithid($staffID, $newPasswordArray, $oldpassword)) {
+            if ($schema_name = $this->CommonModel->getSchema($sub_domain)) {
+                if (!$this->CommonModel->connectTenantDatabase($schema_name)) {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Unable to connect school database");
+                } elseif ($data = $this->PrincipalModel->principalLoginApi($phone)) {
+                    $storedHashedPassword = $data[0]['password'];
+                    if (password_verify($password, $storedHashedPassword)) {
+                        $tokenData['uniqueId'] = $data[0]['id'];
+                        $tokenData['ID'] = $data[0]['id'];
+                        $tokenData['branchID'] = $data[0]['fk_branchID'];
+                        $tokenData['schema_name'] = $schema_name;
+                        $tokenData['role'] = 'principal';
+                        $tokenData['active_session'] = $data[0]['session_id'];
+                        $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
+                        $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
                         $arr = array(
                             'Status' => "Success",
                             'data' => $data,
-                            "msg" => "Password Reset Successfuly"
+                            'authToken' => $jwtToken,
+                            "msg" => "Login Successful"
                         );
                     } else {
-                        $arr = array(
-                            'Status' => "failed",
-                            'data' => [],
-                            "msg" => "you have entered a wrong password"
-                        );
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Incorrect password");
                     }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "User not found");
                 }
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "School not found");
             }
-            echo json_encode($arr);
-            return;
         }
+        echo json_encode($arr);
     }
 }

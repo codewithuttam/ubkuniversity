@@ -417,11 +417,8 @@ class AttendaceModel extends CI_Model
         if ($result > 0) {
             $row = $query->row();
             $condition = array("id" =>  $row->id);
-            if ($this->db->update('sub_wise_attendance', $data, $condition)) {
-                return true;
-            } else {
-                return true;
-            }
+            $this->db->update('sub_wise_attendance', $data, $condition);
+            return true;
         } else {
             $this->db->insert('sub_wise_attendance', $data);
             return true;
@@ -506,18 +503,14 @@ class AttendaceModel extends CI_Model
         if ($section != null || $class != null) {
             $this->db->where("student_session.class_id=" . $class . " and student_session.section_id=" . $section . " and students.created_by = $branchID and MONTH(student_attendences.date)=$month and YEAR(student_attendences.date)=$year and student_attendences.attendence_type_id = 4");
         }
-        // if ($batchID != null) {
-        //     $this->db->where("student_session.fk_batch_id=" . $batchID . " and students.created_by = $branchID and MONTH(student_attendences.date)=$month and YEAR(student_attendences.date)=$year and student_attendences.attendence_type_id = 4");
-        // }
         $this->db->from('students');
         $this->db->join('student_session', 'students.id = student_session.student_id', 'inner');
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id', 'left');
         $query = $this->db->get();
-        $result = $query->num_rows();
-        return $result;
+        return $query->num_rows();
     }
 
-    function getSunday($startDt, $endDt, $weekNum)
+    public  function getSunday($startDt, $endDt, $weekNum)
     {
         $startDt = strtotime($startDt);
         $endDt = strtotime($endDt);
@@ -531,7 +524,7 @@ class AttendaceModel extends CI_Model
             $dateSun[] = date('Y-m-d', $startDt);
             $startDt += (7 * 24 * 3600); // add 7 days
         }
-        return ($dateSun);
+        return $dateSun;
     }
     public function searchAttendanceByMonth($section_id, $class_id, $attDate, $branchID, $student_session_id)
     {
@@ -595,7 +588,6 @@ class AttendaceModel extends CI_Model
         $this->db->where('staff_attendance.date', $attDate);
         $this->db->from('staff_attendance');
         $query = $this->db->get();
-        //echo $this->db->last_query();exit;
         $rows = $query->num_rows();
         if ($rows > 0) {
             return $query->result_array();
@@ -944,7 +936,6 @@ class AttendaceModel extends CI_Model
 
             if ($checkDate >= $start && $checkDate <= $end) {
                 return "yes";
-                exit;
             }
         }
     }
@@ -962,12 +953,11 @@ class AttendaceModel extends CI_Model
             $checkDate = new DateTime($date);
             if ($checkDate >= $start && $checkDate <= $end) {
                 return array('holiday' => true, 'title' => $holidays['holiday_title'], 'holiday_description' => $holidays['holiday_description']);
-                exit;
             }
         }
     }
 
-    public function studentAttendenceDetails($student_ID)
+    public function studentAttendenceDetails(int $student_ID)
     {
         $this->db->select('student_attendences.*,CONCAT(students.firstname, " ", students.lastname) as full_name, students.admission_no, student_sessions.date, students.roll_no');
         $this->db->from('students');
@@ -975,8 +965,7 @@ class AttendaceModel extends CI_Model
         $this->db->join('student_attendences', 'student_attendences.student_session_id = student_session.id', 'inner');
         $this->db->where('students.id', $student_ID);
         $query = $this->db->get();
-        $result = $query->num_rows();
-        return $result;
+        return  $query->num_rows();
     }
     public function getTotalPresentAbsent($month, $year, $branchID, $student_session_id, $attendance_type)
     {

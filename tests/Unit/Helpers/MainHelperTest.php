@@ -28,6 +28,14 @@ final class MainHelperTest extends TestCase
         getRandomPassword(10, 4);
     }
 
+    public function testGetRandomPasswordCanIncludeSpecialCharacters(): void
+    {
+        $password = getRandomPassword(12, 12, false, false, true);
+
+        $this->assertSame(12, strlen($password));
+        $this->assertMatchesRegularExpression('/[!@#$%^&*()\-\_=+]/', $password);
+    }
+
     public function testGenerateBarcodeReturnsThirteenDigits(): void
     {
         $barcode = generateBarcode();

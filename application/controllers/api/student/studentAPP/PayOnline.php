@@ -1,5 +1,5 @@
 <?php
-require APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class PayOnline extends MY_Controller
 {
     public function __construct()
