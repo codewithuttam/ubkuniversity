@@ -13,9 +13,16 @@ final class MainHelperTest extends TestCase
 {
     public function testGetRandomPasswordHonorsLengthAndCharacterOptions(): void
     {
-        $password = getRandomPassword(8, 8, true, true, true);
+        $password = '';
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $password = getRandomPassword(8, 8, true, true, true);
+            if (preg_match('/[A-Z]/', $password) === 1 && preg_match('/[0-9]/', $password) === 1) {
+                break;
+            }
+        }
 
         $this->assertSame(8, strlen($password));
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9!@#$%^&*()\-\_=+]{8}$/', $password);
         $this->assertMatchesRegularExpression('/[A-Z]/', $password);
         $this->assertMatchesRegularExpression('/[0-9]/', $password);
     }

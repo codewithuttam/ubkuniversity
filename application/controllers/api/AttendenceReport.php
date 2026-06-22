@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class AttendenceReport extends CI_Controller
+class AttendenceReport extends MY_Controller
 {
     public function __construct()
     {
@@ -22,109 +22,95 @@ class AttendenceReport extends CI_Controller
     }
     public function studentmonthlyAttendencebyclass()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $class_id = $this->input->get('class_id');
+            $section_id = $this->input->get('section_id');
+            $session = $this->input->get('session');
+            $student_data = $this->AttendaceModel->getStudentByClassSection($class_id, $section_id, $branchID, $session);
+            if (!empty($student_data)) {
+                $startDate = $this->input->get('startDate');
+                $endDate = $this->input->get('endDate');
+                $year = $this->input->get('year');
+                $month = $this->input->get('month');
+                $startDate = date("Y-m-d", strtotime("$year-$month-01"));
+                $endDate = date("Y-m-t", strtotime("$year-$month-01"));
+                $monthName = date("M", mktime(0, 0, 0, $month, 10));
+                $data['monthName'] = $monthName;
+                $data['yearValue'] = $year;
+                $totalDaysMonth = (int) date('t', strtotime($year . '-' . $month . '-01'));
+                $data['dateSun'] = weekDayOff($branchID, $year . -$month . '-01', $year . -$month . -$totalDaysMonth);
+                $data['totalPresent'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 1);
+                $data['totalAbsent'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 4);
+                $data['totalLate'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 3);
+                $base = date("$year-$month");
+                $data['monthly_holiday'] = $this->AttendaceModel->getmonthlyHoliday($branchID, $session, $year . -$month . '-01', $year . -$month . -$totalDaysMonth);
+                $days = range(1, date('t', strtotime($base)));
+                $list = array_map(function ($day) use ($base) {
+                    return $base . '-' . str_pad((string) $day, 2, "0", STR_PAD_LEFT);
+                }, $days);
+                $all_attendance = array();
+                $attendanceRecords = $this->AttendaceModel->searchAttendanceByMonthOptimized($section_id, $class_id, $startDate, $endDate, $branchID);
+                $attendanceData = [];
+                foreach ($attendanceRecords as $record) {
+                    $studentId = $record['student_id'];
+                    $date = $record['attendance_date'];
+                    $attendanceData[$studentId][$date] = $record;
                 }
+                $all_attendance = [];
+                foreach ($student_data as $key => $student) {
+                    $student_id = $student['student_id'];
+                    $totalDataArray = [
+                        'student_name' => $student['full_name'],
+                        'student_id' => $student_id,
+                        'roll_no' => $student['roll_no'],
+                    ];
+
+                    foreach ($list as $date) {
+                        if (isset($attendanceData[$student_id][$date])) {
+                            $totalDataArray[$student_id . "_" . $key][] = $attendanceData[$student_id][$date];
+                        } else {
+                            $totalDataArray[$student_id . "_" . $key][] = [
+                                'attendence_type_id' => '',
+                                'attendance_date' => $date,
+                                'Student_id' => $student_id,
+                                'intime' => '',
+                                'outtime' => ''
+                            ];
+                        }
+                    }
+
+                    $all_attendance[] = $totalDataArray;
+                }
+                $data['totalDaysMonth'] = $totalDaysMonth;
+                $data['class_id'] = $class_id;
+                $data['section_id'] = $section_id;
+                $data['resultlist'] = $all_attendance;
+                $data['monthValue'] = $month;
+                $attendencetypes = $this->AttendaceModel->get();
+                $data['attendencetypeslist'] = $attendencetypes;
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+                echo json_encode($arr);
+                exit;
+            } else {
+                http_response_code('200');
                 $arr = array(
                     'Status' => NO_DATA_FOUND,
                     'data' => [],
                 );
-                $class_id = $this->input->get('class_id');
-                $section_id = $this->input->get('section_id');
-                $session = $this->input->get('session');
-                $student_data = $this->AttendaceModel->getStudentByClassSection($class_id, $section_id, $branchID, $session);
-                if (!empty($student_data)) {
-                    $startDate = $this->input->get('startDate');
-                    $endDate = $this->input->get('endDate');
-                    $year = $this->input->get('year');
-                    $month = $this->input->get('month');
-                    $startDate = date("Y-m-d", strtotime("$year-$month-01"));
-                    $endDate = date("Y-m-t", strtotime("$year-$month-01"));
-                    $monthName = date("M", mktime(0, 0, 0, $month, 10));
-                    $data['monthName'] = $monthName;
-                    $data['yearValue'] = $year;
-                    //$totalDaysMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
-                    $totalDaysMonth = (int) date('t', strtotime($year . '-' . $month . '-01'));
-                    $data['dateSun'] = weekDayOff($branchID, $year . -$month . '-01', $year . -$month . -$totalDaysMonth);
-                    $data['totalPresent'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 1);
-                    $data['totalAbsent'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 4);
-                    $data['totalLate'] = $this->AttendaceModel->getTotalPresentAbsentforMonthlyreport($year . -$month . '-01', $year . -$month . -$totalDaysMonth, $branchID, null, 3);
-                    $base = date("$year-$month");
-                    $data['monthly_holiday'] = $this->AttendaceModel->getmonthlyHoliday($branchID, $session, $year . -$month . '-01', $year . -$month . -$totalDaysMonth);
-                    $days = range(1, date('t', strtotime($base)));
-                    $list = array_map(function ($day) use ($base) {
-                        return $base . '-' . str_pad((string) $day, 2, "0", STR_PAD_LEFT);
-                    }, $days);
-                    $all_attendance = array();
-                    $attendanceRecords = $this->AttendaceModel->searchAttendanceByMonthOptimized($section_id, $class_id, $startDate, $endDate, $branchID);
-                    $attendanceData = [];
-                    foreach ($attendanceRecords as $record) {
-                        $studentId = $record['student_id'];
-                        $date = $record['attendance_date'];
-                        $attendanceData[$studentId][$date] = $record;
-                    }
-                        $all_attendance = [];
-                        foreach ($student_data as $key => $student) {
-                            $student_id = $student['student_id'];
-                            $totalDataArray = [
-                                'student_name' => $student['full_name'],
-                                'student_id' => $student_id,
-                                'roll_no' => $student['roll_no'],
-                            ];
-
-                            foreach ($list as $date) {
-                                if (isset($attendanceData[$student_id][$date])) {
-                                    $totalDataArray[$student_id . "_" . $key][] = $attendanceData[$student_id][$date];
-                                } else {
-                                    $totalDataArray[$student_id . "_" . $key][] = [
-                                        'attendence_type_id' => '',
-                                        'attendance_date' => $date,
-                                        'Student_id' => $student_id,
-                                        'intime' => '',
-                                        'outtime' => ''
-                                    ];
-                                }
-                            }
-
-                            $all_attendance[] = $totalDataArray;
-                        }
-                        $data['totalDaysMonth'] = $totalDaysMonth;
-                        $data['class_id'] = $class_id;
-                        $data['section_id'] = $section_id;
-                        $data['resultlist'] = $all_attendance;
-                        $data['monthValue'] = $month;
-                        $attendencetypes = $this->AttendaceModel->get();
-                        $data['attendencetypeslist'] = $attendencetypes;
-                        http_response_code('200');
-                        $arr = array(
-                            'Status' => "Success",
-                            'data' => $data,
-                        );
-                        echo json_encode($arr);
-                        exit;
-                } else {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => NO_DATA_FOUND,
-                        'data' => [],
-                    );
-                }
-                echo json_encode($arr);
-                exit;
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
+            echo json_encode($arr);
+            exit;
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 
@@ -207,7 +193,7 @@ class AttendenceReport extends CI_Controller
                 $data['classValue'] = $this->AttendaceModel->fetch_by_id($class, 'id', 'classes', $branchID);
                 $data['sectionValue'] = $this->AttendaceModel->fetch_by_id($section, 'id', 'sections', $branchID);
                 if (!$this->CommonModel->showalldata('academy_years', $session_id, $branchID)) {
-                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                     echo json_encode($arr);
                     exit;
                 }
@@ -495,7 +481,7 @@ class AttendenceReport extends CI_Controller
                                     $iattendance_date = strtotime($attendance_date);
                                     $icurrent_date = strtotime(date('Y-m-d'));
                                     if ($iattendance_date <= $icurrent_date) {
-                                       continue;
+                                        continue;
                                     } else {
                                         $status = '';
                                     }
@@ -624,16 +610,14 @@ class AttendenceReport extends CI_Controller
                                     'leavestatus' => true,
                                 )]
                             );
-                        } 
-                        elseif($this->StaffModel->holiday_date_check($branchID, $attendance_date, $sessionID)){
+                        } elseif ($this->StaffModel->holiday_date_check($branchID, $attendance_date, $sessionID)) {
                             $staffData[$staff_key]['monthly_data'][$key][] = array(
                                 'attendance_date' => $attendance_date,
                                 'data' => [array(
                                     'attendance_type' => 'H'
                                 )]
                             );
-                        }
-                        else {
+                        } else {
                             $staffData[$staff_key]['monthly_data'][$key][] = array(
                                 'attendance_date' => $attendance_date,
                                 'data' => [array(

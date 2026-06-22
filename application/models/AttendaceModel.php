@@ -574,6 +574,7 @@ class AttendaceModel extends CI_Model
         $this->db->where('student_attendences.date >=', $startDate);
         $this->db->where('student_attendences.date <=', $endDate);
         $this->db->where('students.created_by', $branchID);
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->from('students');
 
         $query = $this->db->get();
@@ -837,6 +838,7 @@ class AttendaceModel extends CI_Model
         $this->db->where('sections.id', $section_id);
         $this->db->where('students.created_by', $branchID);
         $this->db->where('student_session.session_id', $session_id);
+         $this->db->where('student_session.current_status', 'Active');
         $query = $this->db->get();
         return $query->result_array();
     }

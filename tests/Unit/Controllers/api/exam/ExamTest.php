@@ -41,6 +41,33 @@ final class ExamTest extends BaseExamControllerTest
         $this->assertSame('Failed', $decoded['Status']);
     }
 
+    /**
+     * @dataProvider simpleExamUpdateMethodsProvider
+     */
+    public function testSimpleExamUpdateMethodsReturnSuccess(string $method, array $get): void
+    {
+        $options = $this->mergeOptions($this->options(), [
+            'server' => ['REQUEST_METHOD' => 'GET'],
+            'get' => $get,
+            'CommonModel' => ['data_update' => true],
+        ]);
+        $controller = $this->makeExamController(Exam::class, $options);
+
+        [$output, $thrown] = $this->invokeController($controller, $method);
+        $decoded = $this->assertJsonResponse($output, $thrown, $method . ' success');
+
+        $this->assertSame('Success', $decoded['Status']);
+    }
+
+    public static function simpleExamUpdateMethodsProvider(): array
+    {
+        return [
+            'examSlUpdate' => ['examSlUpdate', ['id' => 10, 'slno' => 3]],
+            'examSubjectGroup' => ['examSubjectGroup', ['id' => 10, 'group_id' => 7]],
+            'examisMainadditional' => ['examisMainadditional', ['id' => 10, 'main_additional' => 'Main']],
+        ];
+    }
+
     private function options(): array
     {
         return [
@@ -56,4 +83,3 @@ final class ExamTest extends BaseExamControllerTest
         ];
     }
 }
-

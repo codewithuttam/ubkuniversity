@@ -10,11 +10,12 @@ final class StudentAppModelTest extends BaseModelTestCase
     {
         $db = new stdClass();
         [$model, $actualDb, $loader] = $this->instantiateModel(StudentAppModel::class, $db);
+        $masterDbProperty = new ReflectionProperty(StudentAppModel::class, 'masterdb');
+        $masterDbProperty->setAccessible(true);
 
         $this->assertInstanceOf(StudentAppModel::class, $model);
         $this->assertSame($db, $actualDb);
         $this->assertSame(2, $loader->databaseCalls);
-        $this->assertSame($db, $model->masterdb);
+        $this->assertSame($db, $masterDbProperty->getValue($model));
     }
 }
-
