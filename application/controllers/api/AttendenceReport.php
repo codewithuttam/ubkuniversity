@@ -116,57 +116,53 @@ class AttendenceReport extends MY_Controller
 
     public function getStududentMonthlyById()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-
-                $session = $this->input->get('session');
-                $year = $this->input->get('year');
-                $month = $this->input->get('month');
-                $student_id = $this->input->get('id');
-                $monthName = date("M", mktime(0, 0, 0, $month, 10));
-                $data['monthName'] = $monthName;
-                $data['yearValue'] = $year;
-                $base = date("$year-$month");
-                $data['monthly_holiday'] = $this->AttendaceModel->getmonthlyHoliday($branchID, $session, $year, $month);
-                $days = range(1, date('t', strtotime($base)));
-                $list = array_map(function ($day) use ($base) {
-                    return $base . '-' . str_pad((string) $day, 2, "0", STR_PAD_LEFT);
-                }, $days);
-                if ($student_data = $this->AttendaceModel->studentData($student_id)) {
-                    $data['info'] = $student_data[0];
-                    $totalDataArray = array();
-                    foreach ($list as  $val) {
-                        if ($result = $this->AttendaceModel->searchAttendanceByMonth(null, null, $val, $branchID, $student_data[0]['student_session_id'])) {
-                            $totalDataArray[] = $result[0];
-                        } else {
-                            $totalDataArray[] = array('attendence_type_id' => '', 'attendance_date' => $val, 'Student_id' => $student_data[0]['studentId'], 'intime' => '', 'outtime' => '');
-                        }
-                    }
-                    $data['info']['totalPresent'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 1);
-                    $data['info']['totalAbsent'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 4);
-                    $data['info']['totalLate'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 3);
-                    $data['resultlist'] = $totalDataArray;
-                    $arr = array('Status' => "Success", "data" => $data);
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "failed", "data" => [], "message" => "No Data Found");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('GET');
+        $header = $this->input->request_headers();
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+
+            $session = $this->input->get('session');
+            $year = $this->input->get('year');
+            $month = $this->input->get('month');
+            $student_id = $this->input->get('id');
+            $monthName = date("M", mktime(0, 0, 0, $month, 10));
+            $data['monthName'] = $monthName;
+            $data['yearValue'] = $year;
+            $base = date("$year-$month");
+            $data['monthly_holiday'] = $this->AttendaceModel->getmonthlyHoliday($branchID, $session, $year, $month);
+            $days = range(1, date('t', strtotime($base)));
+            $list = array_map(function ($day) use ($base) {
+                return $base . '-' . str_pad((string) $day, 2, "0", STR_PAD_LEFT);
+            }, $days);
+            if ($student_data = $this->AttendaceModel->studentData($student_id)) {
+                $data['info'] = $student_data[0];
+                $totalDataArray = array();
+                foreach ($list as  $val) {
+                    if ($result = $this->AttendaceModel->searchAttendanceByMonth(null, null, $val, $branchID, $student_data[0]['student_session_id'])) {
+                        $totalDataArray[] = $result[0];
+                    } else {
+                        $totalDataArray[] = array('attendence_type_id' => '', 'attendance_date' => $val, 'Student_id' => $student_data[0]['studentId'], 'intime' => '', 'outtime' => '');
+                    }
+                }
+                $data['info']['totalPresent'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 1);
+                $data['info']['totalAbsent'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 4);
+                $data['info']['totalLate'] = $this->AttendaceModel->getTotalPresentAbsent($month, $year, $branchID, $student_data[0]['student_session_id'], 3);
+                $data['resultlist'] = $totalDataArray;
+                $arr = array('Status' => "Success", "data" => $data);
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "failed", "data" => [], "message" => "No Data Found");
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 
