@@ -120,11 +120,8 @@ class AttendenceReport extends MY_Controller
         $header = $this->input->request_headers();
         try {
             $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
+            
 
             $session = $this->input->get('session');
             $year = $this->input->get('year');
