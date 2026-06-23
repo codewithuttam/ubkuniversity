@@ -1822,13 +1822,12 @@ class Academy extends MY_Controller
                     echo json_encode(array('Status' => "Success", 'data' => $data, "msg" => PLEASE_TRY_AGAIN));
                 } else {
                     http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                    echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN));
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
             }
-            echo json_encode($arr);
         }
     }
 
@@ -1871,7 +1870,6 @@ class Academy extends MY_Controller
                         echo json_encode($arr);
                     }
                 }
-                echo json_encode($arr);
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
@@ -1905,7 +1903,6 @@ class Academy extends MY_Controller
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
             }
-            echo json_encode($arr);
         }
     }
 
@@ -2091,7 +2088,6 @@ class Academy extends MY_Controller
                         echo json_encode($arr);
                     }
                 }
-                echo json_encode($arr);
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
