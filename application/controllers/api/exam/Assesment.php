@@ -6,7 +6,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Assesment extends CI_Controller
+class Assesment extends MY_Controller
 {
     public function __construct()
     {
@@ -17,202 +17,171 @@ class Assesment extends CI_Controller
     }
     public function addAssesment()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->input->post();
-            $assessmentData = $this->input->post('assessment');
-            $assessment_type = $this->input->post('assessment_type');
-            $skills = $this->input->post('skills');
-            $exam_id =  $this->input->post('exam_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $params = $this->getJsonBody();
+            $assessmentData = $params['assessment'];
+            $assessment_type = $params['assessment_type'];
+            $skills = $params['skills'];
+            $exam_id =  $params['exam_id'];
+            $this->CommonModel->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $exam_id));
+            if ($assessment_type == 'Exam_wise') {
+                $insert_array = array(
+                    'name' => $params['name'],
+                    'fk_branchId' => $branchID,
+                    'assessment_type' => $assessment_type,
+                    'fk_exam_id' => $exam_id,
+                );
+                if ($this->ExamModel->addAssesment($insert_array, $assessmentData)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $params, "msg" => ASSESMENT_ADD_SUCCESSFULL);
                 } else {
-                    $branchID = $jwtData['branchID'];
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
-                $this->CommonModel->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $exam_id));
-                if ($assessment_type == 'Exam_wise') {
-                    $insert_array = array(
-                        'name' => $this->input->post('name'),
-                        'fk_branchId' => $branchID,
-                        'assessment_type' => $assessment_type,
-                        'fk_exam_id' => $this->input->post('exam_id'),
-                    );
-                    if ($this->ExamModel->addAssesment($insert_array, $assessmentData)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $params, "msg" => ASSESMENT_ADD_SUCCESSFULL);
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
+            } else {
+                $skill_titles = $params['skill_title'];
+                $skills = $params['skills'];
+                $insert_array = array(
+                    'name' => $params['name'],
+                    'fk_branchId' => $branchID,
+                    'assessment_type' => $assessment_type,
+                    'fk_exam_id' => $exam_id,
+                    'full_marks' => $params['full_marks'],
+                );
+                if ($this->ExamModel->addAssesmentSubjectWise($insert_array, $skill_titles, $skills)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $params, "msg" => "Assesment Added Succesfully");
                 } else {
-                    $skill_titles = $this->input->post('skill_title');
-                    $skills = $this->input->post('skills');
-                    $insert_array = array(
-                        'name' => $this->input->post('name'),
-                        'fk_branchId' => $branchID,
-                        'assessment_type' => $assessment_type,
-                        'fk_exam_id' => $this->input->post('exam_id'),
-                        'full_marks' => $this->input->post('full_marks'),
-                    );
-                    if ($this->ExamModel->addAssesmentSubjectWise($insert_array, $skill_titles, $skills)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $params, "msg" => "Assesment Added Succesfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+        echo json_encode($arr);
     }
     public function cloneAssesment()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $previous_exam_id = $this->input->post('previous_exam_id');
-            $assessment_type = $this->input->post('assessment_type');
-            $final_exam_id =  $this->input->post('exam_id');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $assesment_full_marks = $this->input->post('full_marks');
-                $insert_array = array(
-                    'name' => $this->input->post('name'),
-                    'fk_branchId' => $branchID,
-                    'assessment_type' => $assessment_type,
-                    'fk_exam_id' => $final_exam_id,
-                    'full_marks' => $assesment_full_marks
-                );
-                $this->CommonModel->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $final_exam_id));
-                if ($assessment_type == 'Exam_wise') {
-                    $previous_exam_id = $this->input->post('previous_exam_id');
-                    if ($this->ExamModel->cloneAssesmentExamWise($previous_exam_id, $insert_array)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "msg" => "Assesment Cloned Succesfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } else {
-                    if ($this->ExamModel->cloneAssesmentSubjectWise($previous_exam_id, $insert_array)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "msg" => "Assesment Cloned Succesfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('POST');
+        try {
+            $params = $this->getJsonBody();
+            $previous_exam_id = $params['previous_exam_id'];
+            $assessment_type = $params['assessment_type'];
+            $final_exam_id =  $params['exam_id'];
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            $assesment_full_marks = $params['full_marks'];
+            $insert_array = array(
+                'name' => $params['name'],
+                'fk_branchId' => $branchID,
+                'assessment_type' => $assessment_type,
+                'fk_exam_id' => $final_exam_id,
+                'full_marks' => $assesment_full_marks
+            );
+            $this->CommonModel->data_update('exam_name', array('Isassessment' => 'Yes'), array('id' => $final_exam_id));
+            if ($assessment_type == 'Exam_wise') {
+                $previous_exam_id = $params['previous_exam_id'];
+                if ($this->ExamModel->cloneAssesmentExamWise($previous_exam_id, $insert_array)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "msg" => "Assesment Cloned Succesfully");
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } else {
+                if ($this->ExamModel->cloneAssesmentSubjectWise($previous_exam_id, $insert_array)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "msg" => "Assesment Cloned Succesfully");
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+        echo json_encode($arr);
     }
     public function editAssesment()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->input->post();
-            $assessment_type = $this->input->post('assessment_type');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if (!empty($params)) {
-                    if (empty($params['name']) || empty($params['id'])) {
-                        $arr = array(
-                            'Status' => "failed",
-                            'data' => [],
-                            "msg" => REQUIRED_FIELD
-                        );
-                    } else {
-                        if ($jwtData['role'] == 'school') {
-                            $branchID = $jwtData['ID'];
-                        } else {
-                            $branchID = $jwtData['branchID'];
-                        }
-                        $id = $params['id'];
-                        $result = '';
-                        $insert_array = array(
-                            'name' => $params['name'],
-                            //'description' => $params['description'],
-                            'fk_branchId' => $branchID,
-                        );
+        $this->validateRequest('POST');
+        try {
+            $params = $this->getJsonBody();
+            $assessment_type = $params['assessment_type'];
+            $jwtData = $this->getJwtData();
+            if (empty($params['name']) || empty($params['id'])) {
+                $this->response(400, REQUIRED_FIELD, []);
+            }
+            $branchID = $jwtData['branchID'];
+            $id = $params['id'];
+            $result = '';
+            $insert_array = array(
+                'name' => $params['name'],
+                //'description' => $params['description'],
+                'fk_branchId' => $branchID,
+            );
 
-                        $this->CommonModel->data_update('assesment', $insert_array, array('id' => $id));
+            $this->CommonModel->data_update('assesment', $insert_array, array('id' => $id));
 
-                        if ($assessment_type == 'Exam_wise') {
-                            $delete_id = $this->input->post('delete_id');
-                            if (!empty($delete_id)) {
-                                $arr_delete_id = explode(',', $delete_id);
-                                $this->CommonModel->data_remove_where_in('assesment_type', 'id', $arr_delete_id);
-                            }
-                            if (isset($params['assessment'])) {
-                                foreach ($params['assessment'] as $assesments) {
-                                    $data = array(
-                                        'title' => $assesments['type'],
-                                        'max_marks' => $assesments['marks'],
-                                    );
-                                    if (($assesments['id']) != null) {
-                                        $this->CommonModel->data_update('assesment_type', $data, array('id' => $assesments['id']));
-                                        $result = true;
-                                    } else {
-                                        $data['fk_assesment_id'] = $id;
-                                        $this->CommonModel->data_insert('assesment_type', $data);
-                                        $result = true;
-                                    }
-                                }
-                            } else {
-                                $result = true;
-                            }
+            if ($assessment_type == 'Exam_wise') {
+                $delete_id = $params['delete_id'];
+                if (!empty($delete_id)) {
+                    $arr_delete_id = explode(',', $delete_id);
+                    $this->CommonModel->data_remove_where_in('assesment_type', 'id', $arr_delete_id);
+                }
+                if (isset($params['assessment'])) {
+                    foreach ($params['assessment'] as $assesments) {
+                        $data = array(
+                            'title' => $assesments['type'],
+                            'max_marks' => $assesments['marks'],
+                        );
+                        if (($assesments['id']) != null) {
+                            $this->CommonModel->data_update('assesment_type', $data, array('id' => $assesments['id']));
+                            $result = true;
                         } else {
-                            $skills_updated = json_decode($this->input->post('skills_updated'), true);
-                            $skills_addnew = json_decode($this->input->post('skills_addnew'), true);
-                            $skills_deleted = json_decode($this->input->post('skills_deleted'), true);
-                            if ($this->ExamModel->updatesubjectWiseSkill($skills_updated, $skills_addnew,$skills_deleted)) {
-                                $result = true;
-                            } else {
-                                $result = false;
-                            }
-                        }
-                        if ($result) {
-                            http_response_code('200');
-                            $arr = array('Status' => "Success", 'data' => $params, "msg" => "Assesment Added Succesfully");
-                        } else {
-                            http_response_code('200');
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                            $data['fk_assesment_id'] = $id;
+                            $this->CommonModel->data_insert('assesment_type', $data);
+                            $result = true;
                         }
                     }
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                    $result = true;
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+            } else {
+                $skills_updated = json_decode($this->input->post('skills_updated'), true);
+                $skills_addnew = json_decode($this->input->post('skills_addnew'), true);
+                $skills_deleted = json_decode($this->input->post('skills_deleted'), true);
+                if ($this->ExamModel->updatesubjectWiseSkill($skills_updated, $skills_addnew, $skills_deleted)) {
+                    $result = true;
+                } else {
+                    $result = false;
+                }
             }
-            echo json_encode($arr);
+            if ($result) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $params, "msg" => "Assesment Added Succesfully");
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
+        echo json_encode($arr);
     }
     public function getAssesmentTable()
     {
