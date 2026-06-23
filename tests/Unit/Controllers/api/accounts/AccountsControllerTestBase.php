@@ -153,11 +153,18 @@ final class AccountsFakeFormValidation
 
 final class AccountsFakeUpload
 {
+    public array $initializedWith = [];
+
     public function __construct(private array $options) {}
 
     public function do_upload(string $field): bool
     {
         return (bool) ($this->options['upload_do_upload'] ?? false);
+    }
+
+    public function initialize(array $config): void
+    {
+        $this->initializedWith[] = $config;
     }
 
     public function data(): array

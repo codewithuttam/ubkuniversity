@@ -13,6 +13,22 @@ final class FrontofficeModelResultDouble
     {
     }
 
+    public function row_array(): array
+    {
+        if (array_key_exists('row_array', $this->config)) {
+            $rowArray = $this->config['row_array'];
+            return is_array($rowArray) ? $rowArray : [];
+        }
+
+        $resultArray = $this->result_array();
+        if (!is_array($resultArray)) {
+            return [];
+        }
+
+        $firstRow = $resultArray[0] ?? [];
+        return is_array($firstRow) ? $firstRow : [];
+    }
+
     public function row()
     {
         if (array_key_exists('row', $this->config)) {

@@ -333,6 +333,54 @@ class Category extends MY_Controller
                 http_response_code('500');
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+    }
+
+    public function editunit()
+    {
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        $id = $params['id'];
+        try {
+            $this->getJwtData();
+            if (empty($params['name'])) {
+                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+            }
+            $set_array = array(
+                'name' => $params['name'],
+                'description' => $params['description'],
+            );
+            if ($this->CommonModel->data_update('unit', $set_array, array('id' => $id))) {
+                $insert_array['id'] = $id;
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $set_array, "msg" => "Unit updated Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+    }
+
+    public function removeunit(int $id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('unit', array('id' => $id))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Unit removed Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
@@ -341,131 +389,47 @@ class Category extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function editunit()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->input->post();
-            $id = $params['id'];
-            if (empty($params['name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $set_array = array(
-                        'name' => $params['name'],
-                        'description' => $params['description'],
-                    );
-                    if ($data = $this->CommonModel->data_update('unit', $set_array, array('id' => $id))) {
-                        $insert_array['id'] = $id;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $set_array, "msg" => "Unit updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-
-    public function removeunit($id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('unit', array('id' => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Unit removed Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
-            }
-            echo json_encode($arr);
-        }
-    }
-
     public function unitDropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->getdropdown('unit', $branchID, 'id', 'name')) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    http_response_code('400');
-                    $arr = array();
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->CommonModel->getdropdown('unit', $branchID, 'id', 'name')) {
+                http_response_code('200');
+                echo json_encode($data);
                 return;
+            } else {
+                http_response_code('400');
+                $arr = array();
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
     }
-
     public function fetchunitbyid()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $id = $this->input->get('id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->showalldata('unit', $id, $branchID)) {
-                    http_response_code('200');
-                    $arr = $data;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+            if ($data = $this->CommonModel->showalldata('unit', $id, $branchID)) {
+                http_response_code('200');
+                $arr = $data;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+             echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+       
     }
 
 
