@@ -69,10 +69,10 @@ class Academy extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function subjectdropdown()
@@ -91,11 +91,10 @@ class Academy extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function subjecttableList()
@@ -428,10 +427,10 @@ class Academy extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     //------------------------------------------CLASS------------------------------------------------//
     public function addclasses()
@@ -654,17 +653,14 @@ class Academy extends MY_Controller
             $id   = $params['id'];
             $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->showalldata('categories', $id, $branchID)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "category data");
-                echo json_encode($arr);
+                $this->response(200, "category data", $data);
                 return;
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function deletecategory(int $id)
@@ -692,13 +688,12 @@ class Academy extends MY_Controller
             $perPage = $params['per_page'];
             $branchID = $jwtData['branchID'];
             $arr = withpagination('categories', array("fk_branchID" => $branchID), $page, $perPage);
-            $this->response(200, "Categories table", $arr);
+            echo json_encode($arr);
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
             return;
         }
-        echo json_encode($arr);
     }
     public function categoryDropdown()
     {
@@ -707,7 +702,7 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $data = $this->AcademyModel->categoryDropdown($branchID);
-            echo json_encode($data);
+            $this->response(200, "category dropdown", $data);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -763,7 +758,6 @@ class Academy extends MY_Controller
     public function markasHoliday()
     {
         $this->validateRequest('POST');
-
         try {
             $params = $this->getJsonBody();
             $start_date = $params['date'];
@@ -780,10 +774,8 @@ class Academy extends MY_Controller
                 'created_by' => $branchID,
             );
             if ($this->AcademyModel->addholiday($holidaysData)) {
-                http_response_code('200');
                 $this->response(200, "Holiday Added Successfully", [$holidaysData]);
             } else {
-                http_response_code('400');
                 $this->response(400, "Holiday already exist", []);
             }
         } catch (Exception $e) {
@@ -796,31 +788,28 @@ class Academy extends MY_Controller
         try {
             $params = $this->getJsonBody();
             $id = $params['id'];
-
             $start_date = $params['from'];
             $newStartDate = date("Y-m-d", strtotime($start_date));
             $end_date = $params['to'];
             $newEndDate = date("Y-m-d", strtotime($end_date));
             if (empty($newStartDate) || empty($newEndDate)) {
-                $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
+                $this->response(400, REQUIRED_FIELD, []);
+            }
+            $jwtData = $this->getJwtData();
+            $academy_session_id = $jwtData['active_session'];
+            $holidaysData = array(
+                'session' => $academy_session_id,
+                'holiday_title' => $params['title'],
+                'holiday_description' => $params['description'],
+                'start_date' => $newStartDate,
+                'end_date' => $newEndDate,
+            );
+            if ($this->CommonModel->data_update('holidays', $holidaysData, array('id' => $id))) {
+                $holidaysData['id'] = $id;
+                $this->response(200, "Holiday updated Successfully", [$holidaysData]);
             } else {
-                $jwtData = $this->getJwtData();
-                $academy_session_id = $jwtData['active_session'];
-                $holidaysData = array(
-                    'session' => $academy_session_id,
-                    'holiday_title' => $params['title'],
-                    'holiday_description' => $params['description'],
-                    'start_date' => $newStartDate,
-                    'end_date' => $newEndDate,
-                );
-                if ($this->CommonModel->data_update('holidays', $holidaysData, array('id' => $id))) {
-                    $holidaysData['id'] = $id;
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => [$holidaysData], "msg" => "Holidays updated Successfully");
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
+                http_response_code('400');
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -920,8 +909,7 @@ class Academy extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function classSubjectdropdown()
@@ -944,8 +932,7 @@ class Academy extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function getClassSubjectdropdown()
@@ -964,8 +951,7 @@ class Academy extends MY_Controller
                 echo json_encode($arr);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function SubjectExtracurricular()
@@ -983,8 +969,7 @@ class Academy extends MY_Controller
                 echo json_encode($arr);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -1110,8 +1095,7 @@ class Academy extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('400');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function removeAssignStudentSubject()
@@ -1190,8 +1174,7 @@ class Academy extends MY_Controller
                 echo json_encode($arr);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function getweekdayslist()
@@ -1207,8 +1190,7 @@ class Academy extends MY_Controller
                 echo json_encode($data = array());
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -1226,8 +1208,7 @@ class Academy extends MY_Controller
                     $result = false;
                     if ($this->AcademyModel->insertClassTeacher($params['section_id'], $params['class_id'], $params['teacher_id'], $branchID, $params['isClassTeacher'])) {
                         if (!empty($params['delete_subject']) && isset($params['delete_subject']) && is_array($params['delete_subject'])) {
-                            if ($this->AcademyModel->deleteassignedSubject($params['delete_subject'], $academy_session_id, $params['class_id'], $params['section_id'], $params['teacher_id'])) {
-                            } else {
+                            if (!$this->AcademyModel->deleteassignedSubject($params['delete_subject'], $academy_session_id, $params['class_id'], $params['section_id'], $params['teacher_id'])) {
                                 http_response_code('200');
                                 $arr = array(
                                     'Status' => "Failed",
@@ -1283,127 +1264,866 @@ class Academy extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function getSubjectsofTeacherbyTeacherID()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $teacher = $this->input->get('teacher_id');
-                $class = $this->input->get('class_id');
-                $section = $this->input->get('section_id');
-                $session =  $jwtData['active_session'];
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $teacher = $this->input->get('teacher_id');
+            $class = $this->input->get('class_id');
+            $section = $this->input->get('section_id');
+            $session =  $jwtData['active_session'];
+            $branchID = $jwtData['branchID'];
+            if (empty($class) || empty($teacher) || $class == 0 || $teacher == 0 || empty($section)) {
+                $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
+            } else {
+                if ($this->AcademyModel->getclassteacherdata($branchID, $teacher, $class, $section)) {
+                    $classTeacher = "Yes";
                 } else {
-                    $branchID = $jwtData['branchID'];
+                    $classTeacher = "No";
                 }
-                if (empty($class) || empty($teacher) || $class == 0 || $teacher == 0 || empty($section)) {
-                    $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
+                if ($subjectdata = $this->AcademyModel->getSubjectDetailsbyClassIDandTeacherID($branchID, $teacher, $class, $section, $session)) {
+                    $responseData = array(
+                        "isClassTeacher" => $classTeacher,
+                        "subject_ids" => $subjectdata
+                    );
+                    http_response_code(200);
+                    echo json_encode($responseData);
+                    return;
                 } else {
-                    if ($this->AcademyModel->getclassteacherdata($branchID, $teacher, $class, $section)) {
+                    http_response_code(200);
+                    $arr = array("Status" => "Failed", "data" => [], "message" => "no data found");
+                }
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+        echo json_encode($arr);
+    }
+    public function getassignedSubjectsofTeacher()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $class = $this->input->get('class_id');
+            $section_id = $this->input->get('section_id');
+            if (empty($class) || $class == 0) {
+                $this->response(400, REQUIRED_FIELD);
+            }
+            if ($teacherData = $this->AcademyModel->getTeacherDetailsbyClassID($branchID, $class, $section_id)) {
+                foreach ($teacherData as $key => $category) {
+                    if ($this->AcademyModel->getclassteacherdata($branchID,  $category['id'], $class, $section_id)) {
                         $classTeacher = "Yes";
                     } else {
                         $classTeacher = "No";
                     }
-                    if ($subjectdata = $this->AcademyModel->getSubjectDetailsbyClassIDandTeacherID($branchID, $teacher, $class, $section, $session)) {
-                        $responseData = array(
-                            "isClassTeacher" => $classTeacher,
-                            "subject_ids" => $subjectdata
-                        );
-                        http_response_code(200);
-                        echo json_encode($responseData);
-                        return;
-                    } else {
-                        http_response_code(200);
-                        $arr = array("Status" => "Failed", "data" => [], "message" => "no data found");
-                    }
+                    $data = $this->AcademyModel->getTeacherDetailssubjectbyClassID($branchID, $category['id'], $class, $section_id);
+                    $teacherData[$key]['classTeacher'] = $classTeacher;
+                    $teacherData[$key]["child"] = $data;
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+                http_response_code(200);
+                echo json_encode($teacherData);
                 return;
+            } else {
+                $this->response(400, "no data found");
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, INVALID_TOKEN);
         }
     }
-    public function getassignedSubjectsofTeacher()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $class = $this->input->get('class_id');
-            $section_id = $this->input->get('section_id');
 
-            $header = $this->input->request_headers();
+    public function deleteTeacherSub(int $id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('teacher_subjects', array("id" => $id))) {
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                    "msg" => "Data deleted Successfully"
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    "msg" => "sorry please try again"
+                );
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+        echo json_encode($arr);
+    }
+
+    public function addtransferCertificatedata()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $params = $this->input->post();
+            if (!empty($params['student_id'])) {
+                if ($last_month = $this->AcademyModel->getlastpaidmonthofStudent($params['student_id'], $branchID)) {
+                    $last_paid_month = $last_month['fee_collect_for'];
+                } else {
+                    $last_paid_month = '';
+                }
+                if ($school_consesion =  $this->AcademyModel->getschoolconsetionofStudent($params['student_id'], $branchID)) {
+                    $school_consesion = $school_consesion['discount'];
+                } else {
+                    $school_consesion = 'No';
+                }
+                $active_session =  $this->AcademyModel->getTotalWorkingdays($branchID);
+                $week_off = $this->AcademyModel->getweekendofBranch($branchID, $active_session['session_id']);
+                $startDate = strtotime($active_session['start_date']);
+                $endDate = strtotime($active_session['end_date']);
+
+                $totalDays = round(($endDate - $startDate) / (60 * 60 * 24) + 1);
+                if (!empty($week_off)) {
+                    $week_off_days = json_decode($week_off[0]['weekly_off'], true);
+                    $workingDays = 0;
+                    $currentDate = $startDate;
+
+                    while ($currentDate <= $endDate) {
+                        $currentDayOfWeek = date('l', $currentDate);
+                        if (!in_array($currentDayOfWeek, $week_off_days)) {
+                            $workingDays++;
+                        }
+                        $currentDate = strtotime('+1 day', $currentDate);
+                    }
+                } else {
+                    $workingDays = $totalDays;
+                }
+                $totalHolidayDays = 0;
+                if ($total_holiday = $this->AcademyModel->gettotalNumberofholidays($branchID, $active_session['session_id'])) {
+                    foreach ($total_holiday as $holiday) {
+                        $startDate = strtotime($holiday['start_date']);
+                        $endDate = strtotime($holiday['end_date']);
+
+                        $holidayDays = ($endDate - $startDate) / (60 * 60 * 24) + 1;
+                        if ($startDate == $endDate) {
+                            $holidayDays = 1;
+                        }
+                        $totalHolidayDays += $holidayDays;
+                    }
+                }
+                $total_working_days = $workingDays - $totalHolidayDays;
+                $total_present = 0;
+                if ($total_prsent = $this->AcademyModel->getTotalPresent($params['student_id'], $branchID, $active_session['start_date'], $active_session['end_date'])) {
+                    $total_present = $total_prsent['total_present'];
+                }
+                $student_data = array(
+                    'student_id' => $this->input->post('student_id'),
+                    'failed' => $this->input->post('failed'),
+                    'qualified' => $this->input->post('qualified_for_promotion'),
+                    'qualified_class' => $this->input->post('qualified_class'),
+                    'school_dues_paid_months' => $last_paid_month,
+                    'fees_concession' => $school_consesion,
+                    'total_working_days' => $total_working_days,
+                    'total_present_days' => $total_present,
+                    'ncc_details' => $this->input->post('ncc_details'),
+                    'extra_curricular_activites' => $this->input->post('extra_curricular_activites'),
+                    'general_conduct' => $this->input->post('generalConduct'),
+                    'issue_date' => $this->input->post('issue_date'),
+                    'nationality' => $this->input->post('nationality'),
+                    'application_date' => $this->input->post('application_date'),
+                    'reason_of_leaving' => $this->input->post('reason_of_leaving'),
+                    'other_remarks' => $this->input->post('otherRemarks'),
+                    'checked_by' => $this->input->post('checked_by'),
+                    'checked_by_designation' => $this->input->post('checked_by_designation'),
+                    'school_id' => $branchID,
+                    'change_of_school' => $this->input->post('change_of_school'),
+                    'last_attendance' => $this->input->post('last_attendance'),
+                    'character_remark' => $this->input->post('character_remark'),
+                );
+                if ($this->CommonModel->data_insert('transfer_certificate', $student_data)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
+                } else {
+                    http_response_code('200');
+                    $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+                }
+                echo json_encode($arr);
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function gettransferCertificate()
+    {
+        $this->validateRequest('GET');
+        try {
+            $this->getJwtData();
+            $studentID = $this->input->get('student_id');
+            $first_class = $this->AcademyModel->getfirstclassofStudent($studentID);
+            if ($data = $this->AcademyModel->gettransferCertificatebyStudentID($studentID)) {
+                $data['first_class'] =  $first_class['first_class'];
+                $data['subjects'] = $this->AcademyModel->getclasssubjects($data['class_id']);
+                http_response_code('200');
+                echo json_encode($data);
+            } else {
+                http_response_code('500');
+                echo json_encode($data = array());
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getClasswithSection()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if ($data = $this->AcademyModel->getclasswithSectionValue($branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "class section data");
+                echo json_encode($arr);
+                return;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+        echo json_encode($arr);
+    }
+
+    ////////////////////////---------- Time Groups ---------------//////////////////
+
+    public function addTimeGroup()
+
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['start_time_to']) || empty($params['start_time_from']) || empty($params['end_time_to']) || empty($params['end_time_from'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
+            echo json_encode($arr);
+        } else {
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-
-                if (empty($class) || $class == 0) {
-                    $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
+                $insert_array = array(
+                    'fk_branchID' => $branchID,
+                    'title' => $params['title'],
+                    'start_time_to' => $params['start_time_to'],
+                    'start_time_from' => $params['start_time_from'],
+                    'end_time_to' => $params['end_time_to'],
+                    'end_time_from' => $params['end_time_from'],
+                );
+                if ($data = $this->CommonModel->data_insert('timegroups', $insert_array)) {
+                    $insert_array['id'] = $data;
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Time Group added Successfully");
                 } else {
-                    if ($teacherData = $this->AcademyModel->getTeacherDetailsbyClassID($branchID, $class, $section_id)) {
-                        foreach ($teacherData as $key => $category) {
-                            if ($this->AcademyModel->getclassteacherdata($branchID,  $category['id'], $class, $section_id)) {
-                                $classTeacher = "Yes";
-                            } else {
-                                $classTeacher = "No";
-                            }
-                            $data = $this->AcademyModel->getTeacherDetailssubjectbyClassID($branchID, $category['id'], $class, $section_id);
-                            $teacherData[$key]['classTeacher'] = $classTeacher;
-                            $teacherData[$key]["child"] = $data;
-                        }
-                        http_response_code(200);
-                        echo json_encode($teacherData);
-                    } else {
-                        http_response_code(200);
-                        $arr = array("Status" => "Failed", "data" => [], "message" => "no data found");
-                    }
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+                echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
 
-    public function deleteTeacherSub($id)
+    public function getTimeGroupDropDown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('teacher_subjects', array("id" => $id))) {
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                        "msg" => "Data deleted Successfully"
-                    );
-                } else {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['ID'];
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+
+            if ($data = $this->AcademyModel->getTimeGroupDropdown($branchID)) {
+                http_response_code('200');
+                echo json_encode(array('Status' => "Success", 'data' => $data, "msg" => PLEASE_TRY_AGAIN));
+            } else {
+                http_response_code('400');
+                echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN));
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getTimeGroupTable()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
                     $arr = array(
                         'Status' => "Failed",
                         'data' => [],
-                        "msg" => "sorry please try again"
+                        'msg' => INVALID_PAGE_NUMBER
                     );
+                } else {
+                    $offset = ($page - 1) * $perPage;
+                    $getTimeGroups = $this->CommonModel->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "data" => $getTimeGroups, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
+                    echo json_encode($arr);
+                }
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getTimeGroupDataById()
+    {
+        $this->validateRequest('GET');
+        $company_id = $this->input->get('id');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if ($data = $this->CommonModel->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data);
+                echo json_encode($arr);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function editTimeGroup()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+
+        if (empty($params['start_time_to']) || empty($params['start_time_from']) || empty($params['end_time_to']) || empty($params['end_time_from'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
+        } else {
+            try {
+                $jwtData = $this->getJwtData();
+
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+                $insert_array = array(
+                    'title' => $params['title'],
+                    'start_time_to' => $params['start_time_to'],
+                    'start_time_from' => $params['start_time_from'],
+                    'end_time_to' => $params['end_time_to'],
+                    'end_time_from' => $params['end_time_from'],
+                );
+                if ($this->CommonModel->data_update('timegroups', $insert_array, array('id' => $params['id'], 'fk_branchID' => $branchID))) {
+                    $insert_array['id'] = $params['id'];
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Time Group updated Successfully");
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
+            }
+        }
+    }
+
+    public function deleteTimeGroup(int $id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['ID'];
+            if ($data = $this->CommonModel->data_remove('timegroups', array('id' => $id, 'fk_branchID' => $branchID))) {
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                    "msg" => "Data deleted Successfully"
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    "msg" => "sorry please try again"
+                );
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function assignTimeGroup()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['timegroup_id']) || empty($params['class_ids'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
+            echo json_encode($arr);
+        } else {
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+                $class_ids = $params['class_ids'];
+                $ids = [];
+
+                $check_data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID));
+                if ($check_data) {
+                    foreach ($check_data as $d) {
+                        $this->CommonModel->data_remove('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID, 'id' => $d['id']));
+                    }
+                }
+
+                foreach ($class_ids as $dt) {
+                    $insert_array = array(
+                        'fk_branchID' => $branchID,
+                        'fk_timegroupId' => $params['timegroup_id'],
+                        'fk_classId' => $dt,
+                    );
+                    $ids[] = $this->CommonModel->data_insert('timegroup_assign', $insert_array);
+                }
+                if (count($ids) == count($class_ids)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $params, "msg" => "Time Group assigned Successfully");
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
+            }
+        }
+    }
+
+    public function getAssignedTimeGroupTable()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
+                } else {
+                    $offset = ($page - 1) * $perPage;
+                    $getTimeGroups = $this->CommonModel->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
+
+                    foreach ($getTimeGroups as &$dt) {
+                        $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $dt['id'], 'fk_branchId' => $branchID));
+                        if ($classes_id) {
+                            foreach ($classes_id as $ci) {
+                                $cId[] = $ci['fk_classId'];
+                            }
+                            $classData = implode(", ", $this->CommonModel->getNamesOnlyById($branchID, $cId, 'classes', 'class'));
+                            $dt['class_names'] = $classData;
+                            $cId = [];
+                        }
+                    }
+
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "data" => $getTimeGroups, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
+                    echo json_encode($arr);
+                }
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getClassIdByTimeGroup()
+    {
+        $this->validateRequest('GET');
+        $id = $this->input->get('id');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if ($data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $id, 'fk_branchID' => $branchID))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getAssignedTimeGroupDataById()
+    {
+        $this->validateRequest('GET');
+        $company_id = $this->input->get('id');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $fk_classes = [];
+            if ($data_m = $this->CommonModel->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
+                $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $data_m[0]['id'], 'fk_branchId' => $branchID));
+                foreach ($classes_id as $cid) {
+                    array_push($fk_classes, $cid['fk_classId']);
+                }
+                $data['timegroup_id'] = $data_m[0]['id'];
+                $data['class_ids'] = $fk_classes;
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
+                echo json_encode($arr);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+    public function checkTeacherTimeTableOverlap()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->get();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if ($this->AcademyModel->checkTimeSlotClash($branchID, $params['session_id'], $params['teacher_id'], $params['day'], $params['time_from'], $params['time_to'])) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => true, "msg" => "Success!");
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => false, "msg" => "This teacher is already occuupied in the given time slot!");
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function addWeeklyTimeTable()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if (!empty($params['args'])) {
+                $class_id = $params['class_id'];
+                $section_id = $params['section_id'];
+                $session_id = $params['session_id'];
+                $days = $params['day'];
+                if ($data = $this->AcademyModel->addWeeklyTimeTableData($branchID, $session_id, $class_id, $section_id, $days, $params['args'])) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Time Table Successfullyu updated!");
+                } else {
+                    http_response_code('200');
+                    $arr = array('Status' => "Failed", 'data' => $data, "msg" => PLEASE_TRY_AGAIN);
+                }
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function gettechersSubject()
+    {
+        $this->validateRequest('GET');
+        $subject_id = $this->input->get('subject_id');
+        $class_id = $this->input->get('class_id');
+        $section_id = $this->input->get('section_id');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+
+            if ($data = $this->AcademyModel->gettechersSubject($branchID, $subject_id, $class_id, $section_id)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
+                echo json_encode($arr);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+    public function gettimetablebyteacherid()
+    {
+        $this->validateRequest('GET');
+        $teacher_id = $this->input->get('teacher_id');
+        $session_id = $this->input->get('session_id');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $staff_data = $this->StaffModel->getstaffData_byid($teacher_id);
+            $brand_info = $this->ExamModel->getbranchData($branchID, $session_id);
+            if ($data = $this->AcademyModel->gettimetablebyteacherid($branchID, $teacher_id)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, 'staff_data' => $staff_data, 'Brand_info' => $brand_info, "msg" => "Fetched Successfully!");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getNotesTable()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $class_id = $this->input->get('class_id');
+            $section_id = $this->input->get('section_id');
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->CommonModel->fetch_all_table_RowCount('notes', array('fk_branchID' => $branchID, 'class_id' => $class_id, 'section_id' => $section_id));
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
+                } else {
+                    $offset = ($page - 1) * $perPage;
+                    if ($getNotesTabl = $this->AcademyModel->getNotesTableByBranch($branchID, $class_id, $section_id, $perPage, $offset)) {
+
+                        http_response_code('200');
+                        $arr = array('Status' => "Success", "data" => $getNotesTabl, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
+                    } else {
+                        http_response_code('200');
+                        $arr = array('Status' => "Failed", "data" => [], 'msg' => 'Something Went Wrong!');
+                    }
+                    echo json_encode($arr);
+                }
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function uploadNotes()
+    {
+        $this->validateRequest('POST');
+        if ($_FILES['file']['name'] != '') {
+            if (!is_dir('uploads/student/note/')) {
+                mkdir('uploads/student/note/', 0777);
+            }
+            $time = time();
+            $config['upload_path'] = 'uploads/student/note/';
+            $config['file_name'] = $time . $_FILES['file']['name'];
+            $uploadfile = $config['file_name'];
+            $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC';
+            $config['image_library'] = 'gd2';
+            $config['overwrite'] = true;
+            $config['encrypt_name'] = false;
+            $config['remove_spaces'] = false;
+            $this->load->library('upload', $config);
+            if (!is_dir($config['upload_path'])) {
+                die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+            }
+            if (!$this->upload->do_upload('file')) {
+                echo 'NOT Uploaded';
+                return;
+            } else {
+                $this->upload->initialize($config);
+                $source_image = realpath('uploads/student/note/' . $uploadfile);
+                $config['image_library']   = 'gd2';
+                $config['source_image']    = $source_image;
+                $config['create_thumb']    = true;
+                $config['maintain_ratio']  = false;
+                $config['new_image']       =    'uploads/student/note/' . $time . $_FILES['file']['name'];
+                $config['thumb_marker']    = '';
+            }
+            $arr = array(
+                'Status' => "Success",
+                'data' => $uploadfile,
+                "msg" => "photo added successfully"
+            );
+        } else {
+            $arr = array(
+                'Status' => "Success",
+                'data' => [],
+                "msg" => "something is wrong"
+            );
+        }
+        echo json_encode($arr);
+    }
+
+    public function addNotes()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['remark'])) {
+            $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+                $jwtData = $this->getJwtData();
+
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+                $data = array(
+                    'title' => $params['title'],
+                    'file' => $params['file'],
+                    'class_id' => $params['class_id'],
+                    'section_id' => $params['section_id'],
+                    'sub_id' => $params['sub_id'],
+                    'remark' => $params['remark'],
+                    'status' => $params['status'],
+                    'fk_staffID' => 0,
+                    'fk_branchID' => $branchID,
+                );
+                $student_notify = [];
+                if ($result = $this->CommonModel->data_insert('notes', $data)) {
+                    $title = 'New Note Arrived!';
+                    $message =  $params['title'];
+                    $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
+                    $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", 'student_notify' => $student_notify);
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
+            }
+        }
+        echo json_encode($arr);
+    }
+
+    public function addcoscholastic_category()
+    {
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        $title = $params['title'];
+        if (empty($title)) {
+            $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+                $data = array(
+                    'title' => $title,
+                    'fk_branchID' => $branchID,
+                );
+                if ($this->CommonModel->data_insert('scholastic_category', $data)) {
+                    $arr = array('Status' => "Success", "msg" => " Added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -1413,1289 +2133,305 @@ class Academy extends MY_Controller
         }
         echo json_encode($arr);
     }
-
-    public function addtransferCertificatedata()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $params = $this->input->post();
-                if (!empty($params['student_id'])) {
-                    if ($last_month = $this->AcademyModel->getlastpaidmonthofStudent($params['student_id'], $branchID)) {
-                        $last_paid_month = $last_month['fee_collect_for'];
-                    } else {
-                        $last_paid_month = '';
-                    }
-                    if ($school_consesion =  $this->AcademyModel->getschoolconsetionofStudent($params['student_id'], $branchID)) {
-                        $school_consesion = $school_consesion['discount'];
-                    } else {
-                        $school_consesion = 'No';
-                    }
-                    $active_session =  $this->AcademyModel->getTotalWorkingdays($branchID);
-                    $week_off = $this->AcademyModel->getweekendofBranch($branchID, $active_session['session_id']);
-                    $startDate = strtotime($active_session['start_date']);
-                    $endDate = strtotime($active_session['end_date']);
-
-                    $totalDays = round(($endDate - $startDate) / (60 * 60 * 24) + 1);
-                    if (!empty($week_off)) {
-                        $week_off_days = json_decode($week_off[0]['weekly_off'], true);
-                        $workingDays = 0;
-                        $currentDate = $startDate;
-
-                        while ($currentDate <= $endDate) {
-                            $currentDayOfWeek = date('l', $currentDate);
-                            if (!in_array($currentDayOfWeek, $week_off_days)) {
-                                $workingDays++;
-                            }
-                            $currentDate = strtotime('+1 day', $currentDate);
-                        }
-                    } else {
-                        $workingDays = $totalDays;
-                    }
-                    $totalHolidayDays = 0;
-                    if ($total_holiday = $this->AcademyModel->gettotalNumberofholidays($branchID, $active_session['session_id'])) {
-                        foreach ($total_holiday as $holiday) {
-                            $startDate = strtotime($holiday['start_date']);
-                            $endDate = strtotime($holiday['end_date']);
-
-                            $holidayDays = ($endDate - $startDate) / (60 * 60 * 24) + 1;
-                            if ($startDate == $endDate) {
-                                $holidayDays = 1;
-                            }
-                            $totalHolidayDays += $holidayDays;
-                        }
-                    }
-                    $total_working_days = $workingDays - $totalHolidayDays;
-                    $total_present = 0;
-                    if ($total_prsent = $this->AcademyModel->getTotalPresent($params['student_id'], $branchID, $active_session['start_date'], $active_session['end_date'])) {
-                        $total_present = $total_prsent['total_present'];
-                    }
-                    $student_data = array(
-                        'student_id' => $this->input->post('student_id'),
-                        'failed' => $this->input->post('failed'),
-                        'qualified' => $this->input->post('qualified_for_promotion'),
-                        'qualified_class' => $this->input->post('qualified_class'),
-                        'school_dues_paid_months' => $last_paid_month,
-                        'fees_concession' => $school_consesion,
-                        'total_working_days' => $total_working_days,
-                        'total_present_days' => $total_present,
-                        'ncc_details' => $this->input->post('ncc_details'),
-                        'extra_curricular_activites' => $this->input->post('extra_curricular_activites'),
-                        'general_conduct' => $this->input->post('generalConduct'),
-                        'issue_date' => $this->input->post('issue_date'),
-                        'nationality' => $this->input->post('nationality'),
-                        'application_date' => $this->input->post('application_date'),
-                        'reason_of_leaving' => $this->input->post('reason_of_leaving'),
-                        'other_remarks' => $this->input->post('otherRemarks'),
-                        'checked_by' => $this->input->post('checked_by'),
-                        'checked_by_designation' => $this->input->post('checked_by_designation'),
-                        'school_id' => $branchID,
-                        'change_of_school' => $this->input->post('change_of_school'),
-                        'last_attendance' => $this->input->post('last_attendance'),
-                        'character_remark' => $this->input->post('character_remark'),
-                    );
-                    if ($this->CommonModel->data_insert('transfer_certificate', $student_data)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
-                    } else {
-                        http_response_code('200');
-                        $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
-                    }
-                    echo json_encode($arr);
-                } else {
-                    http_response_code('200');
-                    $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function gettransferCertificate()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                $studentID = $this->input->get('student_id');
-                $first_class = $this->AcademyModel->getfirstclassofStudent($studentID);
-                if ($data = $this->AcademyModel->gettransferCertificatebyStudentID($studentID)) {
-                    $data['first_class'] =  $first_class['first_class'];
-                    $data['subjects'] = $this->AcademyModel->getclasssubjects($data['class_id']);
-                    http_response_code('200');
-                    echo json_encode($data);
-                } else {
-                    http_response_code('500');
-                    echo json_encode($data = array());
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
-            }
-        }
-    }
-
-    public function getClasswithSection()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->AcademyModel->getclasswithSectionValue($branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "class section data");
-                    echo json_encode($arr);
-                    return;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
-            }
-            echo json_encode($arr);
-        }
-    }
-
-    ////////////////////////---------- Time Groups ---------------//////////////////
-
-    public function addTimeGroup()
-
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            if (empty($params['start_time_to']) || empty($params['start_time_from']) || empty($params['end_time_to']) || empty($params['end_time_from'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
-                echo json_encode($arr);
-            } else {
-                try {
-                    $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $insert_array = array(
-                        'fk_branchID' => $branchID,
-                        'title' => $params['title'],
-                        'start_time_to' => $params['start_time_to'],
-                        'start_time_from' => $params['start_time_from'],
-                        'end_time_to' => $params['end_time_to'],
-                        'end_time_from' => $params['end_time_from'],
-                    );
-                    if ($data = $this->CommonModel->data_insert('timegroups', $insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Time Group added Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                    echo json_encode($arr);
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                }
-            }
-        }
-    }
-
-    public function getTimeGroupDropDown()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['ID'];
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-
-                if ($data = $this->AcademyModel->getTimeGroupDropdown($branchID)) {
-                    http_response_code('200');
-                    echo json_encode(array('Status' => "Success", 'data' => $data, "msg" => PLEASE_TRY_AGAIN));
-                } else {
-                    http_response_code('400');
-                    echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN));
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function getTimeGroupTable()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array(
-                            'Status' => "Failed",
-                            'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
-                        );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $getTimeGroups = $this->CommonModel->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "data" => $getTimeGroups, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
-                        echo json_encode($arr);
-                    }
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function getTimeGroupDataById()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $company_id = $this->input->get('id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data);
-                    echo json_encode($arr);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function editTimeGroup()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
-
-            if (empty($params['start_time_to']) || empty($params['start_time_from']) || empty($params['end_time_to']) || empty($params['end_time_from'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $insert_array = array(
-                        'title' => $params['title'],
-                        'start_time_to' => $params['start_time_to'],
-                        'start_time_from' => $params['start_time_from'],
-                        'end_time_to' => $params['end_time_to'],
-                        'end_time_from' => $params['end_time_from'],
-                    );
-                    if ($this->CommonModel->data_update('timegroups', $insert_array, array('id' => $params['id'], 'fk_branchID' => $branchID))) {
-                        $insert_array['id'] = $params['id'];
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Time Group updated Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                    echo json_encode($arr);
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                }
-            }
-        }
-    }
-
-    public function deleteTimeGroup(int $id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['ID'];
-                if ($data = $this->CommonModel->data_remove('timegroups', array('id' => $id, 'fk_branchID' => $branchID))) {
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                        "msg" => "Data deleted Successfully"
-                    );
-                } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        "msg" => "sorry please try again"
-                    );
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function assignTimeGroup()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            if (empty($params['timegroup_id']) || empty($params['class_ids'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
-                echo json_encode($arr);
-            } else {
-                try {
-                    $header = $this->input->request_headers();
-
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $class_ids = $params['class_ids'];
-                    $ids = [];
-
-                    $check_data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID));
-                    if ($check_data) {
-                        foreach ($check_data as $d) {
-                            $this->CommonModel->data_remove('timegroup_assign', array('fk_timegroupId' => $params['timegroup_id'], 'fk_branchID' => $branchID, 'id' => $d['id']));
-                        }
-                    }
-
-                    foreach ($class_ids as $dt) {
-                        $insert_array = array(
-                            'fk_branchID' => $branchID,
-                            'fk_timegroupId' => $params['timegroup_id'],
-                            'fk_classId' => $dt,
-                        );
-                        $ids[] = $this->CommonModel->data_insert('timegroup_assign', $insert_array);
-                    }
-                    if (count($ids) == count($class_ids)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $params, "msg" => "Time Group assigned Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                    echo json_encode($arr);
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                }
-            }
-        }
-    }
-
-    public function getAssignedTimeGroupTable()
-    {
-
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array(
-                            'Status' => "Failed",
-                            'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
-                        );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $getTimeGroups = $this->CommonModel->fetch_all_table_Pagination('timegroups', array('fk_branchID' => $branchID), $perPage, $offset);
-
-                        foreach ($getTimeGroups as &$dt) {
-                            $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $dt['id'], 'fk_branchId' => $branchID));
-                            if ($classes_id) {
-                                foreach ($classes_id as $ci) {
-                                    $cId[] = $ci['fk_classId'];
-                                }
-                                $classData = implode(", ", $this->CommonModel->getNamesOnlyById($branchID, $cId, 'classes', 'class'));
-                                $dt['class_names'] = $classData;
-                                $cId = [];
-                            }
-                        }
-
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", "data" => $getTimeGroups, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
-                        echo json_encode($arr);
-                    }
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function getClassIdByTimeGroup()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $id = $this->input->get('id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $id, 'fk_branchID' => $branchID))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function getAssignedTimeGroupDataById()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $company_id = $this->input->get('id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $fk_classes = [];
-                if ($data_m = $this->CommonModel->getdatabyID('timegroups', array('id' => $company_id, 'fk_branchID' => $branchID))) {
-                    $classes_id = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $data_m[0]['id'], 'fk_branchId' => $branchID));
-                    foreach ($classes_id as $cid) {
-                        array_push($fk_classes, $cid['fk_classId']);
-                    }
-                    $data['timegroup_id'] = $data_m[0]['id'];
-                    $data['class_ids'] = $fk_classes;
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
-                    echo json_encode($arr);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-    public function checkTeacherTimeTableOverlap()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->get();
-            try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($this->AcademyModel->checkTimeSlotClash($branchID, $params['session_id'], $params['teacher_id'], $params['day'], $params['time_from'], $params['time_to'])) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => true, "msg" => "Success!");
-                } else {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => false, "msg" => "This teacher is already occuupied in the given time slot!");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function addWeeklyTimeTable()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if (!empty($params['args'])) {
-                    $class_id = $params['class_id'];
-                    $section_id = $params['section_id'];
-                    $session_id = $params['session_id'];
-                    $days = $params['day'];
-                    if ($data = $this->AcademyModel->addWeeklyTimeTableData($branchID, $session_id, $class_id, $section_id, $days, $params['args'])) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "Time Table Successfullyu updated!");
-                    } else {
-                        http_response_code('200');
-                        $arr = array('Status' => "Failed", 'data' => $data, "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } else {
-                    http_response_code('200');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function gettechersSubject()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $subject_id = $this->input->get('subject_id');
-            $class_id = $this->input->get('class_id');
-            $section_id = $this->input->get('section_id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-
-                if ($data = $this->AcademyModel->gettechersSubject($branchID, $subject_id, $class_id, $section_id)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
-                    echo json_encode($arr);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-    public function gettimetablebyteacherid()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $teacher_id = $this->input->get('teacher_id');
-            $session_id = $this->input->get('session_id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $staff_data = $this->StaffModel->getstaffData_byid($teacher_id);
-                $brand_info = $this->ExamModel->getbranchData($branchID, $session_id);
-                if ($data = $this->AcademyModel->gettimetablebyteacherid($branchID, $teacher_id)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, 'staff_data' => $staff_data, 'Brand_info' => $brand_info, "msg" => "Fetched Successfully!");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function getNotesTable()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $class_id = $this->input->get('class_id');
-                $section_id = $this->input->get('section_id');
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->fetch_all_table_RowCount('notes', array('fk_branchID' => $branchID, 'class_id' => $class_id, 'section_id' => $section_id));
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array(
-                            'Status' => "Failed",
-                            'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
-                        );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($getNotesTabl = $this->AcademyModel->getNotesTableByBranch($branchID, $class_id, $section_id, $perPage, $offset)) {
-
-                            http_response_code('200');
-                            $arr = array('Status' => "Success", "data" => $getNotesTabl, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
-                        } else {
-                            http_response_code('200');
-                            $arr = array('Status' => "Failed", "data" => [], 'msg' => 'Something Went Wrong!');
-                        }
-                        echo json_encode($arr);
-                    }
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            }
-        }
-    }
-
-    public function uploadNotes()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            if ($_FILES['file']['name'] != '') {
-                if (!is_dir('uploads/student/note/')) {
-                    mkdir('uploads/student/note/', 0777);
-                }
-                $time = time();
-                $config['upload_path'] = 'uploads/student/note/';
-                $config['file_name'] = $time . $_FILES['file']['name'];
-                $uploadfile = $config['file_name'];
-                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC';
-                $config['image_library'] = 'gd2';
-                $config['overwrite'] = true;
-                $config['encrypt_name'] = false;
-                $config['remove_spaces'] = false;
-                $this->load->library('upload', $config);
-                if (!is_dir($config['upload_path'])) {
-                    die("THE UPLOAD DIRECTORY DOES NOT EXIST");
-                }
-                if (!$this->upload->do_upload('file')) {
-                    echo 'NOT Uploaded';
-                    return;
-                } else {
-                    $this->upload->initialize($config);
-                    $source_image = realpath('uploads/student/note/' . $uploadfile);
-                    $config['image_library']   = 'gd2';
-                    $config['source_image']    = $source_image;
-                    $config['create_thumb']    = true;
-                    $config['maintain_ratio']  = false;
-                    $config['new_image']       =    'uploads/student/note/' . $time . $_FILES['file']['name'];
-                    $config['thumb_marker']    = '';
-                }
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $uploadfile,
-                    "msg" => "photo added successfully"
-                );
-            } else {
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => [],
-                    "msg" => "something is wrong"
-                );
-            }
-            echo json_encode($arr);
-        }
-    }
-
-    public function addNotes()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['remark'])) {
-                $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $data = array(
-                        'title' => $params['title'],
-                        'file' => $params['file'],
-                        'class_id' => $params['class_id'],
-                        'section_id' => $params['section_id'],
-                        'sub_id' => $params['sub_id'],
-                        'remark' => $params['remark'],
-                        'status' => $params['status'],
-                        'fk_staffID' => 0,
-                        'fk_branchID' => $branchID,
-                    );
-                    $student_notify = [];
-                    if ($result = $this->CommonModel->data_insert('notes', $data)) {
-                        $title = 'New Note Arrived!';
-                        $message =  $params['title'];
-                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                        $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", 'student_notify' => $student_notify);
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-
-    public function addcoscholastic_category()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->getJsonBody();
-            $title = $params['title'];
-            $header = $this->input->request_headers();
-            if (empty($title)) {
-                $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $data = array(
-                        'title' => $title,
-                        'fk_branchID' => $branchID,
-                    );
-                    if ($this->CommonModel->data_insert('scholastic_category', $data)) {
-                        $arr = array('Status' => "Success", "msg" => " Added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
     public function getcoscholastic_category()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $data = $this->CommonModel->fetch_all_table_new('scholastic_category', array('fk_branchID' => $branchID));
-
-                $arr = array('Status' => "Success", "data" => $data);
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+            $data = $this->CommonModel->fetch_all_table_new('scholastic_category', array('fk_branchID' => $branchID));
+
+            $arr = array('Status' => "Success", "data" => $data);
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function coscholastic_categorydropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($dropdown = $this->CommonModel->getdropdown('scholastic_category', $branchID, 'id', 'title')) {
-                    $arr = $dropdown;
-                } else {
-                    $arr = array();
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+            if ($dropdown = $this->CommonModel->getdropdown('scholastic_category', $branchID, 'id', 'title')) {
+                $arr = $dropdown;
+            } else {
+                $arr = array();
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function coscholasticCategoryDelete(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($this->AcademyModel->coscholasticCategoryDelete($id, $branchID)) {
-                    $arr = array('Status' => "Success",);
-                } else {
-                    $arr = array('Status' => "Failed",);
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('DELETE');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($this->AcademyModel->coscholasticCategoryDelete($id, $branchID)) {
+                $this->response(200, "Deleted Successfully");
+            } else {
+                $this->response(400, DELETE_SUCCESSFULL);
             }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function add_coscholastic_skill()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params = $this->input->post();
+        $skill = $params['skill'];
+        $cat_id = $params['scholastic_catid'];
+        $class_id = $params['class_id'];
+        if (empty($skill) || empty($cat_id)) {
+            echo json_encode(array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD));
         } else {
-            $params = $this->input->post();
-            $skill = $params['skill'];
-            $cat_id = $params['scholastic_catid'];
-            $class_id = $params['class_id'];
-            $header = $this->input->request_headers();
-            if (empty($skill) || empty($cat_id)) {
-                echo json_encode(array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD));
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
 
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $data = array(
-                        'fk_branchID' => $branchID,
-                        'scholastic_catid' => $cat_id,
-                        'skill' => $skill,
-                        'fk_class_id' => $class_id,
-                    );
-                    if ($this->CommonModel->data_insert('co_scholasticarea', $data)) {
-                        $arr = array('Status' => "Success", "msg" => " Added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                    echo json_encode($arr);
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
                 }
+                $data = array(
+                    'fk_branchID' => $branchID,
+                    'scholastic_catid' => $cat_id,
+                    'skill' => $skill,
+                    'fk_class_id' => $class_id,
+                );
+                if ($this->CommonModel->data_insert('co_scholasticarea', $data)) {
+                    $arr = array('Status' => "Success", "msg" => " Added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
         }
     }
     public function getcoscholastic()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->AcademyModel->getcoscholastic($branchID)) {
-                    $arr = array('Status' => "Success", "data" => $data);
-                } else {
-                    $arr = array('Status' => "failed", "data" => []);
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
+            if ($data = $this->AcademyModel->getcoscholastic($branchID)) {
+                $arr = array('Status' => "Success", "data" => $data);
+            } else {
+                $arr = array('Status' => "failed", "data" => []);
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
-    public function deleteCoscholastic($id)
+    public function deleteCoscholastic(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('co_scholasticarea', array("id" => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('co_scholasticarea', array("id" => $id))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function getscholasticCategoryByClassId()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $class_id = $this->input->get('class_id');
+            $arr = $this->AcademyModel->getscholasticCategoryByClassId($branchID, $class_id);
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+    public function addsyllabus()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['class_id'])  || empty($params['sub_id']) || empty($params['description'])) {
+            $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $class_id = $this->input->get('class_id');
-                $arr = $this->AcademyModel->getscholasticCategoryByClassId($branchID, $class_id);
+                $data = array(
+                    'title' => $params['title'],
+                    'attchement' => $params['file'],
+                    'class_id' => $params['class_id'],
+                    'subject_id' => $params['sub_id'],
+                    'description' => $params['description'],
+                );
+                if ($result = $this->CommonModel->data_insert('syllabus', $data)) {
+                    $title = 'New Syllabus Arrived!';
+                    $message =  $params['title'];
+                    $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
+                    pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
-        }
-    }
-    public function addsyllabus()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['class_id'])  || empty($params['sub_id']) || empty($params['description'])) {
-                $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $data = array(
-                        'title' => $params['title'],
-                        'attchement' => $params['file'],
-                        'class_id' => $params['class_id'],
-                        'subject_id' => $params['sub_id'],
-                        'description' => $params['description'],
-                    );
-                    if ($result = $this->CommonModel->data_insert('syllabus', $data)) {
-                        $title = 'New Syllabus Arrived!';
-                        $message =  $params['title'];
-                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                        pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                }
-            }
-            echo json_encode($arr);
         }
     }
     public function editsyllabus()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['class_id'])  || empty($params['sub_id']) || empty($params['description'])) {
-                $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $userID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
             } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $userID = $jwtData['ID'];
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                        $userType = 'admin';
-                    } else {
-                        $userType = 'staff';
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $data = array(
-                        'title' => $params['title'],
-                        'attchement' => $params['file'],
-                        'class_id' => $params['class_id'],
-                        'subject_id' => $params['sub_id'],
-                        'description' => $params['description'],
-                    );
-
-                    $oldData = $this->CommonModel->fetch_all_table_new('syllabus', array('id' => $params['id']));
-                    if (!$oldData) {
-                        echo json_encode([
-                            'Status' => 'Failed',
-                            'msg' => 'Syllabus not found'
-                        ]);
-                    }
-                    if ($result = $this->CommonModel->data_update('syllabus', $data, array('id' => $params['id']))) {
-                        $this->activitylog->save([
-                            'user_id'     => $userID,
-                            'user_type'   => $userType,
-                            'module'      => 'Academy',
-                            'action_type' => 'UPDATE',
-                            'record_id'   => $params['id'],
-                            'old_data'    => $oldData[0],
-                            'new_data'    => $data,
-                            'remarks'     => 'Syllabus Updated'
-                        ]);
-
-                        $title = 'Syllabus Updated!';
-                        $message =  $params['title'];
-                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                        pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
+                $userType = 'staff';
             }
-            echo json_encode($arr);
+            $params   = $this->getJsonBody();
+            if (empty($params['class_id'])  || empty($params['sub_id']) || empty($params['description'])) {
+                $this->response(400, REQUIRED_FIELD);
+            }
+            $data = array(
+                'title' => $params['title'],
+                'attchement' => $params['file'],
+                'class_id' => $params['class_id'],
+                'subject_id' => $params['sub_id'],
+                'description' => $params['description'],
+            );
+
+            $oldData = $this->CommonModel->fetch_all_table_new('syllabus', array('id' => $params['id']));
+            if (!$oldData) {
+                echo json_encode([
+                    'Status' => 'Failed',
+                    'msg' => 'Syllabus not found'
+                ]);
+            }
+            if ($result = $this->CommonModel->data_update('syllabus', $data, array('id' => $params['id']))) {
+                $this->activitylog->save([
+                    'user_id'     => $userID,
+                    'user_type'   => $userType,
+                    'module'      => 'Academy',
+                    'action_type' => 'UPDATE',
+                    'record_id'   => $params['id'],
+                    'old_data'    => $oldData[0],
+                    'new_data'    => $data,
+                    'remarks'     => 'Syllabus Updated'
+                ]);
+                $title = 'Syllabus Updated!';
+                $message =  $params['title'];
+                $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
+                $this->response(200, "Syllabus updated Successfully", $result);
+                pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
+            } else {
+                $this->response(400, PLEASE_TRY_AGAIN, []);
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function getsyllabusTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                $class_id = $this->input->get('class_id');
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
+        $this->validateRequest('GET');
+        try {
+            $this->getJwtData();
+            $class_id = $this->input->get('class_id');
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
 
-                $totalRows = $this->CommonModel->fetch_all_table_RowCount('syllabus', array('class_id' => $class_id));
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array(
-                            'Status' => "Failed",
-                            'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
-                        );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($getNotesTabl = $this->AcademyModel->getsyllabusTable($class_id, $perPage, $offset)) {
-                            http_response_code('200');
-                            $arr = array('Status' => "Success", "data" => $getNotesTabl, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
-                        } else {
-                            http_response_code('200');
-                            $arr = array('Status' => "Failed", "data" => [], 'msg' => 'Something Went Wrong!');
-                        }
-                        echo json_encode($arr);
-                    }
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $totalRows = $this->CommonModel->fetch_all_table_RowCount('syllabus', array('class_id' => $class_id));
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
             }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
+                } else {
+                    $offset = ($page - 1) * $perPage;
+                    if ($getNotesTabl = $this->AcademyModel->getsyllabusTable($class_id, $perPage, $offset)) {
+                        http_response_code('200');
+                        $arr = array('Status' => "Success", "data" => $getNotesTabl, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
+                    } else {
+                        http_response_code('200');
+                        $arr = array('Status' => "Failed", "data" => [], 'msg' => 'Something Went Wrong!');
+                    }
+                    echo json_encode($arr);
+                }
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function deletesyllabus(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $userType = 'admin';
-                } else {
-                    $userType = 'staff';
-                }
-                if ($data = $this->CommonModel->data_remove('syllabus', array("id" => $id))) {
-                    $this->activitylog->save([
-                        'user_id'     => $jwtData['ID'],
-                        'user_type'   => $userType,
-                        'module'      => 'Academy',
-                        'action_type' => 'DELETE',
-                        'record_id'   => $id,
-                        'old_data'    => [],
-                        'new_data'    => [],
-                        'remarks'     => 'Syllabus Deleted'
-                    ]);
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('DELETE');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
+            } else {
+                $userType = 'staff';
             }
-            echo json_encode($arr);
+            if ($data = $this->CommonModel->data_remove('syllabus', array("id" => $id))) {
+                $this->activitylog->save([
+                    'user_id'     => $jwtData['ID'],
+                    'user_type'   => $userType,
+                    'module'      => 'Academy',
+                    'action_type' => 'DELETE',
+                    'record_id'   => $id,
+                    'old_data'    => [],
+                    'new_data'    => [],
+                    'remarks'     => 'Syllabus Deleted'
+                ]);
+                $this->response(200, DELETE_SUCCESSFULL, $data);
+            } else {
+                $this->response(400, PLEASE_TRY_AGAIN, []);
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 }

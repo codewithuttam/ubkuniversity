@@ -277,1113 +277,710 @@ class Frontoffice extends MY_Controller
 
     public function delete_enquiry($id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $params = $this->getJsonBody();
-                //$id = $params['id'];
-                if ($this->FrontofficeModel->common_delete($id, 'enquiry')) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", "msg" => "Data deleted Successfully");
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            $params = $this->getJsonBody();
+            //$id = $params['id'];
+            if ($this->FrontofficeModel->common_delete($id, 'enquiry')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", "msg" => "Data deleted Successfully");
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function frontofficegetSource()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                //$params   = json_decode(file_get_contents('php://input'), true);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->getSourceFrontOffice($branchID)) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            //$params   = json_decode(file_get_contents('php://input'), true);
+            if ($jwtData['role'] == 'school') {
+                $staffID = '';
+                $branchID = $jwtData['ID'];
+            } else {
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->getSourceFrontOffice($branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
+                return;
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
     //-------------------------------------------VISITOR BOOK--------------------------------------------------//
     public function addvisitors()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['name']) || empty($params['purpose'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
-            if (empty($params['name']) || empty($params['purpose'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $visitors = array(
-                        'purpose' => $params['purpose'],
-                        'name' => $params['name'],
-                        'contact' => $params['phone'],
-                        'id_proof' => $params['id_card'],
-                        'no_of_pepple' => $params['number_of_person'],
-                        'date' => $params['date'],
-                        'in_time' => $params['in_time'],
-                        'address' => $params['address'],
-                        'note' => $params['note'],
-                        'image' => $params['image'],
-                        'fk_branchID' => $branchID,
-                    );
-
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('visitors_book', $visitors)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "Visitor data added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
                 }
+                $visitors = array(
+                    'purpose' => $params['purpose'],
+                    'name' => $params['name'],
+                    'contact' => $params['phone'],
+                    'id_proof' => $params['id_card'],
+                    'no_of_pepple' => $params['number_of_person'],
+                    'date' => $params['date'],
+                    'in_time' => $params['in_time'],
+                    'address' => $params['address'],
+                    'note' => $params['note'],
+                    'image' => $params['image'],
+                    'fk_branchID' => $branchID,
+                );
+
+                if ($data = $this->FrontofficeModel->common_insert_frontoffice('visitors_book', $visitors)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Visitor data added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
     public function editvisitorsdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $id             = $params['id'];
+        if (empty($params['name']) || empty($params['purpose'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
-            $id             = $params['id'];
-            if (empty($params['name']) || empty($params['purpose'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $visitors = array(
-                        'purpose' => $params['purpose'],
-                        'name' => $params['name'],
-                        'contact' => $params['phone'],
-                        'id_proof' => $params['id_card'],
-                        'no_of_pepple' => $params['number_of_person'],
-                        'date' => $params['date'],
-                        'in_time' => $params['in_time'],
-                        'address' => $params['address'],
-                        'out_time' => $params['out_time'],
-                        'note' => $params['note'],
-                        'image' => $params['image'],
-                    );
-                    if ($image = $this->CommonModel->getimagebyID('image', 'visitors_book', array('id' => $id))) {
-                        if ($image[0]['image'] != " " || $image[0]['image'] != null) {
-                            if ($params['image'] != $image[0]['image']) {
-                                $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                                if (file_exists($fileToDelete)) {
-                                    unlink($fileToDelete);
-                                }
+            try {
+                $this->getJwtData();
+                $visitors = array(
+                    'purpose' => $params['purpose'],
+                    'name' => $params['name'],
+                    'contact' => $params['phone'],
+                    'id_proof' => $params['id_card'],
+                    'no_of_pepple' => $params['number_of_person'],
+                    'date' => $params['date'],
+                    'in_time' => $params['in_time'],
+                    'address' => $params['address'],
+                    'out_time' => $params['out_time'],
+                    'note' => $params['note'],
+                    'image' => $params['image'],
+                );
+                if ($image = $this->CommonModel->getimagebyID('image', 'visitors_book', array('id' => $id))) {
+                    if ($image[0]['image'] != " " || $image[0]['image'] != null) {
+                        if ($params['image'] != $image[0]['image']) {
+                            $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                            if (file_exists($fileToDelete)) {
+                                unlink($fileToDelete);
                             }
                         }
                     }
-
-                    if ($data = $this->FrontofficeModel->update_frontoffice('visitors_book', $visitors, array('id' => $id))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$visitors], "msg" => "Visitors data updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
                 }
+
+                if ($data = $this->FrontofficeModel->update_frontoffice('visitors_book', $visitors, array('id' => $id))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$visitors], "msg" => "Visitors data updated Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function deletevisitors($id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($image = $this->CommonModel->getimagebyID('image', 'visitors_book', array('id' => $id))) {
-                    if (!empty($image[0]['image'])) {
-                        $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                        if (file_exists($fileToDelete)) {
-                            unlink($fileToDelete);
-                        }
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($image = $this->CommonModel->getimagebyID('image', 'visitors_book', array('id' => $id))) {
+                if (!empty($image[0]['image'])) {
+                    $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                    if (file_exists($fileToDelete)) {
+                        unlink($fileToDelete);
                     }
                 }
-                if ($data = $this->FrontofficeModel->common_delete($id, 'visitors_book')) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->common_delete($id, 'visitors_book')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function visitorbookShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('visitors_book', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->frontofficeData('visitors_book', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function visitortablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->visitortablerowcount($branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->visitortablerowcount($branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchvisitortable($branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchvisitortable($branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
     //-------------------------------------------GENERAL CALLS------------------------------------//
     public function addgenaralcalls()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['phone'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
-            if (empty($params['phone'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $calls = array(
-                        'name' => $params['name'],
-                        'contact' => $params['phone'],
-                        'date' => $params['date'],
-                        'description' => $params['description'],
-                        'follow_up_date' => $params['follow_up_date'],
-                        'call_dureation' => $params['call_dureation'],
-                        'note' => $params['note'],
-                        'call_type' => $params['call_type'],
-                        'fk_branchID' => $branchID
-                    );
-                    if ($this->FrontofficeModel->common_insert_frontoffice('general_calls', $calls)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $calls, "msg" => "call log data added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
                 }
+                $calls = array(
+                    'name' => $params['name'],
+                    'contact' => $params['phone'],
+                    'date' => $params['date'],
+                    'description' => $params['description'],
+                    'follow_up_date' => $params['follow_up_date'],
+                    'call_dureation' => $params['call_dureation'],
+                    'note' => $params['note'],
+                    'call_type' => $params['call_type'],
+                    'fk_branchID' => $branchID
+                );
+                if ($this->FrontofficeModel->common_insert_frontoffice('general_calls', $calls)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $calls, "msg" => "call log data added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function editgenaralcall()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   =  $this->input->post();
+        $id             = $params['id'];
+        if (empty($params['phone'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   =  $this->input->post();
-            $header = $this->input->request_headers();
-            $id             = $params['id'];
-            if (empty($params['phone'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $calls = array(
-                        'name' => $params['name'],
-                        'contact' => $params['phone'],
-                        'date' => $params['date'],
-                        'description' => $params['description'],
-                        'follow_up_date' => $params['next_follow_up_date'],
-                        'call_dureation' => $params['call_duration'],
-                        'note' => $params['note'],
-                        'call_type' => $params['call_type'],
-                    );
-                    if ($this->FrontofficeModel->update_frontoffice('general_calls', $calls, array('id' => $id))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$calls], "msg" => "call log data updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+            try {
+                $this->getJwtData();
+                $calls = array(
+                    'name' => $params['name'],
+                    'contact' => $params['phone'],
+                    'date' => $params['date'],
+                    'description' => $params['description'],
+                    'follow_up_date' => $params['next_follow_up_date'],
+                    'call_dureation' => $params['call_duration'],
+                    'note' => $params['note'],
+                    'call_type' => $params['call_type'],
+                );
+                if ($this->FrontofficeModel->update_frontoffice('general_calls', $calls, array('id' => $id))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$calls], "msg" => "call log data updated Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function deletegeneralcalls($id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->FrontofficeModel->common_delete($id, 'general_calls')) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->FrontofficeModel->common_delete($id, 'general_calls')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function generalcallsShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('general_calls', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "visitor book");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->frontofficeData('general_calls', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "visitor book");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
     public function generalcalltablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $table = 'general_calls';
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        $table = 'general_calls';
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRows($table, $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRows($table, $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchfrontofficetable($table, $branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchfrontofficetable($table, $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
     //----------------------------------------POSTAL DISPATCH--------------------------------------//
     public function addpostaldispatch()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $header = $this->input->request_headers();
+        $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    if ($auth === '') {
-                        http_response_code('401');
-                        echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                        return;
-                    }
-                    $jwtData = $this->objOfJwt->DecodeToken($auth);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
-                    } else {
-                        $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
-                    }
-                    if ($branchID <= 0) {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "invalid branch id"));
-                        return;
-                    }
-                    $reference = isset($params['refernce']) ? trim($params['refernce']) : '';
-                    if (strlen($reference) > 255) {
-                        $reference = substr($reference, 0, 255);
-                    }
-                    $title = isset($params['title']) ? trim($params['title']) : '';
-                    if ($title === '') {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => REQUIRED_FIELD));
-                        return;
-                    }
-                    if (strlen($title) > 255) {
-                        $title = substr($title, 0, 255);
-                    }
-                    $from_title = isset($params['from_title']) ? trim($params['from_title']) : '';
-                    if (strlen($from_title) > 255) {
-                        $from_title = substr($from_title, 0, 255);
-                    }
-                    $address = isset($params['address']) ? trim($params['address']) : '';
-                    if (strlen($address) > 2000) {
-                        $address = substr($address, 0, 2000);
-                    }
-                    $note = isset($params['note']) ? trim($params['note']) : '';
-                    if (strlen($note) > 2000) {
-                        $note = substr($note, 0, 2000);
-                    }
-                    $date = isset($params['date']) ? trim($params['date']) : '';
-                    if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "invalid date format"));
-                        return;
-                    }
-                    $image = isset($params['image']) ? trim($params['image']) : '';
-                    if (strlen($image) > 255) {
-                        $image = substr($image, 0, 255);
-                    }
-                    $dispatch = array(
-                        'reference_no' => $reference,
-                        'to_title' => $title,
-                        'address' => $address,
-                        'note' => $note,
-                        'from_title' => $from_title,
-                        'date' => $date,
-                        'type' => 'dispatch',
-                        'image' => $image,
-                        'fk_branchID' => $branchID
-                    );
-
-                    if ($this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "Postal dispatch data added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
+            try {
+                if ($auth === '') {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    echo json_encode(array("status" => false, "message" => "Authorization header missing"));
                     return;
                 }
+                $jwtData = $this->objOfJwt->DecodeToken($auth);
+                if ($jwtData['role'] == 'school') {
+                    $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+                } else {
+                    $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                }
+                if ($branchID <= 0) {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "invalid branch id"));
+                    return;
+                }
+                $reference = isset($params['refernce']) ? trim($params['refernce']) : '';
+                if (strlen($reference) > 255) {
+                    $reference = substr($reference, 0, 255);
+                }
+                $title = isset($params['title']) ? trim($params['title']) : '';
+                if ($title === '') {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => REQUIRED_FIELD));
+                    return;
+                }
+                if (strlen($title) > 255) {
+                    $title = substr($title, 0, 255);
+                }
+                $from_title = isset($params['from_title']) ? trim($params['from_title']) : '';
+                if (strlen($from_title) > 255) {
+                    $from_title = substr($from_title, 0, 255);
+                }
+                $address = isset($params['address']) ? trim($params['address']) : '';
+                if (strlen($address) > 2000) {
+                    $address = substr($address, 0, 2000);
+                }
+                $note = isset($params['note']) ? trim($params['note']) : '';
+                if (strlen($note) > 2000) {
+                    $note = substr($note, 0, 2000);
+                }
+                $date = isset($params['date']) ? trim($params['date']) : '';
+                if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "invalid date format"));
+                    return;
+                }
+                $image = isset($params['image']) ? trim($params['image']) : '';
+                if (strlen($image) > 255) {
+                    $image = substr($image, 0, 255);
+                }
+                $dispatch = array(
+                    'reference_no' => $reference,
+                    'to_title' => $title,
+                    'address' => $address,
+                    'note' => $note,
+                    'from_title' => $from_title,
+                    'date' => $date,
+                    'type' => 'dispatch',
+                    'image' => $image,
+                    'fk_branchID' => $branchID
+                );
+
+                if ($this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "Postal dispatch data added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function editpostaldispatch()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $id             = $params['id'];
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            $id             = $params['id'];
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $dispatch = array(
-                        'reference_no' => $params['refernce'],
-                        'to_title' => $params['title'],
-                        'address' => $params['address'],
-                        'note' => $params['note'],
-                        'from_title' => $params['from_title'],
-                        'date' => $params['date'],
-                        'type' => 'dispatch',
-                        'image' => $params['image'],
-                    );
-                    if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
-                        if ($image[0]['image'] != " " || $image[0]['image'] != null) {
-                            if ($params['image'] != $image[0]['image']) {
-                                $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                                if (file_exists($fileToDelete)) {
-                                    unlink($fileToDelete);
-                                }
+            try {
+                $this->getJwtData();
+                $dispatch = array(
+                    'reference_no' => $params['refernce'],
+                    'to_title' => $params['title'],
+                    'address' => $params['address'],
+                    'note' => $params['note'],
+                    'from_title' => $params['from_title'],
+                    'date' => $params['date'],
+                    'type' => 'dispatch',
+                    'image' => $params['image'],
+                );
+                if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
+                    if ($image[0]['image'] != " " || $image[0]['image'] != null) {
+                        if ($params['image'] != $image[0]['image']) {
+                            $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                            if (file_exists($fileToDelete)) {
+                                unlink($fileToDelete);
                             }
                         }
                     }
-                    if ($this->FrontofficeModel->update_frontoffice('dispatch_receive', $dispatch, array('id' => $id))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "call log data updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
                 }
+                if ($this->FrontofficeModel->update_frontoffice('dispatch_receive', $dispatch, array('id' => $id))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "call log data updated Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function deletepostalreceivedispatch($id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
-                    if ($image[0]['image'] != " " || $image[0]['image'] != null) {
-                        $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                        if (file_exists($fileToDelete)) {
-                            unlink($fileToDelete);
-                        }
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
+                if ($image[0]['image'] != " " || $image[0]['image'] != null) {
+                    $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                    if (file_exists($fileToDelete)) {
+                        unlink($fileToDelete);
                     }
                 }
-                if ($data = $this->FrontofficeModel->common_delete($id, 'dispatch_receive')) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->common_delete($id, 'dispatch_receive')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function postaldispatchreceiveShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('dispatch_receive', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "visitor book");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->frontofficeData('dispatch_receive', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "visitor book");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function postaldispatchtablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $table = 'dispatch_receive';
-            $type = "dispatch";
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        $table = 'dispatch_receive';
+        $type = "dispatch";
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRowsofrecivedispatch($table, $branchID, $type);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRowsofrecivedispatch($table, $branchID, $type);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchdispatchrecivetable($table, $branchID, $offset, $perPage, $type)) {
+                        http_response_code('200');
+                        $arr = array('Status' => "Success", 'data' => $data, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchdispatchrecivetable($table, $branchID, $offset, $perPage, $type)) {
-                            http_response_code('200');
-                            $arr = array('Status' => "Success", 'data' => $data, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
     //-------------------------------------------POSTAL RECEIVE----------------------------------------------//
     public function addpostalrecive()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   =  $this->input->post();
+        $header = $this->input->request_headers();
+        $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   =  $this->input->post();
-            $header = $this->input->request_headers();
-            $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    if ($auth === '') {
-                        http_response_code('401');
-                        echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                        return;
-                    }
-                    $jwtData = $this->objOfJwt->DecodeToken($auth);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
-                    } else {
-                        $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
-                    }
-                    if ($branchID <= 0) {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "invalid branch id"));
-                        return;
-                    }
-                    $reference = isset($params['refernce']) ? trim($params['refernce']) : '';
-                    if (strlen($reference) > 255) {
-                        $reference = substr($reference, 0, 255);
-                    }
-                    $title = isset($params['title']) ? trim($params['title']) : '';
-                    if ($title === '') {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "title required"));
-                        return;
-                    }
-                    if (strlen($title) > 255) {
-                        $title = substr($title, 0, 255);
-                    }
-                    $from_title = isset($params['from_title']) ? trim($params['from_title']) : '';
-                    if (strlen($from_title) > 255) {
-                        $from_title = substr($from_title, 0, 255);
-                    }
-                    $address = isset($params['address']) ? trim($params['address']) : '';
-                    if (strlen($address) > 2000) {
-                        $address = substr($address, 0, 2000);
-                    }
-                    $note = isset($params['note']) ? trim($params['note']) : '';
-                    if (strlen($note) > 2000) {
-                        $note = substr($note, 0, 2000);
-                    }
-                    $date = isset($params['date']) ? trim($params['date']) : '';
-                    if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "invalid date format"));
-                        return;
-                    }
-                    $image = isset($params['image']) ? trim($params['image']) : '';
-                    if (strlen($image) > 255) {
-                        $image = substr($image, 0, 255);
-                    }
-                    $dispatch = array(
-                        'reference_no' => $reference,
-                        'to_title' => $title,
-                        'address' => $address,
-                        'note' => $note,
-                        'from_title' => $from_title,
-                        'date' => $date,
-                        'type' => 'receive',
-                        'image' => $image,
-                        'fk_branchID' => $branchID
-                    );
-                    if ($this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $dispatch, "msg" => "postal recive added successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function editpostalrecive()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   =  $this->input->post();
-            $id = $params['id'];
-            $header = $this->input->request_headers();
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $dispatch = array(
-                        'reference_no' => $params['refernce'],
-                        'to_title' => $params['title'],
-                        'address' => $params['address'],
-                        'note' => $params['note'],
-                        'from_title' => $params['from_title'],
-                        'date' => $params['date'],
-                        'type' => 'receive',
-                        'image' => $params['image'],
-                    );
-
-                    if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
-                        if ($image[0]['image'] != " " || $image[0]['image'] != null) {
-                            if ($params['image'] != $image[0]['image']) {
-                                $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                                if (file_exists($fileToDelete)) {
-                                    unlink($fileToDelete);
-                                }
-                            }
-                        }
-                    }
-                    if ($this->FrontofficeModel->update_frontoffice('dispatch_receive', $dispatch, array('id' => $params['id']))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "Postal receive data updated Successfully");
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function postalrecivetablelist()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $table = 'dispatch_receive';
-            $type = "receive";
-            $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRowsofrecivedispatch($table, $branchID, $type);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchdispatchrecivetable($table, $branchID, $offset, $perPage, $type)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
-                    }
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
-            }
-            echo json_encode($arr);
-        }
-    }
-    //-----------------------------------------COMPLAINT-----------------------------------------------------//
-    public function addcomplaint()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['complain_type']) || empty($params['complain_by_name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $complaint = array(
-                        'complaint_type' => $params['complain_type'],
-                        'name' => $params['complain_by_name'],
-                        'contact' => $params['phone'],
-                        'date' => $params['date'],
-                        'description' => $params['description'],
-                        'action_taken' => $params['action_token'],
-                        'assigned' => $params['assigned'],
-                        'note' => $params['note'],
-                        'image' => $params['file'],
-                        'fk_branchID' => $branchID
-                    );
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('complaint', $complaint)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "complaint type found");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
+                if ($auth === '') {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    echo json_encode(array("status" => false, "message" => "Authorization header missing"));
                     return;
                 }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function editcomplaint()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            $id             = $params['id'];
-            if (empty($params['complain_type']) || empty($params['complain_by_name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $complaint = array(
-                        'complaint_type' => $params['complain_type'],
-                        'name' => $params['complain_by_name'],
-                        'contact' => $params['phone'],
-                        'date' => $params['date'],
-                        'description' => $params['description'],
-                        'action_taken' => $params['action_token'],
-                        'assigned' => $params['assigned'],
-                        'note' => $params['note'],
-                        'image' => $params['file'],
-                    );
-                    if ($images = $this->CommonModel->getimagebyID('image', 'complaint', array('id' => $id))) {
-                        if ($images[0]['image'] != '') {
-                            if ($params['file'] != $images[0]['image']) {
-                                $fileToDelete = 'uploads/branch/frontoffice/' . $images[0]['image'];
-                                if (file_exists($fileToDelete)) {
-                                    unlink($fileToDelete);
-                                }
-                            }
-                        }
-                    }
-                    if ($data = $this->FrontofficeModel->update_frontoffice('complaint', $complaint, array('id' => $id))) {
-                        $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "call log data updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $jwtData = $this->objOfJwt->DecodeToken($auth);
+                if ($jwtData['role'] == 'school') {
+                    $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+                } else {
+                    $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                }
+                if ($branchID <= 0) {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "invalid branch id"));
                     return;
                 }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function complainttablelist()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
+                $reference = isset($params['refernce']) ? trim($params['refernce']) : '';
+                if (strlen($reference) > 255) {
+                    $reference = substr($reference, 0, 255);
                 }
-                $totalRows = $this->FrontofficeModel->getTotalRows('complaint', $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
+                $title = isset($params['title']) ? trim($params['title']) : '';
+                if ($title === '') {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "title required"));
+                    return;
                 }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchcomplainttable($branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
-                    }
+                if (strlen($title) > 255) {
+                    $title = substr($title, 0, 255);
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function complaintShowdata()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
+                $from_title = isset($params['from_title']) ? trim($params['from_title']) : '';
+                if (strlen($from_title) > 255) {
+                    $from_title = substr($from_title, 0, 255);
                 }
-                if ($data = $this->FrontofficeModel->frontofficeData('complaint', $params['id'], $branchID)) {
+                $address = isset($params['address']) ? trim($params['address']) : '';
+                if (strlen($address) > 2000) {
+                    $address = substr($address, 0, 2000);
+                }
+                $note = isset($params['note']) ? trim($params['note']) : '';
+                if (strlen($note) > 2000) {
+                    $note = substr($note, 0, 2000);
+                }
+                $date = isset($params['date']) ? trim($params['date']) : '';
+                if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "invalid date format"));
+                    return;
+                }
+                $image = isset($params['image']) ? trim($params['image']) : '';
+                if (strlen($image) > 255) {
+                    $image = substr($image, 0, 255);
+                }
+                $dispatch = array(
+                    'reference_no' => $reference,
+                    'to_title' => $title,
+                    'address' => $address,
+                    'note' => $note,
+                    'from_title' => $from_title,
+                    'date' => $date,
+                    'type' => 'receive',
+                    'image' => $image,
+                    'fk_branchID' => $branchID
+                );
+                if ($this->FrontofficeModel->common_insert_frontoffice('dispatch_receive', $dispatch)) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
-            }
-            echo json_encode($arr);
-        }
-    }
-
-    public function deletecomplaint($id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            try {
-                $header = $this->input->request_headers();
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($image = $this->CommonModel->getimagebyID('image', 'complaint', array('id' => $id))) {
-                    if ($image[0]['image'] != " " || $image[0]['image'] != null) {
-                        $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
-                        if (file_exists($fileToDelete)) {
-                            unlink($fileToDelete);
-                        }
-                    }
-                }
-                if ($this->FrontofficeModel->common_delete($id, 'complaint')) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", "msg" => "Data deleted Successfully");
+                    $arr = array('Status' => "Success", 'data' => $dispatch, "msg" => "postal recive added successfully");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
@@ -1392,97 +989,305 @@ class Frontoffice extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
+    }
+    public function editpostalrecive()
+    {
+        $this->validateRequest('POST');
+        $params   =  $this->input->post();
+        $id = $params['id'];
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+                $this->getJwtData();
+                $dispatch = array(
+                    'reference_no' => $params['refernce'],
+                    'to_title' => $params['title'],
+                    'address' => $params['address'],
+                    'note' => $params['note'],
+                    'from_title' => $params['from_title'],
+                    'date' => $params['date'],
+                    'type' => 'receive',
+                    'image' => $params['image'],
+                );
+
+                if ($image = $this->CommonModel->getimagebyID('image', 'dispatch_receive', array('id' => $id))) {
+                    if ($image[0]['image'] != " " || $image[0]['image'] != null) {
+                        if ($params['image'] != $image[0]['image']) {
+                            $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                            if (file_exists($fileToDelete)) {
+                                unlink($fileToDelete);
+                            }
+                        }
+                    }
+                }
+                if ($this->FrontofficeModel->update_frontoffice('dispatch_receive', $dispatch, array('id' => $params['id']))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$dispatch], "msg" => "Postal receive data updated Successfully");
+                } else {
+                    http_response_code('400');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
+            }
+        }
+        echo json_encode($arr);
+    }
+    public function postalrecivetablelist()
+    {
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        $table = 'dispatch_receive';
+        $type = "receive";
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRowsofrecivedispatch($table, $branchID, $type);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                } else {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchdispatchrecivetable($table, $branchID, $offset, $perPage, $type)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
+        }
+        echo json_encode($arr);
+    }
+    //-----------------------------------------COMPLAINT-----------------------------------------------------//
+    public function addcomplaint()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['complain_type']) || empty($params['complain_by_name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+                $complaint = array(
+                    'complaint_type' => $params['complain_type'],
+                    'name' => $params['complain_by_name'],
+                    'contact' => $params['phone'],
+                    'date' => $params['date'],
+                    'description' => $params['description'],
+                    'action_taken' => $params['action_token'],
+                    'assigned' => $params['assigned'],
+                    'note' => $params['note'],
+                    'image' => $params['file'],
+                    'fk_branchID' => $branchID
+                );
+                if ($data = $this->FrontofficeModel->common_insert_frontoffice('complaint', $complaint)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "complaint type found");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
+            }
+        }
+        echo json_encode($arr);
+    }
+    public function editcomplaint()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $id             = $params['id'];
+        if (empty($params['complain_type']) || empty($params['complain_by_name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+                $this->getJwtData();
+                $complaint = array(
+                    'complaint_type' => $params['complain_type'],
+                    'name' => $params['complain_by_name'],
+                    'contact' => $params['phone'],
+                    'date' => $params['date'],
+                    'description' => $params['description'],
+                    'action_taken' => $params['action_token'],
+                    'assigned' => $params['assigned'],
+                    'note' => $params['note'],
+                    'image' => $params['file'],
+                );
+                if ($images = $this->CommonModel->getimagebyID('image', 'complaint', array('id' => $id))) {
+                    if ($images[0]['image'] != '') {
+                        if ($params['file'] != $images[0]['image']) {
+                            $fileToDelete = 'uploads/branch/frontoffice/' . $images[0]['image'];
+                            if (file_exists($fileToDelete)) {
+                                unlink($fileToDelete);
+                            }
+                        }
+                    }
+                }
+                if ($data = $this->FrontofficeModel->update_frontoffice('complaint', $complaint, array('id' => $id))) {
+                    $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "call log data updated Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
+            }
+        }
+        echo json_encode($arr);
+    }
+    public function complainttablelist()
+    {
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRows('complaint', $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                } else {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchcomplainttable($branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
+        }
+        echo json_encode($arr);
+    }
+    public function complaintShowdata()
+    {
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if ($data = $this->FrontofficeModel->frontofficeData('complaint', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
+    }
+
+    public function deletecomplaint($id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($image = $this->CommonModel->getimagebyID('image', 'complaint', array('id' => $id))) {
+                if ($image[0]['image'] != " " || $image[0]['image'] != null) {
+                    $fileToDelete = 'uploads/branch/frontoffice/' . $image[0]['image'];
+                    if (file_exists($fileToDelete)) {
+                        unlink($fileToDelete);
+                    }
+                }
+            }
+            if ($this->FrontofficeModel->common_delete($id, 'complaint')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
     }
     //-----------------------------------FRONT OFFICE SETUP--------------------------------------------//
 
     //_________________________________________SOURCE__________________________________________________//
     public function addsource()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $complaint = array(
-                        'source' => $params['name'],
-                        'description' => $params['description'],
-                        'fk_branchID' => $branchID
-                    );
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('source', $complaint)) {
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "source added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function editsource()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            $id = $params['id'];
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $complaint = array(
-                        'source' => $params['title'],
-                        'description' => $params['description'],
-                    );
-                    if ($this->FrontofficeModel->update_frontoffice('source', $complaint, array('id' => $id))) {
-                        $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "source updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function deletesource($id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->FrontofficeModel->common_delete($id, 'source')) {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                        "msg" => "Data deleted Successfully"
-                    );
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+                $complaint = array(
+                    'source' => $params['name'],
+                    'description' => $params['description'],
+                    'fk_branchID' => $branchID
+                );
+                if ($data = $this->FrontofficeModel->common_insert_frontoffice('source', $complaint)) {
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "source added Successfully");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
@@ -1491,187 +1296,188 @@ class Frontoffice extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
-
-    public function sourceShowdata()
+    public function editsource()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $id = $params['id'];
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+                $this->getJwtData();
+                $complaint = array(
+                    'source' => $params['title'],
+                    'description' => $params['description'],
+                );
+                if ($this->FrontofficeModel->update_frontoffice('source', $complaint, array('id' => $id))) {
+                    $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "source updated Successfully");
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('source', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
+    }
+    public function deletesource($id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->FrontofficeModel->common_delete($id, 'source')) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                    "msg" => "Data deleted Successfully"
+                );
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
+    }
+
+    public function sourceShowdata()
+    {
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if ($data = $this->FrontofficeModel->frontofficeData('source', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
     }
 
     public function sourcetablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRows('source', $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRows('source', $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchfrontofficetable('source', $branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchfrontofficetable('source', $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
     //____________________________________________COMPLAINT TYPE___________________________________________//
 
     public function addcomplaint_type()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-
-                    $complaint = array(
-                        'complaint_type' => $params['name'],
-                        'description' => $params['description'],
-                        'fk_branchID' => $branchID
-                    );
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('complaint_type', $complaint)) {
-                        http_response_code('200');
-                        $arr = array(
-                            'Status' => "Success",
-                            'data' => $data,
-                            "msg" => "coplaint type added Successfully"
-                        );
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function editcomplaint_type()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            $id = $params['id'];
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $complaint = array(
-                        'complaint_type' => $params['title'],
-                        'description' => $params['description'],
-                    );
-                    if ($data = $this->FrontofficeModel->update_frontoffice('complaint_type', $complaint, array('id' => $id))) {
-                        http_response_code('200');
-                        $arr = array(
-                            'Status' => "Success",
-                            'data' => [$complaint],
-                            "msg" => "complaint type updated Successfully"
-                        );
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-                echo json_encode($arr);
-            }
-        }
-    }
-    public function deletecomplaint_type($id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->FrontofficeModel->common_delete($id, 'complaint_type')) {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+
+                $complaint = array(
+                    'complaint_type' => $params['name'],
+                    'description' => $params['description'],
+                    'fk_branchID' => $branchID
+                );
+                if ($data = $this->FrontofficeModel->common_insert_frontoffice('complaint_type', $complaint)) {
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
                         'data' => $data,
-                        "msg" => "Data deleted Successfully"
+                        "msg" => "coplaint type added Successfully"
+                    );
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
+            }
+        }
+        echo json_encode($arr);
+    }
+    public function editcomplaint_type()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $id = $params['id'];
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+                $this->getJwtData();
+                $complaint = array(
+                    'complaint_type' => $params['title'],
+                    'description' => $params['description'],
+                );
+                if ($data = $this->FrontofficeModel->update_frontoffice('complaint_type', $complaint, array('id' => $id))) {
+                    http_response_code('200');
+                    $arr = array(
+                        'Status' => "Success",
+                        'data' => [$complaint],
+                        "msg" => "complaint type updated Successfully"
                     );
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
@@ -1684,657 +1490,565 @@ class Frontoffice extends MY_Controller
             echo json_encode($arr);
         }
     }
+    public function deletecomplaint_type($id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->FrontofficeModel->common_delete($id, 'complaint_type')) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                    "msg" => "Data deleted Successfully"
+                );
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
+    }
     public function complaint_typetablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRows('complaint_type', $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    echo json_encode($arr);
+                    return;
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRows('complaint_type', $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchfrontofficetable('complaint_type', $branchID, $offset, $perPage)) {
                         http_response_code('200');
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
-                        echo json_encode($arr);
-                        return;
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchfrontofficetable('complaint_type', $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function complaintTypeShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('complaint_type', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->frontofficeData('complaint_type', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function complainttypedropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->complaint_type($branchID)) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->complaint_type($branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
+                return;
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
     //________________________________________REFERENCE_______________________________________________//
 
     public function addreference()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $complaint = array(
-                        'reference' => $params['title'],
-                        'description' => $params['description'],
-                        'fk_branchID' => $branchID
-                    );
-                    if ($data = $this->CommonModel->data_insert('reference', $complaint)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "reference added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function editreference()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            $id = $params['id'];
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $complaint = array(
-                        'reference' => $params['title'],
-                        'description' => $params['description'],
-                    );
-                    if ($this->FrontofficeModel->update_frontoffice('reference', $complaint, array('id' => $id))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "reference updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function deletereference($id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->FrontofficeModel->common_delete($id, 'reference')) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                    $branchID = $jwtData['branchID'];
+                }
+                $complaint = array(
+                    'reference' => $params['title'],
+                    'description' => $params['description'],
+                    'fk_branchID' => $branchID
+                );
+                if ($data = $this->CommonModel->data_insert('reference', $complaint)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "reference added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
+    }
+    public function editreference()
+    {
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $id = $params['id'];
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+                $this->getJwtData();
+                $complaint = array(
+                    'reference' => $params['title'],
+                    'description' => $params['description'],
+                );
+                if ($this->FrontofficeModel->update_frontoffice('reference', $complaint, array('id' => $id))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$complaint], "msg" => "reference updated Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
+            }
+        }
+        echo json_encode($arr);
+    }
+    public function deletereference($id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->FrontofficeModel->common_delete($id, 'reference')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
     }
 
     public function referencetablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRows('reference', $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRows('reference', $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchfrontofficetable('reference', $branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array('Status' => "Success", 'data' => $data, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchfrontofficetable('reference', $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array('Status' => "Success", 'data' => $data, 'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows));
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function referenceShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('reference', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->frontofficeData('reference', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function referencedropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->referencedropdown($branchID)) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    http_response_code('400');
-                    $arr = array();
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->referencedropdown($branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
+                return;
+            } else {
+                http_response_code('400');
+                $arr = array();
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
     //______________________________________________VISITOR PURPOSE___________________________________________//
     public function addvisitors_purpose()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params = $this->input->post();
+        if (empty($params['name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params = $this->input->post();
-            $header = $this->input->request_headers();
-            if (empty($params['name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $complaint = array(
-                        'visitors_purpose' => $params['name'],
-                        'description' => $params['description'],
-                        'fk_branchID' => $branchID
-                    );
-                    if ($this->FrontofficeModel->common_insert_frontoffice('visitors_purpose', $complaint)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $complaint, "msg" => "visitors purpose added Successfully");
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+            try {
+                $jwtData = $this->getJwtData();
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
                 }
+                $complaint = array(
+                    'visitors_purpose' => $params['name'],
+                    'description' => $params['description'],
+                    'fk_branchID' => $branchID
+                );
+                if ($this->FrontofficeModel->common_insert_frontoffice('visitors_purpose', $complaint)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $complaint, "msg" => "visitors purpose added Successfully");
+                } else {
+                    http_response_code('400');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function editvisitors_purpose()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params   = $this->input->post();
+        $header = $this->input->request_headers();
+        $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
+        $id_raw = isset($params['id']) ? $params['id'] : 0;
+        $id = is_numeric($id_raw) ? intval($id_raw) : 0;
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params   = $this->input->post();
-            $header = $this->input->request_headers();
-            $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
-            $id_raw = isset($params['id']) ? $params['id'] : 0;
-            $id = is_numeric($id_raw) ? intval($id_raw) : 0;
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    if ($auth === '') {
-                        http_response_code('401');
-                        echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                        return;
-                    }
-                    $jwtData = $this->objOfJwt->DecodeToken($auth);
-                    $branchID = 0;
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
-                    } else {
-                        $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
-                    }
-                    if ($branchID <= 0 || $id <= 0) {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "invalid branch or id"));
-                        return;
-                    }
-                    $title = isset($params['title']) ? trim($params['title']) : '';
-                    if ($title === '') {
-                        http_response_code('400');
-                        echo json_encode(array("status" => false, "message" => "title required"));
-                        return;
-                    }
-                    if (strlen($title) > 255) {
-                        $title = substr($title, 0, 255);
-                    }
-                    $description = isset($params['description']) ? trim($params['description']) : '';
-                    if (strlen($description) > 2000) {
-                        $description = substr($description, 0, 2000);
-                    }
-                    $complaint = array(
-                        'visitors_purpose' => $title,
-                        'description' => $description,
-                    );
-                    if ($this->FrontofficeModel->common_update_frontoffice('visitors_purpose', $complaint, array('id' => $id, 'fk_branchID' => $branchID))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $complaint, "msg" => "visitors purpose updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
+            try {
+                if ($auth === '') {
                     http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                    echo json_encode(array("status" => false, "message" => "Authorization header missing"));
                     return;
                 }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function deletevisitors_purpose($id)
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->getJsonBody();
-            $header = $this->input->request_headers();
-            //$id = $params['id'];
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->FrontofficeModel->common_delete($id, 'visitors_purpose')) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                $jwtData = $this->objOfJwt->DecodeToken($auth);
+                $branchID = 0;
+                if ($jwtData['role'] == 'school') {
+                    $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                    $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+                }
+                if ($branchID <= 0 || $id <= 0) {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "invalid branch or id"));
+                    return;
+                }
+                $title = isset($params['title']) ? trim($params['title']) : '';
+                if ($title === '') {
+                    http_response_code('400');
+                    echo json_encode(array("status" => false, "message" => "title required"));
+                    return;
+                }
+                if (strlen($title) > 255) {
+                    $title = substr($title, 0, 255);
+                }
+                $description = isset($params['description']) ? trim($params['description']) : '';
+                if (strlen($description) > 2000) {
+                    $description = substr($description, 0, 2000);
+                }
+                $complaint = array(
+                    'visitors_purpose' => $title,
+                    'description' => $description,
+                );
+                if ($this->FrontofficeModel->common_update_frontoffice('visitors_purpose', $complaint, array('id' => $id, 'fk_branchID' => $branchID))) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $complaint, "msg" => "visitors purpose updated Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
+    }
+    public function deletevisitors_purpose($id)
+    {
+        $this->validateRequest('DELETE');
+        $params = $this->getJsonBody();
+        //$id = $params['id'];
+        try {
+            $jwtData = $this->getJwtData();
+            if ($data = $this->FrontofficeModel->common_delete($id, 'visitors_purpose')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
     }
     public function purposetablelist()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $staffID = '';
+                $branchID = $jwtData['ID'];
+            } else {
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRows('visitors_purpose', $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    echo json_encode($arr);
+                    return;
                 } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRows('visitors_purpose', $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->FrontofficeModel->fetchfrontofficetable('visitors_purpose', $branchID, $offset, $perPage)) {
                         http_response_code('200');
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
-                        echo json_encode($arr);
-                        return;
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->FrontofficeModel->fetchfrontofficetable('visitors_purpose', $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function visitorpurposeShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = $this->getJsonBody();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->frontofficeData('visitors_purpose', $params['id'], $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $staffID = '';
+                $branchID = $jwtData['ID'];
+            } else {
+                $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
             }
-            echo json_encode($arr);
+            if ($data = $this->FrontofficeModel->frontofficeData('visitors_purpose', $params['id'], $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function purposedropdown()
     {
-
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            if ($data = $this->FrontofficeModel->purposedropdown($branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
+                return;
+            } else {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
+    }
+    //__________________________________IF CARD___________________________________________________//
+    public function addid_card()
+    {
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        if (empty($params['name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->FrontofficeModel->purposedropdown($branchID)) {
+                $jwtData = $this->getJwtData();
+                $branchID = $jwtData['ID'];
+                $complaint = array(
+                    'id_name' => $params['name'],
+                    'description' => $params['description'],
+                    'fk_branchID' => $branchID
+                );
+                if ($data = $this->FrontofficeModel->common_insert_frontoffice('id_card', $complaint)) {
                     http_response_code('200');
-                    echo json_encode($data);
-                    return;
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Id card added Successfully");
                 } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-            echo json_encode($arr);
         }
-    }
-    //__________________________________IF CARD___________________________________________________//
-    public function addid_card()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->getJsonBody();
-            $header = $this->input->request_headers();
-            if (empty($params['name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $branchID = $jwtData['ID'];
-                    $complaint = array(
-                        'id_name' => $params['name'],
-                        'description' => $params['description'],
-                        'fk_branchID' => $branchID
-                    );
-                    if ($data = $this->FrontofficeModel->common_insert_frontoffice('id_card', $complaint)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "Id card added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
+        echo json_encode($arr);
     }
 
     public function editid_card()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        $id = $params['id'];
+        if (empty($params['name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $params = $this->getJsonBody();
-            $header = $this->input->request_headers();
-            $id = $params['id'];
-            if (empty($params['name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $complaint = array(
-                        'id_name' => $params['name'],
-                        'description' => $params['description'],
-                    );
-                    if ($data = $this->FrontofficeModel->update_frontoffice('id_card', $complaint, array('id' => $id))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "Id card updated Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
-            }
-            echo json_encode($arr);
-        }
-    }
-    public function deleteid_card()
-    {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->getJsonBody();
-            $header = $this->input->request_headers();
-            $id = $params['id'];
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->FrontofficeModel->common_delete($id, 'id_card')) {
+                $this->getJwtData();
+                $complaint = array(
+                    'id_name' => $params['name'],
+                    'description' => $params['description'],
+                );
+                if ($data = $this->FrontofficeModel->update_frontoffice('id_card', $complaint, array('id' => $id))) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Id card updated Successfully");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
@@ -2343,190 +2057,187 @@ class Frontoffice extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
+    }
+    public function deleteid_card()
+    {
+        $this->validateRequest('POST');
+        $params = $this->getJsonBody();
+        $id = $params['id'];
+        try {
+            $this->getJwtData();
+            if ($data = $this->FrontofficeModel->common_delete($id, 'id_card')) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
     }
 
     public function IDcarddropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params = $this->getJsonBody();
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['ID'];
-                if ($data = $this->FrontofficeModel->fetchalldropdown('id_card', $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data,);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['ID'];
+            if ($data = $this->FrontofficeModel->fetchalldropdown('id_card', $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data,);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function uploadfrontofficeDocument()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
+        $this->validateRequest('POST');
 
-            if ($_FILES['file']['name'] != '') {
-                if (!is_dir('uploads/branch/frontoffice/')) {
+        if ($_FILES['file']['name'] != '') {
+            if (!is_dir('uploads/branch/frontoffice/')) {
 
-                    mkdir('uploads/branch/frontoffice/', 0777, true);
-                }
-                $time = time();
-                $config['upload_path'] = 'uploads/branch/frontoffice/';
-                $config['file_name'] = $time . str_replace(' ', '_', $_FILES['file']['name']);
-                $uploadfile = $config['file_name'];
-                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg';
-                $config['image_library'] = 'gd2';
-                $config['overwrite'] = TRUE;
-                $config['encrypt_name'] = FALSE;
-                $config['remove_spaces'] = TRUE;
-                $this->load->library('upload', $config);
-
-                if (! is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
-                if (! $this->upload->do_upload('file')) {
-                    http_response_code('400');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "File upload failed");
-                    echo json_encode($arr);
-                    return;
-                } else {
-                    $this->upload->initialize($config);
-                    $source_image = realpath('uploads/branch/frontoffice/' . $uploadfile);
-                    $config['image_library']   = 'gd2';
-                    $config['source_image']    = $source_image;
-                    $config['create_thumb']    = TRUE;
-                    $config['maintain_ratio']  = FALSE;
-                    $config['new_image']       =    'uploads/branch/frontoffice/' . $time . str_replace(' ', '_', $_FILES['file']['name']);;
-                    $config['thumb_marker']    = '';
-                    //$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
-                }
-                $arr = array('Status' => "Success", 'data' => $uploadfile, "msg" => "photo added successfully");
-            } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                mkdir('uploads/branch/frontoffice/', 0777, true);
             }
-            echo json_encode($arr);
+            $time = time();
+            $config['upload_path'] = 'uploads/branch/frontoffice/';
+            $config['file_name'] = $time . str_replace(' ', '_', $_FILES['file']['name']);
+            $uploadfile = $config['file_name'];
+            $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg';
+            $config['image_library'] = 'gd2';
+            $config['overwrite'] = true;
+            $config['encrypt_name'] = false;
+            $config['remove_spaces'] = true;
+            $this->load->library('upload', $config);
+            if (! is_dir($config['upload_path'])){
+                die("THE UPLOAD DIRECTORY DOES NOT EXIST"); 
+            }
+            if (! $this->upload->do_upload('file')) {
+                http_response_code('400');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "File upload failed");
+                echo json_encode($arr);
+                return;
+            } else {
+                $this->upload->initialize($config);
+                $source_image = realpath('uploads/branch/frontoffice/' . $uploadfile);
+                $config['image_library']   = 'gd2';
+                $config['source_image']    = $source_image;
+                $config['create_thumb']    = true;
+                $config['maintain_ratio']  = false;
+                $config['new_image']       =    'uploads/branch/frontoffice/' . $time . str_replace(' ', '_', $_FILES['file']['name']);;
+                $config['thumb_marker']    = '';
+            }
+            $arr = array('Status' => "Success", 'data' => $uploadfile, "msg" => "photo added successfully");
+        } else {
+            $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
         }
+        echo json_encode($arr);
     }
 
     public function getfrontpagedata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $date = date('Y-m-d');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        $date = date('Y-m-d');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRowsoftable('enquiry', $branchID, $date);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    echo json_encode($arr);
+                    return;
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRowsoftable('enquiry', $branchID, $date);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    if ($data = $this->FrontofficeModel->currentdateEnquiry($branchID, $date)) {
                         http_response_code('200');
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
-                        echo json_encode($arr);
-                        return;
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        if ($data = $this->FrontofficeModel->currentdateEnquiry($branchID, $date)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 
     public function getfrontpagecallsdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $date = date('Y-m-d');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        $date = date('Y-m-d');
+        try {
+            $jwtData = $this->getJwtData();
+            if ($jwtData['role'] == 'school') {
+                $branchID = $jwtData['ID'];
+            } else {
+                $branchID = $jwtData['branchID'];
+            }
+            $totalRows = $this->FrontofficeModel->getTotalRowsoftable('general_calls', $branchID, $date);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    echo json_encode($arr);
+                    return;
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->FrontofficeModel->getTotalRowsoftable('general_calls', $branchID, $date);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    if ($data = $this->FrontofficeModel->currentdatecalls($branchID, $date)) {
                         http_response_code('200');
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
-                        echo json_encode($arr);
-                        return;
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        if ($data = $this->FrontofficeModel->currentdatecalls($branchID, $date)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+        echo json_encode($arr);
     }
 }
