@@ -1080,18 +1080,13 @@ class Academy extends MY_Controller
     }
     public function getClassSubjectdropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+        
+        $this->validateRequest('GET');
+        
             try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+               
+                $jwtData = $this->getJwtData();
+                $branchID = $jwtData['branchID'];
                 if ($subject_data = $this->AcademyModel->getClassSubjectdropdown($branchID)) {
                     http_response_code('200');
                     echo json_encode($subject_data);
@@ -1104,23 +1099,13 @@ class Academy extends MY_Controller
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
             }
-        }
     }
     public function SubjectExtracurricular()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+         $this->validateRequest('GET');
             try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $jwtData = $this->getJwtData();
+                $branchID = $jwtData['branchID'];
                 if ($subject_data = $this->AcademyModel->SubjectExtracurricular($branchID)) {
                     http_response_code('200');
                     echo json_encode($subject_data);
@@ -1133,7 +1118,6 @@ class Academy extends MY_Controller
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
             }
-        }
     }
 
     public function holidayList()
@@ -1141,8 +1125,9 @@ class Academy extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
+            $params = $this->getJsonBody();
+            $page = $params['page'];
+            $perPage = $params['per_page'];
             $branchID = $jwtData['branchID'];
             $totalRows = $this->CommonModel->fetch_all_table_RowCount('holidays', array('created_by' => $branchID));
             if ($totalRows > $perPage) {
@@ -1177,13 +1162,10 @@ class Academy extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $class_id   = $this->input->post('class_id');
-            $subjectsarr   = $this->input->post('subject');
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $params = $this->getJsonBody();
+            $class_id   = $params['class_id'];
+            $subjectsarr   = $params['subject'];
+            $branchID = $jwtData['branchID'];
             $status = false;
             if (!empty($subjectsarr)) {
                 foreach ($subjectsarr as $subject_id) {
@@ -1230,9 +1212,11 @@ class Academy extends MY_Controller
     {
         $this->validateRequest('GET');
         try {
+            $params = $this->getJsonBody();
+            $class_id = $params['class_id'];
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            $class_id = $this->input->get('class_id');
+            
             if ($subject_data = $this->AcademyModel->editSubjectsbyClass($branchID, $class_id)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $subject_data);
@@ -1253,7 +1237,8 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $active_session = $jwtData['active_session'];
-            $student_id = $this->input->get('id');
+            $params = $this->getJsonBody();
+            $student_id = $params['id'];
             $studentBasicDetails = $this->StudentModel->studentBasicDetails($student_id, $branchID);
             if ($subject_data = $this->AcademyModel->getstudentClasssubjectByStudentId($branchID, $student_id, $active_session)) {
                 http_response_code('200');
@@ -1275,7 +1260,8 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $active_session = $jwtData['active_session'];
-            $student_id = $this->input->get('id');
+            $params = $this->getJsonBody();
+            $student_id = $params['id'];
             $subject_ids = $this->AcademyModel->removeAssignStudentSubject($branchID, $student_id, $active_session);
             if ($arr = $this->AcademyModel->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id, $subject_ids, $active_session)) {
                 http_response_code('200');
@@ -1294,9 +1280,10 @@ class Academy extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $jwtData['ID'];
-            $subject = $this->input->post('subject');
-            $class_id = $this->input->post('class_id');
+            $branchID = $jwtData['branchID'];
+            $params = $this->getJsonBody();
+            $class_id = $params['class_id'];
+            $subject = $params['subject'];
             if ($this->AcademyModel->updateAssignSubject($branchID, $class_id, $subject)) {
                 $updatedSubjectData = $this->AcademyModel->editSubjectsbyClass($branchID, $class_id);
                 http_response_code('200');
@@ -1317,9 +1304,9 @@ class Academy extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $active_session = $jwtData['active_session'];
-            $student_id = $this->input->post('student_id');
-            $subject_ids = $this->input->post('subject');
-            $subjectUncheck = $this->input->post('subjectUncheck');
+            $params = $this->getJsonBody();
+            $student_id = $params['id'];
+            $subjectUncheck = $params['subjectUncheck'];
             $unassigned_subject = json_decode($subjectUncheck[0], true);
             if ($this->AcademyModel->updateUnassignedSubjectErp($student_id, $active_session, $unassigned_subject)) {
                 $arr = array('Status' => "Success");
