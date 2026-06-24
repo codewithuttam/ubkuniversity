@@ -54,7 +54,7 @@ class AcademyModel extends CI_Model
             return false;
         }
     }
-    public function categoryDropdown($branchID)
+    public function categoryDropdown(int $branchID)
     {
         $this->db->select('*');
         $this->db->from('categories');
@@ -64,7 +64,7 @@ class AcademyModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function categoryDropdownNew($branchID)
+    public function categoryDropdownNew(int $branchID)
     {
         $this->db->select('id as value, category as label');
         $this->db->from('categories');
@@ -74,7 +74,7 @@ class AcademyModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function fetchsubjectlist($branchID)
+    public function fetchsubjectlist(int $branchID)
     {
         $this->db->select('*');
         $this->db->from('class_subjects');
@@ -88,7 +88,7 @@ class AcademyModel extends CI_Model
             return false;
         }
     }
-    public function addsection($branchID, $sections_data)
+    public function addsection(int $branchID, $sections_data)
     {
         $this->db->select('id');
         $this->db->from('sections');
