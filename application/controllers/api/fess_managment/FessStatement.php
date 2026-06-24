@@ -1519,9 +1519,6 @@ class FessStatement extends MY_Controller
         try {
             $this->getJwtData();
             $payload = $this->getJsonBody();
-            if ($payload === array()) {
-                $payload = (array) $this->input->post();
-            }
             if (empty($payload['receipt_id'] || empty($payload['receipt_amount']) || $payload['receipt_amount'] == 0)) {
                 http_response_code('400');
                 echo json_encode(array('Status' => 'failed', 'message' => 'Receipt ID or Receipt Amount is required'));

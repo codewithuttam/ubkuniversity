@@ -1960,11 +1960,6 @@ class FeesCollectionModel extends CI_Model
           if ($receipt_id <= 0 || $receipt_amount < 0 || trim($receipt_date) === '') {
                return false;
           }
-
-          if ($due_amount > 0 && trim($next_payment_date) === '') {
-               return false;
-          }
-
           $receiptData = [
                'receipt_amount' => $receipt_amount,
                'receipt_date' => $receipt_date,
@@ -1975,47 +1970,43 @@ class FeesCollectionModel extends CI_Model
                $receiptData['next_due_date'] = $next_payment_date;
                $receiptData['payment_status'] = 'partially_paid';
           }
-
           $this->db->trans_begin();
-
+          $success = false;
           try {
-               $updatedReceipt = $this->db->update('fee_receipt', $receiptData, ['id' => $receipt_id]);
-               if (!$updatedReceipt) {
-                    $this->db->trans_rollback();
-                    return false;
-               }
+               $success = (bool) $this->db->update('fee_receipt', $receiptData, ['id' => $receipt_id]);
 
-               $transactionRow = $this->db
-                    ->select('fk_transaction_id')
-                    ->from('transaction_fee_collection')
-                    ->where('receipt_id', $receipt_id)
-                    ->limit(1)
-                    ->get()
-                    ->row_array();
+               if ($success) {
+                    $transactionRow = $this->db
+                         ->select('fk_transaction_id')
+                         ->from('transaction_fee_collection')
+                         ->where('receipt_id', $receipt_id)
+                         ->limit(1)
+                         ->get()
+                         ->row_array();
 
-               $transactionId = is_array($transactionRow) ? (int) ($transactionRow['fk_transaction_id'] ?? 0) : 0;
-               if ($transactionId > 0) {
-                    $updatedTransaction = $this->db->update(
-                         'transactions',
-                         ['transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date],
-                         ['id' => $transactionId]
-                    );
-                    if (!$updatedTransaction) {
-                         $this->db->trans_rollback();
-                         return false;
+                    $transactionId = is_array($transactionRow) ? (int) ($transactionRow['fk_transaction_id'] ?? 0) : 0;
+                    if ($transactionId > 0) {
+                         $success = (bool) $this->db->update(
+                              'transactions',
+                              ['transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date],
+                              ['id' => $transactionId]
+                         );
                     }
                }
 
-               if ($this->db->trans_status() === false) {
-                    $this->db->trans_rollback();
-                    return false;
+               if ($success) {
+                    $success = ($this->db->trans_status() !== false);
                }
 
-               $this->db->trans_commit();
-               return true;
+               if ($success) {
+                    $this->db->trans_commit();
+               } else {
+                    $this->db->trans_rollback();
+               }
           } catch (Throwable $throwable) {
                $this->db->trans_rollback();
-               return false;
+               $success = false;
           }
+          return $success;
      }
 }

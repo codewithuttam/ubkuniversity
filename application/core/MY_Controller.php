@@ -91,22 +91,53 @@ class MY_Controller extends CI_Controller
      */
     protected function getJsonBody(): array
     {
-        if (method_exists($this, 'getJsonInput')) {
-            $jsonInput = $this->getJsonInput();
-            if (is_array($jsonInput) && $jsonInput !== []) {
-                return $jsonInput;
-            }
-        }
-        $raw = $this->getRawRequestBody();
-        if (trim($raw) !== '') {
-            $decoded = json_decode($raw, true);
+        $data = $this->getJsonInputData();
 
-            if (is_array($decoded) && $decoded !== []) {
-                return $decoded;
-            }
+        if ($data === []) {
+            $data = $this->getDecodedRawBody();
         }
+
+        if ($data === []) {
+            $data = $this->getPostData();
+        }
+
+        if ($data === []) {
+            $data = $this->getGetData();
+        }
+
+        return $data;
+    }
+
+    protected function getJsonInputData(): array
+    {
+        if (!method_exists($this, 'getJsonInput')) {
+            return [];
+        }
+
+        $jsonInput = $this->getJsonInput();
+        return is_array($jsonInput) ? $jsonInput : [];
+    }
+
+    protected function getDecodedRawBody(): array
+    {
+        $raw = (string) $this->getRawRequestBody();
+        if ($raw === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    protected function getPostData(): array
+    {
         $postData = $this->input->post();
-
         return is_array($postData) ? $postData : [];
+    }
+
+    protected function getGetData(): array
+    {
+        $getData = $this->input->get();
+        return is_array($getData) ? $getData : [];
     }
 }

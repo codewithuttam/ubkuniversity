@@ -106,7 +106,7 @@ class Exam extends CI_Controller
             $header = $this->input->request_headers();
             $params   = json_decode(file_get_contents('php://input'), true);
             try {
-               $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($this->ExamModel->editExamSchedule($params)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => []);
@@ -535,35 +535,24 @@ class Exam extends CI_Controller
                 if ($data = $this->ExamModel->getexambyIDsubject($subjectID, $examID, $class_id)) {
                     if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
 
-                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
-                            $Assesment_type = $this->ExamModel->getExamAssesmenttype($Assesment[0]['assesment_id']);
-                            if ($Assesment_type) {
-                                $data[0]["assesment_type"] = $Assesment_type;
+                        if ($assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $assesment_type = $this->ExamModel->getExamAssesmenttype($assesment[0]['assesment_id']);
+                            if ($assesment_type) {
+                                $data[0]["assesment_type"] = $assesment_type;
                             }
-                            $data[0]["assesment"] = $Assesment;
+                            $data[0]["assesment"] = $assesment;
                         }
-                    } else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
-                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
-                            $Assesment_type = $this->ExamModel->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
-                            if ($Assesment_type) {
-                                $data[0]["assesment_type"] = $Assesment_type;
+                    } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise' || $data[0]['assessment_type'] == 'only_assessment') {
+                        if ($assesment = $this->ExamModel->getExamAssesment($examID)) {
+                            $assesment_type = $this->ExamModel->getsubjectAssesmenttype($assesment[0]['assesment_id'], $subjectID);
+                            if ($assesment_type) {
+                                $data[0]["assesment_type"] = $assesment_type;
                             }
-                            $data[0]["assesment"] = $Assesment;
-                        }
-                    } else if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'only_assessment') {
-                        if ($Assesment = $this->ExamModel->getExamAssesment($examID)) {
-                            $Assesment_type = $this->ExamModel->getsubjectAssesmenttype($Assesment[0]['assesment_id'], $subjectID);
-                            if ($Assesment_type) {
-                                $data[0]["assesment_type"] = $Assesment_type;
-                            }
-                            $data[0]["assesment"] = $Assesment;
+                            $data[0]["assesment"] = $assesment;
                         }
                     } else {
                         $data[0]["assesment"] = null;
                     }
-
-
-
                     $template_details = $this->ExamModel->templeteDetails_branch($class_id);
                     $data[0]["template_details"] = $template_details;
 
@@ -577,16 +566,13 @@ class Exam extends CI_Controller
                             }
                         }
                     }
-                    if ($studentdata = $this->ExamModel->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID,$session_id)) {
+                    if ($studentdata = $this->ExamModel->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID, $session_id)) {
 
                         foreach ($studentdata as $key => $val) {
                             if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
                                 $practical_marks = $this->ExamModel->getpractical_marks($val['exam_type_marks_id']);
                                 $studentdata[$key]['assement_marks'] = $practical_marks;
-                            } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise') {
-                                $subject_assessment_marks = $this->ExamModel->getsubject_assessment_marks($val['exam_type_marks_id']);
-                                $studentdata[$key]['assement_marks'] = $subject_assessment_marks;
-                            } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'only_assessment') {
+                            } elseif ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'subject_wise' || $data[0]['assessment_type'] == 'only_assessment') {
                                 $subject_assessment_marks = $this->ExamModel->getsubject_assessment_marks($val['exam_type_marks_id']);
                                 $studentdata[$key]['assement_marks'] = $subject_assessment_marks;
                             } else {
@@ -746,7 +732,7 @@ class Exam extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $studentdata = $this->ExamModel->getstudentlistCoscholastic($branchID, $section_id, $class_id,$session_id);
+                $studentdata = $this->ExamModel->getstudentlistCoscholastic($branchID, $section_id, $class_id, $session_id);
                 foreach ($studentdata as $key => $student) {
                     $marks = $this->ExamModel->getCoscholasticMarks($branchID, $section_id, $class_id, $student['id'], $examID);
                     $studentdata[$key]['marks_data'] = $marks;
