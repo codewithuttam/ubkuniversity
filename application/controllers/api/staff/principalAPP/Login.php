@@ -20,8 +20,7 @@ class Login extends MY_Controller
     }
     public function index()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         $phone = isset($params['phone']) ? trim($params['phone']) : '';
         $password = isset($params['password']) ? $params['password'] : '';
         $sub_domain = isset($params['schoolCode']) ? trim($params['schoolCode']) : '';

@@ -41,8 +41,7 @@ class StaffLeave extends MY_Controller
 
     public function staffleavetypelist()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $staffID = $jwtData['ID'];

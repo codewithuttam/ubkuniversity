@@ -193,8 +193,7 @@ class Homework extends MY_Controller
 
     public function addHomework()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         $header = $this->input->request_headers();
         if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
             $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -237,8 +236,7 @@ class Homework extends MY_Controller
     }
     public function updateHomework()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
             $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {

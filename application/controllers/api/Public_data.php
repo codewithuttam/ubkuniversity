@@ -56,8 +56,7 @@ class Public_data extends MY_Controller
 
     public function addenquiry()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params)) {
             $params = $this->input->post();
         }

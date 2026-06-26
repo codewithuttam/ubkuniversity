@@ -1,6 +1,10 @@
 <?php
 defined('BASEPATH') || exit('No direct script access allowed');
 
+/**
+ * @property CI_Form_validation $form_validation
+ * @property CI_DB_query_builder|CI_DB_driver $db
+ */
 class MY_Controller extends CI_Controller
 {
     public $objOfJwt;
@@ -9,15 +13,51 @@ class MY_Controller extends CI_Controller
     public function __construct()
     {
         parent::__construct();
+        $this->load->helper('security');
         require_once APPPATH . '/libraries/CreatorJwt.php';
         $this->objOfJwt = new CreatorJwt();
     }
 
-    protected function validateRequest(string $method): void
+    /**
+     * Validates the HTTP request method, reads request data using getJsonBody(),
+     * sanitizes it recursively via xssClean(), and returns the sanitized array.
+     *
+     * Backward compatible: existing controllers that ignore the return value will
+     * continue to work (they still get method validation and standard responses).
+     *
+     * @param string $method
+     * @return array<string, mixed>
+     */
+    protected function validateRequest(string $method): array
     {
         if ($this->input->server('REQUEST_METHOD') != $method) {
             $this->response(400, BAD_REQUEST);
         }
+        return $this->getJsonBody();
+    }
+
+    /**
+     * Recursively sanitizes strings and nested arrays using CodeIgniter's xss_clean().
+     * Non-string scalars (int, float, bool) and null are returned as-is.
+     *
+     * @param mixed $data
+     * @return mixed
+     */
+    protected function xssClean($data)
+    {
+        $cleaned = $data;
+
+        if (is_array($data)) {
+            $result = [];
+            foreach ($data as $key => $value) {
+                $result[$key] = $this->xssClean($value);
+            }
+            $cleaned = $result;
+        } elseif (is_string($data)) {
+            $cleaned = function_exists('xss_clean') ? xss_clean($data) : $data;
+        }
+
+        return $cleaned;
     }
 
     protected function getJwtData()
@@ -115,7 +155,9 @@ class MY_Controller extends CI_Controller
         }
 
         $jsonInput = $this->getJsonInput();
-        return is_array($jsonInput) ? $jsonInput : [];
+        $data = is_array($jsonInput) ? $jsonInput : [];
+        $cleaned = $this->xssClean($data);
+        return is_array($cleaned) ? $cleaned : [];
     }
 
     protected function getDecodedRawBody(): array
@@ -126,18 +168,20 @@ class MY_Controller extends CI_Controller
         }
 
         $decoded = json_decode($raw, true);
-        return is_array($decoded) ? $decoded : [];
+        $data = is_array($decoded) ? $decoded : [];
+        $cleaned = $this->xssClean($data);
+        return is_array($cleaned) ? $cleaned : [];
     }
 
     protected function getPostData(): array
     {
-        $postData = $this->input->post();
+        $postData = $this->input->post(null, true);
         return is_array($postData) ? $postData : [];
     }
 
     protected function getGetData(): array
     {
-        $getData = $this->input->get();
+        $getData = $this->input->get(null, true);
         return is_array($getData) ? $getData : [];
     }
 }

@@ -252,8 +252,7 @@ class Frontoffice extends MY_Controller
 
     public function admissionenqueryShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -275,13 +274,11 @@ class Frontoffice extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function delete_enquiry($id)
+    public function delete_enquiry(int $id)
     {
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
-            $params = $this->getJsonBody();
-            //$id = $params['id'];
             if ($this->FrontofficeModel->common_delete($id, 'enquiry')) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", "msg" => "Data deleted Successfully");
@@ -446,8 +443,7 @@ class Frontoffice extends MY_Controller
 
     public function visitorbookShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -610,8 +606,7 @@ class Frontoffice extends MY_Controller
 
     public function generalcallsShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -840,8 +835,7 @@ class Frontoffice extends MY_Controller
 
     public function postaldispatchreceiveShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -1215,8 +1209,7 @@ class Frontoffice extends MY_Controller
     }
     public function complaintShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -1351,8 +1344,7 @@ class Frontoffice extends MY_Controller
 
     public function sourceShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -1562,8 +1554,7 @@ class Frontoffice extends MY_Controller
 
     public function complaintTypeShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -1735,8 +1726,7 @@ class Frontoffice extends MY_Controller
 
     public function referenceShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -1881,8 +1871,7 @@ class Frontoffice extends MY_Controller
     }
     public function deletevisitors_purpose($id)
     {
-        $this->validateRequest('DELETE');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('DELETE');
         //$id = $params['id'];
         try {
             $jwtData = $this->getJwtData();
@@ -1951,8 +1940,7 @@ class Frontoffice extends MY_Controller
 
     public function visitorpurposeShowdata()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -2004,8 +1992,7 @@ class Frontoffice extends MY_Controller
     //__________________________________IF CARD___________________________________________________//
     public function addid_card()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -2034,8 +2021,7 @@ class Frontoffice extends MY_Controller
 
     public function editid_card()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         $id = $params['id'];
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -2062,8 +2048,7 @@ class Frontoffice extends MY_Controller
     }
     public function deleteid_card()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         $id = $params['id'];
         try {
             $this->getJwtData();

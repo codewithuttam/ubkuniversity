@@ -63,12 +63,10 @@ class Ledger extends MY_Controller
     // POST /api/accounts/ledger/save
     public function save()
     {
-        $this->validateRequest('POST');
         try {
             $jwtData = $this->requireJwtData();
             $branch_id = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
-            $payload = $this->getJsonBody();
-            if (empty($payload)) $payload = (array)$this->input->post();
+            $payload = $this->validateRequest('POST');
 
             $this->form_validation->set_data($payload);
             $this->form_validation->set_rules('group_id', 'Group', 'required');

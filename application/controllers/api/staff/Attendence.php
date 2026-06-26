@@ -107,8 +107,7 @@ class Attendence extends MY_Controller
 
     public function addattendencetoStaffbyBranch()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {

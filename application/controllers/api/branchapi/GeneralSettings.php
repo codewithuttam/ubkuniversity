@@ -22,8 +22,7 @@ class GeneralSettings extends MY_Controller
 	public function addfeesreceipt()
 	{
 		
-		$this->validateRequest('POST');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
 			$branchID = $jwtData['ID'];
@@ -216,8 +215,7 @@ class GeneralSettings extends MY_Controller
 	}
 	public function addFeesInfo()
 	{
-		$this->validateRequest('POST');
-		$postData = $this->getJsonBody();
+		$postData = $this->validateRequest('POST');
 		$params = $postData['arg'];
 		if (empty($params['Bussiness_name']) || empty($params['receipt_prefix']) || empty($params['Bussiness_address']) || empty($params['recipt_start_number']) || empty($params['offical_number'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -577,8 +575,7 @@ class GeneralSettings extends MY_Controller
 	}
 	public function deletesession($id)
 	{
-		$this->validateRequest('DELETE');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('DELETE');
 		try {
 			$jwtData = $this->getJwtData();
 			if ($data = $this->CommonModel->data_remove('academy_years', array("id" => $id))) {
@@ -693,8 +690,7 @@ class GeneralSettings extends MY_Controller
 	//----------------------------------------SMS ALERT SETTING----------------------------------------//
 	public function addWhatsappAlertSetting()
 	{
-		$this->validateRequest('POST');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('POST');
 		if (empty($params['title'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -729,8 +725,7 @@ class GeneralSettings extends MY_Controller
 
 	public function addsmsdetails()
 	{
-		$this->validateRequest('POST');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('POST');
 		if (empty($params['title'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -797,8 +792,7 @@ class GeneralSettings extends MY_Controller
 
 	public function addsmsalertsetting()
 	{
-		$this->validateRequest('POST');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('POST');
 		if (empty($params['fees']) || empty($params['notice']) || empty($params['promotion'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -1234,8 +1228,7 @@ class GeneralSettings extends MY_Controller
 
 	public function about_us()
 	{
-		$this->validateRequest('POST');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
 			if ($jwtData['role'] == 'school') {
@@ -1264,8 +1257,7 @@ class GeneralSettings extends MY_Controller
 	}
 	public function terms()
 	{
-		$this->validateRequest('POST');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
 			if ($jwtData['role'] == 'school') {
@@ -1294,8 +1286,7 @@ class GeneralSettings extends MY_Controller
 	}
 	public function privacy()
 	{
-		$this->validateRequest('POST');
-		$params = $this->getJsonBody();
+		$params = $this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
 			if ($jwtData['role'] == 'school') {

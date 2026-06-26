@@ -28,8 +28,7 @@ class Branch extends MY_Controller
 
     public function BranchLogin()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params)) {
             $params = $this->input->post();
         }
@@ -70,8 +69,7 @@ class Branch extends MY_Controller
     }
     public function staffLogin()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params)) {
             $params = $this->input->post();
         }

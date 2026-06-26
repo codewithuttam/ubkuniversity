@@ -343,8 +343,7 @@ class Category extends MY_Controller
 
     public function editunit()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         $id = $params['id'];
         try {
             $this->getJwtData();

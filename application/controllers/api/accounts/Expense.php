@@ -74,8 +74,9 @@ class Expense extends MY_Controller
         $this->form_validation->set_rules('ledger_id', 'Expense Ledger', 'required');
         $this->form_validation->set_rules('payment_ledger_id', 'Payment Ledger', 'required');
         $this->form_validation->set_rules('amount', 'Amount', 'required|numeric');
+        $this->form_validation->set_rules('narration', 'Narration', 'required|xss_clean|max_length[255]');
 
-        if ($this->form_validation->run() == FALSE) {
+        if ($this->form_validation->run() == false) {
             $this->response(400, validation_errors());
         }
 
@@ -144,7 +145,7 @@ class Expense extends MY_Controller
 
             $this->db->trans_complete();
 
-            if ($this->db->trans_status() === FALSE) {
+            if ($this->db->trans_status() === false) {
                 throw new Exception("Transaction failed");
             }
 

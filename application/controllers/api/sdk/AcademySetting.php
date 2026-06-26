@@ -12,8 +12,7 @@ class AcademySetting extends MY_Controller
     }
     public function addsections()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params['section'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -145,8 +144,7 @@ class AcademySetting extends MY_Controller
     }
     public function addclasses()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -209,8 +207,7 @@ class AcademySetting extends MY_Controller
     public function addsession()
     {
 
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -241,8 +238,7 @@ class AcademySetting extends MY_Controller
     }
     public function editsession()
 	{
-        $this->validateRequest('POST');
-			$params   = $this->getJsonBody();
+			$params = $this->validateRequest('POST');
 			if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
@@ -298,8 +294,7 @@ class AcademySetting extends MY_Controller
     public function setsession()
     {
 
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         if (empty($params['session_id'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -328,8 +323,7 @@ class AcademySetting extends MY_Controller
     }
     public function editclass()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
            $jwtData = $this->getJwtData();
            $branchID = $jwtData['branchID'];

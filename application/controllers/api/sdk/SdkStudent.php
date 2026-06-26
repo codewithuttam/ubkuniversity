@@ -15,15 +15,8 @@ class SdkStudent extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == "school") {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
             $payload = $this->getJsonBody();
-            if ($payload === array()) {
-                $payload = (array) $this->input->post();
-            }
             $id = $payload['id'] ?? null;
             $gender = $payload['gender'];
             if($gender=='M'){
@@ -54,12 +47,7 @@ class SdkStudent extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
-
+            $branchID = $jwtData['branchID'];
             $payload = $this->getJsonBody();
             if ($payload === array()) {
                 $payload = (array) $this->input->post();
@@ -103,16 +91,12 @@ class SdkStudent extends MY_Controller
             $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Information Updated with Class and Section");
             echo json_encode($arr);
             return;
-
-
-
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
         }
     }
-
     public function studentBulkAdd()
     {
         $this->validateRequest('POST');

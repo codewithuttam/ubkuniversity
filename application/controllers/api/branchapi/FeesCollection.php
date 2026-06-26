@@ -93,14 +93,11 @@ class FeesCollection extends MY_Controller
     public function feesTypeShowdata()
     {
         $this->validateRequest('GET');
-        $id   = $this->input->get('id');
+        $id   = $this->input->get('id', true);
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
+            
             if ($data = $this->CommonModel->showalldata('feetype', $id, $branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data);
@@ -224,8 +221,7 @@ class FeesCollection extends MY_Controller
 
     public function feestypeDuration()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $this->getJwtData();
             if ($data = $this->FeesCollectionModel->durationdata($params['id'])) {

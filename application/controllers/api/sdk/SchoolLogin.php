@@ -13,11 +13,7 @@ class SchoolLogin extends MY_Controller
 
     public function index()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
-        if (empty($params)) {
-            $params = $this->input->post();
-        }
+        $params = $this->validateRequest('POST');
         $email = isset($params['email']) ? trim($params['email']) : '';
         $password = isset($params['password']) ? $params['password'] : '';
 
@@ -56,8 +52,7 @@ class SchoolLogin extends MY_Controller
 
     public function refreshToken()
     {
-        $this->validateRequest('POST');
-        $payload = $this->getJsonBody();
+        $payload = $this->validateRequest('POST');
             if ($payload === array()) {
                 $payload = (array) $this->input->post();
             }

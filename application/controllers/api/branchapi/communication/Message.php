@@ -47,7 +47,7 @@ class Message extends CI_Controller
                 }
                 if ($params !== null) {
                     if (empty($params['message'])) {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
                     } else {
                         $status = false;
                         $message = $params['message'];

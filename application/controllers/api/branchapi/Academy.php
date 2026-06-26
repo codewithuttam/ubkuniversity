@@ -2103,8 +2103,7 @@ class Academy extends MY_Controller
 
     public function addcoscholastic_category()
     {
-        $this->validateRequest('POST');
-        $params = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         $title = $params['title'];
         if (empty($title)) {
             $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);

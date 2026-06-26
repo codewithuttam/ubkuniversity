@@ -37,13 +37,12 @@ class PrincipalDashboard extends MY_Controller
             $data['staff_present'] = $this->DashboardModel->teacherAttendanceCount($branchID);
             http_response_code('200');
             $arr = array('Status' => "Success", 'data' => $data);
+            echo json_encode($arr);
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
         }
-        echo json_encode($arr);
-        return;
     }
 
     public function incomeVSexpenseBarChartforBranch()
@@ -131,8 +130,7 @@ class PrincipalDashboard extends MY_Controller
     }
     public function approve_product()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
+        $params = $this->validateRequest('POST');
         try {
             $this->getJwtData();
             if ($this->StoreModel->approve_product($params)) {
@@ -141,12 +139,11 @@ class PrincipalDashboard extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'msg' => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
         }
-        echo json_encode($arr);
-        return;
     }
 }
