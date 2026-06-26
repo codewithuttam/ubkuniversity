@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class StoreReport extends CI_Controller
+class StoreReport extends MY_Controller
 {
     public function __construct()
     {

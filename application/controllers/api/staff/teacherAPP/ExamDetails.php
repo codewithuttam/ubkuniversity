@@ -37,9 +37,7 @@ class ExamDetails extends MY_Controller
             echo json_encode($options);
             exit;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
     /* -------- Teacher App  bp  ------------*/
@@ -275,9 +273,7 @@ class ExamDetails extends MY_Controller
             echo json_encode($arr);
             exit;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
     public function addexamMarksV2()
@@ -335,9 +331,7 @@ class ExamDetails extends MY_Controller
             echo json_encode($arr);
             exit;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
     public function getSubjectsaccordingtoExam()
@@ -366,9 +360,7 @@ class ExamDetails extends MY_Controller
                 $arr = [];
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -397,9 +389,7 @@ class ExamDetails extends MY_Controller
                 $arr = [];
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -418,9 +408,7 @@ class ExamDetails extends MY_Controller
             echo json_encode($arr);
             exit;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
     public function getstudentlistforCoscholastic()
@@ -474,9 +462,7 @@ class ExamDetails extends MY_Controller
                 $arr = array();
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -506,9 +492,7 @@ class ExamDetails extends MY_Controller
                 exit;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
 
@@ -533,9 +517,7 @@ class ExamDetails extends MY_Controller
             echo json_encode($arr);
             exit;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
     public function getstudentListRemarks()

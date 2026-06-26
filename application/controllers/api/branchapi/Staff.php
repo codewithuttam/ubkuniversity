@@ -84,9 +84,7 @@ class Staff extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -574,9 +572,7 @@ class Staff extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -709,9 +705,7 @@ class Staff extends MY_Controller
                 echo json_encode($arr);
                 return;
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -741,9 +735,7 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
         }
         echo json_encode($arr);
@@ -775,9 +767,7 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -811,9 +801,7 @@ class Staff extends MY_Controller
                     return;
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             //echo json_encode($arr);
         }
@@ -847,9 +835,7 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'allowances' => $allowances, 'dedection' => $dedection);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -946,9 +932,7 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "please choose a file");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -964,15 +948,8 @@ class Staff extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 if ($data = $this->StaffModel->getLastStaffEMPnumber($branchID)) {
-                    // print_r($data);return;
                     $newEMPnumber = $data['employee_id'] + 1;
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $newEMPnumber);
@@ -980,9 +957,7 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
         }
         echo json_encode($arr);
@@ -1013,9 +988,7 @@ class Staff extends MY_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1045,9 +1018,7 @@ class Staff extends MY_Controller
                 
                 
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1070,9 +1041,7 @@ class Staff extends MY_Controller
                 }
                 
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

@@ -60,9 +60,7 @@ class Assesment extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -108,9 +106,7 @@ class Assesment extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -177,9 +173,7 @@ class Assesment extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -218,9 +212,7 @@ class Assesment extends MY_Controller
                 echo json_encode($arr);
                 exit;
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -266,9 +258,7 @@ class Assesment extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -301,9 +291,7 @@ class Assesment extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -331,9 +319,7 @@ class Assesment extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -357,9 +343,7 @@ class Assesment extends MY_Controller
                 http_response_code('200');
                 echo json_encode($data);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
         }
     }

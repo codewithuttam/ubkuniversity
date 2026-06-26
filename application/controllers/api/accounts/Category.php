@@ -45,9 +45,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -73,9 +71,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -93,9 +89,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -156,9 +150,7 @@ class Category extends MY_Controller
             $arr = withpagination('storecategory', array("fk_branchID" => $branchID), $page, $perPage);
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -188,13 +180,10 @@ class Category extends MY_Controller
                 http_response_code('500');
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function editsubcategory()
@@ -222,9 +211,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -242,9 +229,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function fetchallsubcategory()
@@ -264,9 +249,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function fetchsubcategorybyid()
@@ -287,9 +270,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -304,9 +285,7 @@ class Category extends MY_Controller
             $arr = withpagination('storesubcategory', array("fk_branchID" => $branchID), $page, $perPage);
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -335,9 +314,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -363,9 +340,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -380,12 +355,10 @@ class Category extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function unitDropdown()
@@ -404,9 +377,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function fetchunitbyid()
@@ -424,9 +395,7 @@ class Category extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 

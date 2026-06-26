@@ -97,9 +97,7 @@ class Mark extends MY_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -110,7 +108,6 @@ class Mark extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -192,9 +189,7 @@ class Mark extends MY_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -203,8 +198,7 @@ class Mark extends MY_Controller
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
+            $this->response(400, BAD_REQUEST);
         } else {
 
             $class_id = $this->input->get('class_id');
@@ -226,9 +220,7 @@ class Mark extends MY_Controller
                     $class = $this->ExamModel->getclass($class_id);
                     $section = $this->ExamModel->getsection($section_id);
                     if ($data = $this->ExamModel->getstudentMarklistBulk($branchID, $exam, $studentID, $totalmarks)) {
-
                         $data = array_map(function ($student) use ($totalmarks, $class, $section, $exam, $studentID) {
-
                             if (is_numeric($student['total_marks']) && is_numeric($totalmarks) && $totalmarks != 0) {
                                 $percentage = ($student['total_marks'] / $totalmarks) * 100;
                                 $student['percentage'] = number_format($percentage, 2);
@@ -266,9 +258,7 @@ class Mark extends MY_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -325,9 +315,7 @@ class Mark extends MY_Controller
                 );
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -338,7 +326,6 @@ class Mark extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -363,12 +350,10 @@ class Mark extends MY_Controller
                 } else {
                     $arr = [];
                 }
+                echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
     public function getExamSubject()
@@ -376,7 +361,6 @@ class Mark extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -395,8 +379,7 @@ class Mark extends MY_Controller
                 }
             } catch (Exception $e) {
                 http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -528,9 +511,7 @@ class Mark extends MY_Controller
                 );
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -563,12 +544,10 @@ class Mark extends MY_Controller
                 $previousExam = $this->getstudentExammarks($branchID, $studentID, $getpreviousExam[0]['exam_id'], $session_id);
             }
             /*----------------GET Previous Exam Detials --------------------*/
+            echo json_encode(array('Status' => "Success", 'data' => $data, 'previousExam' => $previousExam, 'exam_type' => $exam_type_id));
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
-        };
-        echo json_encode(array('Status' => "Success", 'data' => $data, 'previousExam' => $previousExam, 'exam_type' => $exam_type_id));
+            $this->response(401, $e->getMessage());
+        }
     }
     public function getmarkssheetDetailsV2()
     {
@@ -607,9 +586,7 @@ class Mark extends MY_Controller
 
                 /*----------------GET Previous Exam Detials --------------------*/
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             // print_r($arr);exit;
 
@@ -700,7 +677,7 @@ class Mark extends MY_Controller
                         $student_marks = $this->ExamModel->getexamStudentMarks($branchID, $exam, $examSchedule['classes_id'], $examSchedule['subjects_id'], $examSchedule['fk_section_id'], $studentID);
                         $schedule[$key]['theroy_attendance'] = @$student_marks[0]['status'];
                         $schedule[$key]['practical_attendance'] = @$student_marks[0]['practical_attendance'];
-                        if (count($student_marks) > 0) {
+                        if (!empty($student_marks)) {
                             if ($practical_marks = $this->ExamModel->getExamAssesmentmarks($student_marks[0]['id'], $student_marks[0]['fk_assement_type_id'])) {
                                 $schedule[$key]['assement_marks'] = $practical_marks;
                                 $total_assessment_marks = 0;

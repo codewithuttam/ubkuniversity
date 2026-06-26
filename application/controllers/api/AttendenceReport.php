@@ -108,9 +108,7 @@ class AttendenceReport extends MY_Controller
             echo json_encode($arr);
             exit;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+             $this->response(401, $e->getMessage());
         }
     }
 
@@ -157,9 +155,7 @@ class AttendenceReport extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+             $this->response(401, $e->getMessage());
         }
     }
 

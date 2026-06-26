@@ -50,11 +50,7 @@ class Attendence extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['ID'];
             $attendance_date = $this->input->get('attendance_date');
             $employees = [];
             $office_shifts = [];
@@ -125,13 +121,8 @@ class Attendence extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $staffID = '';
-                $branchID = $jwtData['ID'];
-            } else {
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-            }
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
             $month = $this->input->get('month');
             $year = $this->input->get('year');
             $staffID = $this->input->get('id');

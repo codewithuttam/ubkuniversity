@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Warehouse extends CI_Controller
+class Warehouse extends MY_Controller
 {
     public function __construct()
     {
@@ -98,9 +98,7 @@ class Warehouse extends CI_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

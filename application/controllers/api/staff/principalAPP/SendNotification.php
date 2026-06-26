@@ -119,9 +119,7 @@ class SendNotification extends MY_Controller
                 $arr = array('Status' => "failed", 'msg' => 'Try To unauthorized Access');
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -163,12 +161,11 @@ class SendNotification extends MY_Controller
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
+                 echo json_encode($arr);
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            exit;
+           $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
+       
     }
 }

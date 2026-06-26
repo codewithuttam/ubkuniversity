@@ -47,10 +47,8 @@ class GeneralSettings extends MY_Controller
 				echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN));die;
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
-		};
+		 $this->response(401, $e->getMessage());
+		}
 		
 	}
 
@@ -67,9 +65,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -310,9 +306,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Success", 'data' => [], 'manage_fine' => []);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 
 		echo json_encode($arr);
@@ -330,9 +324,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -363,9 +355,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -406,9 +396,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array();
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -428,9 +416,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array();
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -450,9 +436,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array();
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -585,9 +569,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -609,9 +591,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -681,9 +661,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -783,9 +761,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -840,9 +816,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -863,9 +837,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -896,9 +868,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "please try again.");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -917,9 +887,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1030,9 +998,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1049,9 +1015,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1074,9 +1038,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array();
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1180,9 +1142,7 @@ class GeneralSettings extends MY_Controller
 				}
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1219,9 +1179,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1249,9 +1207,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1278,9 +1234,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1307,9 +1261,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1333,9 +1285,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1365,9 +1315,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => []);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1398,9 +1346,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => []);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1440,9 +1386,7 @@ class GeneralSettings extends MY_Controller
 				}
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1472,9 +1416,7 @@ class GeneralSettings extends MY_Controller
 				);
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1499,9 +1441,7 @@ class GeneralSettings extends MY_Controller
 				'Dedection' => $Dedection,
 			);
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1589,9 +1529,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 	}
 	public function getmarkssheetTemplate()
@@ -1616,9 +1554,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 	}
 	public function assign_templete()
@@ -1639,9 +1575,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 	}
 	public function getassign_templete()
@@ -1663,9 +1597,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 	}
 	public function gettemplateDetailsByClassId()
@@ -1690,9 +1622,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 	}
 	public function deleteTemplate($id)
@@ -1707,9 +1637,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1723,9 +1651,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed",  "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-			http_response_code('401');
-			echo json_encode(array("status" => false, "message" => $e->getMessage()));
-			return;
+		 $this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}

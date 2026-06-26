@@ -384,10 +384,9 @@ class Academy extends MY_Controller
             $params = $this->getJsonBody();
             $page = $params['page'];
             $perPage = $params['per_page'];
-            $all = $params['all'];
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            if (isset($all) && $all == 'YES') {
+            if (isset($params['all']) && $params['all'] == 'YES') {
                 if ($data = $this->CommonModel->fetchfrontofficeAllDdata('sections', $branchID)) {
                     http_response_code('200');
                     $arr = array(

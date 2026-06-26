@@ -36,9 +36,7 @@ class TeacherbasicDetails extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+           $this->response(401, $e->getMessage());
         }
     }
 
@@ -59,9 +57,7 @@ class TeacherbasicDetails extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+           $this->response(401, $e->getMessage());
         }
     }
 
@@ -116,9 +112,7 @@ class TeacherbasicDetails extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+           $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }

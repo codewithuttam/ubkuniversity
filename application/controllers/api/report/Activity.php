@@ -26,8 +26,6 @@ class Activity extends MY_Controller
             $duration = $this->input->get("duration");
             $arr = withpagination('activity_logs',[], $page, $perPage);
             echo json_encode($arr);
-            
-            // $this->response(200, 'SUCCESS', $arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }

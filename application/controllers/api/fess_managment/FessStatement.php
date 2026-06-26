@@ -71,9 +71,7 @@ class FessStatement extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function searchfeesByClassBatchDueDate()
@@ -154,9 +152,7 @@ class FessStatement extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function searchfeesByDueDateStatus()
@@ -193,9 +189,7 @@ class FessStatement extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function getStudentFeesDetails()
@@ -634,9 +628,7 @@ class FessStatement extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function PartiallyPaidRecipt()
@@ -668,9 +660,7 @@ class FessStatement extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function getReciptDetailsStore()
@@ -699,9 +689,7 @@ class FessStatement extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function getaddmissionFees()
@@ -735,9 +723,7 @@ class FessStatement extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function PartiallyPaid()
@@ -819,9 +805,7 @@ class FessStatement extends MY_Controller
                 return;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
 
@@ -1041,9 +1025,7 @@ class FessStatement extends MY_Controller
                 return;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
 
@@ -1469,9 +1451,7 @@ class FessStatement extends MY_Controller
                 return;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
 
@@ -1508,9 +1488,7 @@ class FessStatement extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
     public function editFeesReceipt()
@@ -1531,9 +1509,7 @@ class FessStatement extends MY_Controller
                 return;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+             $this->response(401, $e->getMessage());
         }
     }
 }

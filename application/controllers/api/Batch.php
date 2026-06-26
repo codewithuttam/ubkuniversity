@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
     require_once APPPATH . '/libraries/CreatorJwt.php';
  
-    class Batch extends CI_Controller
+    class Batch extends MY_Controller
     {
         public function __construct()
         {
@@ -55,8 +55,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                       echo json_encode($arr);
                 }
                 catch (Exception $e){
-                http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+               $this->response(401, $e->getMessage());
                 }
                 
             }
@@ -88,8 +87,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 }
                 catch (Exception $e)
                 {
-                http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+               $this->response(401, $e->getMessage());
                 }
             }
         }

@@ -48,9 +48,7 @@ class Dashboard extends MY_Controller
             http_response_code('200');
             echo json_encode($data);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function branchStatus()
@@ -117,9 +115,7 @@ class Dashboard extends MY_Controller
                 $arr = array("labels" => [], "datasets" => []);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -160,9 +156,7 @@ class Dashboard extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -181,9 +175,7 @@ class Dashboard extends MY_Controller
             );
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 

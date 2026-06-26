@@ -32,9 +32,7 @@ class StaffLeave extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+           $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -59,9 +57,7 @@ class StaffLeave extends MY_Controller
                 );
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+           $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -110,9 +106,7 @@ class StaffLeave extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+           $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -156,9 +150,7 @@ class StaffLeave extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+           $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }

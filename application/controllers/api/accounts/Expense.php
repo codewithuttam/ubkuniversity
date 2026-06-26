@@ -67,7 +67,7 @@ class Expense extends MY_Controller
     {
         $this->validateRequest('POST');
         $jwtData = $this->requireJwtData();
-        $branchID = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
+        $branchID =  $jwtData['branchID'];
         $userID = $jwtData['ID'];
 
         $this->form_validation->set_rules('expense_date', 'Expense Date', 'required');
@@ -182,7 +182,7 @@ class Expense extends MY_Controller
      * Delete Expense
      * DELETE /api/accounts/expense/delete/:id
      */
-    public function delete($id)
+    public function delete(int $id)
     {
         $this->validateRequest('DELETE');
         $jwtData = $this->requireJwtData();

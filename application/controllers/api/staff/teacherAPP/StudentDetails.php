@@ -41,9 +41,7 @@ class StudentDetails extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found.");
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+           $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -60,9 +58,7 @@ class StudentDetails extends MY_Controller
             $data = $this->StudentModel->sessiondropdown($branchID);
             echo json_encode($data);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+           $this->response(401, $e->getMessage());
         }
     }
     public function promotestudent()
@@ -98,9 +94,7 @@ class StudentDetails extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+           $this->response(401, $e->getMessage());
         }
     }
 }

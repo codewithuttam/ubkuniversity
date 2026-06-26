@@ -5,7 +5,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Exam extends CI_Controller
+class Exam extends MY_Controller
 {
     public function __construct()
     {
@@ -706,9 +706,7 @@ class Exam extends CI_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
         }
     }
@@ -745,9 +743,7 @@ class Exam extends CI_Controller
                 );
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
         }
     }
@@ -799,9 +795,7 @@ class Exam extends CI_Controller
                     );
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1171,9 +1165,7 @@ class Exam extends CI_Controller
                 }
                 $arr = withpagination('exam_grade', array("fk_branchID" => $branchID), $page, $perPage);
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1196,9 +1188,7 @@ class Exam extends CI_Controller
                 }
                 $arr = withpagination('gradecoscholastic', array("fk_branchID" => $branchID), $page, $perPage);
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

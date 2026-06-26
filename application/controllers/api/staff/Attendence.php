@@ -23,7 +23,6 @@ class Attendence extends MY_Controller
 
     public function getStaffDropDownByRoleId()
     {
-
         $this->validateRequest('GET');
         $role_id = $this->input->get('role_id');
         try {
@@ -35,8 +34,7 @@ class Attendence extends MY_Controller
                 $arr = array();
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -67,11 +65,10 @@ class Attendence extends MY_Controller
                     'msg' => NO_DATA_FOUND
                 );
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function stafflistforAttendence()
@@ -98,11 +95,10 @@ class Attendence extends MY_Controller
                     'msg' => NO_DATA_FOUND
                 );
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function addattendencetoStaffbyBranch()
@@ -139,13 +135,12 @@ class Attendence extends MY_Controller
             if ($all_assigned) {
                 $arr = array('Status' => "Success", "msg" => "Staff attendence added");
             } else {
-                $arr = array('Status' => "Failed", "msg" => "!ohh someting went wrong Please Try Again..");
+                $arr = array('Status' => "Failed", "msg" => PLEASE_TRY_AGAIN);
             }
             http_response_code('200');
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -196,8 +191,7 @@ class Attendence extends MY_Controller
                 http_response_code('200');
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -241,8 +235,7 @@ class Attendence extends MY_Controller
                 http_response_code('200');
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -327,8 +320,7 @@ class Attendence extends MY_Controller
                 $arr = array('Status' => "Success", 'data' => $employees, "holiday" => $data, 'shifts' => $office_shifts);
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -396,8 +388,7 @@ class Attendence extends MY_Controller
                 $arr = array('Status' => "Success", 'data' => $employees, "holiday" => $data);
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -443,8 +434,7 @@ class Attendence extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
     }

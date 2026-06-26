@@ -16,15 +16,21 @@ class Ledger extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->requireJwtData();
-            $branch_id = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
+            $branch_id = $jwtData['branchID'];
             $page = (int) $this->input->get('page') ?: 1;
             $per_page = (int) $this->input->get('per_page') ?: 10;
             $offset = ($page - 1) * $per_page;
 
             $filters = [];
-            if ($this->input->get('group_id')) $filters['group_id'] = $this->input->get('group_id');
-            if ($this->input->get('nature')) $filters['nature'] = $this->input->get('nature');
-            if ($this->input->get('status')) $filters['status'] = $this->input->get('status');
+            if ($this->input->get('group_id')){
+                $filters['group_id'] = $this->input->get('group_id');
+            }
+            if ($this->input->get('nature')){
+                $filters['nature'] = $this->input->get('nature');
+            }
+            if ($this->input->get('status')){
+                $filters['status'] = $this->input->get('status');
+            }
 
             $data = $this->AccountGroupModel->get_account_ledgers($branch_id, true, $per_page, $offset, $filters);
             $total = $this->AccountGroupModel->get_total_rows('account_ledgers');
@@ -44,12 +50,12 @@ class Ledger extends MY_Controller
     }
 
     // GET /api/accounts/ledger/view/:id
-    public function view($id)
+    public function view(int $id)
     {
         $this->validateRequest('GET');
         try {
             $jwtData = $this->requireJwtData();
-            $branch_id = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
+            $branch_id =  $jwtData['branchID'];
             $ledger = $this->AccountGroupModel->get_account_ledger_by_id($id, $branch_id);
             if (!$ledger) {
                 $this->response(404, 'Account ledger not found');
@@ -65,7 +71,7 @@ class Ledger extends MY_Controller
     {
         try {
             $jwtData = $this->requireJwtData();
-            $branch_id = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
+            $branch_id =$jwtData['branchID'];
             $payload = $this->validateRequest('POST');
 
             $this->form_validation->set_data($payload);
@@ -104,8 +110,6 @@ class Ledger extends MY_Controller
             $jwtData = $this->requireJwtData();
             $branch_id = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
             $payload = $this->getJsonBody();
-            if (empty($payload)) $payload = (array)$this->input->post();
-
             $ledger = $this->AccountGroupModel->get_account_ledger_by_id($id, $branch_id);
             if (!$ledger) {
                 $this->response(404, 'Account ledger not found');
@@ -115,12 +119,24 @@ class Ledger extends MY_Controller
             }
 
             $update_data = [];
-            if (isset($payload['group_id'])) $update_data['group_id'] = $payload['group_id'];
-            if (isset($payload['name'])) $update_data['name'] = $payload['name'];
-            if (isset($payload['code'])) $update_data['code'] = $payload['code'];
-            if (isset($payload['opening_balance'])) $update_data['opening_balance'] = $payload['opening_balance'];
-            if (isset($payload['opening_balance_type'])) $update_data['opening_balance_type'] = $payload['opening_balance_type'];
-            if (isset($payload['status'])) $update_data['status'] = $payload['status'];
+            if (isset($payload['group_id'])){
+                $update_data['group_id'] = $payload['group_id'];
+            }
+            if (isset($payload['name'])){
+                $update_data['name'] = $payload['name'];
+            }
+            if (isset($payload['code'])){
+                $update_data['code'] = $payload['code'];
+            }
+            if (isset($payload['opening_balance'])){
+                $update_data['opening_balance'] = $payload['opening_balance'];
+            }
+            if (isset($payload['opening_balance_type'])){
+                $update_data['opening_balance_type'] = $payload['opening_balance_type'];
+            }
+            if (isset($payload['status'])){
+                $update_data['status'] = $payload['status'];
+            }
 
             $this->AccountGroupModel->update_account_ledger($id, $update_data);
             $ledger = $this->AccountGroupModel->get_account_ledger_by_id($id, $branch_id);
@@ -152,11 +168,13 @@ class Ledger extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->requireJwtData();
-            $branch_id = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
+            $branch_id = $jwtData['branchID'];
             $nature = $this->input->get('nature');
 
             $filters = ['status' => 'active'];
-            if ($nature) $filters['nature'] = $nature;
+            if ($nature) {
+                $filters['nature'] = $nature;
+            }
 
             $ledgers = $this->AccountGroupModel->get_account_ledgers($branch_id, false, null, null, $filters);
             $dropdown = array_map(function ($l) {

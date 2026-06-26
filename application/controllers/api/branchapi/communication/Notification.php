@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class Notification extends CI_Controller
+class Notification extends MY_Controller
 {
     public function __construct()
     {
@@ -122,12 +122,11 @@ class Notification extends CI_Controller
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
                 }
+                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
+           
         }
     }
 
@@ -299,9 +298,7 @@ class Notification extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -379,9 +376,7 @@ class Notification extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -407,9 +402,7 @@ class Notification extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

@@ -9,7 +9,7 @@ if (!defined('BASEPATH')) {
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Message extends CI_Controller
+class Message extends MY_Controller
 {
     private const BHASHSMS_BASE_URL = 'https://bhashsms.com/api/sendmsgutil.php';
     private const BHASHSMS_USER = 'kolkatainterbwa';
@@ -62,19 +62,16 @@ class Message extends CI_Controller
                         if ($notificationID = $this->CommonModel->data_insert('messages', $notficationData)) {
                             $status = true;
                             if ($params['is_individual'] == "1" && array_key_exists('student_ids', $params)) {
-                                
+
                                 $student_data = $this->NotificationModel->getpushNotificationByStudentIds($branchID, $params['student_ids']);
                                 $student_token = array_column($student_data, 'device_token');
                                 $student_phone = array_column($student_data, 'guardian_phone');
-                                if($branchID=='17990'){
-                                    //print_r($student_phone);exit;
+                                if ($branchID == '17990') {
                                     $this->sendBhashSmsWhatsappMessage($student_phone, $message);
                                 }
                                 if (count($student_token) > 0) {
                                     pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
                                 }
-
-
                                 foreach ($params['student_ids'] as $val) {
                                     $roledata = array(
                                         'message_id' => $notificationID,
@@ -85,7 +82,6 @@ class Message extends CI_Controller
                                     }
                                 }
                             } elseif ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
-                                ///print_r($params['staff_ids']);
                                 if (count($params['staff_ids']) > 0) {
                                     $staff_token = $this->NotificationModel->pushNotificationByStaffIds($branchID, $params['staff_ids']);
                                     if (count($staff_token) > 0) {
@@ -105,10 +101,10 @@ class Message extends CI_Controller
 
                                 $class_id = $params['classArr'][0]['class_id'];
                                 $section_ids = $params['classArr'][0]['section_ids'];
-                                $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids);  
+                                $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, $section_ids);
                                 $student_token = array_column($student_data, 'device_token');
                                 $student_phone = array_column($student_data, 'guardian_phone');
-                                if($branchID=='17990'){
+                                if ($branchID == '17990') {
                                     $this->sendBhashSmsWhatsappMessage($student_phone, $message);
                                 }
                                 if (count($student_token) > 0) {
@@ -136,22 +132,20 @@ class Message extends CI_Controller
                                 exit;
                             } else {
                                 http_response_code('400');
-                                $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry please try again");
+                                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                             }
                         } else {
                             http_response_code('400');
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry please try again");
+                            $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                         }
                     }
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+                echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
 
@@ -326,9 +320,7 @@ class Message extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -356,9 +348,7 @@ class Message extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -392,9 +382,7 @@ class Message extends CI_Controller
                     exit;
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -422,9 +410,7 @@ class Message extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -442,7 +428,6 @@ class Message extends CI_Controller
                 }
                 $time = time();
                 $config['upload_path'] = $file_path;
-                // Replace whitespace with underscores in original filename
                 $originalName = isset($_FILES['file']['name']) ? $_FILES['file']['name'] : '';
                 $sanitizedName = preg_replace('/\s+/', '_', $originalName);
                 $config['file_name'] = $time . $sanitizedName;
@@ -455,7 +440,7 @@ class Message extends CI_Controller
 
                 $this->load->library('upload', $config);
 
-                if(!is_dir($config['upload_path'])) {
+                if (!is_dir($config['upload_path'])) {
                     die("THE UPLOAD DIRECTORY DOES NOT EXIST");
                 }
                 if (!$this->upload->do_upload('file')) {
@@ -467,7 +452,7 @@ class Message extends CI_Controller
                     $config['image_library']   = 'gd2';
                     $config['source_image']    = $source_image;
                     $config['create_thumb']    = true;
-                    $config['maintain_ratio']  =false;
+                    $config['maintain_ratio']  = false;
                     $config['new_image']       =    $file_path . $config['file_name'];
                     $config['thumb_marker']    = '';
                 }
@@ -501,38 +486,36 @@ class Message extends CI_Controller
                 $name = $this->input->post('name');
                 $type = $this->input->post('type');
                 if ($type == 'Staff') {
-                    $staff_id= $this->input->post('staff_id');
+                    $staff_id = $this->input->post('staff_id');
 
-                    $member_data=$this->NotificationModel->getmemberforWhatsapp($branchID,$staff_id);
-                    $group_type='Staff';
+                    $member_data = $this->NotificationModel->getmemberforWhatsapp($branchID, $staff_id);
+                    $group_type = 'Staff';
                 } else {
-                    $class_id= $this->input->post('class_id');
-                    $section_id= $this->input->post('section_id');
-                    $member_data=$this->NotificationModel->getmemberforWhatsappStudent($branchID,$class_id,$section_id);
-                    $group_type='Student';
+                    $class_id = $this->input->post('class_id');
+                    $section_id = $this->input->post('section_id');
+                    $member_data = $this->NotificationModel->getmemberforWhatsappStudent($branchID, $class_id, $section_id);
+                    $group_type = 'Student';
                 }
-                 $response=createWhatappGroup($name,$chatId,$member_data);
-                 if($response['success']){
-                    $group_data=array(
-                        'group_name'=>$name,
-                        'whatsapp_group_id'=>$response['group_id'],
-                        'members'=>json_encode($member_data),
-                        'fk_branchId'=>$branchID,
-                        'type'=>$group_type,
+                $response = createWhatappGroup($name, $chatId, $member_data);
+                if ($response['success']) {
+                    $group_data = array(
+                        'group_name' => $name,
+                        'whatsapp_group_id' => $response['group_id'],
+                        'members' => json_encode($member_data),
+                        'fk_branchId' => $branchID,
+                        'type' => $group_type,
                     );
-                    if($this->CommonModel->data_insert('whatsapp_groups',$group_data)){
-                        $arr = array('Status' => "Success",'data' => $group_data,"msg" => "Group created successfully");
+                    if ($this->CommonModel->data_insert('whatsapp_groups', $group_data)) {
+                        $arr = array('Status' => "Success", 'data' => $group_data, "msg" => "Group created successfully");
                     } else {
-                        $arr = array('Status' => "Failed",'data' => [],"msg" => "Group creation failed");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Group creation failed");
                     }
-                 }else{
-                        $arr = array('Status' => "Failed",'data' => [],"msg" => "Group creation failed");
-                 }
-                    echo json_encode($arr);
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Group creation failed");
+                }
+                echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
         }
     }
@@ -551,17 +534,15 @@ class Message extends CI_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                  $data= $this->CommonModel->fetch_all_table_new('whatsapp_groups',array('fk_branchId'=>$branchID));
-                  if($data){
-                    $arr = array('Status' => "Success",'data' => $data,"msg" => "Group list fetched successfully");
+                $data = $this->CommonModel->fetch_all_table_new('whatsapp_groups', array('fk_branchId' => $branchID));
+                if ($data) {
+                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Group list fetched successfully");
                 } else {
-                    $arr = array('Status' => "Failed",'data' => [],"msg" => "Group list fetch failed");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Group list fetch failed");
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
         }
     }

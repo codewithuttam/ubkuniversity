@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class BranchMarksheet extends CI_Controller
+class BranchMarksheet extends MY_Controller
 {
     public function __construct()
     {
@@ -47,12 +47,11 @@ class BranchMarksheet extends CI_Controller
                         'msg' => NO_DATA_FOUND
                     );
                 }
+                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
+           
         }
     }
     public function examdropdown()
@@ -70,9 +69,7 @@ class BranchMarksheet extends CI_Controller
                 echo json_encode($exam_menu);
                 exit;
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+               $this->response(401, $e->getMessage());
             }
             
         }

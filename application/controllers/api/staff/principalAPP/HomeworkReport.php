@@ -50,129 +50,113 @@ class HomeworkReport extends MY_Controller
     public function daily()
     {
         $this->validateRequest('GET');
-            try {
-                $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $homeworkdate = $this->input->get('homeworkdate');
-                $staffID = $this->input->get('staffID');
-                if ($class_count = $this->HomeworkModel->getHomeWorkCountDaily($branchID, $homeworkdate, $staffID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $class_count);
-                } else {
-                    $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $homeworkdate = $this->input->get('homeworkdate');
+            $staffID = $this->input->get('staffID');
+            if ($class_count = $this->HomeworkModel->getHomeWorkCountDaily($branchID, $homeworkdate, $staffID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $class_count);
+            } else {
+                $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
             }
-        
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+
         echo json_encode($arr);
     }
     public function homeworklistmontly()
     {
-         $this->validateRequest('GET');
-            try {
-                $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $class_id = $this->input->get('class_id');
-                $session_id = $this->input->get('session_id');
-                $staffID = $this->input->get('staffID');
-                $month = $this->input->get('month');
-                $year = $this->input->get('year');
-                $years_month = $year . '-' . $month;
-                if ($class_count = $this->HomeworkModel->homeworklistmontly($branchID, $class_id, $session_id, $staffID, $years_month)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $class_count);
-                } else {
-                    $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $class_id = $this->input->get('class_id');
+            $session_id = $this->input->get('session_id');
+            $staffID = $this->input->get('staffID');
+            $month = $this->input->get('month');
+            $year = $this->input->get('year');
+            $years_month = $year . '-' . $month;
+            if ($class_count = $this->HomeworkModel->homeworklistmontly($branchID, $class_id, $session_id, $staffID, $years_month)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $class_count);
+            } else {
+                $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
             }
-        
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+
         echo json_encode($arr);
     }
     public function homeworklistDaily()
     {
-       $this->validateRequest('GET');   
-            try {
-                $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $class_id = $this->input->get('class_id');
-                $session_id = $this->input->get('session_id');
-                $staffID = $this->input->get('staffID');
-                $homework_date = $this->input->get('homework_date');
-                if ($class_count = $this->HomeworkModel->homeworklistDaily($branchID, $class_id, $session_id, $staffID, $homework_date)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $class_count);
-                } else {
-                    $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $class_id = $this->input->get('class_id');
+            $session_id = $this->input->get('session_id');
+            $staffID = $this->input->get('staffID');
+            $homework_date = $this->input->get('homework_date');
+            if ($class_count = $this->HomeworkModel->homeworklistDaily($branchID, $class_id, $session_id, $staffID, $homework_date)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $class_count);
+            } else {
+                $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
             }
-        
-        echo json_encode($arr);
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
     }
     public function employee_list()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->getJwtData();
-                $branchID = $jwtData['branchID'];
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                $totalRows = $this->CommonModel->getstaffteacher($branchID);
-                $totalPages = ceil($totalRows / $perPage);
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
+            $totalRows = $this->CommonModel->getstaffteacher($branchID);
+            $totalPages = ceil($totalRows / $perPage);
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    $roleID = 3;
+                    if ($data = $this->StaffModel->stafflistteacher($branchID, $offset, $perPage, $roleID)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
                         $arr = array(
                             'Status' => "Failed",
                             'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'msg' => NO_DATA_FOUND
                         );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $roleID = 3;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->StaffModel->stafflistteacher($branchID, $offset, $perPage, $roleID)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array(
-                                'Status' => "Failed",
-                                'data' => [],
-                                'msg' => NO_DATA_FOUND
-                            );
-                        }
-                        echo json_encode($arr);
-                        exit;
                     }
+                    echo json_encode($arr);
+                    exit;
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 }

@@ -92,12 +92,10 @@ class Public_data extends MY_Controller
                 http_response_code('401');
                 $arr = array('Status' => "Unauthorized", 'data' => [], "msg" => UNAUTHORIZED_ACCESS);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function getsourceDropdown()
@@ -119,8 +117,7 @@ class Public_data extends MY_Controller
                 echo json_encode(array('Status' => "Unauthorized", 'data' => [], "msg" => UNAUTHORIZED_ACCESS));
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -145,8 +142,7 @@ class Public_data extends MY_Controller
                 echo json_encode(array('Status' => "Unauthorized", 'data' => [], "msg" => UNAUTHORIZED_ACCESS));
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function classdropdown()
@@ -174,8 +170,7 @@ class Public_data extends MY_Controller
                 $arr = array('Status' => "Unauthorized", 'data' => [], "msg" => UNAUTHORIZED_ACCESS);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
             return;
         }
         echo json_encode($arr);
@@ -200,11 +195,10 @@ class Public_data extends MY_Controller
                 http_response_code('401');
                 $arr = array('Status' => "Unauthorized", 'data' => [], "msg" => UNAUTHORIZED_ACCESS);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function categoryDropdown()
@@ -232,8 +226,7 @@ class Public_data extends MY_Controller
                 $arr = array('Status' => "Unauthorized", 'data' => [], "msg" => UNAUTHORIZED_ACCESS);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
             return;
         }
 
@@ -261,8 +254,7 @@ class Public_data extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function addstudentstep1()
@@ -348,12 +340,11 @@ class Public_data extends MY_Controller
                 }
             } else {
                 http_response_code('401');
-                $arr = array('Status' => "Unauthorized", 'data' => [], "msg" => "You are unauthorized");
+                $arr = array('Status' => "Unauthorized", 'data' => [], "msg" => UNAUTHORIZED_ACCESS);
                 echo json_encode($arr);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function addstudentSetp2()
@@ -392,8 +383,7 @@ class Public_data extends MY_Controller
                 die;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
             return;
         }
     }
@@ -426,8 +416,7 @@ class Public_data extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
             return;
         }
     }
@@ -512,13 +501,11 @@ class Public_data extends MY_Controller
                 http_response_code('401');
                 $arr = array('Status' => "Unauthorized", 'data' => [], "msg" => "You are unauthorized");
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
             return;
         }
-
-        echo json_encode($arr);
     }
     public function sendStudentPushNotifcation()
     {
@@ -540,51 +527,49 @@ class Public_data extends MY_Controller
     public function sendNotifications()
     {
         $this->validateRequest('GET');
-            $header = $this->input->get('token');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header);
-                $branchID = $jwtData['branchID'];
-                $currentDate = date('Y-m-d');
-                $notifications = $this->NotificationModel->getNotificationsByPublishDate($currentDate, $branchID);
-                foreach ($notifications as $notification) {
-                    $title = $notification['title'];
-                    $message = $notification['message'];
-                    if ($notification['visible_parent'] == "yes") {
-                        $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                        if (count($student_token) > 0) {
-                            pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
-                        }
+        $header = $this->input->get('token');
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header);
+            $branchID = $jwtData['branchID'];
+            $currentDate = date('Y-m-d');
+            $notifications = $this->NotificationModel->getNotificationsByPublishDate($currentDate, $branchID);
+            foreach ($notifications as $notification) {
+                $title = $notification['title'];
+                $message = $notification['message'];
+                if ($notification['visible_parent'] == "yes") {
+                    $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
+                    if (count($student_token) > 0) {
+                        pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
                     }
-                    if ($notification['visible_staff'] == "yes") {
-                        $roleID = $this->NotificationModel->getstaffRole($notification['id']);
-                        if (count($roleID) > 0) {
-                            $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $roleID);
-                            if (count($staff_token) > 0) {
-                                pushnotificationCommunication($title, $message, $staff_token, 'NoticeBoard', $branchID);
-                            }
+                }
+                if ($notification['visible_staff'] == "yes") {
+                    $roleID = $this->NotificationModel->getstaffRole($notification['id']);
+                    if (count($roleID) > 0) {
+                        $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $roleID);
+                        if (count($staff_token) > 0) {
+                            pushnotificationCommunication($title, $message, $staff_token, 'NoticeBoard', $branchID);
                         }
                     }
                 }
-                echo json_encode(array("Status" => "Success", "Message" => "Notification send succesfully"));
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
             }
-        
+            echo json_encode(array("Status" => "Success", "Message" => "Notification send succesfully"));
+        } catch (Exception $e) {
+          $this->response(401, $e->getMessage());
+        }
     }
     public function getSabPaisaCallBack()
     {
-       $this->validateRequest('POST');
-            $logFile = $this->getSabPaisaLogFilePath();
-            $timestamp = date("Y-m-d H:i:s");
-            $payload = $this->input->post();
-            if (empty($payload)) {
-                $payload = $_POST;
-            }
-            $postData = json_encode($payload, JSON_PRETTY_PRINT);
-            $logMessage = "[$timestamp] POST Data:\n$postData\n\n";
-            file_put_contents($logFile, $logMessage, FILE_APPEND);
-            echo json_encode(array('Status' => 'Success', 'message' => 'POST data logged.'));
+        $this->validateRequest('POST');
+        $logFile = $this->getSabPaisaLogFilePath();
+        $timestamp = date("Y-m-d H:i:s");
+        $payload = $this->input->post();
+        if (empty($payload)) {
+            $payload = $_POST;
+        }
+        $postData = json_encode($payload, JSON_PRETTY_PRINT);
+        $logMessage = "[$timestamp] POST Data:\n$postData\n\n";
+        file_put_contents($logFile, $logMessage, FILE_APPEND);
+        echo json_encode(array('Status' => 'Success', 'message' => 'POST data logged.'));
     }
     public function studentPushnotification()
     {

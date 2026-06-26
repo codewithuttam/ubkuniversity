@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
 require_once APPPATH .'/libraries/CreatorJwt.php';
-class Vendor extends CI_Controller
+class Vendor extends MY_Controller
 {
     public function __construct()
     {
@@ -64,9 +64,7 @@ class Vendor extends CI_Controller
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
                 } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+                     $this->response(401, $e->getMessage());
                 }
             }
             echo json_encode($arr);
@@ -119,9 +117,7 @@ class Vendor extends CI_Controller
                     }
                     
                 } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+                     $this->response(401, $e->getMessage());
                 }
             }
             echo json_encode($arr);
@@ -175,9 +171,7 @@ class Vendor extends CI_Controller
                     $arr = array();
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -206,9 +200,7 @@ class Vendor extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' =>NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -259,9 +251,7 @@ class Vendor extends CI_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+               $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

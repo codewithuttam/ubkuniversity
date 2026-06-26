@@ -19,7 +19,6 @@ class Homeworks extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -71,9 +70,7 @@ class Homeworks extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+               $this->response(401, $e->getMessage());
             }
         }
     }
@@ -147,9 +144,7 @@ class Homeworks extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+               $this->response(401, $e->getMessage());
             }
 
             echo json_encode($arr);
@@ -172,9 +167,7 @@ class Homeworks extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+               $this->response(401, $e->getMessage());
             }
 
             echo json_encode($arr);
@@ -240,9 +233,7 @@ class Homeworks extends MY_Controller
                 echo json_encode($arr);
                 return;
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+               $this->response(401, $e->getMessage());
             }
         }
     }
@@ -307,9 +298,7 @@ class Homeworks extends MY_Controller
                 echo json_encode($arr);
                 return;
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+               $this->response(401, $e->getMessage());
             }
         }
     }
@@ -341,9 +330,7 @@ class Homeworks extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+               $this->response(401, $e->getMessage());
             }
 
             echo json_encode($arr);
@@ -409,7 +396,6 @@ class Homeworks extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -431,9 +417,7 @@ class Homeworks extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+               $this->response(401, $e->getMessage());
             }
         }
     }

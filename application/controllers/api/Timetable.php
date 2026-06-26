@@ -48,7 +48,7 @@ class Timetable extends MY_Controller
         } catch (Throwable $throwable) {
             $errorId = bin2hex(random_bytes(8));
             $this->logApiError('Timetable', $errorId, $throwable);
-            $this->response(500, 'Internal server error (' . $errorId . ')');
+            $this->response(500, $throwable->getMessage());
         }
     }
 
@@ -74,7 +74,7 @@ class Timetable extends MY_Controller
         } catch (Throwable $throwable) {
             $errorId = bin2hex(random_bytes(8));
             $this->logApiError('Timetable', $errorId, $throwable);
-            $this->response(500, 'Internal server error (' . $errorId . ')');
+            $this->response(500, $throwable->getMessage());
         }
     }
 
@@ -101,7 +101,7 @@ class Timetable extends MY_Controller
         } catch (Throwable $throwable) {
             $errorId = bin2hex(random_bytes(8));
             $this->logApiError('Timetable', $errorId, $throwable);
-            $this->response(500, 'Internal server error (' . $errorId . ')');
+            $this->response(500, $throwable->getMessage());
         }
     }
 
@@ -129,7 +129,7 @@ class Timetable extends MY_Controller
         } catch (Throwable $throwable) {
             $errorId = bin2hex(random_bytes(8));
             $this->logApiError('Timetable', $errorId, $throwable);
-            $this->response(500, 'Internal server error (' . $errorId . ')');
+            $this->response(500, $throwable->getMessage());
         }
     }
 }

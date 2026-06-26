@@ -8,7 +8,7 @@ if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class StaffDetails extends CI_Controller
+class StaffDetails extends MY_Controller
 {
     public function __construct()
     {
@@ -45,9 +45,7 @@ class StaffDetails extends CI_Controller
                     );
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -67,7 +65,7 @@ class StaffDetails extends CI_Controller
                 $data = array(
                     'image' => $uploadfile,
                 );
-                if($data = $this->CommonModel->data_update('staff',$data,array('id'=>$id))){
+                if ($data = $this->CommonModel->data_update('staff', $data, array('id' => $id))) {
 
                     $arr = array(
                         'Status' => "Success",
@@ -82,9 +80,7 @@ class StaffDetails extends CI_Controller
                     );
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -96,24 +92,20 @@ class StaffDetails extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $header= $this->input->request_headers();
-            try{
+            $header = $this->input->request_headers();
+            try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
-                if($data = $this->CommonModel->fetchalldropdown('batch',$branchID))
-                {
+                if ($data = $this->CommonModel->fetchalldropdown('batch', $branchID)) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success",'data' => $data,);
+                    $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
-                    $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            catch (Exception $e)
-            {
-                http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-            }
-            echo json_encode($arr);
         }
     }
     public function staffclassdropdown()
@@ -122,20 +114,18 @@ class StaffDetails extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $header= $this->input->request_headers();
-            try
-            {
+            $header = $this->input->request_headers();
+            try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
-                if($data = $this->AcademyModel->fetchalldropdown('classes',$branchID)){
+                if ($data = $this->AcademyModel->fetchalldropdown('classes', $branchID)) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success",'data' => $data,);
+                    $arr = array('Status' => "Success", 'data' => $data,);
                 } else {
-                    $arr = array('Status' => "Failed",'data' => [],'msg' => NO_DATA_FOUND);
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
-            }catch (Exception $e){
-            http_response_code('401');
-            echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -147,23 +137,22 @@ class StaffDetails extends CI_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $params   = json_decode(file_get_contents('php://input'), true);
-            $header= $this->input->request_headers();
-            try{
+            $header = $this->input->request_headers();
+            try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
-                if ($section_details = $this->AcademyModel->searchsectionoftheClass($params['class_id'],$branchID)) {
-                    $arr = array('Status' => "Success",'data' => $section_details,"msg" => "section found");
+                if ($section_details = $this->AcademyModel->searchsectionoftheClass($params['class_id'], $branchID)) {
+                    $arr = array('Status' => "Success", 'data' => $section_details, "msg" => "section found");
                 } else {
-                    $arr = array('Status' => "Failed",'data' => [],"msg" => "No section found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No section found");
                 }
-            }catch (Exception $e){
-                http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
-    
+
     public function studentdetailsforTeacher()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -173,23 +162,21 @@ class StaffDetails extends CI_Controller
             $params   = json_decode(file_get_contents('php://input'), true);
             $section_id = $params['section_id'];
             $class_id = $params['class_id'];
-            $header= $this->input->request_headers();
-            try{
+            $header = $this->input->request_headers();
+            try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
                 $student_details = $this->StudentModel->studentdetailsTeacher($section_id, $class_id);
-                if (!empty($student_details)){
+                if (!empty($student_details)) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success",'data' => $student_details,"msg" => "here is the Students detail");
+                    $arr = array('Status' => "Success", 'data' => $student_details, "msg" => "here is the Students detail");
                 } else {
-                    $arr = array('Status' => "Failed",'data' => [],"msg" => "No student found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No student found");
                 }
+                  echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            catch (Exception $e)
-            {
-            http_response_code('401');
-            echo json_encode(array( "status" => false, "message" => $e->getMessage()));exit;
-            }
-            echo json_encode($arr);
+          
         }
     }
 }

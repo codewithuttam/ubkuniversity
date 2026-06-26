@@ -64,9 +64,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             }
             catch (Exception $e)
             {
-            http_response_code('401');
-            echo json_encode(array( "status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
             }
             
             echo json_encode($arr);
@@ -267,7 +265,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         'gallery_name' => $params['name'],
                         'fk_branchID' =>$branchID
                     );
-                    if ($data = $this->CommonModel->data_insert('gallery_category', $inserteddata)) {
+                    if ($this->CommonModel->data_insert('gallery_category', $inserteddata)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -279,15 +277,14 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                         $arr = array('Status' => "Failed",'data' => [],"msg" => "No data found");
                     }
                 }
+                echo json_encode($arr);
             }
             catch (Exception $e)
             {
-            http_response_code('401');
-            echo json_encode(array( "status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
             }
             
-            echo json_encode($arr);
+            
             
         }
         public function editgallerycategory()

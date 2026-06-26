@@ -33,9 +33,7 @@ class Settings extends MY_Controller
                 exit;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
     public function update_settings()
@@ -62,9 +60,7 @@ class Settings extends MY_Controller
                 echo json_encode(array("status" => 'success', "message" => 'Ohh Someting went Wrong Please Try Again'));
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
 
@@ -88,9 +84,7 @@ class Settings extends MY_Controller
                 exit;
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            exit;
+          $this->response(401, $e->getMessage());
         }
     }
 }

@@ -43,9 +43,7 @@ class PaymentProcess extends My_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            die;
+             $this->response(401, $e->getMessage());
         }
     }
     public function getPaymentGatewayList()
@@ -64,8 +62,7 @@ class PaymentProcess extends My_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+           $this->response(401, $e->getMessage());
         }
     }
 
@@ -169,8 +166,7 @@ class PaymentProcess extends My_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+           $this->response(401, $e->getMessage());
         }
     }
     public function storebeforepaymentGateway()
@@ -231,8 +227,7 @@ class PaymentProcess extends My_Controller
                 echo json_encode($arr);
             
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+           $this->response(401, $e->getMessage());
         }
     }
 }

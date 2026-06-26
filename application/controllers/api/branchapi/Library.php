@@ -1,5 +1,5 @@
 <?php
-if(!defined('BASEPATH')) {
+if (!defined('BASEPATH')) {
     exit('No direct script access allowed');
 }
 /*
@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Library extends CI_Controller
+class Library extends MY_Controller
 {
     public function __construct()
     {
@@ -191,9 +191,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "please choose a file");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -213,13 +211,13 @@ class Library extends CI_Controller
             } else {
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                        if ($jwtData['role'] == 'school') {
-                            $staffID = '';
-                            $branchID = $jwtData['ID'];
-                        } else {
-                            $staffID = $jwtData['ID'];
-                            $branchID = $jwtData['branchID'];
-                        }
+                    if ($jwtData['role'] == 'school') {
+                        $staffID = '';
+                        $branchID = $jwtData['ID'];
+                    } else {
+                        $staffID = $jwtData['ID'];
+                        $branchID = $jwtData['branchID'];
+                    }
                     $cat_arr = array(
                         'book_title' => $params['title'],
                         'author' => $params['author'],
@@ -279,9 +277,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -341,9 +337,7 @@ class Library extends CI_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -370,9 +364,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -482,9 +474,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -543,9 +533,7 @@ class Library extends CI_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -572,9 +560,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -604,9 +590,7 @@ class Library extends CI_Controller
                     echo json_encode($data = array());
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -625,12 +609,12 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 $academy_session_id = $this->input->get('session_id');
                 $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, $academy_session_id);
                 if ($totalRows > $perPage) {
@@ -663,9 +647,7 @@ class Library extends CI_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -683,11 +665,11 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+
                 if ($libraryID != '') {
                     if ($data = $this->LibraryModel->studentlistforlibrary($branchID, $libraryID)) {
                         http_response_code('200');
@@ -704,11 +686,8 @@ class Library extends CI_Controller
                     return;
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
 
@@ -787,9 +766,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -827,11 +804,8 @@ class Library extends CI_Controller
                     return;
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
     /*------------------------------------------TESTED OK START issueLibrarybook---------------------------------------------**/
@@ -840,11 +814,9 @@ class Library extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $post_data = $this->getJsonInput();
             $params = (array) ($post_data['arg'] ?? []);
-            //print_r($params);exit;
             $header = $this->input->request_headers();
             if (!empty($params)) {
                 try {
@@ -893,7 +865,7 @@ class Library extends CI_Controller
                         $branchName = $this->BranchModel->getBranchDetails($branchID);
                         $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $member_id);
                         if (count($student_token) > 0) {
-                            if(!empty($student_token[0]['device_token'])){
+                            if (!empty($student_token[0]['device_token'])) {
                                 $title = "Book Collected From Library";
                                 $studentName = $student_token[0]['full_name'];
                                 $date = date('Y-m-d');
@@ -955,8 +927,8 @@ class Library extends CI_Controller
                         $branchID = $jwtData['branchID'];
                         $role_type = 'Employee';
                     }
-                    $active_session= $jwtData['active_session'];
-                    $studentID = $params['member_id']; 
+                    $active_session = $jwtData['active_session'];
+                    $studentID = $params['member_id'];
                     $fees_recipt_id = '';
                     if ($params['fine']) {
                         $payment_reciept = array(
@@ -1022,7 +994,7 @@ class Library extends CI_Controller
                                     $branchName = $this->BranchModel->getBranchDetails($branchID);
                                     $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $studentID);
                                     if (count($student_token) > 0) {
-                                        if(!empty($student_token[0]['device_token'])){
+                                        if (!empty($student_token[0]['device_token'])) {
                                             $title = "Book Returned";
                                             $studentName = $student_token[0]['full_name'];
                                             $returnDate = date('Y-m-d');
@@ -1042,7 +1014,7 @@ class Library extends CI_Controller
                                             pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
                                         }
                                     }
-                                    
+
                                     http_response_code('200');
                                     $arr = array(
                                         'Status' => "Success",
@@ -1168,12 +1140,12 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 $totalRows = $this->LibraryModel->getTotalRowsofStudentwithBook($branchID, $classID, $sectionID, $start_date, $end_date);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
@@ -1224,9 +1196,7 @@ class Library extends CI_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1244,12 +1214,12 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 if ($bookid = $this->LibraryModel->issuedbooklistID($studentID, $branchID)) {
                     $issued_Book = array();
                     foreach ($bookid as $key => $val) {
@@ -1278,9 +1248,7 @@ class Library extends CI_Controller
                     }
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1299,12 +1267,12 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 if ($data = $this->LibraryModel->issuedbooklist($studentID, $branchID)) {
                     // print_r($data);exit;
                     foreach ($data as &$book) {
@@ -1333,9 +1301,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Success", 'data' => [], "msg" => "No Books Assigned");
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1352,12 +1318,12 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 if ($data = $this->LibraryModel->fetchyeardropdown($branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
@@ -1365,9 +1331,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1384,12 +1348,12 @@ class Library extends CI_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 if ($data = $this->LibraryModel->fetchmonthdropdown($params['year'], $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
@@ -1397,9 +1361,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1436,9 +1398,7 @@ class Library extends CI_Controller
                     );
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1475,9 +1435,7 @@ class Library extends CI_Controller
                     );
                 }
             } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1511,9 +1469,7 @@ class Library extends CI_Controller
                     $arr = array('Status' => "Failed", "data" => []);
                 }
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

@@ -4,7 +4,7 @@ class SchoolLogin extends MY_Controller
 {
     public function __construct()
     {
-         $this->objOfJwt = new CreatorJwt();
+        $this->objOfJwt = new CreatorJwt();
         parent::__construct();
         $this->load->model('BranchModel');
         $this->load->model('SuperAdminModel');

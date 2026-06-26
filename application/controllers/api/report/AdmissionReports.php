@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 ® ALL RIGHT RESERVED
 */
     require_once APPPATH . '/libraries/CreatorJwt.php';
-    class AdmissionReports extends CI_Controller
+    class AdmissionReports extends MY_Controller
     {
         public function __construct()
         {
@@ -54,8 +54,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 echo json_encode($arr);
             }
             catch (Exception $e){
-                http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
         public function  medicalReport()
@@ -93,8 +92,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 echo json_encode($arr);
             }
             catch (Exception $e){
-                http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
         public function  MonthlyAdmissionCount()
@@ -120,8 +118,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 echo json_encode($admission_report);
             }
             catch (Exception $e){
-                http_response_code('401');
-                echo json_encode(array( "status" => false, "message" => $e->getMessage()));
+                $this->response(401, $e->getMessage());
             }
         }
     }

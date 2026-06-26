@@ -25,7 +25,7 @@ class PaymentMode extends MY_Controller
     }
 
     // GET /api/accounts/payment_mode/view/:id
-    public function view($id)
+    public function view(int $id)
     {
         $this->validateRequest('GET');
         try {
@@ -47,8 +47,6 @@ class PaymentMode extends MY_Controller
         try {
             $this->requireJwtData();
             $payload = $this->getJsonBody();
-            if (empty($payload)) $payload = (array)$this->input->post();
-
             $this->form_validation->set_data($payload);
             $this->form_validation->set_rules('name', 'Name', 'required|max_length[50]');
 
@@ -76,16 +74,18 @@ class PaymentMode extends MY_Controller
         try {
             $this->requireJwtData();
             $payload = $this->getJsonBody();
-            if (empty($payload)) $payload = (array)$this->input->post();
-
             $mode = $this->AccountGroupModel->get_payment_mode_by_id($id);
             if (!$mode) {
                 $this->response(404, 'Payment mode not found');
             }
 
             $update_data = [];
-            if (isset($payload['name'])) $update_data['name'] = $payload['name'];
-            if (isset($payload['status'])) $update_data['status'] = $payload['status'];
+            if (isset($payload['name'])){
+                $update_data['name'] = $payload['name'];
+            }
+            if (isset($payload['status'])){
+                $update_data['status'] = $payload['status'];
+            }
 
             $this->AccountGroupModel->update_payment_mode($id, $update_data);
             $mode = $this->AccountGroupModel->get_payment_mode_by_id($id);
@@ -96,7 +96,7 @@ class PaymentMode extends MY_Controller
     }
 
     // DELETE /api/accounts/payment_mode/delete/:id
-    public function delete($id)
+    public function delete(int $id)
     {
         $this->validateRequest('DELETE');
         try {
