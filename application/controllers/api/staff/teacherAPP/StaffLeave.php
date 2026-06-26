@@ -31,10 +31,11 @@ class StaffLeave extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
+              echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
+      
     }
 
     public function staffleavetypelist()
@@ -56,10 +57,10 @@ class StaffLeave extends MY_Controller
                     'msg' => NO_DATA_FOUND
                 );
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function applyLeave()
@@ -105,10 +106,10 @@ class StaffLeave extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function leaveTable()
@@ -149,9 +150,9 @@ class StaffLeave extends MY_Controller
                     }
                 }
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 }

@@ -118,12 +118,10 @@ class StudentAttendace extends MY_Controller
             foreach ($params['attendenceData'] as $val) {
                 if (empty($val['student_session_id'])) {
                     echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
-                    return;
                 }
                 $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
                 if (empty($student_session)) {
                     echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
-                    return;
                 }
                 $first_name = $student_session[0]['firstname'];
                 $last_name = $student_session[0]['lastname'];

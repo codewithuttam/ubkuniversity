@@ -172,11 +172,10 @@ class StaffDetails extends MY_Controller
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No student found");
                 }
-                  echo json_encode($arr);
+                echo json_encode($arr);
             } catch (Exception $e) {
                 $this->response(401, $e->getMessage());
             }
-          
         }
     }
 }
