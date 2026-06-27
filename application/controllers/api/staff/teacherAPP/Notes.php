@@ -19,6 +19,7 @@ class Notes extends MY_Controller
         $this->load->model('CommonModel');
         $this->load->model('NotificationModel');
         $this->load->helper('notification_helper');
+        $this->load->library('ImageUploadService');
     }
 
 
@@ -44,7 +45,7 @@ class Notes extends MY_Controller
                     'file' => $params['file'],
                     'class_id' => $params['class_id'],
                     'section_id' => $params['section_id'],
-                    'session_id'=>$active_session,
+                    'session_id' => $active_session,
                     'sub_id' => $params['sub_id'],
                     'remark' => $params['remark'],
                     'status' => $params['status'],
@@ -65,17 +66,16 @@ class Notes extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-          $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function updateNote()
     {
 
-        $this->validateRequest('POST');
+       $params = $this->validateRequest('POST');
         try {
-             $this->getJwtData();
-            $params   = json_decode(file_get_contents('php://input'), true);
+            $this->getJwtData();
             if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['title'])) {
                 $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -96,7 +96,7 @@ class Notes extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-          $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -115,134 +115,101 @@ class Notes extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
-          $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
 
         echo json_encode($arr);
     }
     public function deleteNotes($id)
     {
-            $this->validateRequest('DELETE');
-            try {
-                $this->getJwtData();
-                if ($result = $this->CommonModel->data_remove('notes', array('id' => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes Deleted Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($result = $this->CommonModel->data_remove('notes', array('id' => $id))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes Deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
 
-            echo json_encode($arr);
-        
+        echo json_encode($arr);
     }
 
     public function getnotelistByClassSection()
     {
         $this->validateRequest('GET');
-            try {
-                $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $active_session = $jwtData['active_session'];
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                $class_id = $this->input->get('class_id');
-                $section_id = $this->input->get('section_id');
-                $subject_id = $this->input->get('subject_id');
-                $totalRows = $this->HomeworkModel->fetchnoteRows($staffID, $branchID, $class_id, $section_id, $subject_id, $active_session );
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $active_session = $jwtData['active_session'];
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
+            $class_id = $this->input->get('class_id');
+            $section_id = $this->input->get('section_id');
+            $subject_id = $this->input->get('subject_id');
+            $totalRows = $this->HomeworkModel->fetchnoteRows($staffID, $branchID, $class_id, $section_id, $subject_id, $active_session);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->HomeworkModel->fetchnoteablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset, $active_session)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
+                        http_response_code('400');
                         $arr = array(
                             'Status' => "Failed",
                             'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'msg' => NO_DATA_FOUND
                         );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($data = $this->HomeworkModel->fetchnoteablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset, $active_session)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            http_response_code('400');
-                            $arr = array(
-                                'Status' => "Failed",
-                                'data' => [],
-                                'msg' => NO_DATA_FOUND
-                            );
-                        }
                     }
                 }
-                echo json_encode($arr);
-                exit;
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
-        
+            echo json_encode($arr);
+            exit;
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
     }
-
     public function uploadnotes()
     {
         $this->validateRequest('POST');
-            if ($_FILES['file']['name'] != '') {
-                if (!is_dir('uploads/student/note/')) {
-                    mkdir('uploads/student/note/', 0777);
-                }
-                $time = time();
-                $config['upload_path'] = 'uploads/student/note/';
-                $config['file_name'] = $time . str_replace(' ', '_', $_FILES['file']['name']);
-                $uploadfile = $config['file_name'];
-                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC';
-                $config['image_library'] = 'gd2';
-                $config['overwrite'] = true;
-                $config['encrypt_name'] = false;
-                $config['remove_spaces'] = false;
-                $this->load->library('upload', $config);
-                if (!is_dir($config['upload_path'])) {
-                    mkdir($config['upload_path'], 0777);
-                }
-                if (!$this->upload->do_upload('file')) {
-                    die('error');
-                } else {
-                    $this->upload->initialize($config);
-                    $source_image = realpath('uploads/student/note/' . $uploadfile);
-                    $config['image_library']   = 'gd2';
-                    $config['source_image']    = $source_image;
-                    $config['create_thumb']    = true;
-                    $config['maintain_ratio']  = false;
-                    $config['new_image']       = 'uploads/student/note/' . $uploadfile;
-                    $config['thumb_marker']    = '';
-                }
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $uploadfile,
-                    "msg" => "photo added successfully"
-                );
-            } else {
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => [],
-                    "msg" => "something is wrong"
-                );
+        $result = array('filename' => '');
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $folderPath = 'school_' . $branchID . '/student/note';
+            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
+            if (!empty($result['success'])) {
+                $this->response(200, 'profile photo', $result['filename']);
             }
-            echo json_encode($arr);
-        
+            $this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
+        } catch (Exception $e) {
+            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
+        }
     }
 }

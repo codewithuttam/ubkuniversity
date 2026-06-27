@@ -52,7 +52,7 @@ class Login extends MY_Controller
                                 $tokenData['role'] = $data[0]['fk_roleid'];
                                 $tokenData['active_session'] = $data[0]['session_id'];
                                 $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-                                $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
+                                $jwtToken = $this->objOfJwt->GenerateToken($tokenData,true);
                                 unset($data[0]['password']);
                                 $arr = array(
                                     'Status' => "Success",

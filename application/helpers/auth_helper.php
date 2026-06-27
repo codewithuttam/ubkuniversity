@@ -1,11 +1,11 @@
 <?php
-  /*
+/*
 	Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 	© CODE COPY RIGHT: UBK INFOTCH PVT LTD
 	® ALL RIGHT RESERVED
 */
 if (!defined('BASEPATH')) {
-   exit('No direct script access allowed');
+    exit('No direct script access allowed');
 }
 
 if (!function_exists('checkAuthBranchStaff')) {

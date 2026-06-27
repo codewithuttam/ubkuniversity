@@ -93,19 +93,17 @@ class StudentAttendace extends MY_Controller
                 $remark = 'by branch';
             } else {
                 $staffID = $jwtData['ID'];
-
                 $remark = 'by teacher';
             }
-            if (empty($params['class_id']) || empty($params['section_id']) || empty($params['date']) || empty($params['attendenceData']) || !is_array($params['attendenceData'])) {
-                echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
-                die;
+            if ( empty($params['attendenceData'])) {
+                $this->response(400,  REQUIRED_FIELD ,[]);
             }
             $attendance_date = $params['date'];
             $attendanceTimestamp = strtotime($attendance_date);
 
 
             if (date('Y-m-d', $attendanceTimestamp) > date('Y-m-d')) {
-                echo json_encode(array('Status' => 'Failed', 'msg' => 'Future date attendance is not allowed', 'data' => []));
+                $this->response(400,  'Future date attendance is not allowed',[]);
             }
             $activeSession = $jwtData['active_session'] ?? ($params['session_id'] ?? null);
             if (weekdaysoff($attendance_date, $branchID) || $this->AttendaceModel->holidayForErp($attendance_date, $activeSession, $branchID)) {

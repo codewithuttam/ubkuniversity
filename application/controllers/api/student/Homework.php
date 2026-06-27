@@ -104,57 +104,62 @@ class Homework extends MY_Controller
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
-
-    public function uploadhomework()
+  public function uploadprofilepic()
     {
         $this->validateRequest('POST');
-        if ($_FILES['file']['name'] != '') {
-            if (!is_dir('uploads/student/homework/')) {
-                mkdir('uploads/student/homework/', 0777);
-            }
-            $time = time();
-            $config['upload_path'] = 'uploads/student/homework/';
-            $config['file_name'] = $time . $_FILES['file']['name'];
-            $uploadfile = $config['file_name'];
-            $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC';
-            $config['image_library'] = 'gd2';
-            $config['overwrite'] = true;
-            $config['encrypt_name'] = false;
-            $config['remove_spaces'] = false;
-            $this->load->library('upload', $config);
-            if (! $this->upload->do_upload('file')) {
-                $arr = array(
-                    'Status' => "Failed",
-                    'data' => [],
-                    "msg" => $this->upload->display_errors()
-                );
-                echo json_encode($arr);
-                die;
-            } else {
-                $this->upload->initialize($config);
-                $source_image = realpath('uploads/student/homework/' . $uploadfile);
-                $config['image_library']   = 'gd2';
-                $config['source_image']    = $source_image;
-                $config['create_thumb']    = true;
-                $config['maintain_ratio']  = false;
-                $config['new_image']       =    'uploads/student/homework/' . $time . $_FILES['file']['name'];
-                $config['thumb_marker']    = '';
-            }
-            $arr = array(
-                'Status' => "Success",
-                'data' => $uploadfile,
-                "msg" => "photo added successfully"
-            );
-        } else {
-            $arr = array(
-                'Status' => "Success",
-                'data' => [],
-                "msg" => "something is wrong"
-            );
-        }
-        echo json_encode($arr);
-    }
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
 
+            if (empty($_FILES['file']['tmp_name'])) {
+                $this->response(400, 'Profile picture upload failed');
+                return;
+            }
+
+            $tmpFile  = $_FILES['file']['tmp_name'];
+            $fileName = time() . '_' . preg_replace('/\s+/', '_', $_FILES['file']['name']);
+
+            $post = [
+                'folder'   => 'school_' . $branchID . '/student/homework',
+                'filename' => pathinfo($fileName, PATHINFO_FILENAME),
+                'image'    => new CURLFile(
+                    $tmpFile,
+                    mime_content_type($tmpFile),
+                    $fileName
+                )
+            ];
+
+            $uploadUrl = rtrim($this->config->item('image_base_url'), '/') . '/upload.php';
+
+            $ch = curl_init($uploadUrl);
+
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => $post,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 30,
+                CURLOPT_SSL_VERIFYPEER => false // Enable in production if SSL is configured properly
+            ]);
+
+            $response = curl_exec($ch);
+            if (curl_errno($ch)) {
+                $error = curl_error($ch);
+
+                $this->response(500, 'Image picture upload failed: ' . $error);
+                return;
+            }
+            $result = json_decode($response, true);
+
+            if (!empty($result['success'])) {
+                $this->response(200, 'photo added successfully', $result['filename']);
+            }
+            $this->response(400, 'Profile picture upload failed: ' . $result['message'],  $result['filename']);
+
+        } catch (Exception $e) {
+            log_message('error', $e->getMessage());
+            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(),  $result['filename']);
+        }
+    }
     public function submithomework()
     {
         $this->validateRequest('POST');

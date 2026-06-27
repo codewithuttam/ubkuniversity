@@ -270,7 +270,6 @@ class Attendence extends MY_Controller
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $header = $this->input->request_headers();
             try {
                 $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {

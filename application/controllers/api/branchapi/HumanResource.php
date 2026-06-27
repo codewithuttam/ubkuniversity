@@ -854,7 +854,7 @@ class HumanResource extends CI_Controller
                 $insert_array = array(
                     'status' => $params['status']
                 );
-                if ($data = $this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
+                if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
                 } else {
@@ -879,7 +879,6 @@ class HumanResource extends CI_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {

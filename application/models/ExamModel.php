@@ -31,7 +31,7 @@ class ExamModel extends CI_Model
     public function scheduleExam($class_id, $exam_data, $schedule, $branchID, $session_id, $sections)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         if ($this->db->insert('exam_name', $exam_data)) {
             $insertedID = $this->db->insert_id();
             $sectionids = implode(",", $sections);
@@ -71,7 +71,7 @@ class ExamModel extends CI_Model
                     $this->db->insert('exam_schedules', $exam_schedules);
                 }
             }
-            if ($this->db->trans_status() === FALSE) {
+            if ($this->db->trans_status() === false) {
                 $this->db->trans_rollback();
                 return false;
             } else {
@@ -83,7 +83,7 @@ class ExamModel extends CI_Model
     public function addAssesment($insert_array, $assessment_data)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         if ($this->db->insert('assesment', $insert_array)) {
             $insertedID = $this->db->insert_id();
             foreach ($assessment_data as $key => $assesments) {
@@ -94,7 +94,7 @@ class ExamModel extends CI_Model
                 );
                 $this->db->insert('assesment_type', $data);
             }
-            if ($this->db->trans_status() === FALSE) {
+            if ($this->db->trans_status() === false) {
                 $this->db->trans_rollback();
                 return false;
             } else {
@@ -107,7 +107,7 @@ class ExamModel extends CI_Model
     {
         $skills_data = json_decode($skills, true);
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         if ($this->db->insert('assesment', $insert_array)) {
             $fk_assesment_id = $this->db->insert_id();
             foreach ($skill_titles as $subject_id => $language_title) {
@@ -131,7 +131,7 @@ class ExamModel extends CI_Model
                     }
                 }
             }
-            if ($this->db->trans_status() === FALSE) {
+            if ($this->db->trans_status() === false) {
                 $this->db->trans_rollback();
                 return false;
             } else {
@@ -143,7 +143,7 @@ class ExamModel extends CI_Model
     public function cloneAssesmentExamWise($previous_exam_id, $insert_array)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('assesment.id as previous_assement_id');
         $this->db->from('assesment');
         $this->db->where('fk_exam_id', $previous_exam_id);
@@ -170,7 +170,7 @@ class ExamModel extends CI_Model
                     );
                     $this->db->insert('assesment_type', $data);
                 }
-                if ($this->db->trans_status() === FALSE) {
+                if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
                 } else {
@@ -183,7 +183,7 @@ class ExamModel extends CI_Model
     public function  cloneAssesmentSubjectWise($previous_exam_id, $insert_array)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('assesment.id as previous_assement_id');
         $this->db->from('assesment');
         $this->db->where('fk_exam_id', $previous_exam_id);
@@ -231,7 +231,7 @@ class ExamModel extends CI_Model
                 }
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -242,7 +242,7 @@ class ExamModel extends CI_Model
     public function updatescheduleExam($id, $class_id, $exam_data, $schedule, $branchID, $session_id, $section_id)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->delete('exam_schedules', array('exam_id' => $id));
         if ($this->db->update('exam_name', $exam_data, array('id' => $id))) {
             $insertedID = $id;
@@ -283,7 +283,7 @@ class ExamModel extends CI_Model
                     $this->db->insert('exam_schedules', $exam_schedules);
                 }
             }
-            if ($this->db->trans_status() === FALSE) {
+            if ($this->db->trans_status() === false) {
                 $this->db->trans_rollback();
                 return false;
             } else {
@@ -295,12 +295,12 @@ class ExamModel extends CI_Model
     public function deleteexamdata($id)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->delete('exam_name', array('id' => $id));
 
         $this->db->delete('exam_schedules', array('exam_id' => $id));
 
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -317,13 +317,11 @@ class ExamModel extends CI_Model
         $this->db->where('exam_schedules.subjects_id', $subjectID);
         $this->db->where('exam_schedules.exam_id', $examID);
         $this->db->where('exam_schedules.classes_id', $class_id);
-        //$this->db->where('DATE(exam_schedules.date_of_exam) <', $today);
         $this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id', 'left');
         $this->db->join('subjects', 'exam_schedules.subjects_id = subjects.id', 'left');
         $this->db->join('assesment', 'assesment.fk_exam_id = exam_name.id', 'left');
         $this->db->join('classes', 'exam_schedules.classes_id = classes.id', 'left');
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
@@ -338,8 +336,6 @@ class ExamModel extends CI_Model
         $this->db->where('exam_schedules.subjects_id', $subjectID);
         $this->db->where('exam_schedules.exam_id', $examID);
         $this->db->where('exam_schedules.classes_id', $class_id);
-        $this->db->where('exam_schedules.classes_id', $class_id);
-
         $this->db->join('subjects', 'exam_schedules.subjects_id = subjects.id', 'left');
         $this->db->join('classes', 'exam_schedules.classes_id = classes.id', 'left');
         $this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id', 'left');
@@ -363,7 +359,6 @@ class ExamModel extends CI_Model
         $this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id', 'left');
         $this->db->order_by('exam_schedules.sl_no', 'ASC');
         $query = $this->db->get();
-        // echo $this->db->last_query();exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
@@ -400,8 +395,8 @@ class ExamModel extends CI_Model
         if ($room_no_show == 'Yes') {
             $this->db->join(
                 'exam_class_room',
-                'exam_class_room.class_id = student_session.class_id 
-        AND exam_class_room.section_id = student_session.section_id 
+                'exam_class_room.class_id = student_session.class_id
+        AND exam_class_room.section_id = student_session.section_id
         AND exam_class_room.exam_id = ' . $exam_id . '
         AND students.roll_no >= exam_class_room.rollno_from
         AND students.roll_no <= exam_class_room.rollno_to',
@@ -413,6 +408,7 @@ class ExamModel extends CI_Model
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->where('students.is_active', 'yes');
         $this->db->where('student_session.class_id', $class_id);
+        $this->db->where('student_session.session_id', $active_session);
         $this->db->order_by('students.firstname', 'ASC');
         $group_by_cols = array('students.id', 'students.firstname', 'students.lastname', 'students.image', 'students.admission_no', 'students.roll_no', 'students.address', 'students.father_name', 'students.mother_name', 'classes.class', 'classes.id', 'sections.id', 'sections.section', 'students.created_by');
         if ($room_no_show == 'Yes') {
@@ -1375,7 +1371,7 @@ class ExamModel extends CI_Model
     public function deleteObservation($observation_id)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
 
         $this->db->where('id', $observation_id);
         $this->db->delete('observation');
@@ -1384,7 +1380,7 @@ class ExamModel extends CI_Model
         $this->db->delete('assign_observation');
 
 
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -1877,7 +1873,7 @@ class ExamModel extends CI_Model
     {
         $fk_assesment_id = $marksData['assesment_type_id'];
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $assesment_coloum = json_decode($marksData['assesment_coloum'], true);
         $marks = json_encode($marksData['data'], true);
         $marks_array = json_decode($marks, true);
@@ -1953,7 +1949,7 @@ class ExamModel extends CI_Model
                 }
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -1964,7 +1960,7 @@ class ExamModel extends CI_Model
     public function assignCoscholasticMarks($data, $exam_data, $branchID)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $exam_id = $exam_data['exam_id'];
         $class_id = $exam_data['class_id'];
         $section_id = $exam_data['section_id'];
@@ -1999,7 +1995,7 @@ class ExamModel extends CI_Model
                 }
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2011,7 +2007,7 @@ class ExamModel extends CI_Model
     {
         $fk_assesment_id = $marksData['assesment_type_id'];
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $assesment_coloum = json_decode($marksData['assesment_coloum'], true);
         $marks = json_encode($marksData['data'], true);
         $marks_array = json_decode($marks, true);
@@ -2089,7 +2085,7 @@ class ExamModel extends CI_Model
                 }
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2103,7 +2099,7 @@ class ExamModel extends CI_Model
             ? (int)$marksData['assesment_type_id']
             : 0;
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         //$marks = json_encode($marksData['data'], true);
         $marks_array = $marksData['data'];
         //print_r($marks_array); exit;
@@ -2194,7 +2190,7 @@ class ExamModel extends CI_Model
                 }
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2210,7 +2206,7 @@ class ExamModel extends CI_Model
             ? $marksData['assesment_type_id']
             : 0;
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         //$assesment_coloum = $marksData['assesment_coloum'];
         //print_r($marksData); exit;
         $marks = json_encode($marksData['data'], true);
@@ -2301,7 +2297,7 @@ class ExamModel extends CI_Model
                 }
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2312,7 +2308,7 @@ class ExamModel extends CI_Model
     public function addexamMarksMainSubject($marksData, $branchID)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         //$assesment_coloum = $marksData['assesment_coloum'];
         //print_r($assesment_coloum); exit;
         $marks = json_encode($marksData['data'], true);
@@ -2350,7 +2346,7 @@ class ExamModel extends CI_Model
                 $insert_id = $this->db->insert_id();
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2361,7 +2357,7 @@ class ExamModel extends CI_Model
     public function addfinalexamMarks($marksData, $branchID)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $marks = json_encode($marksData['data'], true);
         $marks_array = json_decode($marks, true);
         foreach ($marks_array as $key => $exam_mark) {
@@ -2393,7 +2389,7 @@ class ExamModel extends CI_Model
                 $insert_id = $this->db->insert_id();
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2676,7 +2672,7 @@ class ExamModel extends CI_Model
     public function studentExamRemarks($remarksData)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('id');
         $this->db->from('student_exam_remarks');
         $this->db->where('fk_student_id', $remarksData['fk_student_id']);
@@ -2692,7 +2688,7 @@ class ExamModel extends CI_Model
             $this->db->insert('student_exam_remarks', $remarksData);
             $insert_id = $this->db->insert_id();
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2704,7 +2700,7 @@ class ExamModel extends CI_Model
     {
         $child_arr = explode(',', $child_exam_id);
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         foreach ($child_arr as $child) {
             $data = array(
                 'parent_exam_id' => $parent_exam_id,
@@ -2713,7 +2709,7 @@ class ExamModel extends CI_Model
             );
             $this->db->insert('exam_group', $data);
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2791,7 +2787,7 @@ class ExamModel extends CI_Model
     public function UpdateStudentExamParesent($exam_type_marks_id)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('exam_practical.id,exam_practical.fk_exam_type_marks_id');
         $this->db->from('exam_practical');
         $this->db->where('exam_practical.fk_exam_type_marks_id', $exam_type_marks_id);
@@ -2806,7 +2802,7 @@ class ExamModel extends CI_Model
                 $this->db->update('exam_practical', array('status' => 'Absent'));
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2817,7 +2813,7 @@ class ExamModel extends CI_Model
     public function updateExamSetting($insert_array)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('id');
         $this->db->from('exam_settings');
         $this->db->where('class_id', $insert_array['class_id']);
@@ -2832,7 +2828,7 @@ class ExamModel extends CI_Model
         } else {
             $this->db->insert('exam_settings', $insert_array);
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2874,7 +2870,7 @@ class ExamModel extends CI_Model
     public function assignClassRoom($room_data, $class_id, $exam_id, $branchID)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         foreach ($room_data as $key => $value) {
             $this->db->delete('exam_class_room', array('class_id' => $class_id, 'exam_id' => $exam_id, 'section_id' => $value['section_id'],));
         }
@@ -2890,7 +2886,7 @@ class ExamModel extends CI_Model
             );
             $this->db->insert('exam_class_room', $insert_array);
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -2967,7 +2963,7 @@ class ExamModel extends CI_Model
     public function editExamSchedule($params)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $exam_id = $params['id'];
         $exam_start_date = $params['start_date'];
         $exam_end_date = $params['end_date'];
@@ -3042,7 +3038,7 @@ class ExamModel extends CI_Model
                 }
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -3066,7 +3062,7 @@ class ExamModel extends CI_Model
     public function updatesubjectWiseSkill($skills_updated, $assesments_skill_addnew,$skills_deleted)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         if (count($skills_updated) > 0) {
             foreach ($skills_updated as $assesments) {
                 $data = array(
@@ -3096,7 +3092,7 @@ class ExamModel extends CI_Model
                 $this->db->delete('subject_assessment_skill', array('id' => $assesments['id']));
             }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {

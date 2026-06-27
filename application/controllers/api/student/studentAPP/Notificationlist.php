@@ -62,6 +62,5 @@ class Notificationlist extends MY_Controller
         }
 
         echo json_encode($arr);
-        return;
     }
 }

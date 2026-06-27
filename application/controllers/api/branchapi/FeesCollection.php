@@ -496,7 +496,6 @@ class FeesCollection extends MY_Controller
             http_response_code($responseCode);
         }
         echo json_encode($responseBody);
-        return;
     }
     public function editfeesdiscount()
     {

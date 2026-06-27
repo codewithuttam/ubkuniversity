@@ -23,159 +23,127 @@ class StaffDetails extends MY_Controller
 
     public function staffBranchdetails()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                if ($section_details = $this->StaffModel->branchDetails($branchID)) {
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $section_details,
-                        "msg" => "school found"
-                    );
-                } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        "msg" => "No school found"
-                    );
-                }
-            } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+        $this->validateRequest('POST');
+
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($section_details = $this->StaffModel->branchDetails($branchID)) {
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $section_details,
+                    "msg" => "school found"
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    "msg" => "No school found"
+                );
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function updateprofileImage()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params   = json_decode(file_get_contents('php://input'), true);
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $id      = $jwtData['ID'];
-                $uploadfile = $params['image'];
-                $data = array(
-                    'image' => $uploadfile,
-                );
-                if ($data = $this->CommonModel->data_update('staff', $data, array('id' => $id))) {
+        $params = $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $id      = $jwtData['ID'];
+            $uploadfile = $params['image'];
+            $data = array(
+                'image' => $uploadfile,
+            );
+            if ($data = $this->CommonModel->data_update('staff', $data, array('id' => $id))) {
 
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                        "msg" => "Profile photo update successfully"
-                    );
-                } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        "msg" => PLEASE_TRY_AGAIN
-                    );
-                }
-            } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                    "msg" => "Profile photo update successfully"
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    "msg" => PLEASE_TRY_AGAIN
+                );
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function batchdropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                if ($data = $this->CommonModel->fetchalldropdown('batch', $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data,);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->CommonModel->fetchalldropdown('batch', $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data,);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function staffclassdropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                if ($data = $this->AcademyModel->fetchalldropdown('classes', $branchID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data,);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->AcademyModel->fetchalldropdown('classes', $branchID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data,);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function sectionoftheClassforStaff()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                if ($section_details = $this->AcademyModel->searchsectionoftheClass($params['class_id'], $branchID)) {
-                    $arr = array('Status' => "Success", 'data' => $section_details, "msg" => "section found");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No section found");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+        $params = $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($section_details = $this->AcademyModel->searchsectionoftheClass($params['class_id'], $branchID)) {
+                $arr = array('Status' => "Success", 'data' => $section_details, "msg" => "section found");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No section found");
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function studentdetailsforTeacher()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
-            $section_id = $params['section_id'];
-            $class_id = $params['class_id'];
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                $student_details = $this->StudentModel->studentdetailsTeacher($section_id, $class_id);
-                if (!empty($student_details)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $student_details, "msg" => "here is the Students detail");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No student found");
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+        $params = $this->validateRequest('POST');
+        $section_id = $params['section_id'];
+        $class_id = $params['class_id'];
+        try {
+            $this->getJwtData();
+            $student_details = $this->StudentModel->studentdetailsTeacher($section_id, $class_id);
+            if (!empty($student_details)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $student_details, "msg" => "here is the Students detail");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No student found");
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 }

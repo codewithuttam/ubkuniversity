@@ -52,7 +52,7 @@ if (ENVIRONMENT === 'production') {
     $config['base_url'] = $protocol . $domainName . '/easy_erp/';
 }
 
-
+$config['image_base_url'] = 'https://image.ubkerp.com/';
 /*
 |--------------------------------------------------------------------------
 | Index File

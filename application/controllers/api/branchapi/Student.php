@@ -21,6 +21,7 @@ class Student extends MY_Controller
         $this->load->model('Account_model');
         $this->load->library('PHPExcel');
         $this->load->library('AccountingService');
+        $this->load->library('ImageUploadService');
     }
     public function addstudent()
     {
@@ -468,60 +469,25 @@ class Student extends MY_Controller
         }
         echo json_encode($arr);
     }
-
     public function uploadprofilepic()
     {
         $this->validateRequest('POST');
-        if ($_FILES['file']['name'] != '') {
-            if (!is_dir('uploads/student/profile/')) {
-                mkdir('uploads/student/profile/', 0777, true);
+        $result = array('filename' => '');
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $folderPath = 'school_' . $branchID . '/student/profile';
+            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
+            if (!empty($result['success'])) {
+                $this->response(200, 'profile photo', $result['filename']);
             }
-            $time = time();
-            $config['upload_path'] = 'uploads/student/profile/';
-            $config['file_name'] = $time . $_FILES['file']['name'];
-            $uploadfile = $config['file_name'];
-            $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg';
-            $config['image_library'] = 'gd2';
-            $config['overwrite'] = true;
-            $config['encrypt_name'] = false;
-            $config['remove_spaces'] = false;
-            $this->load->library('upload', $config);
-            if (!is_dir($config['upload_path'])) {
-                mkdir($config['upload_path'], 0777, true);
-            }
-            if (!$this->upload->do_upload('file')) {
-                $arr = array(
-                    'Status' => "failed",
-                    'data' => [],
-                    "msg" => $this->upload->display_errors()
-                );
-                echo json_encode($arr);
-                return;
-            } else {
-                $this->upload->initialize($config);
-                $source_image = realpath('uploads/student/profile/' . $uploadfile);
-                $config['image_library'] = 'gd2';
-                $config['source_image'] = $source_image;
-                $config['create_thumb'] = true;
-                $config['maintain_ratio'] = false;
-                $config['new_image'] = 'uploads/student/profile/' . $time . $_FILES['file']['name'];
-                $config['thumb_marker'] = '';
-            }
-            $arr = array(
-                'Status' => "Success",
-                'data' => $uploadfile,
-                "msg" => "profile photo"
-            );
-        } else {
-            $arr = array(
-                'Status' => "failed",
-                'data' => [],
-                "msg" => "something is wrong"
-            );
+            $this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
+        } catch (Exception $e) {
+            log_message('error', $e->getMessage());
+            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
         }
-        echo json_encode($arr);
     }
-
+   
     public function studentlist()
     {
         $this->validateRequest('GET');
@@ -1147,24 +1113,20 @@ class Student extends MY_Controller
                     http_response_code('200');
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "Please fill all the fields.");
                     echo json_encode($arr);
-                    return;
                 } else {
                     if ($this->StudentModel->promotestudent($active_session, $session_id, $class_id, $students, $branchID)) {
                         http_response_code('200');
                         $arr = array('Status' => "success", 'success' => true, 'data' => [], "msg" => "Student Promoted Successfully.");
                         echo json_encode($arr);
-                        return;
                     } else {
                         http_response_code('200');
                         $arr = array('Status' => "failed", 'success' => false, 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
                         echo json_encode($arr);
-                        return;
                     }
                 }
             } catch (Exception $e) {
                 http_response_code(400);
                 echo json_encode(array('status' => false, 'message' => $e->getMessage()));
-                return;
             }
         }
     }
@@ -1173,7 +1135,6 @@ class Student extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
@@ -1440,9 +1401,8 @@ class Student extends MY_Controller
     {
         $this->validateRequest('POST');
         $params = $this->input->post();
-        $header = $this->input->request_headers();
         try {
-            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $class_id = $params['class'];
             $section_id = $params['section'];
@@ -1582,7 +1542,6 @@ class Student extends MY_Controller
         } catch (Exception $e) {
             http_response_code(401);
             echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
         }
     }
     public function siblingList()

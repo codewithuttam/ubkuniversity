@@ -206,7 +206,7 @@ class AcademyModel extends CI_Model
             return false;
         }
     }
-    public function SubjectExtracurricular($fk_branchID)
+    public function subjectExtracurricular($fk_branchID)
     {
         $this->db->select('subjects.id as value ,subjects.name as label');
         $this->db->from('subjects');

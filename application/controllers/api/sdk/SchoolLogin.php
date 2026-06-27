@@ -59,17 +59,14 @@ class SchoolLogin extends MY_Controller
         $refreshToken = isset($payload['refreshToken']) ? $payload['refreshToken'] : '';
         if ($refreshToken === '' || !is_string($refreshToken)) {
             echo json_encode(array('status' => 400, 'message' => 'Please enter refreshToken'));
-            return;
         } else {
             $result =$this->objOfJwt->RefreshToken(
                 $refreshToken
             );
             if ($result) {
                 echo json_encode(array('status' => 200, 'message' => 'RefreshToken success', 'authToken' => $result['access_token']));
-                return;
             } else {
                 echo json_encode(array('status' => 400, 'message' => 'RefreshToken failed'));
-                return;
             }
         }
     }

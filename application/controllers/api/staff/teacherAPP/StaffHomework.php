@@ -53,7 +53,7 @@ class StaffHomework extends MY_Controller
                     $message = $params['description'];
                     $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
                     $student_token = array_column($student_data, 'device_token');
-                   
+
                     $push_notification_data = [];
                     if (count($student_token) > 0) {
                         $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
@@ -66,7 +66,7 @@ class StaffHomework extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -102,7 +102,7 @@ class StaffHomework extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
 
         echo json_encode($arr);
@@ -110,29 +110,22 @@ class StaffHomework extends MY_Controller
 
     public function showHomeWork()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->getJwtData();
-                $active_session = $jwtData['active_session'];
-                $id = $this->input->get('id');
-                if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id,'session_id'=>$active_session))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL);
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $active_session = $jwtData['active_session'];
+            $id = $this->input->get('id');
+            if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id, 'session_id' => $active_session))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
-
             echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
     public function deleteHomework($id)
@@ -166,10 +159,8 @@ class StaffHomework extends MY_Controller
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $header = $this->input->request_headers();
             try {
                 $jwtData = $this->getJwtData();
-               // print_r($jwtData);exit;
                 $active_session = $jwtData['active_session'];
                 $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
@@ -178,8 +169,7 @@ class StaffHomework extends MY_Controller
                 $class_id = $this->input->get('class_id');
                 $section_id = $this->input->get('section_id');
                 $subject_id = $this->input->get('subject_id');
-                $totalRows = $this->HomeworkModel->fetchhomeworktablecountforstaffrow($staffID, $branchID, $class_id, $section_id, $subject_id,$active_session);
-              // echo $totalRows;exit;
+                $totalRows = $this->HomeworkModel->fetchhomeworktablecountforstaffrow($staffID, $branchID, $class_id, $section_id, $subject_id, $active_session);
                 if ($totalRows > $perPage) {
                     $totalPages = ceil($totalRows / $perPage);
                 } else {
@@ -196,7 +186,7 @@ class StaffHomework extends MY_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        if ($data = $this->HomeworkModel->fetchhomeworktablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset,$active_session)) {
+                        if ($data = $this->HomeworkModel->fetchhomeworktablecountforstaff($staffID, $branchID, $class_id, $section_id, $subject_id, $perPage, $offset, $active_session)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",

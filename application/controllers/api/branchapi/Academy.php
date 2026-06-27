@@ -18,6 +18,8 @@ class Academy extends MY_Controller
         $this->load->model('NotificationModel');
         $this->load->helper('notification_helper');
         $this->load->helper('data_fetch_helper');
+        $this->load->library('ImageUploadService');
+
     }
     //-----------------------------------------------SUBJECT-----------------------------------------------------//
     public function addsubjects()
@@ -109,9 +111,7 @@ class Academy extends MY_Controller
             $arr = withpagination('subjects', array("fk_branchID" => $branchID), $page, $perPage);
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+           $this->response(401, $e->getMessage());
         }
     }
 
@@ -557,9 +557,7 @@ class Academy extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+           $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -654,9 +652,8 @@ class Academy extends MY_Controller
             if ($data = $this->CommonModel->showalldata('categories', $id, $branchID)) {
                 $this->response(200, "category data", $data);
                 return;
-            } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
             }
+            $this->response(404, NO_DATA_FOUND);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -689,9 +686,7 @@ class Academy extends MY_Controller
             $arr = withpagination('categories', array("fk_branchID" => $branchID), $page, $perPage);
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+           $this->response(401, $e->getMessage());
         }
     }
     public function categoryDropdown()
@@ -938,7 +933,6 @@ class Academy extends MY_Controller
     {
         $this->validateRequest('GET');
         try {
-
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if ($subject_data = $this->AcademyModel->getClassSubjectdropdown($branchID)) {
@@ -953,13 +947,13 @@ class Academy extends MY_Controller
             $this->response(401, $e->getMessage());
         }
     }
-    public function SubjectExtracurricular()
+    public function subjectExtracurricular()
     {
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            if ($subject_data = $this->AcademyModel->SubjectExtracurricular($branchID)) {
+            if ($subject_data = $this->AcademyModel->subjectExtracurricular($branchID)) {
                 http_response_code('200');
                 echo json_encode($subject_data);
             } else {
@@ -1008,7 +1002,7 @@ class Academy extends MY_Controller
             $this->response(401, $e->getMessage());
         }
     }
-    public function assign_class_subjects()
+    public function assignClassSubjects()
     {
         $this->validateRequest('POST');
         try {
@@ -1146,7 +1140,7 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $active_session = $jwtData['active_session'];
             $params = $this->getJsonBody();
-            $student_id = $params['id'];
+            $student_id = $params['student_id'];
             $subjectUncheck = $params['subjectUncheck'];
             $unassigned_subject = json_decode($subjectUncheck[0], true);
             if ($this->AcademyModel->updateUnassignedSubjectErp($student_id, $active_session, $unassigned_subject)) {
@@ -1922,15 +1916,13 @@ class Academy extends MY_Controller
             } else {
                 $branchID = $jwtData['branchID'];
             }
-
             if ($data = $this->AcademyModel->gettechersSubject($branchID, $subject_id, $class_id, $section_id)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
-                echo json_encode($arr);
+                $this->response(200, "Fetched Successfully!", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+
+                $this->response(404, "No data found!", []);
             }
-            echo json_encode($arr);
+  
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -2011,49 +2003,19 @@ class Academy extends MY_Controller
     public function uploadNotes()
     {
         $this->validateRequest('POST');
-        if ($_FILES['file']['name'] != '') {
-            if (!is_dir('uploads/student/note/')) {
-                mkdir('uploads/student/note/', 0777);
+        $result = array('filename' => '');
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $folderPath = 'school_' . $branchID . '/student/note';
+            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
+            if (!empty($result['success'])) {
+                $this->response(200, 'profile photo', $result['filename']);
             }
-            $time = time();
-            $config['upload_path'] = 'uploads/student/note/';
-            $config['file_name'] = $time . $_FILES['file']['name'];
-            $uploadfile = $config['file_name'];
-            $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC';
-            $config['image_library'] = 'gd2';
-            $config['overwrite'] = true;
-            $config['encrypt_name'] = false;
-            $config['remove_spaces'] = false;
-            $this->load->library('upload', $config);
-            if (!is_dir($config['upload_path'])) {
-                die("THE UPLOAD DIRECTORY DOES NOT EXIST");
-            }
-            if (!$this->upload->do_upload('file')) {
-                echo 'NOT Uploaded';
-                return;
-            } else {
-                $this->upload->initialize($config);
-                $source_image = realpath('uploads/student/note/' . $uploadfile);
-                $config['image_library']   = 'gd2';
-                $config['source_image']    = $source_image;
-                $config['create_thumb']    = true;
-                $config['maintain_ratio']  = false;
-                $config['new_image']       =    'uploads/student/note/' . $time . $_FILES['file']['name'];
-                $config['thumb_marker']    = '';
-            }
-            $arr = array(
-                'Status' => "Success",
-                'data' => $uploadfile,
-                "msg" => "photo added successfully"
-            );
-        } else {
-            $arr = array(
-                'Status' => "Success",
-                'data' => [],
-                "msg" => "something is wrong"
-            );
+            $this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
+        } catch (Exception $e) {
+            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
         }
-        echo json_encode($arr);
     }
 
     public function addNotes()
@@ -2100,7 +2062,7 @@ class Academy extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function addcoscholastic_category()
+    public function addCoscholasticCategory()
     {
         $params = $this->validateRequest('POST');
         $title = $params['title'];
@@ -2131,7 +2093,7 @@ class Academy extends MY_Controller
         }
         echo json_encode($arr);
     }
-    public function getcoscholastic_category()
+    public function getCoscholasticCategory()
     {
         $this->validateRequest('GET');
         try {
@@ -2149,7 +2111,7 @@ class Academy extends MY_Controller
             $this->response(401, $e->getMessage());
         }
     }
-    public function coscholastic_categorydropdown()
+    public function coscholasticCategoryDropdown()
     {
         $this->validateRequest('GET');
         try {
@@ -2184,7 +2146,7 @@ class Academy extends MY_Controller
             $this->response(401, $e->getMessage());
         }
     }
-    public function add_coscholastic_skill()
+    public function addCoscholasticSkill()
     {
         $this->validateRequest('POST');
         $params = $this->input->post();

@@ -43,7 +43,7 @@ class Homeworks extends MY_Controller
                         'submit_date' => $params['submission_date'],
                         'homework_date' => $params['homew_date'],
                         'staff_id' => $staffID,
-                        'session_id'=>$active_session,
+                        'session_id' => $active_session,
                         'description' => $params['description'],
                         'created_by' => $branchID,
                         'create_date' => date('Y-m-d'),
@@ -56,7 +56,7 @@ class Homeworks extends MY_Controller
                         $message = $params['description'];
                         $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
                         $student_token = array_column($student_data, 'device_token');
-                        
+
                         $push_notification_data = [];
                         if (count($student_token) > 0) {
                             $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
@@ -70,7 +70,7 @@ class Homeworks extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -80,7 +80,6 @@ class Homeworks extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $params   = $this->input->post();
             $header = $this->input->request_headers();
@@ -131,7 +130,6 @@ class Homeworks extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -144,7 +142,7 @@ class Homeworks extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
 
             echo json_encode($arr);
@@ -167,7 +165,7 @@ class Homeworks extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
 
             echo json_encode($arr);
@@ -233,7 +231,7 @@ class Homeworks extends MY_Controller
                 echo json_encode($arr);
                 return;
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -298,7 +296,7 @@ class Homeworks extends MY_Controller
                 echo json_encode($arr);
                 return;
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -307,7 +305,6 @@ class Homeworks extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -329,65 +326,30 @@ class Homeworks extends MY_Controller
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+                 echo json_encode($arr);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
 
-            echo json_encode($arr);
+           
         }
     }
     public function uploadhomework()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            if ($_FILES['file']['name'] != '') {
-                if (!is_dir('uploads/student/homework/')) {
-                    mkdir('uploads/student/homework/', 0777, true);
-                }
-                $time = time();
-                $config['upload_path'] = 'uploads/student/homework/';
-                $config['file_name'] = $time . $_FILES['file']['name'];
-                $uploadfile = $config['file_name'];
-                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf|DOC';
-                $config['image_library'] = 'gd2';
-                $config['overwrite'] = TRUE;
-                $config['encrypt_name'] = FALSE;
-                $config['remove_spaces'] = FALSE;
-                $this->load->library('upload', $config);
-                if (! $this->upload->do_upload('file')) {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        "msg" => $this->upload->display_errors()
-                    );
-                    echo json_encode($arr);
-                    return;
-                } else {
-                    $this->upload->initialize($config);
-                    $source_image = realpath('uploads/student/homework/' . $uploadfile);
-                    $config['image_library']   = 'gd2';
-                    $config['source_image']    = $source_image;
-                    $config['create_thumb']    = true;
-                    $config['maintain_ratio']  = false;
-                    $config['new_image']       =    'uploads/student/homework/' . $time . $_FILES['file']['name'];
-                    $config['thumb_marker']    = '';
-                    //$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
-                }
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $uploadfile,
-                    "msg" => "photo added successfully"
-                );
-            } else {
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => [],
-                    "msg" => "something is wrong"
-                );
+        $this->validateRequest('POST');
+        $result = array('filename' => '');
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $folderPath = 'school_' . $branchID . '/student/homework';
+            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
+            if (!empty($result['success'])) {
+                $this->response(200, 'photo added successfully', $result['filename']);
             }
-            echo json_encode($arr);
+            $this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
+        } catch (Exception $e) {
+            log_message('error', $e->getMessage());
+            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
         }
     }
 
@@ -417,9 +379,8 @@ class Homeworks extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
     }
 }
-

@@ -184,12 +184,7 @@ class Email_helper
                 'message' => 'Network error occurred'
             ];
         }
-
         $result = json_decode($response, true);
-
-        // echo $response;
-        // exit;
-
         if ($http_code === 201 && isset($result['data'])) {
             return [
                 'success' => true,

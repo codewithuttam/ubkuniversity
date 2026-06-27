@@ -177,10 +177,8 @@ class Expense extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
-                $staffID = '';
                 $branchID = $jwtData['ID'];
             } else {
-                $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
             }
             if ($data = $this->CommonModel->showalldata('expense_head', $id, $branchID)) {

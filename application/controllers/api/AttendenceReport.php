@@ -191,7 +191,7 @@ class AttendenceReport extends MY_Controller
                 foreach ($holidays as $holidayVal) {
                     $holidayId = $holidayVal['id'];
                     $holidayCount = $this->AttendaceModel->fetchHoliday($session_id, $holidayId, 'id', 'holidays', $branchID);
-                    foreach ($holidayCount as $key => $totHoliday) {
+                    foreach ($holidayCount as  $totHoliday) {
                         $totalHolidayDays = $totHoliday['totaldays'];
                         if ($totalHolidayDays == 0) {
                             $totalHolidayDays = 1;
@@ -455,7 +455,7 @@ class AttendenceReport extends MY_Controller
                                     } else {
                                         $status = '';
                                     }
-                                } else if ($day == 'Sunday') {
+                                } elseif ($day == 'Sunday') {
                                     $status = '';
                                 } else {
                                     $event_name = '';
@@ -571,7 +571,7 @@ class AttendenceReport extends MY_Controller
                         $attendance_date = $val->format('Y-m-d');
                         if ($stff_attendance = $this->AttendaceModel->staffAttendanceMultipleShift($branchID, $attendance_date, $staff_id)) {
                             $staffData[$staff_key]['monthly_data'][$key][] = array('attendance_date' => $attendance_date, 'data' => $stff_attendance);
-                        } else if ($this->AttendaceModel->checkEmployeeLeave($branchID, $attendance_date, $staff_id)) {
+                        } elseif ($this->AttendaceModel->checkEmployeeLeave($branchID, $attendance_date, $staff_id)) {
                             $staffData[$staff_key]['monthly_data'][$key][] = array(
                                 'data_type' => 'array',
                                 'attendance_date' => $attendance_date,

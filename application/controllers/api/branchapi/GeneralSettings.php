@@ -17,11 +17,12 @@ class GeneralSettings extends MY_Controller
 		$this->load->model('GeneralSettingModel');
 		$this->load->model('BranchModel');
 		$this->load->model('CommonModel');
+		$this->load->library('ImageUploadService');
 	}
 
 	public function addfeesreceipt()
 	{
-		
+
 		$params = $this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
@@ -44,12 +45,12 @@ class GeneralSettings extends MY_Controller
 					echo json_encode(array('Status' => "Success", 'data' => $data, "msg" => "Fees added Successfully"));
 				}
 			} else {
-				echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN));die;
+				echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN));
+				die;
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
-		
 	}
 
 	public function feereceiptdata()
@@ -65,7 +66,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -155,7 +156,6 @@ class GeneralSettings extends MY_Controller
 			}
 		}
 		echo json_encode($arr);
-		return;
 	}
 
 	public function firebaseJsonUpload()
@@ -171,9 +171,9 @@ class GeneralSettings extends MY_Controller
 			$uploadfile = $config['file_name'];
 			$config['allowed_types'] = 'json|JSON';
 			$config['image_library'] = 'gd2';
-			$config['overwrite'] = TRUE;
-			$config['encrypt_name'] = FALSE;
-			$config['remove_spaces'] = FALSE;
+			$config['overwrite'] = true;
+			$config['encrypt_name'] = false;
+			$config['remove_spaces'] = false;
 			$this->load->library('upload', $config);
 			if (!is_dir($config['upload_path'])) {
 				http_response_code(500);
@@ -189,11 +189,10 @@ class GeneralSettings extends MY_Controller
 				$source_image = realpath('uploads/firebase-token/' . $uploadfile);
 				$config['image_library']   = 'gd2';
 				$config['source_image']    = $source_image;
-				$config['create_thumb']    = TRUE;
-				$config['maintain_ratio']  = FALSE;
+				$config['create_thumb']    = true;
+				$config['maintain_ratio']  = false;
 				$config['new_image']       =    'uploads/firebase-token/' . $time . $_FILES['file']['name'];
 				$config['thumb_marker']    = '';
-				//$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
 			}
 			$arr = array(
 				'Status' => "Success",
@@ -220,58 +219,58 @@ class GeneralSettings extends MY_Controller
 				$jwtData = $this->getJwtData();
 				$branchID = $jwtData['ID'];
 				$insert_array = array(
-						'name' => $params['Bussiness_name'],
-						'fk_branchId' => $branchID,
-						'cin' => $params['cin'],
-						'offical_number' 		=> $params['offical_number'],
-						'receipt_prefix' 		=> $params['receipt_prefix'],
-						'fees_receipt_logo' => $params['fees_receipt_logo'],
-						'recipt_start_number' => $params['recipt_start_number'],
-						'address' => $params['Bussiness_address'],
-						'school_Code' => $params['school_Code'],
-						'school_no' => $params['school_no'],
-						'affliated_number' => $params['affiliation_no'],
-						'affliated_description' => $params['affiliation_desc'],
-						'udise_code' => $params['udise_code'],
-						'stamp' => $params['stamp'],
-						'principal_signature' => $params['principal_signature'],
-						'manager_signature' => $params['manager_signature'],
-						'email_id' => $params['email_id'],
-						'color_code' => $params['color_code'],
-						'fontcolor_code' => $params['fontcolor_code'],
-						'note' => $params['note'],
-						'fk_state_id' => isset($params['state_id']) ? $params['state_id'] : '',
-					);
-					$fees_recipt_settings = array(
-						'fk_branchId' => $branchID,
-					);
+					'name' => $params['Bussiness_name'],
+					'fk_branchId' => $branchID,
+					'cin' => $params['cin'],
+					'offical_number' 		=> $params['offical_number'],
+					'receipt_prefix' 		=> $params['receipt_prefix'],
+					'fees_receipt_logo' => $params['fees_receipt_logo'],
+					'recipt_start_number' => $params['recipt_start_number'],
+					'address' => $params['Bussiness_address'],
+					'school_Code' => $params['school_Code'],
+					'school_no' => $params['school_no'],
+					'affliated_number' => $params['affiliation_no'],
+					'affliated_description' => $params['affiliation_desc'],
+					'udise_code' => $params['udise_code'],
+					'stamp' => $params['stamp'],
+					'principal_signature' => $params['principal_signature'],
+					'manager_signature' => $params['manager_signature'],
+					'email_id' => $params['email_id'],
+					'color_code' => $params['color_code'],
+					'fontcolor_code' => $params['fontcolor_code'],
+					'note' => $params['note'],
+					'fk_state_id' => isset($params['state_id']) ? $params['state_id'] : '',
+				);
+				$fees_recipt_settings = array(
+					'fk_branchId' => $branchID,
+				);
 
-					if ($image = $this->CommonModel->getimagebyID('fees_receipt_logo,principal_signature,manager_signature,stamp', 'fee_receipt_info', array('fk_branchId' => $branchID))) {
-						if (($image[0]['fees_receipt_logo'] != " " || $image[0]['fees_receipt_logo'] != null) && $params['fees_receipt_logo'] != $image[0]['fees_receipt_logo']) {
-							$fileToDelete = 'uploads/branch/logo/' . $image[0]['fees_receipt_logo'];
-							if (file_exists($fileToDelete)) {
-								unlink($fileToDelete);
-							}
-						}
-						if (($image[0]['principal_signature'] != " " || $image[0]['principal_signature'] != null) && $params['principal_signature'] != $image[0]['principal_signature']) {
-							$fileToDelete = 'uploads/branch/logo/' . $image[0]['principal_signature'];
-							if (file_exists($fileToDelete)) {
-								unlink($fileToDelete);
-							}
-						}
-						if (($image[0]['manager_signature'] != " " || $image[0]['manager_signature'] != null) && $params['manager_signature'] != $image[0]['manager_signature']) {
-							$fileToDelete = 'uploads/branch/logo/' . $image[0]['manager_signature'];
-							if (file_exists($fileToDelete)) {
-								unlink($fileToDelete);
-							}
-						}
-						if (($image[0]['stamp'] != " " || $image[0]['stamp'] != null) && $params['stamp'] != $image[0]['stamp']) {
-							$fileToDelete = 'uploads/branch/logo/' . $image[0]['stamp'];
-							if (file_exists($fileToDelete)) {
-								unlink($fileToDelete);
-							}
+				if ($image = $this->CommonModel->getimagebyID('fees_receipt_logo,principal_signature,manager_signature,stamp', 'fee_receipt_info', array('fk_branchId' => $branchID))) {
+					if (($image[0]['fees_receipt_logo'] != " " || $image[0]['fees_receipt_logo'] != null) && $params['fees_receipt_logo'] != $image[0]['fees_receipt_logo']) {
+						$fileToDelete = 'uploads/branch/logo/' . $image[0]['fees_receipt_logo'];
+						if (file_exists($fileToDelete)) {
+							unlink($fileToDelete);
 						}
 					}
+					if (($image[0]['principal_signature'] != " " || $image[0]['principal_signature'] != null) && $params['principal_signature'] != $image[0]['principal_signature']) {
+						$fileToDelete = 'uploads/branch/logo/' . $image[0]['principal_signature'];
+						if (file_exists($fileToDelete)) {
+							unlink($fileToDelete);
+						}
+					}
+					if (($image[0]['manager_signature'] != " " || $image[0]['manager_signature'] != null) && $params['manager_signature'] != $image[0]['manager_signature']) {
+						$fileToDelete = 'uploads/branch/logo/' . $image[0]['manager_signature'];
+						if (file_exists($fileToDelete)) {
+							unlink($fileToDelete);
+						}
+					}
+					if (($image[0]['stamp'] != " " || $image[0]['stamp'] != null) && $params['stamp'] != $image[0]['stamp']) {
+						$fileToDelete = 'uploads/branch/logo/' . $image[0]['stamp'];
+						if (file_exists($fileToDelete)) {
+							unlink($fileToDelete);
+						}
+					}
+				}
 				if ($this->GeneralSettingModel->addFeesInfo($insert_array, $fees_recipt_settings, $branchID)) {
 					if ($this->GeneralSettingModel->fees_recipt_settings($fees_recipt_settings, $branchID)) {
 						$this->CommonModel->data_update('branch', array('genrall_settings' => 'Complete'), array("branch_id" => $branchID));
@@ -306,7 +305,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Success", 'data' => [], 'manage_fine' => []);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 
 		echo json_encode($arr);
@@ -324,7 +323,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -355,7 +354,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -363,22 +362,21 @@ class GeneralSettings extends MY_Controller
 	public function currencyDropdown()
 	{
 		$this->validateRequest('GET');
-			try {
-				  $this->getJwtData();
-				if ($data = $this->GeneralSettingModel->currencyDropdown()) {
-					http_response_code('200');
-					echo json_encode($data);
-					return;
-				} else {
-					$arr = array();
-				}
-			} catch (Exception $e) {
-				http_response_code('401');
-				echo json_encode(array("status" => false, "message" => $e->getMessage()));
+		try {
+			$this->getJwtData();
+			if ($data = $this->GeneralSettingModel->currencyDropdown()) {
+				http_response_code('200');
+				echo json_encode($data);
 				return;
+			} else {
+				$arr = array();
 			}
-			echo json_encode($arr);
-		
+		} catch (Exception $e) {
+			http_response_code('401');
+			echo json_encode(array("status" => false, "message" => $e->getMessage()));
+			return;
+		}
+		echo json_encode($arr);
 	}
 
 	public function contrycodeDropdown()
@@ -396,7 +394,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array();
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -404,10 +402,8 @@ class GeneralSettings extends MY_Controller
 	public function timezoneDropdown()
 	{
 		$this->validateRequest('GET');
-		$params   = json_decode(file_get_contents('php://input'), true);
 		try {
-			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$this->getJwtData();
 			if ($data = $this->GeneralSettingModel->timezoneDropdown()) {
 				http_response_code('200');
 				echo json_encode($data);
@@ -415,19 +411,17 @@ class GeneralSettings extends MY_Controller
 			} else {
 				$arr = array();
 			}
+			echo json_encode($arr);
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
-		echo json_encode($arr);
 	}
 
 	public function getAffliatedBoardsDropDown()
 	{
 		$this->validateRequest('GET');
-		$params   = json_decode(file_get_contents('php://input'), true);
 		try {
-			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$this->getJwtData();
 			if ($data = $this->GeneralSettingModel->boardsDropdown()) {
 				http_response_code('200');
 				echo json_encode($data);
@@ -435,10 +429,10 @@ class GeneralSettings extends MY_Controller
 			} else {
 				$arr = array();
 			}
+			echo json_encode($arr);
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
-		echo json_encode($arr);
 	}
 	//-----------------------------------------SESSION-------------------------------------------------//
 	public function addsession()
@@ -450,13 +444,8 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-				if ($jwtData['role'] == 'school') {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['ID'];
-				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
-				}
+				$branchID = $jwtData['branchID'];
+
 				$insert_array = array('name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Deactive', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
 				if ($data = $this->CommonModel->data_insert('academy_years', $insert_array)) {
 					$insert_array['id'] = $data;
@@ -483,13 +472,7 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-				if ($jwtData['role'] == 'school') {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['ID'];
-				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
-				}
+				$branchID = $jwtData['branchID'];
 				$insert_array = array(
 					'name' => $params['name'],
 					'fk_branchID' => $branchID,
@@ -559,9 +542,9 @@ class GeneralSettings extends MY_Controller
 	}
 	public function deletesession($id)
 	{
-		$params = $this->validateRequest('DELETE');
+		$this->validateRequest('DELETE');
 		try {
-			$jwtData = $this->getJwtData();
+			$this->getJwtData();
 			if ($data = $this->CommonModel->data_remove('academy_years', array("id" => $id))) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -569,7 +552,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -578,11 +561,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->CommonModel->getdropdown('academy_years', $branchID, 'id', 'name')) {
 				http_response_code('200');
 				echo json_encode($data);
@@ -590,10 +569,10 @@ class GeneralSettings extends MY_Controller
 			} else {
 				$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 			}
+			echo json_encode($arr);
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
-		echo json_encode($arr);
 	}
 	public function setsession()
 	{
@@ -661,7 +640,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -761,7 +740,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -816,7 +795,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -837,7 +816,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -849,18 +828,18 @@ class GeneralSettings extends MY_Controller
 			$jwtData = $this->getJwtData();
 			$branchID = $jwtData['ID'];
 			$insert_array = array(
-					'fk_branchID' => $branchID,
-					'roll_number' =>  $params['rollnumber'],
-					'address' =>  $params['address'],
-					'gardian_name' =>  $params['gardianname'],
-					'authorized_signatory' =>  $params['authorizedsignatory'],
-					'parent_signatory' =>  $params['parentsignatory'],
-					'number_of_receipt' =>  $params['number_of_receipt'],
-					'upfront_payment_months' =>  $params['upfront_payment_months'],
-					'previois_fees' =>  $params['previois_fees'],
-					//'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
+				'fk_branchID' => $branchID,
+				'roll_number' =>  $params['rollnumber'],
+				'address' =>  $params['address'],
+				'gardian_name' =>  $params['gardianname'],
+				'authorized_signatory' =>  $params['authorizedsignatory'],
+				'parent_signatory' =>  $params['parentsignatory'],
+				'number_of_receipt' =>  $params['number_of_receipt'],
+				'upfront_payment_months' =>  $params['upfront_payment_months'],
+				'previois_fees' =>  $params['previois_fees'],
+				//'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
 
-				);
+			);
 			if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_setting', $insert_array, $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Setting updated successfully.");
@@ -868,7 +847,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "please try again.");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -887,7 +866,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -909,17 +888,17 @@ class GeneralSettings extends MY_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$insert_array = array(
-						'shift_name' => $params['name'],
-						'start_time' => $params['start_time'],
-						'end_time' => $params['end_time'],
-						'shift_start_from' => $params['shift_start_from'],
-						'shift_start_to' => $params['shift_start_to'],
-						'shift_end_from' => $params['shift_end_from'],
-						'shift_end_to' => $params['shift_end_to'],
-						'fk_branchID' => $branchID,
-					);
-					// print_r($office_shifts);
-					// exit;
+					'shift_name' => $params['name'],
+					'start_time' => $params['start_time'],
+					'end_time' => $params['end_time'],
+					'shift_start_from' => $params['shift_start_from'],
+					'shift_start_to' => $params['shift_start_to'],
+					'shift_end_from' => $params['shift_end_from'],
+					'shift_end_to' => $params['shift_end_to'],
+					'fk_branchID' => $branchID,
+				);
+				// print_r($office_shifts);
+				// exit;
 				if ($data = $this->CommonModel->data_insert('office_shifts', $insert_array)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Shift added Successfully");
@@ -954,14 +933,14 @@ class GeneralSettings extends MY_Controller
 					$branchID = $jwtData['branchID'];
 				}
 				$insert_array = array(
-						'shift_name' => $params['name'],
-						'start_time' => $params['start_time'],
-						'end_time' => $params['end_time'],
-						'shift_start_from' => $params['shift_start_from'],
-						'shift_start_to' => $params['shift_start_to'],
-						'shift_end_from' => $params['shift_end_from'],
-						'shift_end_to' => $params['shift_end_to'],
-					);
+					'shift_name' => $params['name'],
+					'start_time' => $params['start_time'],
+					'end_time' => $params['end_time'],
+					'shift_start_from' => $params['shift_start_from'],
+					'shift_start_to' => $params['shift_start_to'],
+					'shift_end_from' => $params['shift_end_from'],
+					'shift_end_to' => $params['shift_end_to'],
+				);
 				if ($data = $this->CommonModel->data_update('office_shifts', $insert_array, array('office_shift_id' => $id))) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Shift updated Successfully");
@@ -998,7 +977,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1007,7 +986,7 @@ class GeneralSettings extends MY_Controller
 	{
 		$this->validateRequest('DELETE');
 		try {
-			$jwtData = $this->getJwtData();
+			$this->getJwtData();
 			if ($data = $this->CommonModel->data_remove('office_shifts', array("office_shift_id" => $id))) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -1015,7 +994,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1038,7 +1017,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array();
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1142,7 +1121,7 @@ class GeneralSettings extends MY_Controller
 				}
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1179,7 +1158,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1207,7 +1186,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1234,7 +1213,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1261,7 +1240,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1285,7 +1264,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1315,7 +1294,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => []);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1346,7 +1325,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => []);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1386,7 +1365,7 @@ class GeneralSettings extends MY_Controller
 				}
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1416,7 +1395,7 @@ class GeneralSettings extends MY_Controller
 				);
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1441,65 +1420,27 @@ class GeneralSettings extends MY_Controller
 				'Dedection' => $Dedection,
 			);
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
 	public function upload_signature()
 	{
 		$this->validateRequest('POST');
-		if ($_FILES['file']['name'] != '') {
-			if (!is_dir('uploads/branch/signature/')) {
-				mkdir('uploads/branch/signature/', 0777);
+		$result = array('filename' => '');
+		try {
+			$jwtData  = $this->getJwtData();
+			$branchID = $jwtData['branchID'];
+			$folderPath = 'school_' . $branchID . '/branch/signature';
+			$result = $this->imageuploadservice->uploadRequestFile($folderPath);
+			if (!empty($result['success'])) {
+				$this->response(200, 'signature added successfully', $result['filename']);
 			}
-			$time = time();
-			$config['upload_path'] = 'uploads/branch/signature/';
-			$config['file_name'] = $time . $_FILES['file']['name'];
-			$uploadfile = $config['file_name'];
-			$config['allowed_types'] = 'gif|jpg|png|bmp|jpeg';
-			$config['image_library'] = 'gd2';
-			$config['overwrite'] = TRUE;
-			$config['encrypt_name'] = FALSE;
-			$config['remove_spaces'] = FALSE;
-
-			$this->load->library('upload', $config);
-
-			if (!is_dir($config['upload_path'])) {
-				http_response_code(500);
-				$arr = array('Status' => "Failed", 'data' => [], "msg" => "THE UPLOAD DIRECTORY DOES NOT EXIST");
-				echo json_encode($arr);
-				return;
-			}
-			if (!$this->upload->do_upload('file')) {
-				http_response_code(400);
-				$arr = array('Status' => "Failed", 'data' => [], "msg" => "signature upload failed");
-				echo json_encode($arr);
-				return;
-			} else {
-
-				$this->upload->initialize($config);
-
-				$source_image = realpath('uploads/branch/signature/' . $uploadfile);
-				$config['image_library']   = 'gd2';
-				$config['source_image']    = $source_image;
-				$config['create_thumb']    = TRUE;
-				$config['maintain_ratio']  = FALSE;
-				$config['new_image']       =    'uploads/branch/signature/' . $time . $_FILES['file']['name'];
-				$config['thumb_marker']    = '';
-			}
-			$arr = array(
-				'Status' => "Success",
-				'data' => $uploadfile,
-				"msg" => "signature added successfully"
-			);
-		} else {
-			$arr = array(
-				'Status' => "Success",
-				'data' => [],
-				"msg" => "something is wrong"
-			);
+			$this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
+		} catch (Exception $e) {
+			log_message('error', $e->getMessage());
+			$this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
 		}
-		echo json_encode($arr);
 	}
 
 	public function getIDcardHeaderFooter()
@@ -1507,13 +1448,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->getSchoolAlldetailsForIDcard($branchID)) {
 				$arr = array(
 					'Status' => "Success",
@@ -1529,7 +1464,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 	}
 	public function getmarkssheetTemplate()
@@ -1537,14 +1472,7 @@ class GeneralSettings extends MY_Controller
 
 		$this->validateRequest('GET');
 		try {
-			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$this->getJwtData();
 			if ($data = $this->GeneralSettingModel->getmarkssheetTemplate()) {
 				$arr = $data;
 			} else {
@@ -1554,7 +1482,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 	}
 	public function assign_templete()
@@ -1575,7 +1503,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 	}
 	public function getassign_templete()
@@ -1597,7 +1525,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 	}
 	public function gettemplateDetailsByClassId()
@@ -1622,7 +1550,7 @@ class GeneralSettings extends MY_Controller
 			echo json_encode($arr);
 			return;
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 	}
 	public function deleteTemplate($id)
@@ -1637,7 +1565,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}
@@ -1651,7 +1579,7 @@ class GeneralSettings extends MY_Controller
 				$arr = array('Status' => "Failed",  "msg" => "sorry please try again");
 			}
 		} catch (Exception $e) {
-		 $this->response(401, $e->getMessage());
+			$this->response(401, $e->getMessage());
 		}
 		echo json_encode($arr);
 	}

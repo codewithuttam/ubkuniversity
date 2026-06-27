@@ -23,7 +23,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -50,7 +49,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -78,7 +76,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -94,11 +91,12 @@ class ReportGraph extends MY_Controller
                 } else {
                     $arr = array("labels" => [], "datasets" => []);
                 }
+                 echo json_encode($arr);
             } catch (Exception $e) {
                  $this->response(401, $e->getMessage());
             }
         }
-        echo json_encode($arr);
+
     }
     /*----------------Weekly Fees Collection START HERE---------------------------------*/
     public function feesCollectionReportWeeklyReport()
@@ -106,7 +104,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -134,7 +131,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -162,7 +158,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -190,7 +185,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -218,7 +212,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -246,7 +239,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -274,7 +266,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -302,7 +293,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -332,7 +322,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -390,7 +379,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -418,7 +406,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -446,7 +433,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -477,7 +463,7 @@ class ReportGraph extends MY_Controller
                     $mergedData = array_values($mergedData);
                     if ($mergedData) {
                         $arr = genratevsgraph($mergedData, 'Homework Given', 'Homework Submitted');
-                        
+
                     } else {
                         $arr = array("labels" => [], "datasets" => []);
                     }
@@ -496,7 +482,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -547,7 +532,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -574,7 +558,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -601,7 +584,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -628,7 +610,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -655,7 +636,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -682,7 +662,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -709,7 +688,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -736,7 +714,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -763,7 +740,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -792,7 +768,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -846,7 +821,6 @@ class ReportGraph extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             try {
                 $header = $this->input->request_headers();
@@ -894,3 +868,5 @@ class ReportGraph extends MY_Controller
         }
     }
 }
+
+

@@ -16,9 +16,10 @@ class Frontoffice extends MY_Controller
         $this->load->model('FrontofficeModel');
         $this->load->model('CommonModel');
         $this->load->model('GalleryModel');
+        $this->load->library('ImageUploadService');
     }
 
-    //--------------------------------------ADDMISSION ENQUIRY----------------------------------------------// 
+    //--------------------------------------ADDMISSION ENQUIRY----------------------------------------------//
     public function addenquiry()
     {
         $this->validateRequest('POST');
@@ -272,7 +273,7 @@ class Frontoffice extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function delete_enquiry(int $id)
+    public function deleteEnquiry(int $id)
     {
         $this->validateRequest('DELETE');
         try {
@@ -297,10 +298,8 @@ class Frontoffice extends MY_Controller
             $jwtData = $this->getJwtData();
             //$params   = json_decode(file_get_contents('php://input'), true);
             if ($jwtData['role'] == 'school') {
-                $staffID = '';
                 $branchID = $jwtData['ID'];
             } else {
-                $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
             }
             if ($data = $this->FrontofficeModel->getSourceFrontOffice($branchID)) {
@@ -393,7 +392,7 @@ class Frontoffice extends MY_Controller
                     }
                 }
 
-                if ($data = $this->FrontofficeModel->update_frontoffice('visitors_book', $visitors, array('id' => $id))) {
+                if ($this->FrontofficeModel->update_frontoffice('visitors_book', $visitors, array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$visitors], "msg" => "Visitors data updated Successfully");
                 } else {
@@ -1831,12 +1830,11 @@ class Frontoffice extends MY_Controller
         }
         echo json_encode($arr);
     }
-    public function deletevisitors_purpose($id)
+    public function deleteVisitorsPurpose($id)
     {
-        $params = $this->validateRequest('DELETE');
-        //$id = $params['id'];
+        $this->validateRequest('DELETE');
         try {
-            $jwtData = $this->getJwtData();
+            $this->getJwtData();
             if ($data = $this->FrontofficeModel->common_delete($id, 'visitors_purpose')) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
@@ -1856,10 +1854,8 @@ class Frontoffice extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
-                $staffID = '';
                 $branchID = $jwtData['ID'];
             } else {
-                $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
             }
             $totalRows = $this->FrontofficeModel->getTotalRows('visitors_purpose', $branchID);
@@ -1904,10 +1900,8 @@ class Frontoffice extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
-                $staffID = '';
                 $branchID = $jwtData['ID'];
             } else {
-                $staffID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
             }
             if ($data = $this->FrontofficeModel->frontofficeData('visitors_purpose', $params['id'], $branchID)) {
@@ -2014,10 +2008,10 @@ class Frontoffice extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function IDcarddropdown()
@@ -2032,54 +2026,28 @@ class Frontoffice extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function uploadfrontofficeDocument()
     {
         $this->validateRequest('POST');
-
-        if ($_FILES['file']['name'] != '') {
-            if (!is_dir('uploads/branch/frontoffice/')) {
-
-                mkdir('uploads/branch/frontoffice/', 0777, true);
+        $result = array('filename' => '');
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $folderPath = 'school_' . $branchID . '/branch/frontoffice';
+            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
+            if (!empty($result['success'])) {
+                $this->response(200, 'profile photo', $result['filename']);
             }
-            $time = time();
-            $config['upload_path'] = 'uploads/branch/frontoffice/';
-            $config['file_name'] = $time . str_replace(' ', '_', $_FILES['file']['name']);
-            $uploadfile = $config['file_name'];
-            $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg';
-            $config['image_library'] = 'gd2';
-            $config['overwrite'] = true;
-            $config['encrypt_name'] = false;
-            $config['remove_spaces'] = true;
-            $this->load->library('upload', $config);
-            if (! is_dir($config['upload_path'])){
-                die("THE UPLOAD DIRECTORY DOES NOT EXIST"); 
-            }
-            if (! $this->upload->do_upload('file')) {
-                http_response_code('400');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "File upload failed");
-                echo json_encode($arr);
-                return;
-            } else {
-                $this->upload->initialize($config);
-                $source_image = realpath('uploads/branch/frontoffice/' . $uploadfile);
-                $config['image_library']   = 'gd2';
-                $config['source_image']    = $source_image;
-                $config['create_thumb']    = true;
-                $config['maintain_ratio']  = false;
-                $config['new_image']       =    'uploads/branch/frontoffice/' . $time . str_replace(' ', '_', $_FILES['file']['name']);;
-                $config['thumb_marker']    = '';
-            }
-            $arr = array('Status' => "Success", 'data' => $uploadfile, "msg" => "photo added successfully");
-        } else {
-            $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            $this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
+        } catch (Exception $e) {
+            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
         }
-        echo json_encode($arr);
     }
 
     public function getfrontpagedata()
@@ -2168,9 +2136,10 @@ class Frontoffice extends MY_Controller
                     }
                 }
             }
+             echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
+       
     }
 }

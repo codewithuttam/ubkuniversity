@@ -114,7 +114,7 @@ class MY_Controller extends CI_Controller
     protected function response(
         int $code,
         string $message,
-        array $data = []
+        mixed $data = []
     ): void {
         http_response_code($code);
 
@@ -127,7 +127,6 @@ class MY_Controller extends CI_Controller
         if (defined('ENVIRONMENT') && ENVIRONMENT === 'testing') {
             return;
         }
-
         exit;
     }
 

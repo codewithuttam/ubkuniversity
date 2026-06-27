@@ -64,7 +64,7 @@ class Product extends MY_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -108,16 +108,12 @@ class Product extends MY_Controller
                 }
             }
             if ($this->CommonModel->data_update('product', $set_array, array('id' => $params['id']))) {
-                $insert_array['id'] = $params['id'];
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Product type updated Successfully");
+                $this->response(200, "Product type updated Successfully", [$set_array]);
             } else {
-                http_response_code('200');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(400, "Product type updated Failed", []);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
             return;
         }
     }
@@ -145,7 +141,7 @@ class Product extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
             return;
         }
         echo json_encode($arr);
@@ -186,10 +182,10 @@ class Product extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function getproductbyid()
@@ -342,7 +338,7 @@ class Product extends MY_Controller
                 echo json_encode($arr);
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -533,7 +529,7 @@ class Product extends MY_Controller
             $arr = array('Status' => "Success", "data" => $getstudentSelling);
             echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
     public function addStock()
@@ -564,7 +560,7 @@ class Product extends MY_Controller
                 echo json_encode(array("status" => false, "message" => "Failed to add stock."));
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 }

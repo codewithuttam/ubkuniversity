@@ -43,8 +43,8 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
                 } else {
                     $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
-                    if ($data = $this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
-                        echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
+                    if ($this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
+                        echo json_encode(array('status' => 'failed', 'msg' => EMPLOYEE_NUMBER_ALREADY_EXIST));
                         return;
                     } else {
                         $user_password = getRandomPassword(10, 10, true);
@@ -172,10 +172,8 @@ class Staff extends MY_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
-                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
-                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $staff_ID =  $this->input->post('staff_id');
@@ -216,113 +214,39 @@ class Staff extends MY_Controller
 
     public function uploadDocuments()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            if ($_FILES['file']['name'] != '') {
 
-                if (!is_dir('uploads/staff/document/')) {
-                    mkdir('uploads/staff/document/', 0777, true);
-                }
-                $time = time();
-                $config['upload_path'] = 'uploads/staff/document/';
-                $config['file_name'] = $time . $_FILES['file']['name'];
-                $uploadfile = $config['file_name'];
-                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf';
-                $config['image_library'] = 'gd2';
-                $config['overwrite'] = TRUE;
-                $config['encrypt_name'] = FALSE;
-                $config['remove_spaces'] = FALSE;
-
-                $this->load->library('upload', $config);
-
-                if (!is_dir($config['upload_path'])) {
-                    mkdir($config['upload_path'], 0777, true);
-                }
-                if (!$this->upload->do_upload('file')) {
-                } else {
-
-                    $this->upload->initialize($config);
-
-                    $source_image = realpath('uploads/staff/document/' . $uploadfile);
-                    $config['image_library']   = 'gd2';
-                    $config['source_image']    = $source_image;
-                    $config['create_thumb']    = TRUE;
-                    $config['maintain_ratio']  = FALSE;
-                    $config['new_image']       =    'uploads/staff/document/' . $time . $_FILES['file']['name'];
-                    $config['thumb_marker']    = '';
-                    //$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
-
-                }
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $uploadfile,
-                    "msg" => "profile photo"
-                );
-            } else {
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => [],
-                    "msg" => "something is wrong"
-                );
+         $this->validateRequest('POST');
+        $result = array('filename' => '');
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $folderPath = 'school_' . $branchID . '/staff/document';
+            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
+            if (!empty($result['success'])) {
+                $this->response(200, 'Staff document uploaded successfully', $result['filename']);
             }
-            echo json_encode($arr);
+            $this->response((int) $result['status_code'], 'Document upload failed: ' . $result['message'], $result['filename']);
+        } catch (Exception $e) {
+            log_message('error', $e->getMessage());
+            $this->response(400, 'Document upload failed: ' . $e->getMessage(), $result['filename']);
         }
     }
     public function uploadstaffProfilepicture()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            if ($_FILES['file']['name'] != '') {
-
-                if (!is_dir('uploads/staff/Profile_picture/')) {
-                    mkdir('uploads/staff/Profile_picture/', 0777, true);
-                }
-                $time = time();
-                $config['upload_path'] = 'uploads/staff/Profile_picture/';
-                $config['file_name'] = $time . $_FILES['file']['name'];
-                $uploadfile = $config['file_name'];
-                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf';
-                $config['image_library'] = 'gd2';
-                $config['overwrite'] = TRUE;
-                $config['encrypt_name'] = FALSE;
-                $config['remove_spaces'] = FALSE;
-
-                $this->load->library('upload', $config);
-
-                if (!is_dir($config['upload_path'])) {
-                    mkdir($config['upload_path'], 0777, true);
-                }
-                if (!$this->upload->do_upload('file')) {
-                } else {
-
-                    $this->upload->initialize($config);
-
-                    $source_image = realpath('uploads/staff/Profile_picture/' . $uploadfile);
-                    $config['image_library']   = 'gd2';
-                    $config['source_image']    = $source_image;
-                    $config['create_thumb']    = TRUE;
-                    $config['maintain_ratio']  = FALSE;
-                    $config['new_image']       =    'uploads/staff/Profile_picture/' . $time . $_FILES['file']['name'];
-                    $config['thumb_marker']    = '';
-                    //$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
-                }
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $uploadfile,
-                    "msg" => "profile photo"
-                );
-            } else {
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => [],
-                    "msg" => "something is wrong"
-                );
+        $this->validateRequest('POST');
+        $result = array('filename' => '');
+        try {
+            $jwtData  = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $folderPath = 'school_' . $branchID . '/staff/Profile_picture/';
+            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
+            if (!empty($result['success'])) {
+                $this->response(200, 'profile photo', $result['filename']);
             }
-            echo json_encode($arr);
+            $this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
+        } catch (Exception $e) {
+            log_message('error', $e->getMessage());
+            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
         }
     }
 
@@ -337,13 +261,7 @@ class Staff extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $totalRows = $this->CommonModel->getTotalRowsWithconduction('staff', array('fk_branchID'=>$branchID,'status'=>'Active'));
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
@@ -357,7 +275,6 @@ class Staff extends MY_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
-                        //echo $offset; return;
                         if ($data = $this->StaffModel->stafflist($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
@@ -391,12 +308,12 @@ class Staff extends MY_Controller
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            $RoleID = $this->input->get('role_id');
+            $roleID = $this->input->get('role_id');
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID, $RoleID);
+                $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID, $roleID);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -410,7 +327,7 @@ class Staff extends MY_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $RoleID)) {
+                        if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $roleID)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -447,13 +364,7 @@ class Staff extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $totalRows = $this->StaffModel->getTotalRowsofstaffbykeyword($branchID, $key);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
@@ -502,15 +413,8 @@ class Staff extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $params = $this->input->post();
-                // print_r($params);return;
                 $id = $params["staff_id"];
                 $email = $params["email"];
                 if (empty($params["emp_number"]) || empty($params["role"]) || empty($params["f_name"]) || empty($params["gender"]) || empty($params["dob"]) || empty($email)) {
@@ -557,7 +461,7 @@ class Staff extends MY_Controller
                             }
                         }
                         $checkUpdate = false;
-                        if ($staffID = $this->CommonModel->data_update('staff', $data_insert, array('id' => $id))) {
+                        if ($this->CommonModel->data_update('staff', $data_insert, array('id' => $id))) {
                             $checkUpdate = true;
                         }
 
@@ -607,7 +511,7 @@ class Staff extends MY_Controller
                         //                 $fileToDelete = 'uploads/staff/document/' . $doc['image'];
                         //                 if (file_exists($fileToDelete)) {
                         //                     unlink($fileToDelete);
-                        //                 } 
+                        //                 }
                         //             }
                         //         }
                         //     }
@@ -695,7 +599,7 @@ class Staff extends MY_Controller
                         'salary_type'    => $salary_type
                     );
                 }
-                if ($data = $this->StaffModel->editpayroll($data_insert, $allowance_dedection_array, $id, $branchID)) {
+                if ($this->StaffModel->editpayroll($data_insert, $allowance_dedection_array, $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => array('staff_id' => $id), "msg" => "Step 1 Basic Information updated");
                 } else {
@@ -866,7 +770,7 @@ class Staff extends MY_Controller
                         // echo "<pre>";
                         // print_r($result);return;
                         $validationPassed = true;
-                        foreach ($result as $key => $val) {
+                        foreach ($result as $val) {
                             // echo$val['email'];return;
                             if (empty($val["emp_number"]) || empty($val["role"]) || empty($val["f_name"]) || empty($val["gender"]) || empty($val["dob"]) || empty($val['email'])) {
                                 $validationPassed = false;

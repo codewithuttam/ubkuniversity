@@ -244,7 +244,7 @@ class Transport extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('transport_route', array("id" => $id))) {
                     http_response_code('200');
                     //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
@@ -267,7 +267,7 @@ class Transport extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->CommonModel->data_remove('vehicle_routes', array("id" => $id))) {
                     http_response_code('200');
                     //$arr= array('Status'=>"Success",'data'=>$data,"msg"=>"Data deleted Successfully");
@@ -1490,7 +1490,6 @@ class Transport extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {

@@ -415,6 +415,5 @@ class Category extends MY_Controller
             echo json_encode(array('status' => false, 'message' => $e->getMessage()));
             return;
         }
-        echo json_encode($arr);
     }
 }
