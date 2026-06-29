@@ -394,11 +394,7 @@ class HumanResource extends CI_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 if ($data = $this->CommonModel->getdropdown('department', $branchID, 'id', 'department_name')) {
                     http_response_code('200');
                     echo json_encode($data);
