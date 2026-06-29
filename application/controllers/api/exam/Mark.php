@@ -655,7 +655,7 @@ class Mark extends MY_Controller
         $additionalTotals = calculateTotalsForSubjectType($branchID, $exam, $studentID, 'Additional');
         $total_minior_exam_marks = $additionalTotals['total'];
         $notAssignedSubjectids = $this->AcademyModel->removeAssignStudentSubject($branchID, $studentID, $session_id);
-        if ($student_data = $this->ExamModel->getstudentdatabyExams($branchID, $studentID)) {
+        if ($student_data = $this->ExamModel->getstudentdatabyExams($branchID, $studentID, $session_id)) {
             $coscholastic_category = coscholastic_category($branchID, $student_data[0]['class_id'], $studentID, $exam);
             if ($examDetails = $this->ExamModel->getExamDetails($branchID, $exam)) {
                 $assessment_type = $examDetails[0]['assessment_type'];

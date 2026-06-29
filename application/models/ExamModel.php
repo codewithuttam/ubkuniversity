@@ -1298,25 +1298,22 @@ class ExamModel extends CI_Model
         $this->db->where('exam_schedules.exam_id', $exam);
         $this->db->where('exam_schedules.classes_id', $class);
         $this->db->where('exam_schedules.fk_section_id', $section);
-        //$this->db->where('exam_schedules.date_of_exam <', date("Y-m-d"));
         $query = $this->db->get();
-        $result = $query->result_array();
-        return $result;
+        return  $query->result_array();
     }
-    public function getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $class, $section, $notAssignedSubjectids)
+    public function getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $class, $section, $notAssignedSubjectids = array())
     {
-        $this->db->query("SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', ''));");
         $this->db->select("exam_schedules.*,COALESCE(exam_schedules.full_marks, 0)  as full_marks,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,subjects.code as subject_code");
         $this->db->from('exam_schedules');
         $this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
-        $this->db->where_not_in('subjects.id', $notAssignedSubjectids);
+        if (!empty($notAssignedSubjectids)) {
+            $this->db->where_not_in('subjects.id', $notAssignedSubjectids);
+        }
         $this->db->where('exam_schedules.exam_id', $exam);
         $this->db->where('exam_schedules.classes_id', $class);
-        $this->db->group_by(array('exam_schedules.subjects_id', 'subjects.name', 'subjects.subject_type', 'subjects.is_practical', 'subjects.is_theory', 'subjects.code'));
         $this->db->order_by('exam_schedules.sl_no', 'ASC');
         $query = $this->db->get();
-        $result = $query->result_array();
-        return $result;
+        return $query->result_array();
     }
     public function getPractical_full_marks($examSchedule)
     {
@@ -2441,7 +2438,7 @@ class ExamModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function getstudentdatabyExams($branchID, $studentID)
+    public function getstudentdatabyExams($branchID, $studentID, $session_id)
     {
         $this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,students.roll_no,students.image,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*,students.aadhaar_number,students.father_name,students.mother_name,students.dob,students.blood_group');
         $this->db->from('students');
@@ -2449,6 +2446,7 @@ class ExamModel extends CI_Model
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
         $this->db->where('students.id', $studentID);
+        $this->db->where('student_session.session_id', $session_id);
         $this->db->where('students.created_by', $branchID);
         $query = $this->db->get();
         return $query->result_array();
