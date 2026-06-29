@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class HumanResource extends CI_Controller
+class HumanResource extends MY_Controller
 {
     public function __construct()
     {
@@ -27,42 +27,32 @@ class HumanResource extends CI_Controller
     //--------------------------------------------DESIGNATION--------------------------------------------------//
     public function adddesignation()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params   = $_POST;
+        $params = $this->validateRequest('POST');
+        try {
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $insert_array = array(
-                        'fk_branchID' => $branchID,
-                        'designation' => $params['title'],
-                    );
-                    if ($data = $this->CommonModel->data_insert('staff_designation', $insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
             }
-            echo json_encode($arr);
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['ID'];
+            $insert_array = array(
+                'fk_branchID' => $branchID,
+                'designation' => $params['title'],
+            );
+            if ($data = $this->CommonModel->data_insert('staff_designation', $insert_array)) {
+                $insert_array['id'] = $data;
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+
+        echo json_encode($arr);
     }
 
     public function editdesignation()
@@ -1047,7 +1037,7 @@ class HumanResource extends CI_Controller
                     'transaction_date' => date('Y-m-d')
                 );
                 if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
-                  
+
                     $this->createStaffPayrollAccountingVoucher(
                         (int)$branchID,
                         (int)$staffID,
@@ -1055,8 +1045,8 @@ class HumanResource extends CI_Controller
                         (array)$params,
                         (float)$params['Total_Payable_Amount']
                     );
-                 
-                 
+
+
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Payment  Successfully Done");
                 } else {
@@ -1255,13 +1245,7 @@ class HumanResource extends CI_Controller
             $payslipId = $params['payslipId'];
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                 if ($payslip_data = $this->HumanResourceModel->payslip($payslipId)) {
                     $payslip_data[0]['allowances'] = $this->CommonModel->fetch_all_table_new('staff_payroll_breakup', array('fk_staff_payslip_id' => $payslipId, 'type' => 'Allowances'));

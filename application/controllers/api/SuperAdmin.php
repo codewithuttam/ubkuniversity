@@ -45,7 +45,7 @@ class SuperAdmin extends MY_Controller
             $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
         }
     }
-     public function states()
+    public function states()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
