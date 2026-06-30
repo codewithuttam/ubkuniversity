@@ -8,7 +8,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 © CODE COPY RIGHT: UBK INFOTCH PVT LTD
 ® ALL RIGHT RESERVED
 */
-require_once APPPATH .'/libraries/CreatorJwt.php';
+require_once APPPATH . '/libraries/CreatorJwt.php';
 class Vendor extends MY_Controller
 {
     public function __construct()
@@ -22,53 +22,47 @@ class Vendor extends MY_Controller
 
     public function addvendor()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $params = $this->validateRequest('POST');
+        $header = $this->input->request_headers();
+        if (empty($params['name'])  || empty($params['phone']) || empty($params['business_name'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params   = $this->input->post();
-            if (empty($params['name'])  || empty($params['phone'])|| empty($params['business_name'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if($jwtData['role'] == 'school')
-                    {
-                        $branchID = $jwtData['ID'];
-                    }else{
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $insert_array = array(
-                        'name' => $params['name'],
-                        'email' => $params['email'],
-                        'vendor_img' => $params['image'],
-                        'business_name' => $params['business_name'],
-                        'address' => $params['address'],
-                        'gst' => $params['gst_number'],
-                        'cin_number' => $params['cin_num'],
-                        'phone' => $params['phone'],
-                        'ifsc_code' => $params['ifsc_code'],
-                        'acc_holder_name' => $params['acc_holder_name'],
-                        'acc_number' => $params['acc_number'],
-                        'fk_branchID' => $branchID,
-                        'upi_id' => $params['upi_id'],
-                        'vendor_status' => 'active'
-                    );
-                    if ($data = $this->CommonModel->data_insert('vendor', $insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => PRODUCT_ADDED_SUCCESSFULL);
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                     $this->response(401, $e->getMessage());
+            try {
+                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
                 }
+                $insert_array = array(
+                    'name' => $params['name'],
+                    'email' => $params['email'],
+                    'vendor_img' => $params['image'],
+                    'business_name' => $params['business_name'],
+                    'address' => $params['address'],
+                    'gst' => $params['gst_number'],
+                    'cin_number' => $params['cin_num'],
+                    'phone' => $params['phone'],
+                    'ifsc_code' => $params['ifsc_code'],
+                    'acc_holder_name' => $params['acc_holder_name'],
+                    'acc_number' => $params['acc_number'],
+                    'fk_branchID' => $branchID,
+                    'upi_id' => $params['upi_id'],
+                    'vendor_status' => 'active'
+                );
+                if ($data = $this->CommonModel->data_insert('vendor', $insert_array)) {
+                    $insert_array['id'] = $data;
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => PRODUCT_ADDED_SUCCESSFULL);
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
+        echo json_encode($arr);
     }
 
     public function editVendor()
@@ -78,7 +72,7 @@ class Vendor extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             if (empty($params['name'])  || empty($params['email']) || empty($params['phone'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -98,7 +92,7 @@ class Vendor extends MY_Controller
                         'acc_number' => $params['acc_number'],
                         'upi_id' => $params['upi_id'],
                     );
-                    if($image = $this->CommonModel->getimagebyID('vendor_img','vendor',array('id'=>$params['id']))){
+                    if ($image = $this->CommonModel->getimagebyID('vendor_img', 'vendor', array('id' => $params['id']))) {
                         $vendor_img = trim((string) $image[0]['vendor_img']);
                         if ($vendor_img !== '' && $params['image'] != $vendor_img) {
                             $fileToDelete = 'uploads/branch/frontoffice/' . $vendor_img;
@@ -110,14 +104,13 @@ class Vendor extends MY_Controller
                     if ($this->CommonModel->data_update('vendor', $set_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$set_array], "msg" =>PRODUCT_ADDED_SUCCESSFULL);
+                        $arr = array('Status' => "Success", 'data' => [$set_array], "msg" => PRODUCT_ADDED_SUCCESSFULL);
                     } else {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$set_array], "msg" => PLEASE_TRY_AGAIN);
                     }
-                    
                 } catch (Exception $e) {
-                     $this->response(401, $e->getMessage());
+                    $this->response(401, $e->getMessage());
                 }
             }
             echo json_encode($arr);
@@ -145,7 +138,7 @@ class Vendor extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
             }
-    
+
             echo json_encode($arr);
         }
     }
@@ -159,13 +152,12 @@ class Vendor extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($jwtData['role'] == 'school')
-                {
+                if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                }else{
+                } else {
                     $branchID = $jwtData['branchID'];
                 }
-                if ($data = $this->CommonModel->getdropdown('vendor', $branchID,'id','name')) {
+                if ($data = $this->CommonModel->getdropdown('vendor', $branchID, 'id', 'name')) {
                     $arr = $data;
                 } else {
                     $arr = array();
@@ -187,20 +179,20 @@ class Vendor extends MY_Controller
             $id = $this->input->get('id');
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($jwtData['role'] == 'school')
-                {
+                if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                }else{
+                } else {
                     $branchID = $jwtData['branchID'];
                 }
                 if ($data = $this->CommonModel->showalldata('vendor', $id, $branchID)) {
                     http_response_code('200');
-                    echo json_encode($data);return;
+                    echo json_encode($data);
+                    return;
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' =>NO_DATA_FOUND);
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -217,20 +209,19 @@ class Vendor extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if($jwtData['role'] == 'school')
-                {
+                if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                }else{
+                } else {
                     $branchID = $jwtData['branchID'];
                 }
                 $totalRows = $this->CommonModel->getTotalRows("vendor", $branchID);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 } else {
-                    if($totalRows > $perPage ){
+                    if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
-                    }else{
-                        $totalPages =1;
+                    } else {
+                        $totalPages = 1;
                     }
                     if ($page <= 0 || $page > $totalPages) {
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
@@ -251,7 +242,7 @@ class Vendor extends MY_Controller
                     }
                 }
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

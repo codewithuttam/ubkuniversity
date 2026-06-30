@@ -57,9 +57,6 @@ class Public_data extends MY_Controller
     public function addenquiry()
     {
         $params = $this->validateRequest('POST');
-        if (empty($params)) {
-            $params = $this->input->post();
-        }
         try {
             $jwtData = $this->getJwtData();
             if (empty($params['name']) || empty($params['phone']) || empty($params['source'])) {
@@ -259,13 +256,12 @@ class Public_data extends MY_Controller
     }
     public function addstudentstep1()
     {
-        $this->validateRequest('POST');
+       $params =  $this->validateRequest('POST');
         $header = $this->input->post('token');
         try {
             $jwtData = $this->objOfJwt->DecodeToken($header);
             if ($jwtData['role'] == 'school') {
                 $branchId = $jwtData['ID'];
-                $params = $this->input->post();
                 $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchId);
                 $check_aadhaar_no = array('aadhaar_number' => $params['aadhaar_number'], 'created_by' => $branchId);
                 if ($this->CommonModel->checkIsExist('students', $check_uniqueadmission_no)) {
@@ -349,11 +345,10 @@ class Public_data extends MY_Controller
     }
     public function addstudentSetp2()
     {
-        $this->validateRequest('POST');
+        $params   = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
-                $params   = $this->input->post();
                 $student_data = array(
                     'father_name' => $params['father_name'],
                     'father_phone' => $params['father_phone'],
@@ -390,8 +385,7 @@ class Public_data extends MY_Controller
 
     public function getfeescollection()
     {
-        $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->objOfJwt->DecodeToken($params['token']);
             if (empty($params['admission_number']) || empty($params['dob']) || empty($params['user_name'])) {
@@ -559,13 +553,9 @@ class Public_data extends MY_Controller
     }
     public function getSabPaisaCallBack()
     {
-        $this->validateRequest('POST');
+        $payload=  $this->validateRequest('POST');
         $logFile = $this->getSabPaisaLogFilePath();
         $timestamp = date("Y-m-d H:i:s");
-        $payload = $this->input->post();
-        if (empty($payload)) {
-            $payload = $_POST;
-        }
         $postData = json_encode($payload, JSON_PRETTY_PRINT);
         $logMessage = "[$timestamp] POST Data:\n$postData\n\n";
         file_put_contents($logFile, $logMessage, FILE_APPEND);

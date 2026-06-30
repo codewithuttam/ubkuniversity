@@ -22,9 +22,7 @@ class Frontoffice extends MY_Controller
     //--------------------------------------ADDMISSION ENQUIRY----------------------------------------------//
     public function addenquiry()
     {
-        $this->validateRequest('POST');
-        $params   = $this->input->post();
-
+        $params = $this->validateRequest('POST');
         $name = isset($params['name']) ? trim($params['name']) : '';
         $phone_raw = isset($params['phone']) ? preg_replace('/\s+/', '', $params['phone']) : '';
         $source = isset($params['source']) ? trim($params['source']) : '';
@@ -94,8 +92,7 @@ class Frontoffice extends MY_Controller
 
     public function editenquiry()
     {
-        $this->validateRequest('POST');
-        $params   = $this->input->post();
+         $params = $this->validateRequest('POST');
 
         $id_raw = isset($params['id']) ? $params['id'] : 0;
         $id = is_numeric($id_raw) ? intval($id_raw) : 0;
@@ -319,7 +316,7 @@ class Frontoffice extends MY_Controller
     public function addvisitors()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         if (empty($params['name']) || empty($params['purpose'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -361,7 +358,7 @@ class Frontoffice extends MY_Controller
     public function editvisitorsdata()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $id             = $params['id'];
         if (empty($params['name']) || empty($params['purpose'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -407,7 +404,7 @@ class Frontoffice extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function deletevisitors($id)
+    public function deletevisitors(int $id)
     {
         $this->validateRequest('DELETE');
         try {
@@ -502,7 +499,7 @@ class Frontoffice extends MY_Controller
     public function addgenaralcalls()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         if (empty($params['phone'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -661,7 +658,7 @@ class Frontoffice extends MY_Controller
     public function addpostaldispatch()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $header = $this->input->request_headers();
         $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
         if (empty($params['title'])) {
@@ -749,7 +746,7 @@ class Frontoffice extends MY_Controller
     public function editpostaldispatch()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $id             = $params['id'];
         if (empty($params['title'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -1063,7 +1060,7 @@ class Frontoffice extends MY_Controller
     public function addcomplaint()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         if (empty($params['complain_type']) || empty($params['complain_by_name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -1103,7 +1100,7 @@ class Frontoffice extends MY_Controller
     public function editcomplaint()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $id             = $params['id'];
         if (empty($params['complain_type']) || empty($params['complain_by_name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -1240,7 +1237,7 @@ class Frontoffice extends MY_Controller
     public function addsource()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -1272,7 +1269,7 @@ class Frontoffice extends MY_Controller
     public function editsource()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $id = $params['id'];
         if (empty($params['title'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -1388,7 +1385,7 @@ class Frontoffice extends MY_Controller
     public function addcomplaint_type()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -1426,7 +1423,7 @@ class Frontoffice extends MY_Controller
     public function editcomplaint_type()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $id = $params['id'];
         if (empty($params['title'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -1573,7 +1570,7 @@ class Frontoffice extends MY_Controller
     public function addreference()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         if (empty($params['title'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -1606,7 +1603,7 @@ class Frontoffice extends MY_Controller
     public function editreference()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $id = $params['id'];
         if (empty($params['title'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -1773,7 +1770,7 @@ class Frontoffice extends MY_Controller
     public function editvisitors_purpose()
     {
         $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params   = $this->getJsonBody();
         $header = $this->input->request_headers();
         $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
         $id_raw = isset($params['id']) ? $params['id'] : 0;

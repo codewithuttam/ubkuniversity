@@ -14,7 +14,7 @@ class HomeworkModel extends CI_Model
 
     public function fetchhomeworklist($studentID,$offset,$perPage,$active_session)
     {
-        $this->db->select('*');
+        $this->db->select('id,class_id,section_id');
         $this->db->from ('student_session');
         $this->db->where('student_id',$studentID);
         $query = $this->db->get();
@@ -33,10 +33,11 @@ class HomeworkModel extends CI_Model
             $this->db->join('subjects', 'subjects.id = homework.subject_id');
             $this->db->join('homework_evaluation', 'homework_evaluation.homework_id = homework.id AND homework_evaluation.student_id = ' . $studentID, 'left');
             $this->db->limit($perPage, $offset);
+            $this->db->order_by('homework.id', 'desc');
             $query = $this->db->get();
             return $query->result_array();
         }
-        else{ 
+        else{
             return false ;
         }
     }

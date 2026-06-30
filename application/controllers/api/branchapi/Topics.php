@@ -64,7 +64,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             } else {
-                $params   = $this->input->post();
+                $params   = $this->getJsonBody();
                 $header= $this->input->request_headers();
                 try{
                      $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -134,14 +134,8 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $page = $this->input->get('page');
                     $perPage = $this->input->get('per_page');
                     $module_id = $this->input->get('module_id');
-                    if($jwtData['role'] == 'school')
-                    {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    }else{
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                    $branchID = $jwtData['branchID'];
+                    
                     $totalRows = $this->GeneralSettingModel->getTotalRowsofTopicstable($branchID,$module_id); 
                     // echo $totalRows;exit;
                     if($totalRows > $perPage ){
@@ -360,7 +354,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             } else {
-                $params   = $this->input->post();
+                $params   = $this->getJsonBody();
                 $header= $this->input->request_headers();
                 try{
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -700,7 +694,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 if ($method != 'POST') {
                     echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
                 } else {
-                    $params   = $this->input->post();
+                    $params   = $this->getJsonBody();
                     $header= $this->input->request_headers();
                     try{
                          $this->objOfJwt->DecodeToken($header['Authorization']);

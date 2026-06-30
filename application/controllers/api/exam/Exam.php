@@ -808,7 +808,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             if (empty($params['grade']) || empty($params['marktoo'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -850,7 +850,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             if (empty($params['grade'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -891,7 +891,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             if (empty($params['grade']) || empty($params['markfrom']) || empty($params['marktoo'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -934,7 +934,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             if (empty($params['grade'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -1789,7 +1789,7 @@ class Exam extends MY_Controller
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             $header = $this->input->request_headers();
             try {
 

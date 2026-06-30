@@ -95,7 +95,7 @@ class FeesCollection extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            
+
             if ($data = $this->CommonModel->showalldata('feetype', $id, $branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data);
@@ -230,82 +230,72 @@ class FeesCollection extends MY_Controller
     //--------------------------------------FEES MASTER-------------------------------------------//
     public function addfeesMaster()
     {
-        $this->validateRequest('POST');
-        $params = $this->input->post();
-        if (empty($params['class_id']) || empty($params['feetype_id'])) {
-            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-        } else {
-            try {
-                $jwtData = $this->getJwtData();
-                $branchID = $jwtData['branchID'];
-
-                $insert_array = array(
-                    'class_id' => $params['class_id'],
-                    'fk_branchID' => $branchID,
-                    'is_active'   => 'yes',
-                    'feetype_id' => $params['feetype_id'],
-                    'fees_group_id' => $params['fees_group'],
-                    'caragory_id' => $params['caragory_id'],
-                    'duration' => $params['duration'],
-                    'extra_curricular_activity' => $params['extra_curricular_activity'],
-                    'session_id' => $params['session_id'],
-                    'due_date' => $params['date'],
-                    'amount'   =>  $params['amount'],
-                );
-                if ($this->CommonModel->data_insert('fee_groups_feetype', $insert_array)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Fees master added Successfully");
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $params = $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if (empty($params['class_id']) || empty($params['feetype_id'])) {
+                $this->response(400, REQUIRED_FIELD);
             }
+            $insert_array = array(
+                'class_id' => $params['class_id'],
+                'fk_branchID' => $branchID,
+                'is_active'   => 'yes',
+                'feetype_id' => $params['feetype_id'],
+                'fees_group_id' => $params['fees_group'],
+                'caragory_id' => $params['caragory_id'],
+                'duration' => $params['duration'],
+                'extra_curricular_activity' => $params['extra_curricular_activity'],
+                'session_id' => $params['session_id'],
+                'due_date' => $params['date'],
+                'amount'   =>  $params['amount'],
+            );
+            if ($this->CommonModel->data_insert('fee_groups_feetype', $insert_array)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Fees master added Successfully");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
+
         echo json_encode($arr);
     }
 
     public function editfeesMaster()
     {
-        $this->validateRequest('POST');
-        $params = $this->input->post();
-        $id  = $params['id'];
-
+        $params =  $this->validateRequest('POST');
         try {
             $this->getJwtData();
-
+            $id  = $params['id'];
             $insert_array = array(
                 'due_date' => $params['date'],
                 'amount'   =>  $params['amount']
             );
-
             if ($this->CommonModel->data_update('fee_groups_feetype', $insert_array, array('id' => $id))) {
                 $insert_array['id'] = $id;
                 $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Fees master updated Successfully");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function feesMasterShowdata()
     {
         $this->validateRequest('GET');
-        $id   = $this->input->get('id');
+        $id   = $this->input->get('id', true);
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
+
             if ($data = $this->CommonModel->showalldata('fee_groups_feetype', $id, $branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
@@ -420,9 +410,8 @@ class FeesCollection extends MY_Controller
         $responseCode = null;
         $responseBody = null;
 
-        $this->validateRequest('POST');
+        $params = $this->validateRequest('POST');
         $header = $this->input->request_headers();
-        $params = $this->input->post();
         $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
         if ($auth === '') {
             $responseCode = 401;
@@ -499,8 +488,7 @@ class FeesCollection extends MY_Controller
     }
     public function editfeesdiscount()
     {
-        $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $this->validateRequest('POST');
         $id = $params['id'];
         if (empty($params['name']) || empty($params['amount']) || empty($params['code'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -530,7 +518,7 @@ class FeesCollection extends MY_Controller
         }
         echo json_encode($arr);
     }
-    public function deletefeesdiscount($id)
+    public function deletefeesdiscount(int $id)
     {
         $this->validateRequest('DELETE');
         try {
@@ -541,10 +529,10 @@ class FeesCollection extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     public function fetchfeesdiscount()
     {
@@ -554,11 +542,7 @@ class FeesCollection extends MY_Controller
         $all = $this->input->get('all');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
             if (isset($all) && $all == 'YES') {
                 if ($data = $this->CommonModel->fetchfrontofficeAllDdata('fees_discounts', $branchID)) {
                     http_response_code('200');
@@ -658,8 +642,7 @@ class FeesCollection extends MY_Controller
     //-------------------------------------FEES GROUP---------------------------------------------//
     public function addfeesgroup()
     {
-        $this->validateRequest('POST');
-        $params = $_POST;
+        $params = $this->validateRequest('POST');
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -695,8 +678,7 @@ class FeesCollection extends MY_Controller
 
     public function editfeesgroup()
     {
-        $this->validateRequest('POST');
-        $params = $_POST;
+       $params = $this->validateRequest('POST');
         $id      = $params['id'];
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);

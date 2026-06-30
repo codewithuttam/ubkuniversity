@@ -22,7 +22,7 @@ class Homeworks extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $params   = $this->input->post();
+                $params   = $this->getJsonBody();
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
                     $staffID = '';
@@ -81,7 +81,7 @@ class Homeworks extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             $header = $this->input->request_headers();
             if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['description'])) {
                 $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);

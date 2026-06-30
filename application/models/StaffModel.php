@@ -96,7 +96,7 @@ class StaffModel extends CI_Model
     {
         $contact_no = $data_insert['contact_no'];
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('contact_no');
         $this->db->from('staff');
         $this->db->where('staff.fk_branchID', $branchID);
@@ -106,7 +106,7 @@ class StaffModel extends CI_Model
         if ($result == 0) {
             if ($this->db->insert('staff', $data_insert)) {
                 $insertedID = $this->db->insert_id();
-                if ($this->db->trans_status() === FALSE) {
+                if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
                 } else {
@@ -118,14 +118,10 @@ class StaffModel extends CI_Model
             return false;
         }
     }
-
-    public function editstaff($data_insert, $branchID, $id)
-    {
-    }
     public function addexperiance($data, $staffID)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('*');
         $this->db->from('staff');
         $this->db->where('staff.id', $staffID);
@@ -133,7 +129,7 @@ class StaffModel extends CI_Model
         $result = $query->num_rows();
         if ($result > 0) {
             if ($this->db->insert('staff_experince', $data)) {
-                if ($this->db->trans_status() === FALSE) {
+                if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
                 } else {
@@ -152,7 +148,7 @@ class StaffModel extends CI_Model
         //print_r($data_insert);exit;
         $fk_staff_payroll_id = '';
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('*');
         $this->db->from('staff');
         $this->db->where('staff.id', $staffID);
@@ -171,7 +167,7 @@ class StaffModel extends CI_Model
                 }
                 $this->db->where('id', $staffID);
                 $this->db->update('staff', array('steps' => '3'));
-                if ($this->db->trans_status() === FALSE) {
+                if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
                 } else {
@@ -186,7 +182,7 @@ class StaffModel extends CI_Model
     public function editpayroll($data_insert, $allowance_dedection_array, $id, $branchID)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         $this->db->select('*');
         $this->db->from('staff_payroll');
         $this->db->where('staff_payroll.fk_staffID', $id);
@@ -225,7 +221,7 @@ class StaffModel extends CI_Model
         }
         $this->db->where('id', $id);
         $this->db->update('staff', array('steps' => '3'));
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -273,7 +269,6 @@ class StaffModel extends CI_Model
         $this->db->from('office_shifts');
         $this->db->where_in('office_shift_id',$id_arr);
         $query = $this->db->get();
-        //echo $this->db->last_query();exit;
         return $query->result_array();
     }
     public function getstaffdetails2($id, $branchID)
@@ -316,7 +311,6 @@ class StaffModel extends CI_Model
         }
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
-        // echo $this->db->last_query(); exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
@@ -334,7 +328,6 @@ class StaffModel extends CI_Model
         $this->db->where('staff.fk_branchID', $branchID);
          $this->db->where('staff.status', 'active');
         $this->db->where('roles.is_active', 1);
-        //$this->db->join('staff_payroll', 'staff_payroll.fk_staffID = staff.id');
         $this->db->join('roles', 'roles.id = staff.fk_roleid', 'left');
         $this->db->join('department', 'department.id = staff.department', 'left');
         $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
@@ -350,7 +343,6 @@ class StaffModel extends CI_Model
         }
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
-        // echo $this->db->last_query(); exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
@@ -399,36 +391,13 @@ class StaffModel extends CI_Model
             return false;
         }
     }
-
-    // public function fetchstafftablebyrole($branchID,$offset,$perPage,$roleID)
-    // {
-    //     $this->db->select('staff.employee_id,staff.name,staff.surname,staff.contact_no,staff.id as staff_id,roles.name as role,department.department_name as departments,staff_designation.designation as designations');
-    //     $this->db->from ('staff');
-    //     $this->db->where('staff.fk_roleid', $roleID);
-    //     $this->db->where('staff.fk_branchID',$branchID);
-    //     $this->db->join('roles', 'roles.id = staff.fk_roleid');
-    //     $this->db->join('department', 'department.id = staff.department');
-    //     $this->db->join('staff_designation', 'staff_designation.id = staff.designation');
-    //     $this->db->limit($perPage, $offset);
-    //     $query = $this->db->get();
-
-    //     $result = $query->num_rows();
-    //     if($result>0)
-    //     {
-    //         return $query->result_array();
-    //     }
-    //     else{ 
-    //         return false ;
-    //     }
-    // }
     public function getTotalRowsofstaff($branchID, $roleID)
     {
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('fk_roleid', $roleID);
         $this->db->from('staff');
         $query = $this->db->get();
-        $result = $query->num_rows();
-        return $result;
+        return $query->num_rows();
     }
 
     public function getTotalRowsofstaffbykeyword($branchID, $keyword)
@@ -451,8 +420,7 @@ class StaffModel extends CI_Model
             $this->db->group_end();
         }
         $query = $this->db->get();
-        $result = $query->num_rows();
-        return $result;
+        return $query->num_rows();
     }
 
     public function editexperiance($staffID)
@@ -514,7 +482,6 @@ class StaffModel extends CI_Model
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('fk_staffID', $id);
         $query = $this->db->get();
-        $result = $query->num_rows();
         return $query->result_array();
     }
     /*-----------------TESTED OKAY staffListBYRoleId ------------------*/
@@ -528,7 +495,6 @@ class StaffModel extends CI_Model
         $this->db->where('staff.fk_roleid', $role);
         $this->db->where('staff.fk_branchID', $branchID);
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
@@ -598,7 +564,6 @@ class StaffModel extends CI_Model
         $this->db->from('staff');
         $this->db->where('id', $staffID);
         $query = $this->db->get();
-        //echo $this->db->last_query();exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return $query->result_array();
@@ -631,13 +596,7 @@ class StaffModel extends CI_Model
         $this->db->from('office_shifts');
         $this->db->where('office_shift_id', $shift_id);
         $query = $this->db->get();
-        $result = $query->num_rows();
-
-        //if ($result > 0) {
         return $query->result_array();
-        // } else {
-        //     return false;
-        // }
     }
 
     public function getstaffAttendencecount($attendance_date, $staffID, $branchID)
@@ -645,15 +604,11 @@ class StaffModel extends CI_Model
         $this->db->select("*");
         $this->db->from('staff_attendance');
         $this->db->where('fk_branchID', $branchID);
-
         $this->db->where('staff_id', $staffID);
         $this->db->where('date', $attendance_date);
-        // $this->db->or_where('staff_attendance_type_id', '3');
         $this->db->where('staff_attendance_type_id', '1');
-
         $this->db->order_by('id', 'DESC');
         $query = $this->db->get();
-        // echo $this->db->last_query(); exit;
         $result = $query->num_rows();
         if ($result > 0) {
             return true;
@@ -728,8 +683,6 @@ class StaffModel extends CI_Model
         $this->db->where('end_date >=', $attendance_date);
         $query = $this->db->get();
         $result = $query->num_rows();
-        // echo "<pre>";
-        //     echo $this->db->last_query();
         if ($result > 0) {
             return $query->result_array();
         } else {
@@ -759,12 +712,8 @@ class StaffModel extends CI_Model
         $this->db->where('fk_branchID', $branchID);
         $this->db->order_by('id', 'DESC');
         $this->db->limit(1);
-
         $query = $this->db->get();
-        // echo $this->db->last_query();exit;
-        $result = $query->row_array();
-
-        return $result;
+        return $query->row_array();
     }
     public function getteachersubjectlist($staff_id, $sessionID)
     {
@@ -793,7 +742,6 @@ class StaffModel extends CI_Model
         $this->db->from('teacher_subjects');
         $this->db->join('subjects', 'subjects.id = teacher_subjects.subject_id');
         $this->db->group_by(array('subjects.id', 'subjects.name'));
-        //$this->db->join('classes', 'classes.id = teacher_subjects.class_id');
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {
@@ -830,7 +778,6 @@ class StaffModel extends CI_Model
         $this->db->where('staff_id', $employee_id);
         $this->db->where('fk_branchID', $branchID);
         $query = $this->db->get();
-        //echo $this->db->last_query();
         return $query->result_array();
     }
     public function getDropdownByRole($condition)
@@ -839,7 +786,6 @@ class StaffModel extends CI_Model
         $this->db->from('staff');
         $this->db->where($condition);
         $query = $this->db->get();
-        //echo $this->db->last_query();
         return $query->result_array();
     }
     public function getStaffShiftByStaffId($staff_id)
@@ -856,7 +802,6 @@ class StaffModel extends CI_Model
         $this->db->from('office_shifts');
         $this->db->where_in('office_shift_id',$id_arr);
         $query = $this->db->get();
-        //echo $this->db->last_query();exit;
         return $query->result_array();
 
     }
@@ -865,14 +810,15 @@ class StaffModel extends CI_Model
         //$role, $branchID,$offset, $perPage
         $this->db->select("staff.id as staff_id,staff.shift_id,staff.employee_id,staff.fk_roleid as staff_role,staff.department,staff.designation,CONCAT(name, ' ', surname) as full_name");
         $this->db->from('staff');
-        $this->db->where('fk_roleid', $role);
+        if($role != ''){
+            $this->db->where('fk_roleid', $role);
+        }
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('is_active', 1);
         $this->db->where('staff.status','Active');
         $this->db->order_by('staff.name','ASC');
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
-        $result = $query->num_rows();
         return $query->result_array();
         
     }

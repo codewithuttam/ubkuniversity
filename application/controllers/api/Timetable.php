@@ -31,14 +31,9 @@ class Timetable extends MY_Controller
      */
     public function save()
     {
-        $this->validateRequest('POST');
-        $this->requireJwtData();
-
-        try {
-            $payload = $this->getJsonBody();
-            if ($payload === array()) {
-                $payload = (array) $this->input->post();
-            }
+       $payload =$this->validateRequest('POST');
+       $this->requireJwtData();
+        try { 
             $result = $this->service->save((array) $payload);
             $this->response(200, $result['message'] ?? 'Timetable saved successfully', $result['data'] ?? array());
         } catch (ConflictException $exception) {

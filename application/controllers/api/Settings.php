@@ -66,10 +66,9 @@ class Settings extends MY_Controller
 
     public function updateSalaryPeriod()
     {
-        $this->validateRequest('POST');
+       $params =  $this->validateRequest('POST');
         try {
             $jwtData =  $this->getJwtData();
-            $params = $this->input->post();
             $branchID = $jwtData['branchID'];
             $settings_data = array(
                 'salary_period' => $params['salary_period'],

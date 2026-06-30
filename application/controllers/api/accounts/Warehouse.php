@@ -111,8 +111,8 @@ class Warehouse extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
-            $id = $this->input->post('id');
+            $params   = $this->getJsonBody();
+            $id = $params['id'];
             if (empty($params['title']) && empty($params['id'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {

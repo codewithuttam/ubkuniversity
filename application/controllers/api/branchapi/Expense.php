@@ -59,8 +59,7 @@ class Expense extends MY_Controller
 
     public function editexpensehead()
     {
-        $this->validateRequest('POST');
-        $params   = $this->input->post();
+        $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
@@ -204,27 +203,22 @@ class Expense extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
 
     public function addexpense()
     {
-        $this->validateRequest('POST');
+        $params  = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            $params   = $this->input->post();
             if (empty($params['expense_head']) || empty($params['name']) || empty($params['date']) || empty($params['amount'])) {
-                $arr = array(
-                    'Status' => "Failed",
-                    'data' => [],
-                    "msg" => REQUIRED_FIELD
-                );
-            } else {
+               $this->response(400, REQUIRED_FIELD);
+            }
                 $voucher = voucherNumber($branchID);
                 $invoice = voucherNumber($branchID);
                 $expense_data = array(
@@ -263,7 +257,7 @@ class Expense extends MY_Controller
                     http_response_code('404');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
-            }
+            
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -271,10 +265,9 @@ class Expense extends MY_Controller
     }
     public function editexpense()
     {
-        $this->validateRequest('POST');
+        $params =$this->validateRequest('POST');
         try {
             $this->getJwtData();
-            $params   = $this->input->post();
             if (empty($params['expense_head']) || empty($params['name']) || empty($params['date']) || empty($params['amount'])) {
                 $this->response(400, REQUIRED_FIELD);
             }
@@ -308,11 +301,13 @@ class Expense extends MY_Controller
                 http_response_code('404');
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
             }
+             echo json_encode($arr);
+
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
 
-        echo json_encode($arr);
+       
     }
 
     public function expenseTableList()

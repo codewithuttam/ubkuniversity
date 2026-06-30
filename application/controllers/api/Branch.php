@@ -29,9 +29,6 @@ class Branch extends MY_Controller
     public function BranchLogin()
     {
         $params = $this->validateRequest('POST');
-        if (empty($params)) {
-            $params = $this->input->post();
-        }
         $email = isset($params['email']) ? trim($params['email']) : '';
         $password = isset($params['password']) ? $params['password'] : '';
 
@@ -221,15 +218,11 @@ class Branch extends MY_Controller
 
     public function resetPassword()
     {
-        $this->validateRequest('POST');
+       $params=  $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $params   = $this->input->post();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
+            
             $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
             if (empty($oldpassword) || empty($new_password)) {

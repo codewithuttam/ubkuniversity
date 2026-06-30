@@ -193,7 +193,7 @@ class Notification extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
             if (empty($params['class_id']) || empty($params['section_id']) || empty($params['title']) || empty($params['start_time']) || empty($params['date'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
                 echo json_encode($arr);
@@ -245,7 +245,7 @@ class Notification extends MY_Controller
             exit;
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $this->getJsonBody();
 
             if (empty($params['class_id']) || empty($params['section_id']) || empty($params['title']) || empty($params['start_time']) || empty($params['date'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => "Please enter all required field");
@@ -375,10 +375,11 @@ class Notification extends MY_Controller
                     http_response_code('500');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
                 }
+                 echo json_encode($arr);
             } catch (Exception $e) {
                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
+           
         }
     }
 
