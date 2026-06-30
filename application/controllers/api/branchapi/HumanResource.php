@@ -30,7 +30,7 @@ class HumanResource extends MY_Controller
         $params = $this->validateRequest('POST');
         try {
             if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                $this->response(400, REQUIRED_FIELD);
             }
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['ID'];
@@ -40,108 +40,72 @@ class HumanResource extends MY_Controller
             );
             if ($data = $this->CommonModel->data_insert('staff_designation', $insert_array)) {
                 $insert_array['id'] = $data;
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "staff designation added Successfully");
+                $this->response(200, "staff designation added Successfully", [$insert_array]);
             } else {
-                http_response_code('500');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(500, PLEASE_TRY_AGAIN, [$insert_array]);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function editdesignation()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params   = $_POST;
+        $params = $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
             if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $insert_array = array(
-                        'designation' => $params['title'],
-                    );
-                    if ($this->CommonModel->data_update('staff_designation', $insert_array, array('id' => $params['id']))) {
-                        $insert_array['id'] = $params['id'];
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
-                }
+                $this->response(400, REQUIRED_FIELD);
+                die;
             }
-            echo json_encode($arr);
+            $insert_array = array(
+                'designation' => $params['title'],
+            );
+            if ($this->CommonModel->data_update('staff_designation', $insert_array, array('id' => $params['id']))) {
+                $insert_array['id'] = $params['id'];
+                $this->response(200, "Designation updated Successfully", [$insert_array]);
+            } else {
+                $this->response(500, PLEASE_TRY_AGAIN, [$insert_array]);
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function designationShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $id   = $this->input->get('id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->showalldata('staff_designation', $id, $branchID)) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $params = $this->validateRequest('GET');
+        $header = $this->input->request_headers();
+        $id   = $params['id'];
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            $branchID = $jwtData['ID'];
+            if ($data = $this->CommonModel->showalldata('staff_designation', $id, $branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
                 return;
+            } else {
+                $this->response(400, NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
-    public function deletedesignation($id)
+    public function deletedesignation(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('staff_designation', array("id" => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('staff_designation', array("id" => $id))) {
+                http_response_code('200');
+                $this->response(200, "Designation deleted Successfully", $data);
+            } else {
+                http_response_code('500');
+                $this->response(500, PLEASE_TRY_AGAIN);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 

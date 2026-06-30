@@ -40,7 +40,7 @@ class AccountGroup extends MY_Controller
     }
 
     // GET /api/accounts/account_group/view/:id
-    public function view($id)
+    public function view(int $id)
     {
         $this->validateRequest('GET');
         try {
@@ -93,9 +93,15 @@ class AccountGroup extends MY_Controller
             }
 
             $update_data = [];
-            if (isset($payload['name'])) $update_data['name'] = $payload['name'];
-            if (isset($payload['parent_id'])) $update_data['parent_id'] = $payload['parent_id'];
-            if (isset($payload['nature'])) $update_data['nature'] = $payload['nature'];
+            if (isset($payload['name'])) {
+                $update_data['name'] = $payload['name'];
+            }
+            if (isset($payload['parent_id'])) {
+                $update_data['parent_id'] = $payload['parent_id'];
+            }
+            if (isset($payload['nature'])) {
+                $update_data['nature'] = $payload['nature'];
+            }
 
             $this->AccountGroupModel->update_account_group($id, $update_data);
             $group = $this->AccountGroupModel->get_account_group_by_id($id);

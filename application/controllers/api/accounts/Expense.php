@@ -79,7 +79,6 @@ class Expense extends MY_Controller
         if (!$this->form_validation->run()) {
             $this->response(400, validation_errors());
         }
-
         $attachment = null;
         if (!empty($_FILES['attachment']['name'])) {
             $upload_path = './uploads/expenses/';
@@ -89,9 +88,8 @@ class Expense extends MY_Controller
 
             $config['upload_path'] = $upload_path;
             $config['allowed_types'] = 'gif|jpg|png|pdf|doc|docx';
-            $config['encrypt_name'] = TRUE;
+            $config['encrypt_name'] = true;
             $this->load->library('upload', $config);
-
             if ($this->upload->do_upload('attachment')) {
                 $upload_data = $this->upload->data();
                 $attachment = $upload_data['file_name'];
@@ -153,7 +151,6 @@ class Expense extends MY_Controller
                 'expense_id' => $expense_id,
                 'voucher_id' => $voucher_id
             ]);
-
         } catch (Exception $e) {
             $this->db->trans_rollback();
             $this->response(500, $e->getMessage());
@@ -164,18 +161,22 @@ class Expense extends MY_Controller
      * Get Single Expense View
      * GET /api/accounts/expense/view/:id
      */
-    public function view($id)
+    public function view(int $id)
     {
         $this->validateRequest('GET');
-        $jwtData = $this->requireJwtData();
-        $branchID = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
 
-        $expense = $this->Expense_model->get_expense_by_id($id, $branchID);
-        if (!$expense) {
-            $this->response(404, 'Expense not found');
+            $expense = $this->Expense_model->get_expense_by_id($id, $branchID);
+            if (!$expense) {
+                $this->response(404, 'Expense not found');
+            }
+            $this->response(200, 'Expense details fetched successfully', ['expense' => $expense]);
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            $this->response(500, $e->getMessage());
         }
-
-        $this->response(200, 'Expense details fetched successfully', ['expense' => $expense]);
     }
 
     /**
@@ -185,15 +186,20 @@ class Expense extends MY_Controller
     public function delete(int $id)
     {
         $this->validateRequest('DELETE');
-        $jwtData = $this->requireJwtData();
-        $branchID = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = $jwtData['role'] == 'school' ? $jwtData['ID'] : $jwtData['branchID'];
 
-        $expense = $this->Expense_model->get_expense_by_id($id, $branchID);
-        if ($expense) {
-            $this->Expense_model->delete_expense($id);
-            $this->response(200, 'Expense deleted successfully');
-        } else {
-            $this->response(404, 'Expense not found');
+            $expense = $this->Expense_model->get_expense_by_id($id, $branchID);
+            if ($expense) {
+                $this->Expense_model->delete_expense($id);
+                $this->response(200, 'Expense deleted successfully');
+            } else {
+                $this->response(404, 'Expense not found');
+            }
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            $this->response(500, $e->getMessage());
         }
     }
 }

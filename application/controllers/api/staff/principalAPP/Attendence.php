@@ -197,70 +197,60 @@ class Attendence extends MY_Controller
     }
     public function dailyAttendance()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $generalsetting = $this->StaffModel->getInoutsetting($branchID);
-                $attendance_date = $this->input->get('attendance_date');
-                if ($holiday = checkHolidays($branchID, $attendance_date)) {
-                    $data['holidays'] = $holiday;
-                    $data['isholidays'] = "true";
-                } else {
-                    $data['isholidays'] = "false";
-                    $data['weekdaysoff'] = weekdaysoff($attendance_date, $branchID);
-                    if ($employees = $this->StaffModel->stafflistattendance($branchID)) {
-                        foreach ($employees as $key => $employee) {
-                            if ($stff_attendance = $this->AttendaceModel->staffAttendence($branchID, $attendance_date, $employee['id'])) {
-                                if ($stff_attendance[0]['staff_attendance_type_id'] == 1) {
-                                    $checkintime = $stff_attendance[0]['intime'];
-                                    $employees[$key]['attendance'] = 'Present';
-                                    if ($checkintime != '') {
-                                        $check_in = get_timeHour($checkintime);
-                                        $generalSettinginTime = change_time_format($generalsetting[0]['in_to']);
-                                        $check_in_data = get_timeDiffrence($attendance_date . ' ' . $check_in, $attendance_date . ' ' . $generalSettinginTime, 0);
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['ID'];
+            $generalsetting = $this->StaffModel->getInoutsetting($branchID);
+            $attendance_date = $this->input->get('attendance_date');
+            if ($holiday = checkHolidays($branchID, $attendance_date)) {
+                $data['holidays'] = $holiday;
+                $data['isholidays'] = "true";
+            } else {
+                $data['isholidays'] = "false";
+                $data['weekdaysoff'] = weekdaysoff($attendance_date, $branchID);
+                if ($employees = $this->StaffModel->stafflistattendance($branchID)) {
+                    foreach ($employees as $key => $employee) {
+                        if ($stff_attendance = $this->AttendaceModel->staffAttendence($branchID, $attendance_date, $employee['id'])) {
+                            if ($stff_attendance[0]['staff_attendance_type_id'] == 1) {
+                                $checkintime = $stff_attendance[0]['intime'];
+                                $employees[$key]['attendance'] = 'Present';
+                                if ($checkintime != '') {
+                                    $check_in = get_timeHour($checkintime);
+                                    $generalSettinginTime = change_time_format($generalsetting[0]['in_to']);
+                                    $check_in_data = get_timeDiffrence($attendance_date . ' ' . $check_in, $attendance_date . ' ' . $generalSettinginTime, 0);
 
-                                        if ($check_in_data['badge'] == 'Good') {
-                                            $employees[$key]['attendance_status'] = 'Good';
-                                        } else {
-                                            $employees[$key]['attendance_status'] = 'late';
-                                            $employees[$key]['late_time'] = $check_in_data['badge'];
-                                        }
-                                    } else {
+                                    if ($check_in_data['badge'] == 'Good') {
                                         $employees[$key]['attendance_status'] = 'Good';
+                                    } else {
+                                        $employees[$key]['attendance_status'] = 'late';
+                                        $employees[$key]['late_time'] = $check_in_data['badge'];
                                     }
                                 } else {
-                                    $employees[$key]['attendance'] = 'Absent';
+                                    $employees[$key]['attendance_status'] = 'Good';
                                 }
-
-                                $employees[$key]['attendance_data'] = $stff_attendance;
                             } else {
-                                if ($employee_leaveCheck = checkEmployeeLeave($branchID, $attendance_date, $employee['id'])) {
-                                    $employees[$key]['leavestatus'] = "true";
-                                    $employees[$key]['leave'] = $employee_leaveCheck;
-                                } else {
-                                    $employees[$key]['attendance'] = 'Absent';
-                                }
+                                $employees[$key]['attendance'] = 'Absent';
+                            }
+
+                            $employees[$key]['attendance_data'] = $stff_attendance;
+                        } else {
+                            if ($employee_leaveCheck = checkEmployeeLeave($branchID, $attendance_date, $employee['id'])) {
+                                $employees[$key]['leavestatus'] = "true";
+                                $employees[$key]['leave'] = $employee_leaveCheck;
+                            } else {
+                                $employees[$key]['attendance'] = 'Absent';
                             }
                         }
                     }
                 }
-                $arr = array('Status' => "Success", 'data' => $employees, "holiday" => $data);
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
+            $arr = array('Status' => "Success", 'data' => $employees, "holiday" => $data);
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
 

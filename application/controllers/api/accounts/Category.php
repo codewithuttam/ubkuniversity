@@ -37,13 +37,10 @@ class Category extends MY_Controller
             );
             if ($id = $this->CommonModel->data_insert('storecategory', $insert_array)) {
                 $insert_array['id'] = $id;
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Category added Successfully");
+                $this->response(200,  "Category added Successfully", $insert_array,);
             } else {
-                http_response_code('200');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -63,13 +60,10 @@ class Category extends MY_Controller
                 'description' => $params['description'],
             );
             if ($this->CommonModel->data_update('storecategory', $data, array('id' => $params['id']))) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => [$data]);
+                $this->response(200,  "Category updated Successfully", [$data],);
             } else {
-                http_response_code('400');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -81,13 +75,10 @@ class Category extends MY_Controller
         try {
             $this->getJwtData();
             if ($data = $this->CommonModel->data_remove('storecategory', array('id' => $id))) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Category removed Successfully");
+                $this->response(200,  "Category removed Successfully", $data,);
             } else {
-                http_response_code('500');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -103,8 +94,7 @@ class Category extends MY_Controller
             http_response_code('200');
             echo  json_encode($data);
         } catch (Exception $e) {
-            http_response_code(400);
-            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
     public function subcategoryDropdown()
@@ -118,8 +108,7 @@ class Category extends MY_Controller
             http_response_code('200');
             echo  json_encode($data);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+             $this->response(401, $e->getMessage());
             return;
         }
     }
@@ -135,8 +124,7 @@ class Category extends MY_Controller
             http_response_code('200');
             echo json_encode($data);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+             $this->response(401, $e->getMessage());
         }
     }
     public function fetchcategorytable()
@@ -411,8 +399,7 @@ class Category extends MY_Controller
             $arr = withpagination('unit', array("fk_branchID" => $branchID), $page, $perPage);
             echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+             $this->response(401, $e->getMessage());
             return;
         }
     }
