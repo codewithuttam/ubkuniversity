@@ -9,7 +9,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
 
-class Staff extends MY_Controller
+class Staff extends CI_Controller
 {
     public function __construct()
     {
@@ -43,9 +43,9 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Success", 'data' => [], "msg" => REQUIRED_FIELD);
                 } else {
                     $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
-                    if ($this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
-                        echo json_encode(array('status' => 'failed', 'msg' => EMPLOYEE_NUMBER_ALREADY_EXIST));
-                        return;
+                    if ($data = $this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
+                        echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
+                        exit;
                     } else {
                         $user_password = getRandomPassword(10, 10, true);
                         $data_insert = array(
@@ -84,7 +84,9 @@ class Staff extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
         }
     }
@@ -134,7 +136,7 @@ class Staff extends MY_Controller
                     } catch (Exception $e) {
                         http_response_code('401');
                         echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                        return;
+                        exit;
                     }
                 }
             } else {
@@ -172,8 +174,10 @@ class Staff extends MY_Controller
                 try {
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                     if ($jwtData['role'] == 'school') {
+                        $staffID = '';
                         $branchID = $jwtData['ID'];
                     } else {
+                        $staffID = $jwtData['ID'];
                         $branchID = $jwtData['branchID'];
                     }
                     $staff_ID =  $this->input->post('staff_id');
@@ -205,7 +209,7 @@ class Staff extends MY_Controller
                 } catch (Exception $e) {
                     http_response_code('401');
                     echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+                    exit;
                 }
             }
             echo json_encode($arr);
@@ -214,39 +218,109 @@ class Staff extends MY_Controller
 
     public function uploadDocuments()
     {
+        $method = $this->input->server('REQUEST_METHOD');
+        if ($method != 'POST') {
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        } else {
+            if ($_FILES['file']['name'] != '') {
 
-         $this->validateRequest('POST');
-        $result = array('filename' => '');
-        try {
-            $jwtData  = $this->getJwtData();
-            $branchID = $jwtData['branchID'];
-            $folderPath = 'school_' . $branchID . '/staff/document';
-            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
-            if (!empty($result['success'])) {
-                $this->response(200, 'Staff document uploaded successfully', $result['filename']);
+                if (!is_dir('uploads/staff/document/')) {
+                    mkdir('uploads/staff/document/', 0777);
+                }
+                $time = time();
+                $config['upload_path'] = 'uploads/staff/document/';
+                $config['file_name'] = $time . $_FILES['file']['name'];
+                $uploadfile = $config['file_name'];
+                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf';
+                $config['image_library'] = 'gd2';
+                $config['overwrite'] = TRUE;
+                $config['encrypt_name'] = FALSE;
+                $config['remove_spaces'] = FALSE;
+
+                $this->load->library('upload', $config);
+
+                if (!is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+                if (!$this->upload->do_upload('file')) {
+                } else {
+
+                    $this->upload->initialize($config);
+
+                    $source_image = realpath('uploads/staff/document/' . $uploadfile);
+                    $config['image_library']   = 'gd2';
+                    $config['source_image']    = $source_image;
+                    $config['create_thumb']    = TRUE;
+                    $config['maintain_ratio']  = FALSE;
+                    $config['new_image']       =    'uploads/staff/document/' . $time . $_FILES['file']['name'];
+                    $config['thumb_marker']    = '';
+                    //$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
+
+                }
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $uploadfile,
+                    "msg" => "profile photo"
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => [],
+                    "msg" => "something is wrong"
+                );
             }
-            $this->response((int) $result['status_code'], 'Document upload failed: ' . $result['message'], $result['filename']);
-        } catch (Exception $e) {
-            log_message('error', $e->getMessage());
-            $this->response(400, 'Document upload failed: ' . $e->getMessage(), $result['filename']);
+            echo json_encode($arr);
         }
     }
     public function uploadstaffProfilepicture()
     {
-        $this->validateRequest('POST');
-        $result = array('filename' => '');
-        try {
-            $jwtData  = $this->getJwtData();
-            $branchID = $jwtData['branchID'];
-            $folderPath = 'school_' . $branchID . '/staff/Profile_picture/';
-            $result = $this->imageuploadservice->uploadRequestFile($folderPath);
-            if (!empty($result['success'])) {
-                $this->response(200, 'profile photo', $result['filename']);
+        $method = $this->input->server('REQUEST_METHOD');
+        if ($method != 'POST') {
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        } else {
+            if ($_FILES['file']['name'] != '') {
+
+                if (!is_dir('uploads/staff/Profile_picture/')) {
+                    mkdir('uploads/staff/Profile_picture/', 0777);
+                }
+                $time = time();
+                $config['upload_path'] = 'uploads/staff/Profile_picture/';
+                $config['file_name'] = $time . $_FILES['file']['name'];
+                $uploadfile = $config['file_name'];
+                $config['allowed_types'] = 'gif|jpg|png|bmp|jpeg|pdf';
+                $config['image_library'] = 'gd2';
+                $config['overwrite'] = TRUE;
+                $config['encrypt_name'] = FALSE;
+                $config['remove_spaces'] = FALSE;
+
+                $this->load->library('upload', $config);
+
+                if (!is_dir($config['upload_path'])) die("THE UPLOAD DIRECTORY DOES NOT EXIST");
+                if (!$this->upload->do_upload('file')) {
+                } else {
+
+                    $this->upload->initialize($config);
+
+                    $source_image = realpath('uploads/staff/Profile_picture/' . $uploadfile);
+                    $config['image_library']   = 'gd2';
+                    $config['source_image']    = $source_image;
+                    $config['create_thumb']    = TRUE;
+                    $config['maintain_ratio']  = FALSE;
+                    $config['new_image']       =    'uploads/staff/Profile_picture/' . $time . $_FILES['file']['name'];
+                    $config['thumb_marker']    = '';
+                    //$product_small_image=thumb_'.$time."_".$_FILES['small_image']['name'];
+                }
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $uploadfile,
+                    "msg" => "profile photo"
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => [],
+                    "msg" => "something is wrong"
+                );
             }
-            $this->response((int) $result['status_code'], 'Profile picture upload failed: ' . $result['message'], $result['filename']);
-        } catch (Exception $e) {
-            log_message('error', $e->getMessage());
-            $this->response(400, 'Profile picture upload failed: ' . $e->getMessage(), $result['filename']);
+            echo json_encode($arr);
         }
     }
 
@@ -261,7 +335,13 @@ class Staff extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
+                if ($jwtData['role'] == 'school') {
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 $totalRows = $this->CommonModel->getTotalRowsWithconduction('staff', array('fk_branchID'=>$branchID,'status'=>'Active'));
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
@@ -275,6 +355,7 @@ class Staff extends MY_Controller
                         );
                     } else {
                         $offset = ($page - 1) * $perPage;
+                        //echo $offset; exit;
                         if ($data = $this->StaffModel->stafflist($branchID, $offset, $perPage)) {
                             http_response_code('200');
                             $arr = array(
@@ -294,7 +375,7 @@ class Staff extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                exit;
             }
             echo json_encode($arr);
         }
@@ -308,12 +389,12 @@ class Staff extends MY_Controller
         } else {
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            $roleID = $this->input->get('role_id');
+            $RoleID = $this->input->get('role_id');
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['ID'];
-                $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID, $roleID);
+                $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID, $RoleID);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -327,7 +408,7 @@ class Staff extends MY_Controller
                     } else {
                         $offset = ($page - 1) * $perPage;
                         $header = $this->input->request_headers();
-                        if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $roleID)) {
+                        if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $RoleID)) {
                             http_response_code('200');
                             $arr = array(
                                 'Status' => "Success",
@@ -346,7 +427,7 @@ class Staff extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                exit;
             }
             echo json_encode($arr);
         }
@@ -364,7 +445,13 @@ class Staff extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
+                if ($jwtData['role'] == 'school') {
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 $totalRows = $this->StaffModel->getTotalRowsofstaffbykeyword($branchID, $key);
                 $totalPages = ceil($totalRows / $perPage);
                 if ($totalRows == 0) {
@@ -398,7 +485,7 @@ class Staff extends MY_Controller
             } catch (Exception $e) {
                 http_response_code(401);
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+                exit;
             }
             echo json_encode($arr);
         }
@@ -413,8 +500,15 @@ class Staff extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
+                if ($jwtData['role'] == 'school') {
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 $params = $this->input->post();
+                // print_r($params);exit;
                 $id = $params["staff_id"];
                 $email = $params["email"];
                 if (empty($params["emp_number"]) || empty($params["role"]) || empty($params["f_name"]) || empty($params["gender"]) || empty($params["dob"]) || empty($email)) {
@@ -424,10 +518,10 @@ class Staff extends MY_Controller
                     $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
                     if ($data = $this->CommonModel->checkIsExistEdit('staff', $check_uniqueEmp, $id)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
-                        return;
+                        exit;
                     } elseif ($data = $this->CommonModel->checkIsExistEdit('staff', $check_uniqueEmail, $id)) {
                         echo json_encode(array('status' => 'failed', 'msg' => 'This Email ID Already Exist'));
-                        return;
+                        exit;
                     } else {
                         $data_insert = array(
                             'fk_roleid'     => $params["role"],
@@ -461,7 +555,7 @@ class Staff extends MY_Controller
                             }
                         }
                         $checkUpdate = false;
-                        if ($this->CommonModel->data_update('staff', $data_insert, array('id' => $id))) {
+                        if ($staffID = $this->CommonModel->data_update('staff', $data_insert, array('id' => $id))) {
                             $checkUpdate = true;
                         }
 
@@ -476,7 +570,9 @@ class Staff extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
         }
     }
@@ -511,7 +607,7 @@ class Staff extends MY_Controller
                         //                 $fileToDelete = 'uploads/staff/document/' . $doc['image'];
                         //                 if (file_exists($fileToDelete)) {
                         //                     unlink($fileToDelete);
-                        //                 }
+                        //                 } 
                         //             }
                         //         }
                         //     }
@@ -544,7 +640,7 @@ class Staff extends MY_Controller
                     } catch (Exception $e) {
                         http_response_code('401');
                         echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                        return;
+                        exit;
                     }
                 }
             } else {
@@ -560,7 +656,7 @@ class Staff extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            //$params_new   = $this->getJsonBody();
+            //$params_new   = json_decode(file_get_contents('php://input'), true);
             $allowances =   $this->input->post('Allowances');
             $dedection = $this->input->post('Dedection');
             $allowancesArr = json_decode($allowances, true);
@@ -582,7 +678,7 @@ class Staff extends MY_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
-                //echo $params["type"];return;
+                //echo $params["type"];exit;
                 if ($type == "Permanent") {
                     $data_insert = array(
                         'fk_branchID'     => $branchID,
@@ -599,7 +695,7 @@ class Staff extends MY_Controller
                         'salary_type'    => $salary_type
                     );
                 }
-                if ($this->StaffModel->editpayroll($data_insert, $allowance_dedection_array, $id, $branchID)) {
+                if ($data = $this->StaffModel->editpayroll($data_insert, $allowance_dedection_array, $id, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => array('staff_id' => $id), "msg" => "Step 1 Basic Information updated");
                 } else {
@@ -607,9 +703,11 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Success", 'data' => array('staff_id' => $id), "msg" => "No changes");
                 }
                 echo json_encode($arr);
-                return;
+                exit;
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
         }
     }
@@ -619,7 +717,6 @@ class Staff extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             // $params   = $this->input->post();
             $header = $this->input->request_headers();
@@ -639,7 +736,9 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
         }
         echo json_encode($arr);
@@ -666,12 +765,14 @@ class Staff extends MY_Controller
                     http_response_code('200');
                     // $arr = array('Status' => "Success",'data' => $data,"msg" => "Fees sdd type data");
                     echo json_encode($data);
-                    return;
+                    exit;
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             echo json_encode($arr);
         }
@@ -697,15 +798,17 @@ class Staff extends MY_Controller
                 if ($data = $this->StaffModel->getstaffdetails2($id, $branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
-                    return;
+                    exit;
                     //$arr = array('Status' => "Success",'data' => $data,"msg" => "Fees sdd type data");
                 } else {
                     $data = [];
                     echo json_encode($data);
-                    return;
+                    exit;
                 }
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             //echo json_encode($arr);
         }
@@ -739,7 +842,9 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'allowances' => $allowances, 'dedection' => $dedection);
                 }
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             echo json_encode($arr);
         }
@@ -768,10 +873,10 @@ class Staff extends MY_Controller
                         $this->load->library('CSVReader');
                         $result = $this->csvreader->parse_file($file);
                         // echo "<pre>";
-                        // print_r($result);return;
+                        // print_r($result);exit;
                         $validationPassed = true;
-                        foreach ($result as $val) {
-                            // echo$val['email'];return;
+                        foreach ($result as $key => $val) {
+                            // echo$val['email'];exit;
                             if (empty($val["emp_number"]) || empty($val["role"]) || empty($val["f_name"]) || empty($val["gender"]) || empty($val["dob"]) || empty($val['email'])) {
                                 $validationPassed = false;
                                 break;
@@ -783,7 +888,7 @@ class Staff extends MY_Controller
                                     $check_uniqueEmp = array('employee_id' => $val['emp_number'], 'fk_branchID' => $branchID);
                                     if ($data = $this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
                                         echo json_encode(array('status' => 'failed', 'msg' => 'Employee number is Already Exist'));
-                                        return;
+                                        exit;
                                     } else {
                                         $user_password = getRandomPassword(10, 10, true);
                                         $data_insert = array(
@@ -836,7 +941,9 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "please choose a file");
                 }
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             echo json_encode($arr);
         }
@@ -847,13 +954,19 @@ class Staff extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
+                if ($jwtData['role'] == 'school') {
+                    $staffID = '';
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $staffID = $jwtData['ID'];
+                    $branchID = $jwtData['branchID'];
+                }
                 if ($data = $this->StaffModel->getLastStaffEMPnumber($branchID)) {
+                    // print_r($data);exit;
                     $newEMPnumber = $data['employee_id'] + 1;
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $newEMPnumber);
@@ -861,7 +974,9 @@ class Staff extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
         }
         echo json_encode($arr);
@@ -878,7 +993,7 @@ class Staff extends MY_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
-                    $params   = $this->getJsonBody();
+                    $params   = json_decode(file_get_contents('php://input'), true);
                     $staff_id = $params['staff_id'];
                     $new_passwod = $params['new_passwod'];
                     $newPassword = array(
@@ -892,7 +1007,9 @@ class Staff extends MY_Controller
                     }
                 }
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             echo json_encode($arr);
         }
@@ -922,7 +1039,9 @@ class Staff extends MY_Controller
                 
                 
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             echo json_encode($arr);
         }
@@ -945,12 +1064,12 @@ class Staff extends MY_Controller
                 }
                 
             } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
             }
             echo json_encode($arr);
         }
 
-    }
-    
-    
+    }  
 }

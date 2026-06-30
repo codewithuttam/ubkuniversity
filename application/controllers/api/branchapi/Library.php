@@ -28,32 +28,6 @@ class Library extends MY_Controller
         $this->load->helper('data_fetch_helper');
     }
 
-    protected function getRawInput(): string
-    {
-        $raw = file_get_contents('php://input');
-        return is_string($raw) ? $raw : '';
-    }
-
-    protected function getJsonInput(): array
-    {
-        $raw = $this->getRawInput();
-        if (trim($raw) === '') {
-            return [];
-        }
-
-        $decoded = json_decode($raw, true);
-        return is_array($decoded) ? $decoded : [];
-    }
-
-    private function getBranchIdFromJwt(array $jwtData)
-    {
-        if ($jwtData['role'] == 'school') {
-            return $jwtData['ID'];
-        }
-
-        return $jwtData['branchID'];
-    }
-
     /*------------------------------------------TESTED OK---------------------------------------------**/
     public function addBook()
     {
@@ -63,7 +37,7 @@ class Library extends MY_Controller
         } else {
             try {
                 $jwtData = $this->getJwtData();
-                $branchID = $this->getBranchIdFromJwt($jwtData);
+                $branchID =  $jwtData['branchID'];
                 $barcode = $params['barcode'];
                 if ($params['barcode'] == '') {
                     $barcode = generateBarcode();
@@ -109,8 +83,8 @@ class Library extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
-
+            $branchID =  $jwtData['branchID'];
+            
             if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
                 $ext = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
                 if ($ext == 'csv') {
@@ -228,7 +202,7 @@ class Library extends MY_Controller
         $id = $params['id'] ?? $this->input->get('id');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->showalldata('books', $id, $branchID)) {
                 http_response_code('200');
                 echo json_encode($data);
@@ -248,7 +222,7 @@ class Library extends MY_Controller
         $params = $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             $page = $params['page'] ?? $this->input->get('page');
             $perPage = $params['per_page'] ?? $this->input->get('per_page');
             $totalRows = $this->CommonModel->getTotalRows('books', $branchID);
@@ -313,7 +287,7 @@ class Library extends MY_Controller
         $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if (empty($params['title'])) {
                 $this->response(400, REQUIRED_FIELD);
             }
@@ -360,7 +334,7 @@ class Library extends MY_Controller
         $params = $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             $id = $params['id'] ?? $this->input->get('id');
             if ($data = $this->CommonModel->showalldata('book_category', $id, $branchID)) {
                 $this->response(200, "books category data", $data);
@@ -377,7 +351,7 @@ class Library extends MY_Controller
         $params = $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             $page = $params['page'] ?? $this->input->get('page');
             $perPage = $params['per_page'] ?? $this->input->get('per_page');
             $arr = withpagination('book_category', array("fk_branchID" => $branchID), $page, $perPage);
@@ -414,7 +388,7 @@ class Library extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->getdropdown('book_category', $branchID, 'id', 'name')) {
                 http_response_code('200');
                 echo json_encode($data);
@@ -436,7 +410,7 @@ class Library extends MY_Controller
         $sectionID = $params['sID'] ?? $this->input->get('sID');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             $academy_session_id = $params['session_id'] ?? $this->input->get('session_id');
             $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, $academy_session_id);
             if ($totalRows > $perPage) {
@@ -477,7 +451,7 @@ class Library extends MY_Controller
         $libraryID = $params['id'] ?? $this->input->get('id');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($libraryID != '') {
                 if ($data = $this->LibraryModel->studentlistforlibrary($branchID, $libraryID)) {
                     http_response_code('200');
@@ -554,7 +528,7 @@ class Library extends MY_Controller
         $classID = $params['cID'] ?? $this->input->get('cID');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             $assignedBookIds = $this->LibraryModel->getAssignedBook($mermber_id, $branchID);
             if ($data = $this->LibraryModel->libraryBooklist($branchID, $book, $catID, $subID, $classID, $mermber_id, $assignedBookIds)) {
                 http_response_code('200');
@@ -577,7 +551,7 @@ class Library extends MY_Controller
         if (!empty($params)) {
             try {
                 $jwtData = $this->getJwtData();
-                $branchID = $this->getBranchIdFromJwt($jwtData);
+                $branchID = $jwtData['branchID'];
                 $member_id = $params['member_id'];
                 $issue_status = true;
                 $totalBooksIssued = count($params['books']);
@@ -851,7 +825,7 @@ class Library extends MY_Controller
         $end_date = $params['end_date'] ?? $this->input->get('end_date');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             $totalRows = $this->LibraryModel->getTotalRowsofStudentwithBook($branchID, $classID, $sectionID, $start_date, $end_date);
             if ($totalRows > $perPage) {
                 $totalPages = ceil($totalRows / $perPage);
@@ -911,7 +885,7 @@ class Library extends MY_Controller
         $studentID = $params['id'] ?? null;
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($bookid = $this->LibraryModel->issuedbooklistID($studentID, $branchID)) {
                 $issued_Book = array();
                 foreach ($bookid as $val) {
@@ -951,7 +925,7 @@ class Library extends MY_Controller
         $studentID = $params['id'] ?? $this->input->get('id');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($data = $this->LibraryModel->issuedbooklist($studentID, $branchID)) {
                 foreach ($data as &$book) {
                     $returnDate = strtotime($book['return_date']);
@@ -988,7 +962,7 @@ class Library extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($data = $this->LibraryModel->fetchyeardropdown($branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data,);
@@ -1007,7 +981,7 @@ class Library extends MY_Controller
         $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($data = $this->LibraryModel->fetchmonthdropdown($params['year'], $branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data,);
@@ -1026,7 +1000,7 @@ class Library extends MY_Controller
         $barcode = $params['barcode'] ?? $this->input->get('barcode');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($data = $this->LibraryModel->libraryIDbyBarcode($barcode, $branchID)) {
                 http_response_code('200');
                 $arr = array(
@@ -1052,7 +1026,7 @@ class Library extends MY_Controller
         $barcode = $params['barcode'] ?? $this->input->get('barcode');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             if ($data = $this->LibraryModel->bookbyBarcode($barcode, $branchID)) {
                 http_response_code('200');
                 $arr = array(
@@ -1077,7 +1051,7 @@ class Library extends MY_Controller
         $arr = [];
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $this->getBranchIdFromJwt($jwtData);
+            $branchID = $jwtData['branchID'];
             $class_id = $params['class'] ?? $this->input->get("class");
             $section_id = $params['section'] ?? $this->input->get("section");
             if ($student_data = $this->LibraryModel->memberDropdown($branchID, $class_id, $section_id)) {

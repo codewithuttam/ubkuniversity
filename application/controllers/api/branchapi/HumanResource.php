@@ -24,6 +24,7 @@ class HumanResource extends MY_Controller
         $this->load->helper('main_helper');
         $this->load->helper('payrole_helper');
     }
+
     //--------------------------------------------DESIGNATION--------------------------------------------------//
     public function adddesignation()
     {
@@ -33,7 +34,7 @@ class HumanResource extends MY_Controller
                 $this->response(400, REQUIRED_FIELD);
             }
             $jwtData = $this->getJwtData();
-            $branchID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
             $insert_array = array(
                 'fk_branchID' => $branchID,
                 'designation' => $params['title'],
@@ -75,11 +76,10 @@ class HumanResource extends MY_Controller
     public function designationShowdata()
     {
         $params = $this->validateRequest('GET');
-        $header = $this->input->request_headers();
         $id   = $params['id'];
         try {
-            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-            $branchID = $jwtData['ID'];
+            $jwtData = $this->getJwtData();
+            $branchID =  $jwtData['branchID'];
             if ($data = $this->CommonModel->showalldata('staff_designation', $id, $branchID)) {
                 http_response_code('200');
                 echo json_encode($data);
@@ -111,713 +111,552 @@ class HumanResource extends MY_Controller
 
     public function designationDropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->getdropdown('staff_designation', $branchID, 'id', 'designation')) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    $arr = array();
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID =  $jwtData['branchID'];
+            if ($data = $this->CommonModel->getdropdown('staff_designation', $branchID, 'id', 'designation')) {
+                http_response_code('200');
+                echo json_encode($data);
                 return;
+            } else {
+                $arr = array();
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function designationTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID =  $jwtData['branchID'];
+
+            $totalRows = $this->CommonModel->getTotalRows("staff_designation", $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->getTotalRows("staff_designation", $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->CommonModel->fetchfrontofficetable('staff_designation', $branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($data = $this->CommonModel->fetchfrontofficetable('staff_designation', $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     //--------------------------------------------DEPARTMENT------------------------------------------------//
     public function adddepartment()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $params = $this->validateRequest('POST');
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params = $this->input->post();
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $insert_array = array(
-                        'fk_branchID' => $branchID,
-                        'department_name' => $params['title'],
-                        'is_active' => 'yes'
-                    );
-                    if ($data = $this->CommonModel->data_insert('department', $insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Department added Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+            try {
+                $jwtData = $this->getJwtData();
+                $branchID =  $jwtData['branchID'];
+
+                $insert_array = array(
+                    'fk_branchID' => $branchID,
+                    'department_name' => $params['title'],
+                    'is_active' => 'yes'
+                );
+                if ($data = $this->CommonModel->data_insert('department', $insert_array)) {
+                    $insert_array['id'] = $data;
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Department added Successfully");
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
 
     public function departmenttypeTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->getTotalRows("department", $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
 
-                    if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+            $totalRows = $this->CommonModel->getTotalRows("department", $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                } else {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->CommonModel->fetchfrontofficetable('department', $branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($data = $this->CommonModel->fetchfrontofficetable('department', $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function editdepartment()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $params = $this->validateRequest('POST');
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params = $_POST;
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $insert_array = array(
-                        'department_name' => $params['title'],
-                    );
-                    if ($this->CommonModel->data_update('department', $insert_array, array('id' => $params['id']))) {
-                        $insert_array['id'] = $params['id'];
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Department updated Successfully");
-                    } else {
-                        http_response_code('500');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+            try {
+                $this->getJwtData();
+                $insert_array = array(
+                    'department_name' => $params['title'],
+                );
+                if ($this->CommonModel->data_update('department', $insert_array, array('id' => $params['id']))) {
+                    $insert_array['id'] = $params['id'];
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Department updated Successfully");
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
 
-    public function deletedepartment($id)
+    public function deletedepartment(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('department', array("id" => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('department', array("id" => $id))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function departmentDropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                if ($data = $this->CommonModel->getdropdown('department', $branchID, 'id', 'department_name')) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    $arr = array();
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->CommonModel->getdropdown('department', $branchID, 'id', 'department_name')) {
+                http_response_code('200');
+                echo json_encode($data);
                 return;
+            } else {
+                $arr = array();
             }
-            echo json_encode($arr);
+             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+       
     }
 
     public function departmentShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $id   = $this->input->get('id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->showalldata('department', $id, $branchID)) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        $id = $this->input->get('id');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            if ($data = $this->CommonModel->showalldata('department', $id, $branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
                 return;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+       
     }
     //--------------------------------------------LEAVE TYPE------------------------------------------------------//
     public function addleavetype()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $params = $this->validateRequest('POST');
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params = $_POST;
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $insert_array = array(
-                        'fk_branchID' => $branchID,
-                        'type' => $params['title'],
-                        'is_active' => 'yes'
-                    );
-                    if ($data = $this->CommonModel->data_insert('leave_types', $insert_array)) {
-                        $insert_array['id'] = $data;
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "leave type  added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+            try {
+                $jwtData = $this->getJwtData();
+                $branchID = $jwtData['branchID'];
+                $insert_array = array(
+                    'fk_branchID' => $branchID,
+                    'type' => $params['title'],
+                    'is_active' => 'yes'
+                );
+                if ($data = $this->CommonModel->data_insert('leave_types', $insert_array)) {
+                    $insert_array['id'] = $data;
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "leave type  added Successfully");
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+                 echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
+
+       
     }
 
     public function editleavetype()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $params = $this->validateRequest('POST');
+        if (empty($params['title'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params = $_POST;
-            if (empty($params['title'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $insert_array = array(
-                        'type' => $params['title']
-                    );
-                    if ($this->CommonModel->data_update('leave_types', $insert_array, array('id' => $params['id']))) {
-                        $insert_array['id'] = $params['id'];
-                        http_response_code('200');
-                        echo json_encode([$insert_array]);
-                        return;
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            try {
+                $this->getJwtData();
+                $insert_array = array(
+                    'type' => $params['title']
+                );
+                if ($this->CommonModel->data_update('leave_types', $insert_array, array('id' => $params['id']))) {
+                    $insert_array['id'] = $params['id'];
+                    http_response_code('200');
+                    echo json_encode([$insert_array]);
                     return;
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
+
+        
     }
 
     public function LeavetypeTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            $totalRows = $this->CommonModel->getTotalRows("leave_types", $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->getTotalRows("leave_types", $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->CommonModel->fetchfrontofficetable('leave_types', $branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
                         $arr = array(
                             'Status' => "Failed",
                             'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'msg' => NO_DATA_FOUND
                         );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->CommonModel->fetchfrontofficetable('leave_types', $branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array(
-                                'Status' => "Failed",
-                                'data' => [],
-                                'msg' => NO_DATA_FOUND
-                            );
-                        }
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
 
-    public function deleteleavetype($id)
+    public function deleteleavetype(int $id)
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'DELETE') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($data = $this->CommonModel->data_remove('leave_types', array("id" => $id))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('leave_types', array("id" => $id))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
 
     public function leavetypeShowdata()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $id   = $this->input->get('id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->showalldata('leave_types', $id, $branchID)) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                    echo json_encode($arr);
-                    return;
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        $id = $this->input->get('id');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            if ($data = $this->CommonModel->showalldata('leave_types', $id, $branchID)) {
+                http_response_code('200');
+                echo json_encode($data);
+                return;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                echo json_encode($arr);
                 return;
             }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function leavetypeDropdown()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->CommonModel->getdropdown('leave_types', $branchID, 'id', 'type')) {
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            if ($data = $this->CommonModel->getdropdown('leave_types', $branchID, 'id', 'type')) {
+                http_response_code('200');
+                echo json_encode($data);
                 return;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     //------------------------------------APPLY LEAVE--------------------------------------------//
     public function applyLeave()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        $params = $this->validateRequest('POST');
+        if (empty($params['apply_date']) || empty($params['leave_type']) || empty($params['to_date']) || empty($params['from_date'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
-            $header = $this->input->request_headers();
-            $params   = $_POST;
-            if (empty($params['apply_date']) || empty($params['leave_type']) || empty($params['to_date']) || empty($params['from_date'])) {
-                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-            } else {
-                try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $branchID = $jwtData['branchID'];
-                    }
-                    $datetime1 = new DateTime($params['from_date']);
-                    $datetime2 = new DateTime($params['to_date']);
-                    $interval = $datetime1->diff($datetime2);
-                    $total_days = $interval->days + 1;
-                    $staff_id = $this->input->post('staffID');
-                    $insert_array = array(
-                        'staff_id' => $staff_id,
-                        'leave_type_id' => $params['leave_type'],
-                        'leave_from' => $params['from_date'],
-                        'leave_to' => $params['to_date'],
-                        'leave_days' => $total_days,
-                        'date' => $params['apply_date'],
-                        'fk_branchID' => $branchID,
-                        'status' => 'pending',
-                        'employee_remark' => $params['reason'],
-                        'document_file' => $params['file']
+            try {
+                $jwtData = $this->getJwtData();
+                $branchID = $jwtData['branchID'];
+
+                $datetime1 = new DateTime($params['from_date']);
+                $datetime2 = new DateTime($params['to_date']);
+                $interval = $datetime1->diff($datetime2);
+                $total_days = $interval->days + 1;
+                $staff_id = $this->input->post('staffID');
+                $insert_array = array(
+                    'staff_id' => $staff_id,
+                    'leave_type_id' => $params['leave_type'],
+                    'leave_from' => $params['from_date'],
+                    'leave_to' => $params['to_date'],
+                    'leave_days' => $total_days,
+                    'date' => $params['apply_date'],
+                    'fk_branchID' => $branchID,
+                    'status' => 'pending',
+                    'employee_remark' => $params['reason'],
+                    'document_file' => $params['file']
+                );
+                if ($data = $this->CommonModel->data_insert('staff_leave_request', $insert_array)) {
+                    $leave = array(
+                        'staff_id' => 100,
+                        'leave_type_id' => $params['leave_type']
                     );
-                    if ($data = $this->CommonModel->data_insert('staff_leave_request', $insert_array)) {
-                        $leave = array(
-                            'staff_id' => 100,
-                            'leave_type_id' => $params['leave_type']
-                        );
-                        if ($this->CommonModel->data_insert('staff_leave_details', $leave)) {
-                            $arr = array('Status' => "Success", 'data' => $data, "msg" => "leave  added Successfully");
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                        }
+                    if ($this->CommonModel->data_insert('staff_leave_details', $leave)) {
+                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "leave  added Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
-                } catch (Exception $e) {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                    return;
+                } else {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
+            } catch (Exception $e) {
+                $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
+
+        echo json_encode($arr);
     }
     public function LeaveTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->HumanResourceModel->fetchleaveapplytables($branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
                         $arr = array(
                             'Status' => "Failed",
                             'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'msg' => NO_DATA_FOUND
                         );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->HumanResourceModel->fetchleaveapplytables($branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array(
-                                'Status' => "Failed",
-                                'data' => [],
-                                'msg' => NO_DATA_FOUND
-                            );
-                        }
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
 
     public function leaverequestTable()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
+        $this->validateRequest('GET');
+        $page = $this->input->get('page');
+        $perPage = $this->input->get('per_page');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $totalRows = $this->CommonModel->getTotalRows("staff_leave_request", $branchID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
-                } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->HumanResourceModel->fetchleaverequesttables($branchID, $offset, $perPage)) {
+                        http_response_code('200');
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
+                        );
+                    } else {
                         $arr = array(
                             'Status' => "Failed",
                             'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'msg' => NO_DATA_FOUND
                         );
-                    } else {
-                        $offset = ($page - 1) * $perPage;
-                        $header = $this->input->request_headers();
-                        if ($data = $this->HumanResourceModel->fetchleaverequesttables($branchID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array(
-                                'Status' => "Failed",
-                                'data' => [],
-                                'msg' => NO_DATA_FOUND
-                            );
-                        }
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
     public function approveleaveRequest()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            // $params   = json_decode(file_get_contents('php://input'), true);
-            $params = $this->input->post();
-            try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                $insert_array = array(
-                    'status' => $params['status']
-                );
-                if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $params = $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
+            $insert_array = array(
+                'status' => $params['status']
+            );
+            if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id']))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
 
     //-----------------------------------PAYROLE---------------------------------------------//
@@ -826,204 +665,169 @@ class HumanResource extends MY_Controller
     {
         $payrole_helper = new Payrole_helper();
 
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $role = $this->input->get('role');
-                $year = $this->input->get('year');
-                $month = $this->input->get('month');
-                $year_month = $year . '-' . $month;
-                $session = $this->input->get('session');
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $staffdata = $this->HumanResourceModel->getstaffpayrolllist($role, $branchID, $year_month);
-                if (empty($staffdata)) {
-                    $arr = array();
-                } else {
-                    //$payroleDetails = array();
-                    foreach ($staffdata as $key => $val) {
-                        if ($payrole_helper->getStaffPayroleByMonth($month, $year, $val['id'], $session, $branchID)) {
-                            $staffdata[$key]['status'] = 'paid';
-                        } else {
-                            $staffdata[$key]['status'] = 'due';
-                        }
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $role = $this->input->get('role');
+            $year = $this->input->get('year');
+            $month = $this->input->get('month');
+            $year_month = $year . '-' . $month;
+            $session = $this->input->get('session');
+            $branchID = $jwtData['branchID'];
+
+            $staffdata = $this->HumanResourceModel->getstaffpayrolllist($role, $branchID, $year_month);
+            if (empty($staffdata)) {
+                $arr = array();
+            } else {
+                foreach ($staffdata as $key => $val) {
+                    if ($payrole_helper->getStaffPayroleByMonth($month, $year, $val['id'], $session, $branchID)) {
+                        $staffdata[$key]['status'] = 'paid';
+                    } else {
+                        $staffdata[$key]['status'] = 'due';
                     }
-                    http_response_code('200');
-                    echo json_encode($staffdata);
-                    return;
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                http_response_code('200');
+                echo json_encode($staffdata);
                 return;
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
 
     public function getpayrollbyID()
     {
         $payrole_helper = new Payrole_helper();
 
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $id   = $this->input->get('staff_id');
-            $year   = $this->input->get('year');
-            $month   = $this->input->get('month');
-            $sessionID  = $this->input->get('session_id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                if ($data = $this->HumanResourceModel->getstaffpayrolldetails($id, $branchID, $year, $month)) {
-                    $data[0]['allallowence'] = $this->HumanResourceModel->getstaffAllowenece($id, $branchID);
-                    $data[0]['deduction'] = $this->HumanResourceModel->getstaffdeduction($id, $branchID);
-                    $leave = $this->HumanResourceModel->stafftotalLeave($id, $branchID, $year, $month);
-                    $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $id, $sessionID, $branchID);
-                    $children = array();
-                    if ($staffPayroleDetails) {
-                        $children['Net_amount'] = $staffPayroleDetails['basic_salary'];
-                        $children['late_absent'] = $staffPayroleDetails['Total_Late_Absent'];
-                        $children['absent'] = $staffPayroleDetails['no_of_absent'];
-                        $children['half_day'] = $staffPayroleDetails['total_half_day'];
-                        $children['late'] = $staffPayroleDetails['total_late_day'];
-                        $children['Total_Fullday_Working'] = $staffPayroleDetails['Total_Fullday_Working'];
-                        $children['Total_Fullday_Salary'] = $staffPayroleDetails['Total_Fullday_Salary'];
-                        $children['Total_halfday_Salary'] = $staffPayroleDetails['Total_halfday_Salary'];
-                        $children['Total_overtime_Salary'] = $staffPayroleDetails['Total_overtime_Salary'];
-                        $children['Total_Payable_Amount'] = $staffPayroleDetails['Total_Payable_Amount'];
-                    }
-                    $data[0]['leave'] = $leave;
+        $this->validateRequest('GET');
+        $id = $this->input->get('staff_id');
+        $year = $this->input->get('year');
+        $month = $this->input->get('month');
+        $sessionID = $this->input->get('session_id');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
 
-                    $data[0]['childern'] = $children;
-                    http_response_code('200');
-                    echo json_encode($data);
-                    return;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+            if ($data = $this->HumanResourceModel->getstaffpayrolldetails($id, $branchID, $year, $month)) {
+                $data[0]['allallowence'] = $this->HumanResourceModel->getstaffAllowenece($id, $branchID);
+                $data[0]['deduction'] = $this->HumanResourceModel->getstaffdeduction($id, $branchID);
+                $leave = $this->HumanResourceModel->stafftotalLeave($id, $branchID, $year, $month);
+                $staffPayroleDetails = $payrole_helper->getStaffPayrole($month, $year, $id, $sessionID, $branchID);
+                $children = array();
+                if ($staffPayroleDetails) {
+                    $children['Net_amount'] = $staffPayroleDetails['basic_salary'];
+                    $children['late_absent'] = $staffPayroleDetails['Total_Late_Absent'];
+                    $children['absent'] = $staffPayroleDetails['no_of_absent'];
+                    $children['half_day'] = $staffPayroleDetails['total_half_day'];
+                    $children['late'] = $staffPayroleDetails['total_late_day'];
+                    $children['Total_Fullday_Working'] = $staffPayroleDetails['Total_Fullday_Working'];
+                    $children['Total_Fullday_Salary'] = $staffPayroleDetails['Total_Fullday_Salary'];
+                    $children['Total_halfday_Salary'] = $staffPayroleDetails['Total_halfday_Salary'];
+                    $children['Total_overtime_Salary'] = $staffPayroleDetails['Total_overtime_Salary'];
+                    $children['Total_Payable_Amount'] = $staffPayroleDetails['Total_Payable_Amount'];
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                $data[0]['leave'] = $leave;
+                $data[0]['childern'] = $children;
+                http_response_code('200');
+                echo json_encode($data);
                 return;
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
     public function generatePayslip()
     {
-        //echo 1111;exit;
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
+        $postData = $this->validateRequest('POST');
 
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $postData   = json_decode(file_get_contents('php://input'), true);
-                $params = $postData['arg'];
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $params = isset($postData['arg']) && is_array($postData['arg']) ? $postData['arg'] : array();
 
-                if (empty($params['id']) || empty($params['Total_Payable_Amount']) || empty($params['year']) || empty($params['month'])) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    echo json_encode($arr);
-                    return;
-                }
-                $monthName = date('m', strtotime($params['month']));
-                //echo $nmonth; exit;
-                $payroll_dedection = isset($params['payroll_dedection']) ? $params['payroll_dedection'] : 0;
-                $absent_deduction = isset($params['Total_absent_dedection']) ? $params['Total_absent_dedection'] : 0;
-                $total_absent = isset($params['no_of_absent']) ? $params['no_of_absent'] : 0;
-                $TotalFulldayWorking = isset($params['Total_Fullday_Working']) ? $params['Total_Fullday_Working'] : 0;
-
-                $staffID = $params['id'];
-                $insert_array = array(
-                    'fk_branchID' => $branchID,
-                    'staff_id' => $params['id'],
-                    'total_absent' => $total_absent,
-                    'absent_deducion' => $absent_deduction,
-                    'total_deduction' => $payroll_dedection + $absent_deduction,
-                    'total_fullday_working' => $TotalFulldayWorking,
-                    'net_salary' => $params['net_amount'],
-                    'Total_Payable_Amount' => $params['Total_Payable_Amount'],
-                    'basic' => $params['basic_salary'],
-                    'status' => 'paid',
-                    'month' => $monthName,
-                    'year' => $params['year'],
-                    'payment_mode' => $params['payment_type'],
-                    'payment_date' => date('Y-m-d'),
-                    'note' => $params['notes']
-                );
-                $expense_head = $this->HumanResourceModel->getexpenseHead($branchID);
-                $voucher = voucherNumber($branchID);
-                $invoice = voucherNumber($branchID);
-                $expense_data = array(
-                    'fk_branchID' => $branchID,
-                    'exp_head_id' => $expense_head,
-                    'name' => 'Staff Salary',
-                    'fk_vendor_id' => '0',
-                    'invoice_no' => $invoice,
-                    'voucher_number' => $voucher,
-                    'payment_mode' => $params['payment_type'],
-                    'date' => date('Y-m-d'),
-                    'note' => $params['notes'],
-                    'amount' => $params['Total_Payable_Amount'],
-                    'documents' => '',
-                    'is_active' => 'yes'
-                );
-                $receiptID = transactionreceiptNumber($branchID);
-                $transactionData = array(
-                    'transaction_id' => $receiptID,
-                    'transaction_amount' => $params['Total_Payable_Amount'],
-                    'trans_type' => 'Debit',
-                    'type' => $jwtData['role'],
-                    'fk_branchID' => $branchID,
-                    'remarks' => 'salary Payament  ' . $params['full_name'],
-                    'transaction_date' => date('Y-m-d')
-                );
-                if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
-
-                    $this->createStaffPayrollAccountingVoucher(
-                        (int)$branchID,
-                        (int)$staffID,
-                        (string)$insert_array['payment_date'],
-                        (array)$params,
-                        (float)$params['Total_Payable_Amount']
-                    );
-
-
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Payment  Successfully Done");
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            if (empty($params['id']) || empty($params['Total_Payable_Amount']) || empty($params['year']) || empty($params['month'])) {
+                http_response_code('200');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                echo json_encode($arr);
                 return;
             }
-            echo json_encode($arr);
+            $monthName = date('m', strtotime($params['month']));
+            $payroll_dedection = isset($params['payroll_dedection']) ? $params['payroll_dedection'] : 0;
+            $absent_deduction = isset($params['Total_absent_dedection']) ? $params['Total_absent_dedection'] : 0;
+            $total_absent = isset($params['no_of_absent']) ? $params['no_of_absent'] : 0;
+            $totalFulldayWorking = isset($params['Total_Fullday_Working']) ? $params['Total_Fullday_Working'] : 0;
+
+            $staffID = $params['id'];
+            $insert_array = array(
+                'fk_branchID' => $branchID,
+                'staff_id' => $params['id'],
+                'total_absent' => $total_absent,
+                'absent_deducion' => $absent_deduction,
+                'total_deduction' => $payroll_dedection + $absent_deduction,
+                'total_fullday_working' => $totalFulldayWorking,
+                'net_salary' => $params['net_amount'],
+                'Total_Payable_Amount' => $params['Total_Payable_Amount'],
+                'basic' => $params['basic_salary'],
+                'status' => 'paid',
+                'month' => $monthName,
+                'year' => $params['year'],
+                'payment_mode' => $params['payment_type'],
+                'payment_date' => date('Y-m-d'),
+                'note' => $params['notes']
+            );
+            $expense_head = $this->HumanResourceModel->getexpenseHead($branchID);
+            $voucher = voucherNumber($branchID);
+            $invoice = voucherNumber($branchID);
+            $expense_data = array(
+                'fk_branchID' => $branchID,
+                'exp_head_id' => $expense_head,
+                'name' => 'Staff Salary',
+                'fk_vendor_id' => '0',
+                'invoice_no' => $invoice,
+                'voucher_number' => $voucher,
+                'payment_mode' => $params['payment_type'],
+                'date' => date('Y-m-d'),
+                'note' => $params['notes'],
+                'amount' => $params['Total_Payable_Amount'],
+                'documents' => '',
+                'is_active' => 'yes'
+            );
+            $receiptID = transactionreceiptNumber($branchID);
+            $transactionData = array(
+                'transaction_id' => $receiptID,
+                'transaction_amount' => $params['Total_Payable_Amount'],
+                'trans_type' => 'Debit',
+                'type' => $jwtData['role'],
+                'fk_branchID' => $branchID,
+                'remarks' => 'salary Payament  ' . $params['full_name'],
+                'transaction_date' => date('Y-m-d')
+            );
+            if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
+                $this->createStaffPayrollAccountingVoucher(
+                    (int)$branchID,
+                    (int)$staffID,
+                    (string)$insert_array['payment_date'],
+                    (array)$params,
+                    (float)$params['Total_Payable_Amount']
+                );
+
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Payment  Successfully Done");
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
 
     private function createStaffPayrollAccountingVoucher(
@@ -1108,124 +912,91 @@ class HumanResource extends MY_Controller
     }
     public function monthlyPayRolereport()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $data = array();
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $role = $this->input->get('role');
-                $year = $this->input->get('year');
-                $month = $this->input->get('month');
-                if ($data = $this->HumanResourceModel->getmonthlypayroleReport($role, $branchID, $month, $year)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => [$data], "msg" => "Monthly payrole report", 'pagination' => array('current_page' => 1, 'total_pages' => 1, 'total_rows' => 1));
-                } else {
-                    http_response_code('500');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $role = $this->input->get('role');
+            $year = $this->input->get('year');
+            $month = $this->input->get('month');
+            $branchID = $jwtData['branchID'];
+
+            if ($data = $this->HumanResourceModel->getmonthlypayroleReport($role, $branchID, $month, $year)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => [$data], "msg" => "Monthly payrole report", 'pagination' => array('current_page' => 1, 'total_pages' => 1, 'total_rows' => 1));
+            } else {
+                http_response_code('500');
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
+
+        echo json_encode($arr);
     }
 
     public function getStaffPayroleByStaffID()
     {
         $payrole_helper = new Payrole_helper();
 
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $id   = $this->input->get('staff_id');
-            $academy_session_id  = $this->input->get('session_id');
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                //print_r($jwtData);exit;
-                $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
-                $session_start = $session_details[0]['start_date'];
-                $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $id));
-                if (empty($staffDetails)) {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
-                    http_response_code('200');
-                    echo json_encode($arr);
-                    return;
-                }
-                $joiningYearMonth = date('Y-m', strtotime($staffDetails[0]['date_of_joining']));
-                $sessionYearMonth = date('Y-m', strtotime($session_start));
+        $this->validateRequest('GET');
+        $id = $this->input->get('staff_id');
+        $academy_session_id = $this->input->get('session_id');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
 
-                if ($joiningYearMonth >= $sessionYearMonth) {
-                    $session_start = $staffDetails[0]['date_of_joining'];
-                }
-                $today_date = new DateTime();
-                $end_date = new DateTime($session_start);
-
-                $interval = new DateInterval('P1M');
-                $period = new DatePeriod($end_date, $interval, $today_date);
-                $staffpayRole = [];
-                foreach ($period as $date) {
-                    $year = $date->format('Y');
-                    $month = $date->format('m');
-                    $payrole = $payrole_helper->getStaffPayrole($month, $year, $id, $academy_session_id, $branchID);
-                    array_push($staffpayRole, $payrole);
-                }
+            $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
+            $session_start = $session_details[0]['start_date'];
+            $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $id));
+            if (empty($staffDetails)) {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No Staff Present");
                 http_response_code('200');
-                echo json_encode($staffpayRole);
-                return;
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                echo json_encode($arr);
                 return;
             }
+            $joiningYearMonth = date('Y-m', strtotime($staffDetails[0]['date_of_joining']));
+            $sessionYearMonth = date('Y-m', strtotime($session_start));
+
+            if ($joiningYearMonth >= $sessionYearMonth) {
+                $session_start = $staffDetails[0]['date_of_joining'];
+            }
+            $today_date = new DateTime();
+            $end_date = new DateTime($session_start);
+
+            $interval = new DateInterval('P1M');
+            $period = new DatePeriod($end_date, $interval, $today_date);
+            $staffpayRole = [];
+            foreach ($period as $date) {
+                $year = $date->format('Y');
+                $month = $date->format('m');
+                $payrole = $payrole_helper->getStaffPayrole($month, $year, $id, $academy_session_id, $branchID);
+                array_push($staffpayRole, $payrole);
+            }
+            http_response_code('200');
+            echo json_encode($staffpayRole);
+            return;
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     public function payslip()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            $params = json_decode(file_get_contents('php://input'), true);
-            $payslipId = $params['payslipId'];
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                if ($payslip_data = $this->HumanResourceModel->payslip($payslipId)) {
-                    $payslip_data[0]['allowances'] = $this->CommonModel->fetch_all_table_new('staff_payroll_breakup', array('fk_staff_payslip_id' => $payslipId, 'type' => 'Allowances'));
-
-                    $payslip_data[0]['Dedection'] = $this->CommonModel->fetch_all_table_new('staff_payroll_breakup', array('fk_staff_payslip_id' => $payslipId, 'type' => 'Dedection'));
-                }
-
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $payslip_data, 'receipt_info' => $receipt_info);
-                echo json_encode($arr);
-                return;
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $params = $this->validateRequest('POST');
+        $payslipId = $params['payslipId'];
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+            if ($payslip_data = $this->HumanResourceModel->payslip($payslipId)) {
+                $payslip_data[0]['allowances'] = $this->CommonModel->fetch_all_table_new('staff_payroll_breakup', array('fk_staff_payslip_id' => $payslipId, 'type' => 'Allowances'));
+                $payslip_data[0]['Dedection'] = $this->CommonModel->fetch_all_table_new('staff_payroll_breakup', array('fk_staff_payslip_id' => $payslipId, 'type' => 'Dedection'));
             }
+            http_response_code('200');
+            $arr = array('Status' => "Success", 'data' => $payslip_data, 'receipt_info' => $receipt_info);
+            echo json_encode($arr);
+            return;
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 }
