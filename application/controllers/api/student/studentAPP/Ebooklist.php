@@ -114,15 +114,12 @@ class Ebooklist extends MY_Controller
                     http_response_code('401');
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => TRY_TO_UNAUTHORIZED_ACCESS);
                     echo json_encode($arr);
-                    return;
                 }
             } catch (Exception $e) {
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
             }
         
         echo json_encode($arr);
-        return;
     }
 }
