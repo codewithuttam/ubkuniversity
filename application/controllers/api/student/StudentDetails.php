@@ -117,7 +117,7 @@ class StudentDetails extends MY_Controller
             $header = $this->input->request_headers();
             $params = $this->getJsonBody();
             if (empty($params)) {
-                $params = $this->input->post();
+                $params = $params = $this->getJsonBody();
             }
             if (empty($params['username'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -169,7 +169,7 @@ class StudentDetails extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $params = $this->getJsonBody();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -212,7 +212,7 @@ class StudentDetails extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params   = $this->input->post();
+            $params   = $params = $this->getJsonBody();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {

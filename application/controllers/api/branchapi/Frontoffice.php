@@ -92,7 +92,7 @@ class Frontoffice extends MY_Controller
 
     public function editenquiry()
     {
-         $params = $this->validateRequest('POST');
+        $params = $this->validateRequest('POST');
 
         $id_raw = isset($params['id']) ? $params['id'] : 0;
         $id = is_numeric($id_raw) ? intval($id_raw) : 0;
@@ -539,7 +539,7 @@ class Frontoffice extends MY_Controller
     public function editgenaralcall()
     {
         $this->validateRequest('POST');
-        $params   =  $this->input->post();
+        $params   =  $params = $this->getJsonBody();
         $id             = $params['id'];
         if (empty($params['phone'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -881,7 +881,7 @@ class Frontoffice extends MY_Controller
     public function addpostalrecive()
     {
         $this->validateRequest('POST');
-        $params   =  $this->input->post();
+        $params   =  $params = $this->getJsonBody();
         $header = $this->input->request_headers();
         $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
         if (empty($params['title'])) {
@@ -967,7 +967,7 @@ class Frontoffice extends MY_Controller
     public function editpostalrecive()
     {
         $this->validateRequest('POST');
-        $params   =  $this->input->post();
+        $params   =  $params = $this->getJsonBody();
         $id = $params['id'];
         if (empty($params['title'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -1735,7 +1735,7 @@ class Frontoffice extends MY_Controller
     public function addvisitors_purpose()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -1769,79 +1769,41 @@ class Frontoffice extends MY_Controller
 
     public function editvisitors_purpose()
     {
-        $this->validateRequest('POST');
-        $params   = $this->getJsonBody();
-        $header = $this->input->request_headers();
-        $auth = isset($header['Authorization']) ? trim($header['Authorization']) : '';
-        $id_raw = isset($params['id']) ? $params['id'] : 0;
-        $id = is_numeric($id_raw) ? intval($id_raw) : 0;
-        if (empty($params['title'])) {
-            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-        } else {
-            try {
-                if ($auth === '') {
-                    http_response_code('401');
-                    echo json_encode(array("status" => false, "message" => "Authorization header missing"));
-                    return;
-                }
-                $jwtData = $this->objOfJwt->DecodeToken($auth);
-                $branchID = 0;
-                if ($jwtData['role'] == 'school') {
-                    $branchID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
-                } else {
-                    $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
-                }
-                if ($branchID <= 0 || $id <= 0) {
-                    http_response_code('400');
-                    echo json_encode(array("status" => false, "message" => "invalid branch or id"));
-                    return;
-                }
-                $title = isset($params['title']) ? trim($params['title']) : '';
-                if ($title === '') {
-                    http_response_code('400');
-                    echo json_encode(array("status" => false, "message" => "title required"));
-                    return;
-                }
-                if (strlen($title) > 255) {
-                    $title = substr($title, 0, 255);
-                }
-                $description = isset($params['description']) ? trim($params['description']) : '';
-                if (strlen($description) > 2000) {
-                    $description = substr($description, 0, 2000);
-                }
-                $complaint = array(
-                    'visitors_purpose' => $title,
-                    'description' => $description,
-                );
-                if ($this->FrontofficeModel->common_update_frontoffice('visitors_purpose', $complaint, array('id' => $id, 'fk_branchID' => $branchID))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $complaint, "msg" => "visitors purpose updated Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        $params = $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
+            if (empty($params['title'])) {
+                $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+                $this->response(400, REQUIRED_FIELD);
             }
+            $complaint = array(
+                'visitors_purpose' => $params['title'],
+                'description' => $params['description'],
+            );
+            if ($this->CommonModel->data_update('visitors_purpose', $complaint, array('id' => $params['id']))) {
+                $this->response(200, "visitors purpose updated Successfull",[$complaint]);;
+            } else {
+                 $this->response(400, PLEASE_TRY_AGAIN,[]);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
-        echo json_encode($arr);
     }
-    public function deleteVisitorsPurpose($id)
+    public function deleteVisitorsPurpose(int $id)
     {
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
-            if ($data = $this->FrontofficeModel->common_delete($id, 'visitors_purpose')) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            if ($this->FrontofficeModel->common_delete($id, 'visitors_purpose')) {
+                $this->response(200, DELETE_SUCCESSFULL);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(400, PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     public function purposetablelist()
     {
@@ -1907,10 +1869,10 @@ class Frontoffice extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function purposedropdown()
@@ -1931,10 +1893,10 @@ class Frontoffice extends MY_Controller
                 http_response_code('400');
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     //__________________________________IF CARD___________________________________________________//
     public function addid_card()
@@ -2133,10 +2095,9 @@ class Frontoffice extends MY_Controller
                     }
                 }
             }
-             echo json_encode($arr);
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-       
     }
 }

@@ -26,7 +26,7 @@ class Transport extends MY_Controller
     public function addroute()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['title']) || empty($params['fare'])) {
             $arr = array(
                 'Status' => "Success",
@@ -67,7 +67,7 @@ class Transport extends MY_Controller
     public function editroute()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['title']) || empty($params['fare'])) {
             $arr = array(
                 'Status' => "Success",
@@ -223,7 +223,7 @@ class Transport extends MY_Controller
     public function addvehicles()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['number'])) {
             $arr = array(
                 'Status' => "Success",
@@ -266,7 +266,7 @@ class Transport extends MY_Controller
     public function editvehicle()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['number'])) {
             $arr = array(
                 'Status' => "Success",
@@ -410,7 +410,7 @@ class Transport extends MY_Controller
     public function assignTransportRoutesStudent()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['fk_route_id']) || empty($params['student_id'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -472,7 +472,7 @@ class Transport extends MY_Controller
     public function updateTransportRoutesStudent()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['fk_route_id']) || empty($params['student_id'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {

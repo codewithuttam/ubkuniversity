@@ -27,7 +27,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{
                      $this->objOfJwt->DecodeToken($header['Authorization']);
-                     $params = $this->input->post();
+                     $params = $params = $this->getJsonBody();
                     
                     if (empty($params['module_id']) || empty($params['title'])) {
                         $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
@@ -68,7 +68,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{
                      $this->objOfJwt->DecodeToken($header['Authorization']);
-                     $params = $this->input->post();
+                     $params = $params = $this->getJsonBody();
                     
                     if (empty($params['module_id']) || empty($params['title'])) {
                         $arr = array('Status' => "failed",'data' => [],"msg" => REQUIRED_FIELD);
@@ -218,7 +218,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{    
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                     if($jwtData['role'] == 'school')
                     {
                         $staffID = '';
@@ -308,7 +308,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                 //
                     if($jwtData['role'] == 'school')
                     {
@@ -593,7 +593,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
             if ($method != 'POST') {
                 echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             } else {
-                $params = $this->input->post();
+                $params = $params = $this->getJsonBody();
                 $header= $this->input->request_headers();
                 try{
                      $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -654,7 +654,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 $header= $this->input->request_headers();
                 try{
                     $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                     if($jwtData['role'] == 'school')
                     {
                         $branchID = $jwtData['ID'];
@@ -844,7 +844,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                     $header= $this->input->request_headers();
                     try{
                         $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                        $params = $this->input->post();
+                        $params = $params = $this->getJsonBody();
                         
                         if($jwtData['role'] == 'school')
                         {

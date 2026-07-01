@@ -34,7 +34,7 @@ class Message extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -213,7 +213,7 @@ class Message extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             $attchement = $this->input->post('image');
             $header = $this->input->request_headers();
             try {

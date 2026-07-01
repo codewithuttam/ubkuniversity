@@ -68,7 +68,7 @@ class Branch extends MY_Controller
     {
         $params = $this->validateRequest('POST');
         if (empty($params)) {
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
         }
         $email = isset($params['email']) ? trim($params['email']) : '';
         $password = isset($params['password']) ? $params['password'] : '';

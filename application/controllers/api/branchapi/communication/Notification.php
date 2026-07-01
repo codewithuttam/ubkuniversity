@@ -26,7 +26,7 @@ class Notification extends MY_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             $role =  $this->input->post('role');
 
             if ($role == '') {

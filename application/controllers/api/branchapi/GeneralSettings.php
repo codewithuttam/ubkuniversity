@@ -74,7 +74,7 @@ class GeneralSettings extends MY_Controller
 	public function addorganizationSetting()
 	{
 		$this->validateRequest('POST');
-		$params = $this->input->post();
+		$params = $params = $this->getJsonBody();
 		if (empty($params['name']) || empty($params['currency']) || empty($params['code']) || empty($params['time_zone'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -382,10 +382,8 @@ class GeneralSettings extends MY_Controller
 	public function contrycodeDropdown()
 	{
 		$this->validateRequest('GET');
-		$params   = json_decode(file_get_contents('php://input'), true);
 		try {
-			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			 $this->getJwtData();
 			if ($data = $this->GeneralSettingModel->contrycodeDropdown()) {
 				http_response_code('200');
 				echo json_encode($data);
@@ -438,7 +436,7 @@ class GeneralSettings extends MY_Controller
 	public function addsession()
 	{
 		$this->validateRequest('POST');
-		$params   = $this->input->post();
+		$params   = $params = $this->getJsonBody();
 		if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -466,7 +464,7 @@ class GeneralSettings extends MY_Controller
 	public function firsttime_settings_addsession()
 	{
 		$this->validateRequest('POST');
-		$params   = $this->input->post();;
+		$params   = $params = $this->getJsonBody();;
 		if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -509,7 +507,7 @@ class GeneralSettings extends MY_Controller
 	public function editsession()
 	{
 		$this->validateRequest('POST');
-		$params   = $this->input->post();
+		$params   = $params = $this->getJsonBody();
 		if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -823,7 +821,7 @@ class GeneralSettings extends MY_Controller
 	public function feesReceiptSetting()
 	{
 		$this->validateRequest('POST');
-		$params   = $this->input->post();
+		$params   = $params = $this->getJsonBody();
 		try {
 			$jwtData = $this->getJwtData();
 			$branchID = $jwtData['ID'];
@@ -874,7 +872,7 @@ class GeneralSettings extends MY_Controller
 	public function addshift()
 	{
 		$this->validateRequest('POST');
-		$params   = $this->input->post();
+		$params   = $params = $this->getJsonBody();
 		if (empty($params['name']) || empty($params['start_time']) || empty($params['end_time'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
@@ -918,7 +916,7 @@ class GeneralSettings extends MY_Controller
 	public function editshift()
 	{
 		$this->validateRequest('POST');
-		$params   = $this->input->post();
+		$params   = $params = $this->getJsonBody();
 		$id 	 = $params['id'];
 		if (empty($params['name']) || empty($params['start_time']) || empty($params['end_time'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -1093,7 +1091,7 @@ class GeneralSettings extends MY_Controller
 	public function updatelatefine()
 	{
 		$this->validateRequest('POST');
-		$params = $this->input->post();
+		$params = $params = $this->getJsonBody();
 		try {
 			$jwtData = $this->getJwtData();
 			if (empty($params['late_fine'])) {
@@ -1129,7 +1127,7 @@ class GeneralSettings extends MY_Controller
 	public function  updateinoutsettings()
 	{
 		$this->validateRequest('POST');
-		$params = $this->input->post();
+		$params = $params = $this->getJsonBody();
 		try {
 			$jwtData = $this->getJwtData();
 			if ($jwtData['role'] == 'school') {

@@ -50,7 +50,7 @@ class SdkStudent extends MY_Controller
             $branchID = $jwtData['branchID'];
             $payload = $this->getJsonBody();
             if ($payload === array()) {
-                $payload = (array) $this->input->post();
+                $payload = (array) $params = $this->getJsonBody();
             }
             $student_id = $payload['id'];
             if (empty($student_id) || empty($payload['roll_no'])) {

@@ -25,7 +25,7 @@ class Login extends MY_Controller
         } else {
             $params = $this->getJsonBody();
             if (empty($params)) {
-                $params = $this->input->post();
+                $params = $params = $this->getJsonBody();
             }
             $phone = isset($params['phone']) ? trim($params['phone']) : '';
             $password = isset($params['password']) ? $params['password'] : '';
@@ -86,7 +86,7 @@ class Login extends MY_Controller
         } else {
             $params = $this->getJsonBody();
             if (empty($params)) {
-                $params = $this->input->post();
+                $params = $params = $this->getJsonBody();
             }
             $email = $params['email'] ?? '';
             try {
@@ -109,7 +109,7 @@ class Login extends MY_Controller
         } else {
             $params = $this->getJsonBody();
             if (empty($params)) {
-                $params = $this->input->post();
+                $params = $params = $this->getJsonBody();
             }
             $header = $this->input->request_headers();
             $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';

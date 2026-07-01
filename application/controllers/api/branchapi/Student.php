@@ -683,7 +683,7 @@ class Student extends MY_Controller
                 $branchID = $jwtData['branchID'];
             }
             $active_session = $jwtData['active_session'];
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             $studentID = $params['id'];
             $check_uniqueEc = array('ec_no' => $params['ec_no'], 'created_by' => $branchID);
             $check_uniqueadmission_no = array('admission_no' => $params['admission_no'], 'created_by' => $branchID);
@@ -855,7 +855,7 @@ class Student extends MY_Controller
             } else {
                 $userType = 'staff';
             }
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             $student_data = array(
                 'father_name' => $this->input->post('father_name'),
                 'father_phone' => $this->input->post('father_phone'),
@@ -1400,7 +1400,7 @@ class Student extends MY_Controller
     public function studentDataExport()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];

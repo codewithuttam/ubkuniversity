@@ -207,7 +207,7 @@ class Attendence extends MY_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $params = $this->getJsonBody();
                 if (empty($params)) {
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                 }
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
@@ -411,7 +411,7 @@ class Attendence extends MY_Controller
                 }
                 $params = $this->getJsonBody();
                 if (empty($params)) {
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                 }
                 $staffID = $params['staffID'] ?? $this->input->post('staffID');
                 $shift_id = $params['shift_id'] ?? $this->input->post('shift_id');

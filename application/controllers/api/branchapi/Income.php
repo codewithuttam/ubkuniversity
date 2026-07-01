@@ -25,7 +25,7 @@ class Income extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             if (empty($params['income_head']) || empty($params['name']) || empty($params['date']) || empty($params['amount'])) {
                 $arr = array(
                     'Status' => "Success",
@@ -77,7 +77,7 @@ class Income extends MY_Controller
     public function editincome()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['income_head']) || empty($params['name']) || empty($params['date']) || empty($params['amount'])) {
             $arr = array(
                 'Status' => "Success",
@@ -229,7 +229,7 @@ class Income extends MY_Controller
     public function addincomehead()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['incomehead'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
@@ -268,7 +268,7 @@ class Income extends MY_Controller
     public function editincomehead()
     {
         $this->validateRequest('POST');
-        $params = $this->input->post();
+        $params = $params = $this->getJsonBody();
         if (empty($params['incomehead'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {

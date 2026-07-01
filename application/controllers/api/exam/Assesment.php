@@ -66,19 +66,14 @@ class Assesment extends MY_Controller
     }
     public function cloneAssesment()
     {
-        $this->validateRequest('POST');
+      $params =  $this->validateRequest('POST');
         try {
-            $params = $this->getJsonBody();
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             $previous_exam_id = $params['previous_exam_id'];
             $assessment_type = $params['assessment_type'];
             $final_exam_id =  $params['exam_id'];
-            $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
-            $assesment_full_marks = $params['full_marks'];
+            $assesment_full_marks = isset($params['full_marks']) ? $params['full_marks'] : 0;
             $insert_array = array(
                 'name' => $params['name'],
                 'fk_branchId' => $branchID,

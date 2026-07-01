@@ -1436,7 +1436,7 @@ class FessStatement extends MY_Controller
             $this->getJwtData();
             $payload = $this->getJsonBody();
             if ($payload === array()) {
-                $payload = (array) $this->input->post();
+                $payload = (array) $params = $this->getJsonBody();
             }
             if (empty($payload['admission_id'] || $payload['receipt_amount'])) {
                 http_response_code('400');
@@ -1473,7 +1473,7 @@ class FessStatement extends MY_Controller
 
             $payload = $this->getJsonBody();
             if ($payload === array()) {
-                $payload = (array) $this->input->post();
+                $payload = (array) $params = $this->getJsonBody();
             }
             if (empty($payload['student_id'] || empty($payload['previous_title']) || empty($payload['previous_due']) || $payload['previous_due'] == 0)) {
                 http_response_code('400');

@@ -178,7 +178,7 @@ class Menu extends MY_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                     if (!empty($params)) {
                         $roleID = $params['role_id'];
                         $success = false;

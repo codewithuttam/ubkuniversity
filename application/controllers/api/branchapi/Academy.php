@@ -81,11 +81,8 @@ class Academy extends MY_Controller
         $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {;
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
+        
             if ($data = $this->AcademyModel->fetchsubjectlist($branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data,);

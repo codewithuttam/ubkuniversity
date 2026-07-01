@@ -162,7 +162,7 @@ class ExamModel extends CI_Model
                 if ($assessment_row > 0) {
                     $previousExamData = $query->result_array();
                 }
-                foreach ($previousExamData as $key => $assesments) {
+                foreach ($previousExamData as  $assesments) {
                     $data = array(
                         'fk_assesment_id' => $fk_assesment_id,
                         'title' => $assesments['title'],

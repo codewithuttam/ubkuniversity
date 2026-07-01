@@ -23,7 +23,7 @@ class MarketingstaffLogin extends CI_Controller
         if ($method != 'POST') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = $this->input->post();
+            $params   = $params = $this->getJsonBody();
             $email = $params['email'];
             $password = $params['password'];
             if (empty($email)) {

@@ -34,7 +34,7 @@ class Exam extends MY_Controller
                     $branchID = $jwtData['branchID'];
                 }
                 $active_session = $jwtData['active_session'];
-                $params = $this->input->post();
+                $params = $params = $this->getJsonBody();
                 $schedule = $params['schedule'];
                 $sections = $params['section_id'];
                 if ($params['exam_name'] !== null && $params['class_id'] != null && $params['schedule'] != null && $sections != null) {
@@ -254,7 +254,7 @@ class Exam extends MY_Controller
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = $params = $this->input->post();
+            $params   = $params = $params = $this->getJsonBody();
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
@@ -398,7 +398,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             $assessment_type = $this->input->post('assessment_type');
             $exam_type =  $this->input->get('isFinalExam');
             $header = $this->input->request_headers();
@@ -1204,7 +1204,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -1270,7 +1270,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            $params = $this->input->post();
+            $params = $params = $this->getJsonBody();
             if (empty($params['title'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -1657,7 +1657,7 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
             exit;
         } else {
-            //$params   = $this->input->post();
+            //$params   = $params = $this->getJsonBody();
             $params = json_decode(file_get_contents('php://input'), true);
             // print_r($params);exit;
 

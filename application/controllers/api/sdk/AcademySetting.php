@@ -60,7 +60,7 @@ class AcademySetting extends MY_Controller
             }
             $payload = $this->getJsonBody();
             if ($payload === array()) {
-                $payload = (array) $this->input->post();
+                $payload = (array) $params = $this->getJsonBody();
             }
             $id    =  $payload['id'];
             if (empty($payload['section'])||empty($id)) {

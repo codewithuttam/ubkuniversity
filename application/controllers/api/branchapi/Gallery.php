@@ -31,7 +31,7 @@ class Gallery extends MY_Controller
             } else {
                 $branchID = $jwtData['branchID'];
             }
-            $params   = $this->input->post();
+            $params   = $params = $this->getJsonBody();
             $images   = json_decode($params['image']);
             if (empty($params['image'] || $params['cat_id']) || !is_array($images)) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -236,7 +236,7 @@ class Gallery extends MY_Controller
             } else {
                 $branchID = $jwtData['branchID'];
             }
-            $params   = $this->input->post();
+            $params   = $params = $this->getJsonBody();
             if (empty($params['name'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -267,7 +267,7 @@ class Gallery extends MY_Controller
         $this->validateRequest('POST');
         try {
             $this->getJwtData();
-            $params   = $this->input->post();
+            $params   = $params = $this->getJsonBody();
             if (empty($params['name'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {

@@ -54,7 +54,7 @@ class SchoolLogin extends MY_Controller
     {
         $payload = $this->validateRequest('POST');
             if ($payload === array()) {
-                $payload = (array) $this->input->post();
+                $payload = (array) $params = $this->getJsonBody();
             }
         $refreshToken = isset($payload['refreshToken']) ? $payload['refreshToken'] : '';
         if ($refreshToken === '' || !is_string($refreshToken)) {

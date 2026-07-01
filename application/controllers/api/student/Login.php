@@ -18,7 +18,7 @@
             } else {
                 $params = $this->getJsonBody();
                 if (empty($params)) {
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                 }
                 $user_id = isset($params['user_id']) ? trim($params['user_id']) : '';
                 $password = isset($params['password']) ? $params['password'] : '';
@@ -76,7 +76,7 @@
             } else {
                 $params = $this->getJsonBody();
                 if (empty($params)) {
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                 }
                 $userNAME = $params['user_name'] ?? '';
                 if (empty($userNAME))
@@ -114,7 +114,7 @@
             } else {
                 $params = $this->getJsonBody();
                 if (empty($params)) {
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                 }
                 $userID = isset($params['id']) ? $params['id'] : '';
                 $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
@@ -166,7 +166,7 @@
             } else {
                 $params = $this->getJsonBody();
                 if (empty($params)) {
-                    $params = $this->input->post();
+                    $params = $params = $this->getJsonBody();
                 }
                 $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';
                 $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
