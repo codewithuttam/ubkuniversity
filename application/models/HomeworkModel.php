@@ -70,6 +70,7 @@ class HomeworkModel extends CI_Model
 
     public function fetchhomeworktablecountforstaff($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null, $perPage = null, $offset = null , $active_session = null)
     {
+        
         $this->db->select('homework.*, COUNT(homework_evaluation.id) as total_submission,CONCAT(staff.name," ",staff.surname) AS staff_name,sections.section,subjects.name as subject,classes.class');
         $this->db->from('homework');
         $this->db->where('homework.created_by', $branchID);
@@ -100,6 +101,7 @@ class HomeworkModel extends CI_Model
         if ($perPage != null || $offset != null) {
             $this->db->limit($perPage, $offset);
             $query = $this->db->get();
+           // echo $this->db->last_query();exit;
             $result = $query->num_rows();
             if ($result > 0) {
                 return $query->result_array();
@@ -143,17 +145,14 @@ class HomeworkModel extends CI_Model
         }
         $this->db->group_by('homework.id');
         $this->db->order_by('homework.id', 'desc');
-            $query = $this->db->get();
-            $result = $query->num_rows();
-            if ($result > 0) {
-                return $result;
-            } else {
-                return false;
-            }
+        $query = $this->db->get();
+        return $query->num_rows();
+           
         }
     
     public function gethomeworklistByClassSectionBranchRow($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null,$date=Null)
     {
+     
         $this->db->select('homework.*, COUNT(homework_evaluation.id) as total_submission,CONCAT(staff.name," ",staff.surname) AS staff_name,sections.section,subjects.name as subject,classes.class');
         $this->db->from('homework');
         $this->db->where('homework.created_by', $branchID);
@@ -181,13 +180,13 @@ class HomeworkModel extends CI_Model
         }
         $this->db->group_by('homework.id');
         $this->db->order_by('homework.id', 'desc');
-            $query = $this->db->get();
-            $result = $query->num_rows();
-            if ($result > 0) {
-                return $result;
-            } else {
-                return false;
-            }
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result > 0) {
+            return $result;
+        } else {
+            return false;
+        }
         
     }
     public function gethomeworklistByClassSectionBranch($staffID, $branchID, $class_id = null, $section_id = null, $subject_id = null,$perPage =null,$offset=null,$date=null)

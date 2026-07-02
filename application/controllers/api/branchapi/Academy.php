@@ -1982,28 +1982,30 @@ class Academy extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id']) || empty($params['remark'])) {
+            if (empty($params['class_id']) || empty($params['section_id']) || empty($params['sub_id'])) {
                 $this->response(400, REQUIRED_FIELD);
             }
+            $active_session=$jwtData['active_session'];
             $data = array(
                 'title' => $params['title'],
                 'file' => $params['file'],
                 'class_id' => $params['class_id'],
                 'section_id' => $params['section_id'],
+                'session_id' => $active_session,
                 'sub_id' => $params['sub_id'],
-                'remark' => $params['remark'],
+                'remark' => isset($params['remark']) ? $params['remark'] : '',
                 'status' => $params['status'],
                 'fk_staffID' => 0,
                 'fk_branchID' => $branchID,
             );
             $student_notify = [];
-            if ($result = $this->CommonModel->data_insert('notes', $data)) {
+            if ($this->CommonModel->data_insert('notes', $data)) {
                 $title = 'New Note Arrived!';
                 $message =  $params['title'];
                 $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                 $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
                 http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", 'student_notify' => $student_notify);
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Notes added Successfully", 'student_notify' => $student_notify);
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }

@@ -402,7 +402,7 @@ class NotificationModel extends CI_Model
         $this->db->where('students.created_by', $branchID);
         $this->db->from('students');
         $query = $this->db->get();
-        return $ids = array_column($query->result_array(), 'device_token');
+        return array_column($query->result_array(), 'device_token');
     }
     public function getpushNotificationByStudentIds($branchID, $stduentids)
     {

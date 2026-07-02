@@ -56,14 +56,12 @@ class Homeworks extends MY_Controller
                         $message = $params['description'];
                         $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
                         $student_token = array_column($student_data, 'device_token');
-
-                        $push_notification_data = [];
                         if (count($student_token) > 0) {
-                            $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
+                           pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
                         }
 
                         http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework added Successfully", 'notification_data' => $push_notification_data);
+                        $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework added Successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
@@ -106,7 +104,6 @@ class Homeworks extends MY_Controller
                         'description' => $params['description'],
                         'created_by' => $branchID,
                         'document' => $params['file'],
-                        'batch_id' => $params['batch_id'],
                     );
 
                     if ($result = $this->CommonModel->data_update('homework', $data, array('id' => $params['id']))) {
@@ -174,6 +171,7 @@ class Homeworks extends MY_Controller
 
     public function gethomeworklistByClassSection()
     {
+        
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
