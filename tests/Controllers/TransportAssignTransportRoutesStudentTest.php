@@ -11,8 +11,8 @@ if (!defined('REQUIRED_FIELD')) {
     define('REQUIRED_FIELD', 'REQUIRED FIELD');
 }
 
-if (!function_exists('pushnotificationCommunication')) {
-    function pushnotificationCommunication($title, $message, $deviceToken, $type, $branchID): void
+if (!function_exists('pushnotificationCommunicationNew')) {
+    function pushnotificationCommunicationNew($title, $message, $deviceToken, $type, $branchID): void
     {
         $GLOBALS['pushnotification_calls'][] = [
             'title' => $title,

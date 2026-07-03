@@ -66,7 +66,7 @@ class Notification extends MY_Controller
                         if ($publishDate == $currentDate) {
                             if ($visible_parent == "yes") {
                                 $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                                $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
+                                $student_notify = pushnotificationCommunicationNewNew($title, $message, $student_token, 'NoticeBoard', $branchID);
                                 $student_visible = 'yes';
                             }
                         }

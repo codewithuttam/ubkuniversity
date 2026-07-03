@@ -27,17 +27,17 @@ if (!function_exists('getRandomPassword')) {
     }
 }
 
-if (!function_exists('pushnotificationCommunication')) {
-    function pushnotificationCommunication($title, $message, $tokens, $type, $branchID)
+if (!function_exists('pushnotificationCommunicationNew')) {
+    function pushnotificationCommunicationNew($title, $message, $tokens, $type, $branchID)
     {
         $GLOBALS['public_data_push_calls'][] = compact('title', 'message', 'tokens', 'type', 'branchID');
 
-        $callback = $GLOBALS['public_data_helper_callbacks']['pushnotificationCommunication'] ?? null;
+        $callback = $GLOBALS['public_data_helper_callbacks']['pushnotificationCommunicationNew'] ?? null;
         if (is_callable($callback)) {
             return $callback($title, $message, $tokens, $type, $branchID);
         }
 
-        return $GLOBALS['public_data_helper_results']['pushnotificationCommunication'] ?? true;
+        return $GLOBALS['public_data_helper_results']['pushnotificationCommunicationNew'] ?? true;
     }
 }
 

@@ -40,7 +40,7 @@ if (!function_exists('feesReciptalert')) {
                 sendWhatsapp($branchID, $message, $guardian_phone);
                 $token = $student_data[0]['device_token'];
                 if ($token != null || !empty($token)) {
-                    pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                    pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                 }
                 break;
 
@@ -48,7 +48,7 @@ if (!function_exists('feesReciptalert')) {
                 sendSms($message, $guardian_phone, $student_name, $dtNow);
                 $token = $student_data[0]['device_token'];
                 if ($token != null || !empty($token)) {
-                    pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                    pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                 }
                 break;
 
@@ -56,14 +56,14 @@ if (!function_exists('feesReciptalert')) {
                 sendWhatsapp($branchID, $message, $guardian_phone);
                 $token = $student_data[0]['device_token'];
                 if ($token != null || !empty($token)) {
-                    pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                    pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                 }
                 break;
 
             case "notification":
                 $token = $student_data[0]['device_token'];
                 if ($token != null || !empty($token)) {
-                    pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                    pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                 }
 
                 break;

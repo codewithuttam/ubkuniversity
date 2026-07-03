@@ -56,7 +56,7 @@ class StaffHomework extends MY_Controller
 
                     $push_notification_data = [];
                     if (count($student_token) > 0) {
-                        $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
+                        $push_notification_data = pushnotificationCommunicationNewNew($title, $message, $student_token, 'HomeWork', $branchID);
                     }
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL, 'notification_data' => $push_notification_data);

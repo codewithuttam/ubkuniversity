@@ -58,8 +58,8 @@ if (!function_exists('sendWhatsapp')) {
     }
 }
 
-if (!function_exists('pushnotificationCommunication')) {
-    function pushnotificationCommunication(string $title, string $message, string $token, string $type, int $branchID): void
+if (!function_exists('pushnotificationCommunicationNew')) {
+    function pushnotificationCommunicationNew(string $title, string $message, string $token, string $type, int $branchID): void
     {
         $GLOBALS['alert_helper_push_calls'][] = compact('title', 'message', 'token', 'type', 'branchID');
     }

@@ -409,7 +409,7 @@ class HomeworkModel extends CI_Model
     {
         $this->db->select('homework.*,CONCAT(staff.name," ",staff.surname) as staff_name,staff.device_token');
         $this->db->from('homework');
-        $this->db->join('staff', 'staff.id = homework.staff_id','left');    
+        $this->db->join('staff', 'staff.id = homework.staff_id','left');
         $this->db->where('homework.id', $homeworkID);
         $query = $this->db->get();
         return $query->result_array();
@@ -418,7 +418,7 @@ class HomeworkModel extends CI_Model
     {
         $this->db->select('CONCAT(students.firstname," ",students.lastname) as student_name');
         $this->db->from('students');
-        $this->db->join('staff', 'staff.id = homework.staff_id','left');    
+        $this->db->join('staff', 'staff.id = homework.staff_id','left');
         $this->db->where('students.id', $studentID);
         $query = $this->db->get();
         $result = $query->num_rows();
@@ -467,7 +467,6 @@ class HomeworkModel extends CI_Model
         $this->db->group_by('class_id');
         $this->db->group_by('section_id');
         $query = $this->db->get();
-       //echo $this->db->last_query(); exit;
         return $query->result_array();
     }
     public function homeworklistmontly($branchID,$class_id,$session_id,$staffID,$years_month)
@@ -488,8 +487,8 @@ class HomeworkModel extends CI_Model
     {
         $this->db->select('*');
         $this->db->from('homework');
-        $this->db->join('classes', 'classes.id = homework.class_id');    
-        $this->db->join('sections', 'sections.id = homework.section_id');    
+        $this->db->join('classes', 'classes.id = homework.class_id');
+        $this->db->join('sections', 'sections.id = homework.section_id');
         $this->db->where('homework.created_by', $branchID);
         $this->db->where('homework.class_id', $class_id);
         $this->db->where('homework.section_id', $session_id);
@@ -498,6 +497,9 @@ class HomeworkModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
+
+
+
 }
 
-?>
+

@@ -49,7 +49,7 @@
                             $tokenData['schema_name'] = $schema_name;
                             $tokenData['role'] = 'student';
                             $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
-                            $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
+                            $jwtToken = $this->objOfJwt->GenerateToken($tokenData,true);
                             $arr = array(
                                 'Status' => "Success",
                                 'data' => $data,

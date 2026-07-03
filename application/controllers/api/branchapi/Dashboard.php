@@ -62,17 +62,10 @@ class Dashboard extends MY_Controller
                 $branchID = $jwtData['branchID'];
             }
             $data = $this->DashboardModel->branchStatus($branchID);
-            http_response_code('200');
-            $arr = array(
-                'Status' => "Success",
-                'data' => $data,
-            );
+            $this->response(200, "SUCCESS", $data);
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("Status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function incomeVSexpenseBarChartforBranch()
@@ -114,10 +107,10 @@ class Dashboard extends MY_Controller
             } else {
                 $arr = array("labels" => [], "datasets" => []);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     public function  paymentreceivePiechart()
     {

@@ -53,7 +53,7 @@ class CreatorJwt
         // Only expiring access tokens when refresh-token flow is enabled keeps
         // legacy one-token logins non-expiring.
         if ($withRefreshToken && !isset($payload['exp'])) {
-            $payload['exp'] = $issuedAt + $this->tokenTtl;
+            $payload['exp'] = $issuedAt + (5 * 60);//$this->tokenTtl;
         }
 
         // Optional schema name logic
@@ -103,7 +103,7 @@ class CreatorJwt
         return [
             'access_token' => $accessToken,
             'refresh_token' => $refreshToken,
-            'expires_in' => $this->tokenTtl
+            'expires_in' => (5 * 60)//$this->tokenTtl
         ];
     }
       /**

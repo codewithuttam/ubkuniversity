@@ -384,14 +384,13 @@ class NotificationModel extends CI_Model
         }
     }
 
-    public function getstudenttokenbystudentID($ID, $branchID)
+    public function getstudenttokenbystudentID($id, $branchID)
     {
          $this->db->distinct();
         $this->db->select('students.id,students.device_token');
         $this->db->where('students.Profile_status', 'Completed');
-        $this->db->where('students.id', $ID);
+        $this->db->where('students.id', $id);
         $this->db->from('students');
-        //$this->db->group_by('students.id');
         $query = $this->db->get();
         return $query->result_array();
     }

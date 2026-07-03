@@ -96,7 +96,7 @@ class Leave extends MY_Controller
                     $message = 'Your leave request has been rejected';
                 }
                 if (!empty($staff_token)) {
-                    pushnotificationCommunication($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
+                    pushnotificationCommunicationNew($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
                 }
                 if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id'] ?? 0))) {
                     http_response_code('200');

@@ -95,7 +95,7 @@ class Homeworksubbmission extends MY_Controller
                         if (!empty($homework)) {
                             $message = "Dear {$homework[0]['staff_name']},\n\n Your homework with title {$homework[0]['title']}, has been submitted successfully by " . $studentData[0]['firstname'] . ' ' . $studentData[0]['lastname'] . "from class: " . $studentData[0]['Class_name'] . "(" . $studentData[0]['section'] . ")";
                             if (!empty($homework[0]['device_token'])) {
-                                pushnotificationCommunication($title, $message, $homework[0]['device_token'], 'NoticeBoard', $branchID);
+                                pushnotificationCommunicationNew($title, $message, $homework[0]['device_token'], 'NoticeBoard', $branchID);
                             }
                         }
                         http_response_code('200');

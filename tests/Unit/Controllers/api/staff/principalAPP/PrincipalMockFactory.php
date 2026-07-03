@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../accounts/AccountsControllerTestBase.php';
 
-if (!function_exists('pushnotificationCommunication')) {
-    function pushnotificationCommunication(string $title, string $message, string $token, string $type, int $branchID): void
+if (!function_exists('pushnotificationCommunicationNew')) {
+    function pushnotificationCommunicationNew(string $title, string $message, string $token, string $type, int $branchID): void
     {
         $GLOBALS['principal_notifications'][] = compact('title', 'message', 'token', 'type', 'branchID');
     }

@@ -57,7 +57,7 @@ class SendNotification extends MY_Controller
                         if ($visible_parent == "yes") {
                             $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                             foreach ($student_token as $s_token) {
-                                pushnotificationCommunication($title, $message, $s_token, 'NoticeBoard', $branchID);
+                                pushnotificationCommunicationNew($title, $message, $s_token, 'NoticeBoard', $branchID);
                             }
                             $student_visible = 'yes';
                         }
@@ -92,7 +92,7 @@ class SendNotification extends MY_Controller
                                     $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $params['role']);
                                     if (count($staff_token) > 0) {
                                         foreach ($staff_token as $f_token) {
-                                            pushnotificationCommunication($title, $message, $f_token, 'NoticeBoard', $branchID);
+                                            pushnotificationCommunicationNew($title, $message, $f_token, 'NoticeBoard', $branchID);
                                         }
                                     }
                                 }

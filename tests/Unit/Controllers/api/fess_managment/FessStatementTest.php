@@ -7,8 +7,8 @@ if (!defined('INVALID_BRANCH_ID')) {
     define('INVALID_BRANCH_ID', 'INVALID BRANCH ID');
 }
 
-if (!function_exists('pushnotificationCommunication')) {
-    function pushnotificationCommunication(string $title, string $message, string $token, string $type, int $branchID): void
+if (!function_exists('pushnotificationCommunicationNew')) {
+    function pushnotificationCommunicationNew(string $title, string $message, string $token, string $type, int $branchID): void
     {
         $GLOBALS['fess_notifications'][] = compact('title', 'message', 'token', 'type', 'branchID');
     }

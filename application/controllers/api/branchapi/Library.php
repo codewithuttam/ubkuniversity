@@ -596,7 +596,7 @@ class Library extends MY_Controller
                         $message .= "The return date for these books is $returnDate.\n\n";
                         $message .= "Thank you.\n\nSincerely,\n";
                         $message .= $branchName[0]['branch_name'] ? "library department of " . $branchName[0]['branch_name'] : "Library";
-                        pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                        pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
                     }
                     http_response_code('200');
                     $arr = array(
@@ -715,7 +715,7 @@ class Library extends MY_Controller
 
                                     $message .= "Thank you.\n\nSincerely,\n";
                                     $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
-                                    pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                                    pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
                                 }
                                 $this->response(200,  "Book returned Successfully", []);
                             }

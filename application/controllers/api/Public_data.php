@@ -510,7 +510,7 @@ class Public_data extends MY_Controller
         $branchID = $this->input->get('branchID');
         if ($student_token = $this->NotificationModel->getpushNotificationStudentById($branchID, $student_id)) {
             if (count($student_token) > 0) {
-                pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
+                pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
             }
         } else {
             echo json_encode(array("Status" => "Failed", "Message" => "No student found"));
@@ -533,7 +533,7 @@ class Public_data extends MY_Controller
                 if ($notification['visible_parent'] == "yes") {
                     $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                     if (count($student_token) > 0) {
-                        pushnotificationCommunication($title, $message, $student_token, 'NoticeBoard', $branchID);
+                        pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
                     }
                 }
                 if ($notification['visible_staff'] == "yes") {
@@ -541,7 +541,7 @@ class Public_data extends MY_Controller
                     if (count($roleID) > 0) {
                         $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $roleID);
                         if (count($staff_token) > 0) {
-                            pushnotificationCommunication($title, $message, $staff_token, 'NoticeBoard', $branchID);
+                            pushnotificationCommunicationNew($title, $message, $staff_token, 'NoticeBoard', $branchID);
                         }
                     }
                 }
@@ -583,7 +583,7 @@ class Public_data extends MY_Controller
             $token = $student_session[0]['device_token'];
             if ($token != null || !empty($token)) {
                 $title = 'Attendance Alert';
-                pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
             }
             echo json_encode(array('Status' => 'Success', 'message' => $message));
         }
@@ -626,7 +626,7 @@ class Public_data extends MY_Controller
                     sendWhatsapp($branchID, $message, $guardian_phone);
                     if ($token != null || !empty($token)) {
                         $title = 'Attendance Alert';
-                        pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                        pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                     }
                     break;
 
@@ -634,7 +634,7 @@ class Public_data extends MY_Controller
                     sendSms($message, $guardian_phone, $student_name, $dtNow);
                     if ($token != null || !empty($token)) {
                         $title = 'Attendance Alert';
-                        pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                        pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                     }
                     break;
 
@@ -642,14 +642,14 @@ class Public_data extends MY_Controller
                     sendWhatsapp($branchID, $message, $guardian_phone);
                     if ($token != null || !empty($token)) {
                         $title = 'Attendance Alert';
-                        pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                        pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                     }
                     break;
 
                 case "notification":
                     if ($token != null || !empty($token)) {
                         $title = 'Attendance Alert';
-                        pushnotificationCommunication($title, $message, $token, 'NoticeBoard', $branchID);
+                        pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
                     }
                     break;
 

@@ -76,15 +76,15 @@ class Transport extends MY_Controller
             );
         } else {
             try {
-                $jwtData = $this->getJwtData();
-                $branchID = $jwtData['branchID'];
+                $this->getJwtData();
+        
                 $inserted_data = array(
                     'route_title' => $params['title'],
                     'fare' => $params['fare'],
                     'no_of_vehicle' => $params['no_of_vehicle'],
                     'note' => $params['note']
                 );
-                if ($data = $this->CommonModel->data_update('transport_route', $inserted_data, array('id' => $params['id']))) {
+                if ($this->CommonModel->data_update('transport_route', $inserted_data, array('id' => $params['id']))) {
                     $inserted_data['id'] = $params['id'];
                     http_response_code('200');
                     $arr = array(
@@ -94,7 +94,7 @@ class Transport extends MY_Controller
                     );
                 } else {
                     http_response_code('404');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
                 http_response_code('401');
@@ -160,9 +160,7 @@ class Transport extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -186,7 +184,7 @@ class Transport extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function deleteroute($id)
+    public function deleteroute(int $id)
     {
         $this->validateRequest('DELETE');
         try {
@@ -203,12 +201,12 @@ class Transport extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function deletevehicle_routes($id)
+    public function deletevehicle_routes(int $id)
     {
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
-            if ($data = $this->CommonModel->data_remove('vehicle_routes', array("id" => $id))) {
+            if ($this->CommonModel->data_remove('vehicle_routes', array("id" => $id))) {
                 http_response_code('200');
                 $arr = new stdClass;
             } else {
@@ -360,9 +358,7 @@ class Transport extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -386,21 +382,19 @@ class Transport extends MY_Controller
         echo json_encode($arr);
     }
 
-    public function deletevehicle($id)
+    public function deletevehicle(int $id)
     {
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
-            if ($data = $this->CommonModel->data_remove('vehicles', array("id" => $id))) {
-                http_response_code('200');
-                $arr = new stdClass;
+            if ($this->CommonModel->data_remove('vehicles', array("id" => $id))) {
+               $this->response(200, DELETE_SUCCESSFULL, []);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
 
@@ -426,7 +420,7 @@ class Transport extends MY_Controller
                     'rootCost' => $params['rootCost'],
                     'status' => 'Active'
                 );
-                if ($id_data = $this->FeesCollectionModel->add_receipt_transctions($student_transport_routes)) {
+                if ($this->FeesCollectionModel->add_receipt_transctions($student_transport_routes)) {
                     $branchName = $this->BranchModel->getBranchDetails($branchID);
                     $student_token = $this->NotificationModel->getpushNotificationStudentTransportAndNameById($branchID, $params['student_id']);
                     if (count($student_token) > 0) {
@@ -440,7 +434,7 @@ class Transport extends MY_Controller
                         $message = "Dear Parent,\n\nThis is to inform you that your student, $studentName, has been assigned to the route vehicle \"$routeTitle\" for our school transportation. The assigned stop is \"$stopName\". The route cost for this assignment is $routeCost. Your student will start using this transportation service from $startDate.\n\nThank you.\n\nSincerely,\n";
                         $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
 
-                        pushnotificationCommunication($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                        pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
                         $notification_data = array(
                             "student_id" => $params['student_id'],
                             "fk_branchID" => $branchID,
@@ -566,9 +560,7 @@ class Transport extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -582,9 +574,7 @@ class Transport extends MY_Controller
             echo json_encode($data);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function getvehicleDropdown()
@@ -598,9 +588,7 @@ class Transport extends MY_Controller
             echo json_encode($data);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function assignedVehicleTable()
@@ -625,9 +613,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function assignvehicle()
@@ -665,9 +651,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function getchechkedVehicleData()
@@ -687,9 +671,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function getvehicleListByRouteId()
@@ -709,9 +691,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function getvehicleListByRouteIdwithCount()
@@ -731,9 +711,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function add_driver()
@@ -769,9 +747,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function edit_driver()
@@ -817,9 +793,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -923,9 +897,7 @@ class Transport extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -952,9 +924,7 @@ class Transport extends MY_Controller
                 $arr = array('Status' => "failed", "msg" => "Route Time Assigned Successfully");
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -982,9 +952,7 @@ class Transport extends MY_Controller
                 $arr = array('Status' => "failed", "data" => [], "msg" => "please try again latter");
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -1002,9 +970,7 @@ class Transport extends MY_Controller
                 $arr = array('Status' => "failed", "msg" => "Route Time Assigned Successfully");
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -1022,9 +988,7 @@ class Transport extends MY_Controller
                 $arr = array("Status" => "Failed", "data" => [], "msg" => "No data found.");
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
         echo json_encode($arr);
     }
@@ -1071,9 +1035,7 @@ class Transport extends MY_Controller
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -1093,9 +1055,7 @@ class Transport extends MY_Controller
             echo json_encode($arr);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -1137,9 +1097,7 @@ class Transport extends MY_Controller
             echo json_encode($data);
             return;
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 

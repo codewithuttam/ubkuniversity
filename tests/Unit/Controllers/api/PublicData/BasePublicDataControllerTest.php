@@ -12,7 +12,7 @@ abstract class BasePublicDataControllerTest extends AccountsControllerTestBase
             'getnew_Admission_Number' => 'ADM-2026-001',
             'getRandomPassword' => 'RANDOMPASS1',
             'getStudentStudentPaidUpcomingFees' => [],
-            'pushnotificationCommunication' => true,
+            'pushnotificationCommunicationNew' => true,
             'sendSms' => true,
             'sendWhatsapp' => true,
         ];

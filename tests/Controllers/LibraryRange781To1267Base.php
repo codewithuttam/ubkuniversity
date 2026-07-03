@@ -20,8 +20,8 @@ if (!defined('INVALID_PAGE_NUMBER')) {
     define('INVALID_PAGE_NUMBER', 'INVALID PAGE NUMBER');
 }
 
-if (!function_exists('pushnotificationCommunication')) {
-    function pushnotificationCommunication($title, $message, $deviceToken, $type, $branchId): void
+if (!function_exists('pushnotificationCommunicationNew')) {
+    function pushnotificationCommunicationNewNew($title, $message, $deviceToken, $type, $branchId): void
     {
         $GLOBALS['pushnotification_calls'][] = [
             'title' => $title,

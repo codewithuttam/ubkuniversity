@@ -66,12 +66,11 @@ class Income extends MY_Controller
                     http_response_code('404');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
+                echo json_encode($arr);
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function editincome()
@@ -116,10 +115,10 @@ class Income extends MY_Controller
                     );
                 } else {
                     http_response_code('404');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
                 }
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
 
@@ -179,11 +178,10 @@ class Income extends MY_Controller
                     }
                 }
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function incomeShowdata()
@@ -194,34 +192,28 @@ class Income extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->showalldata('income', $id, $branchID)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
+                $this->response(200, "Fees type data", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(400, NO_DATA_FOUND, []);
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
-    public function deleteincome($id)
+    public function deleteincome(int $id)
     {
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
             if ($data = $this->IncomeExpenseModel->deleteIncome($id)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                $this->response(200, DELETE_SUCCESSFULL, $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     //------------------------------------------INCOME HEAD--------------------------------------------//
@@ -257,12 +249,11 @@ class Income extends MY_Controller
                     http_response_code('404');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
+                echo json_encode($arr);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
-
-        echo json_encode($arr);
     }
 
     public function editincomehead()
@@ -298,7 +289,7 @@ class Income extends MY_Controller
                     );
                 }
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
 
@@ -318,7 +309,7 @@ class Income extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
 
         echo json_encode($arr);
@@ -398,7 +389,7 @@ class Income extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
 
         echo json_encode($arr);
@@ -417,7 +408,7 @@ class Income extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
 
         echo json_encode($arr);
