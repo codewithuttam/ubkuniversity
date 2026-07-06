@@ -17,89 +17,35 @@ class Message extends MY_Controller
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('NotificationModel');
         $this->load->model('CommonModel');
+        $this->load->model('MessageModel');
         $this->load->helper('notification_helper');
     }
 
     public function index()
     {
-        $this->validateRequest('POST');
+        $params   =  $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $staffID = $jwtData['ID'];
             $branchID = $jwtData['branchID'];
-            $params   = json_decode(file_get_contents('php://input'), true);
-            if ($params !== null) {
-                if (empty($params['message']) || empty($params['title'])) {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
-                    echo json_encode($arr);
-                    exit;
-                } else {
-                    $status = false;
-                    $title = $params['title'];
-                    $message_body = $params['message'];
-
-                    $notficationData = array(
-                        "title" => $title,
-                        "message" => $message_body,
-                        "is_class" => $params['is_class'],
-                        "is_individual" => $params['is_individual'],
-                        "fk_staffID" => $staffID,
-                        "fk_branchID" => $branchID
-                    );
-
-
-                    if ($notificationID = $this->CommonModel->data_insert('messages', $notficationData)) {
-                        if (is_array($params['student_ids']) && isset($params['student_ids']) && !empty($params['student_ids'])) {
-                            foreach ($params['student_ids'] as $val) {
-                                $roledata = array(
-                                    'message_id' => $notificationID,
-                                    'student_id' => $val
-                                );
-                                if ($this->CommonModel->data_insert('individual_message', $roledata)) {
-                                    $studentToken = $this->NotificationModel->getstudenttokenbystudentID($val, $branchID);
-                                    $status = true;
-                                    $allStudentTokens = $studentToken;
-                                }
-                            }
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
-                        }
-
-                        if ($status) {
-                            $path = 'Message';
-                            if (isset($allStudentTokens) && !empty($allStudentTokens) && is_array($allStudentTokens)) {
-                                foreach ($allStudentTokens as $value) {
-                                    pushnotification($title, $message_body, $value['device_token'], $path, $branchID);
-                                    $notification_data = array(
-                                        "student_id" => $value['id'],
-                                        "fk_branchID" => $branchID,
-                                        "type" => 'student',
-                                        "message" => $message_body,
-                                        "title" => $title
-                                    );
-                                    $notificationID = $this->CommonModel->data_insert('notification_table', $notification_data);
-                                }
-                                http_response_code('200');
-                                $arr = array('Status' => "Success", 'data' => [$params], "msg" => "Notification send successfully");
-                                echo json_encode($arr);
-                                exit;
-                            }
-                        } else {
-                            http_response_code('400');
-                            $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry please try again");
-                        }
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry please try again");
-                    }
-                }
+            if (empty($params['message']) || empty($params['title'])) {
+                $this->response(400, REQUIRED_FIELD);
+            }
+            if ($studentData = $this->MessageModel->sendStudentMessage($params, $branchID, $staffID)) {
+                $studentToken = array_column(
+                    array_filter($studentData, function ($row) {
+                        return isset($row['device_token']) && trim($row['device_token']) !== '';
+                    }),
+                    'device_token'
+                );
+                pushnotificationCommunicationNew($params['title'], $params['message'], $studentToken, "Message", $branchID);
+                $this->response(200, "Notification send successfully");
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
+                $this->response(400, "Notification send failed", []);
             }
         } catch (Exception $e) {
-          $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function getmessagelist()
@@ -151,109 +97,107 @@ class Message extends MY_Controller
             echo json_encode($arr);
             exit;
         } catch (Exception $e) {
-          $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 
     public function getStudentlistwithMessageId()
     {
         $this->validateRequest('GET');
-            try {
-                $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $id = $this->input->get('id');
-                if ($result = $this->NotificationModel->getstudentsfromMessageId($id, $staffID)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $result, "msg" => "Here is the student list");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $id = $this->input->get('id');
+            if ($result = $this->NotificationModel->getstudentsfromMessageId($id, $staffID)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $result, "msg" => "Here is the student list");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
 
-            echo json_encode($arr);
-        
+        echo json_encode($arr);
     }
 
     public function studentlistformessage()
     {
         $this->validateRequest('GET');
-            try {
-                $jwtData = $this->getJwtData();
-                $branchID = $jwtData['branchID'];
-                $section_id = $this->input->get('section_id');
-                $class_id = $this->input->get('class_id');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $section_id = $this->input->get('section_id');
+            $class_id = $this->input->get('class_id');
 
-                $data = array();
-                if ($data['student'] = $this->NotificationModel->studentlistwithCount($branchID, $section_id, $class_id)) {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        'msg' => NO_DATA_FOUND
-                    );
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                exit;
+            $data = array();
+            if ($data['student'] = $this->NotificationModel->studentlistwithCount($branchID, $section_id, $class_id)) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    'msg' => NO_DATA_FOUND
+                );
             }
-            echo json_encode($arr);
-        
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            exit;
+        }
+        echo json_encode($arr);
     }
 
     public function getnotificationlist()
     {
         $this->validateRequest('GET');
-            try {
-                $jwtData = $this->getJwtData();
-                $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
-                $page = $this->input->get('page');
-                $perPage = $this->input->get('per_page');
-                $totalRows = $this->NotificationModel->getstaffNotification($branchID, $staffID);
-                if ($totalRows > $perPage) {
-                    $totalPages = ceil($totalRows / $perPage);
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $page = $this->input->get('page');
+            $perPage = $this->input->get('per_page');
+            $totalRows = $this->NotificationModel->getstaffNotification($branchID, $staffID);
+            if ($totalRows > $perPage) {
+                $totalPages = ceil($totalRows / $perPage);
+            } else {
+                $totalPages = 1;
+            }
+            if ($totalRows == 0) {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            } else {
+                if ($page <= 0 || $page > $totalPages) {
+                    $arr = array(
+                        'Status' => "Failed",
+                        'data' => [],
+                        'msg' => INVALID_PAGE_NUMBER
+                    );
                 } else {
-                    $totalPages = 1;
-                }
-                if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                } else {
-                    if ($page <= 0 || $page > $totalPages) {
+                    $offset = ($page - 1) * $perPage;
+                    if ($data = $this->NotificationModel->getstaffNotification($branchID, $staffID, $offset, $perPage)) {
+                        http_response_code('200');
                         $arr = array(
-                            'Status' => "Failed",
-                            'data' => [],
-                            'msg' => INVALID_PAGE_NUMBER
+                            'Status' => "Success",
+                            'data' => $data,
+                            'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
                         );
                     } else {
-                        $offset = ($page - 1) * $perPage;
-                        if ($data = $this->NotificationModel->getstaffNotification($branchID, $staffID, $offset, $perPage)) {
-                            http_response_code('200');
-                            $arr = array(
-                                'Status' => "Success",
-                                'data' => $data,
-                                'pagination' => array('current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows)
-                            );
-                        } else {
-                            $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
-                        }
+                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
                 }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
             }
-        
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
+        }
+
         echo json_encode($arr);
         exit;
     }

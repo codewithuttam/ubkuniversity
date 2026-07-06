@@ -510,7 +510,7 @@ class Public_data extends MY_Controller
         $branchID = $this->input->get('branchID');
         if ($student_token = $this->NotificationModel->getpushNotificationStudentById($branchID, $student_id)) {
             if (count($student_token) > 0) {
-                pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
+                pushnotification($title, $message, $student_token, 'NoticeBoard', $branchID);
             }
         } else {
             echo json_encode(array("Status" => "Failed", "Message" => "No student found"));
@@ -541,7 +541,7 @@ class Public_data extends MY_Controller
                     if (count($roleID) > 0) {
                         $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $roleID);
                         if (count($staff_token) > 0) {
-                            pushnotificationCommunicationNew($title, $message, $staff_token, 'NoticeBoard', $branchID);
+                            pushnotification($title, $message, $staff_token, 'NoticeBoard', $branchID);
                         }
                     }
                 }

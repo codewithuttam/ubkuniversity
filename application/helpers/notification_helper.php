@@ -11,6 +11,65 @@ if (!defined('BASEPATH')) {
 use Google\Auth\Credentials\ServiceAccountCredentials;
 use Google\Auth\HttpHandler\HttpHandlerFactory;
 require_once 'vendor/autoload.php';
+
+if (!function_exists('pushnotification')) {
+	function pushnotification($title, $message_body, $target, $path, $branchID)
+	{
+		$ci = get_instance();
+		$ci->load->model('NotificationModel');
+		$firebase_json = $ci->CommonModel->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
+	
+		if (empty($firebase_json[0]['json_file'])) {
+			return json_encode(array('status' => 200, 'data' => "Firebase Json File not uploaded"));
+		}
+		if (!file_exists(FCPATH . 'uploads/firebase-token/' . $firebase_json[0]['json_file'])) {
+			return json_encode(array('status' => 200, 'data' => "Firebase Json File not found!"));
+		}
+	    $file_path=	FCPATH . 'uploads/firebase-token/' . $firebase_json[0]['json_file'];
+	    $firebase = json_decode(file_get_contents($file_path), true);
+		$credential = new ServiceAccountCredentials(
+			"https://www.googleapis.com/auth/firebase.messaging",
+			$firebase
+		);
+		$token = $credential->fetchAuthToken(HttpHandlerFactory::build());
+		$ch = curl_init("https://fcm.googleapis.com/v1/projects/" . $firebase['project_id'] . "/messages:send");
+		curl_setopt($ch, CURLOPT_HTTPHEADER, [
+			'Content-Type: application/json',
+			'Authorization: Bearer ' . $token['access_token']
+		]);
+		$data = array(
+			'body' => $message_body,
+			'title' => $title,
+		);
+		$url = 'https://fcm.googleapis.com/v1/projects/' . $firebase['project_id'] . '/messages:send';
+		$fields = array();
+		$fields['message']['notification'] = $data;
+		$fields['message']['data'] = ['path'  => $path];
+		if (is_array($target)) {
+			$fields['registration_ids'] = $target;
+		} else {
+			$fields['message']['token'] = $target;
+		}
+		$fields['message']['webpush']['fcm_options'] = ['link' => "https://google.com"];
+		$headers = array(
+			'Content-Type:application/json',
+			'Authorization: Bearer ' . $token['access_token']
+		);
+		$ch = curl_init();
+		curl_setopt($ch, CURLOPT_URL, $url);
+		curl_setopt($ch, CURLOPT_POST, true);
+		curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fields));
+		$result = curl_exec($ch);
+		if ($result === false) {
+			die('FCM Send Error: ' . curl_error($ch));
+		}
+		return true;
+	}
+}
 if (!function_exists('pushnotificationCommunicationNew')) {
 	function pushnotificationCommunicationNew($title, $message_body, $target, $path, $branchID)
 	{

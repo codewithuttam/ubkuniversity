@@ -320,8 +320,6 @@ class NotificationModel extends CI_Model
         $this->db->join('class_message', 'class_message.message_id = messages.id', 'left');
         $this->db->where('messages.fk_branchID', $branchID);
         $this->db->where('messages.fk_staffID', $staffID);
-        // $this->db->where('class_message.class_id', $class_id);
-        // $this->db->where('class_message.section_id', $section_id);
         $this->db->group_by('messages.id');
         $this->db->order_by('messages.id', 'desc');
 
@@ -445,7 +443,7 @@ class NotificationModel extends CI_Model
         $this->db->where('students.created_by', $branchID);
         $this->db->where_in('student_session.section_id', $section_ids);
         $this->db->where('student_session.class_id', $class_id);
-        $this->db->from('students');;
+        $this->db->from('students');
         $query = $this->db->get();
         return array_column($query->result_array(), 'guardian_phone');
     }
@@ -469,8 +467,7 @@ class NotificationModel extends CI_Model
         $this->db->where('steps', 3);
         $this->db->from('staff');
         $query = $this->db->get();
-        $data=    array_column($query->result_array(), 'device_token');
-        return $data;
+        return array_column($query->result_array(), 'device_token');
     }
     public function pushNotificationByStaffIds($branchID, $staffids)
     {

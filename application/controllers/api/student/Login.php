@@ -65,7 +65,6 @@
                 }
             }
                 echo json_encode($arr);
-                return;
             }
         }
         public function studentexistence()

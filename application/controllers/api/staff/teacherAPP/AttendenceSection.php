@@ -265,7 +265,7 @@ class AttendenceSection extends MY_Controller
                 }
                 $token = $student_session[0]['device_token'];
                 if ($token != null || !empty($token)) {
-                    pushnotificationCommunicationNew($title, $message_body, $token, $path, $branchID);
+                    pushnotification($title, $message_body, $token, $path, $branchID);
                 }
             }
             $arr = array('Status' => "Success", "msg" => "Notification sent successfully");

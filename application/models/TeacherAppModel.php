@@ -12,14 +12,14 @@ class TeacherAppModel extends CI_Model
         parent::__construct();
     }
 
-    public function Staff_details_update($table,$array,$condition) 
+    public function Staff_details_update($table,$array,$condition)
     {
     $this->db->set($array);
     $this->db->where($condition);
     $this->db->update($table);
-    return TRUE;
+    return true;
     }
-    public function Staff_details_update1($table,$array,$condition) 
+    public function Staff_details_update1($table,$array,$condition)
     {
     $this->db->set($array);
     $this->db->where($condition);

@@ -1329,7 +1329,7 @@ class StudentModel extends CI_Model
                 );
             }
 
-            if ($this->db->trans_status() === FALSE) {
+            if ($this->db->trans_status() === false) {
                 $this->db->trans_rollback();
                 return false;
             }
@@ -1390,7 +1390,7 @@ class StudentModel extends CI_Model
         $this->db->insert('student_session', $student_session);
         $this->db->insert('student_history', $student_history);
         $this->db->trans_complete();
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             return false;
         } else {
             return $student_login;
