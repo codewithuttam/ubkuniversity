@@ -734,16 +734,18 @@ class StaffModel extends CI_Model
     }
     public function getteacherSubjectsaccordingtoClass($staff_id, $sessionID, $classID)
     {
+        
         $this->db->select('subjects.id as value,subjects.name as label');
         $this->db->where('teacher_subjects.fk_staff_id', $staff_id);
-        $this->db->where('teacher_subjects.session_id', $sessionID);
         $this->db->where('teacher_subjects.class_id', $classID);
         $this->db->where('teacher_subjects.is_active', 'Yes');
         $this->db->from('teacher_subjects');
         $this->db->join('subjects', 'subjects.id = teacher_subjects.subject_id');
         $this->db->group_by(array('subjects.id', 'subjects.name'));
         $query = $this->db->get();
+       
         $result = $query->num_rows();
+
         if ($result > 0) {
             return $query->result_array();
         } else {

@@ -70,8 +70,9 @@ class Homeworksubbmission extends MY_Controller
             if ($jwtData['role'] == 'student') {
                 $studentID = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
+                $active_session = $jwtData['active_session'];
                 $params   = json_decode(file_get_contents('php://input'), true);
-                $studentData = $this->StudentModel->getstudentDetails($studentID, $branchID);
+                $studentData = $this->StudentModel->getstudentDetails($studentID, $branchID,$active_session);
                 if (!empty($params)) {
                     $date = date("Y-m-d");
                     $homeworkID = $params['id'];

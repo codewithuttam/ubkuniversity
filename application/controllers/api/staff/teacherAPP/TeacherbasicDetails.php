@@ -48,11 +48,12 @@ class TeacherbasicDetails extends MY_Controller
             $staff_id = $jwtData['ID'];
             $sessionID = $this->input->get('session_id');
             $classID = $this->input->get('class_id');
+           
             if ($data = $this->StaffModel->getteacherSubjectsaccordingtoClass($staff_id, $sessionID, $classID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data,);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                $arr = array('Status' => "Failed", 'data' => [$staff_id], 'msg' => NO_DATA_FOUND);
             }
             echo json_encode($arr);
             return;
