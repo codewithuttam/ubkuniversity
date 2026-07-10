@@ -21,7 +21,7 @@ if (!defined('INVALID_PAGE_NUMBER')) {
 }
 
 if (!function_exists('pushnotificationCommunicationNew')) {
-    function pushnotificationCommunicationNewNew($title, $message, $deviceToken, $type, $branchId): void
+    function pushnotificationCommunicationNew($title, $message, $deviceToken, $type, $branchId): void
     {
         $GLOBALS['pushnotification_calls'][] = [
             'title' => $title,

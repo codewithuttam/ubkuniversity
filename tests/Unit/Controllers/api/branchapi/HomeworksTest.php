@@ -19,8 +19,8 @@ if (!defined('PLEASE_TRY_AGAIN')) {
     define('PLEASE_TRY_AGAIN', 'PLEASE TRY AGAIN');
 }
 
-if (!function_exists('pushnotificationCommunicationNewNew')) {
-    function pushnotificationCommunicationNewNew(string $title, string $message, array $tokens, string $screen, int $branchId): array
+if (!function_exists('pushnotificationCommunicationNew')) {
+    function pushnotificationCommunicationNew(string $title, string $message, array $tokens, string $screen, int $branchId): array
     {
         return [
             'title' => $title,

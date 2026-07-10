@@ -600,6 +600,7 @@ class Public_data extends MY_Controller
 
     public function studentPushnotification_demo()
     {
+        
         $method = $this->input->server('REQUEST_METHOD');
         if ($method == 'GET') {
             $student_session_id = $this->input->get('student_session_id');
@@ -607,6 +608,7 @@ class Public_data extends MY_Controller
             $attandance_date = $this->input->get('attandance_date');
             $dtNow = $this->input->get('dtNow');
             $type = $this->input->get('type');
+          
             $student_session = $this->AttendaceModel->studentsessiondetails($student_session_id, $branchID);
             if (empty($student_session)) {
                 echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid student'));
@@ -650,6 +652,7 @@ class Public_data extends MY_Controller
                     if ($token != null || !empty($token)) {
                         $title = 'Attendance Alert';
                         pushnotificationCommunicationNew($title, $message, $token, 'NoticeBoard', $branchID);
+                        //pushnotification($title, $message, $token, 'NoticeBoard', $branchID);
                     }
                     break;
 
@@ -659,6 +662,72 @@ class Public_data extends MY_Controller
             }
 
             echo json_encode(array('Status' => 'Success', 'message' => $message));
+            return;
+        }
+
+        echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+    }
+
+
+     public function studentPushnotification_device()
+    {
+        $method = $this->input->server('REQUEST_METHOD');
+        if ($method == 'GET') {
+            $student_session_id = $this->input->get('student_session_id');
+            $branchID = $this->input->get('branchID');
+            $attandance_date = $this->input->get('attandance_date');
+            $dtNow = $this->input->get('dtNow');
+            $type = $this->input->get('type');
+            $token = $this->input->get('token');
+            $guardian_phone = $this->input->get('guardian_phone');
+            $student_name = $this->input->get('student_name');
+            $message = $this->input->get('message');
+            $filename = $this->input->get('filename');
+         /// testNotification("ssssssss", $message, $token, 'NoticeBoard', $branchID);
+          
+            switch ($type) {
+                case "all":
+                    
+                    sendSms($message, $guardian_phone, "", "");
+                     sendWhatsapp($branchID, $message, $guardian_phone);
+                     if ($token != null || !empty($token)) {
+                        $title = 'Attendance Alert';
+                        pushnotificationCommunicationNewFileName($title, $message, $token, 'NoticeBoard', $branchID, $filename);
+                    }
+                    break;
+
+                case "sms":
+                     
+                    sendSms($message, $guardian_phone, "", "");
+                    if ($token != null || !empty($token)) {
+                        $title = 'Attendance Alert';
+                        pushnotificationCommunicationNewFileName($title, $message, $token, 'NoticeBoard', $branchID, $filename);
+                    }
+                    break;
+
+                case "wp":
+                    
+                   sendWhatsapp($branchID, $message, $guardian_phone);
+                    if ($token != null || !empty($token)) {
+                        $title = 'Attendance Alert';
+                        pushnotificationCommunicationNewFileName($title, $message, $token, 'NoticeBoard', $branchID, $filename);
+                    }
+                    break;
+
+                case "notification":
+                   
+                    if ($token != null || !empty($token)) {
+                        $title = 'Attendance Alert';
+                         pushnotificationCommunicationNewFileName($title, $message, $token, 'NoticeBoard', $branchID, $filename);
+                    }
+                    break;
+
+                default:
+                    echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid payload'));
+                    return;
+            }
+
+            //echo json_encode(array('Status' => 'Success', 'message' => $message));
             return;
         }
 

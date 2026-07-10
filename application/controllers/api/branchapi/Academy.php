@@ -431,15 +431,17 @@ class Academy extends MY_Controller
                 $this->response(200, REQUIRED_FIELD);
             } else {
                 if ($classID = $this->AcademyModel->addclass($branchID, $class)) {
+                    $classsectionResponse = [];
                     foreach ($params['section'] as $value) {
                         $classsectiondata = array(
                             'class_id' => $classID,
                             'section_id' => $value,
                             'is_active' => 'yes'
                         );
+                        $classsectionResponse[] = $classsectiondata;
                         $this->SuperAdminModel->common_insert('class_sections', $classsectiondata);
                     }
-                    $this->response(200, "class added successfully", $classsectiondata);
+                    $this->response(200, "class added successfully", $classsectionResponse);
                 } else {
                     $this->response(500, "Class Name Already Exist");
                 }
@@ -483,6 +485,7 @@ class Academy extends MY_Controller
             );
             $id = $params['id'];
             $this->CommonModel->data_update('classes', $classsectiondata, array("id" => $id));
+            $updatedSections=[];
             foreach ($params['section'] as  $value) {
 
                 $classsectiondata = array(
@@ -1268,11 +1271,12 @@ class Academy extends MY_Controller
                     http_response_code(200);
                     $arr = array("Status" => "Failed", "data" => [], "message" => "no data found");
                 }
+                 echo json_encode($arr);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
+       
     }
     public function getassignedSubjectsofTeacher()
     {
@@ -1303,7 +1307,7 @@ class Academy extends MY_Controller
                 $this->response(400, "no data found");
             }
         } catch (Exception $e) {
-            $this->response(401, INVALID_TOKEN);
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -1312,23 +1316,14 @@ class Academy extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
-            if ($data = $this->CommonModel->data_remove('teacher_subjects', array("id" => $id))) {
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $data,
-                    "msg" => "Data deleted Successfully"
-                );
+            if ($this->CommonModel->data_remove('teacher_subjects', array("id" => $id))) {
+               $this->response(200, DELETE_SUCCESSFULL);
             } else {
-                $arr = array(
-                    'Status' => "Failed",
-                    'data' => [],
-                    "msg" => "sorry please try again"
-                );
+                $this->response(400, PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function addtransferCertificatedata()
@@ -1338,6 +1333,8 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if (!empty($params['student_id'])) {
+                $this->response(400, REQUIRED_FIELD);
+            }
                 if ($last_month = $this->AcademyModel->getlastpaidmonthofStudent($params['student_id'], $branchID)) {
                     $last_paid_month = $last_month['fee_collect_for'];
                 } else {
@@ -1419,11 +1416,6 @@ class Academy extends MY_Controller
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
                 }
                 echo json_encode($arr);
-            } else {
-                http_response_code('200');
-                $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
-            }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -1455,29 +1447,21 @@ class Academy extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
             if ($data = $this->AcademyModel->getclasswithSectionValue($branchID)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "class section data");
-                echo json_encode($arr);
-                return;
+                $this->response(200, "class section data",$data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
+                $this->response(400, NO_DATA_FOUND,[]);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
+       
     }
 
     ////////////////////////---------- Time Groups ---------------//////////////////
 
     public function addTimeGroup()
-
     {
         $params = $this->validateRequest('POST');
         try {
@@ -1496,13 +1480,10 @@ class Academy extends MY_Controller
             );
             if ($data = $this->CommonModel->data_insert('timegroups', $insert_array)) {
                 $insert_array['id'] = $data;
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Time Group added Successfully");
+                $this->response(200, "Time Group added Successfully",[$insert_array]);
             } else {
-                http_response_code('500');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(400, PLEASE_TRY_AGAIN,[]);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -1696,11 +1677,8 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
+            
             $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
             if ($totalRows > $perPage) {
                 $totalPages = ceil($totalRows / $perPage);
@@ -1754,12 +1732,10 @@ class Academy extends MY_Controller
                 $branchID = $jwtData['branchID'];
             }
             if ($data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $id, 'fk_branchID' => $branchID))) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data);
+                $this->response(200, "Success", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(400, NO_DATA_FOUND,[]);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -1784,13 +1760,10 @@ class Academy extends MY_Controller
                 }
                 $data['timegroup_id'] = $data_m[0]['id'];
                 $data['class_ids'] = $fk_classes;
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fetched Successfully!");
-                echo json_encode($arr);
+                $this->response(200, "Success", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(400, NO_DATA_FOUND,[]);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -2005,25 +1978,20 @@ class Academy extends MY_Controller
         } else {
             try {
                 $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $data = array(
                     'title' => $title,
                     'fk_branchID' => $branchID,
                 );
                 if ($this->CommonModel->data_insert('scholastic_category', $data)) {
-                    $arr = array('Status' => "Success", "msg" => " Added Successfully");
+                    $this->response(200, "Success", $data);
                 } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                    $this->response(400, "Failed", PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
                 $this->response(401, $e->getMessage());
             }
         }
-        echo json_encode($arr);
     }
     public function getCoscholasticCategory()
     {
@@ -2232,7 +2200,7 @@ class Academy extends MY_Controller
                 $message =  $params['title'];
                 $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                 $this->response(200, "Syllabus updated Successfully", $result);
-                pushnotificationCommunicationNewNew($title, $message, $student_token, 'Subject', $branchID);
+                pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN, []);
             }

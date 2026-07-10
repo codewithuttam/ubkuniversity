@@ -1409,7 +1409,7 @@ function send_invoice($invoice_data)
 }
 
 function sendWhatsapp($branchID,$msg,$guardian_phone)
-	{
+{
 	    
  	     $branch_id=md5($branchID);
          $url= "https://automessage.in/api/sendWhatsappMessageAPI_erp";
@@ -1430,12 +1430,10 @@ function sendWhatsapp($branchID,$msg,$guardian_phone)
             $response = curl_exec($ch);
             echo $response;
 	   
-	}
-
-		
-		
-	function sendSms($msg,$guardian_phone,$student_name,$dtNow)
-	{
+}
+	
+function sendSms($msg,$guardian_phone,$student_name,$dtNow)
+{
        $message=urlencode($msg);
        $url = "http://sms.hspsms.com/sendSMS?username=goMyS2022&message=$message&sendername=UBKInf&smstype=TRANS&numbers=$guardian_phone&apikey=42394669-2a8b-401c-9218-8a1ba223f07c";
        $curl = curl_init($url);
@@ -1445,4 +1443,5 @@ function sendWhatsapp($branchID,$msg,$guardian_phone)
        $response = curl_exec($curl);
        echo $response;
        curl_close($curl);
-	}
+}
+	

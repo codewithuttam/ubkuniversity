@@ -57,7 +57,7 @@ class Notes extends MY_Controller
                     $title = 'New Note Arrived!';
                     $message =  $params['title'];
                     $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                    $student_notify = pushnotificationCommunicationNewNew($title, $message, $student_token, 'Download', $branchID);
+                    $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", "student_notify" => $student_notify);
                 } else {

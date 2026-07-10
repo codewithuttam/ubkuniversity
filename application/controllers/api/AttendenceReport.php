@@ -360,11 +360,9 @@ class AttendenceReport extends MY_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
 
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
+                $activeSessionId=$jwtData['active_session'];
+                
                 $month = $this->input->get('month');
                 $year = $this->input->get('year');
                 $student_id = $this->input->get('student_id');
@@ -374,7 +372,7 @@ class AttendenceReport extends MY_Controller
                     echo json_encode($arr);
                     exit;
                 } else {
-                    if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID)) {
+                    if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID,$activeSessionId)) {
                         $student_session_ID = $studentData[0]['student_session_id'];
                         $date_info = strtotime("$year-$month-01");
                         $day = date('d', $date_info);

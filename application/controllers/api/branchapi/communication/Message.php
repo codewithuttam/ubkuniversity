@@ -108,7 +108,7 @@ class Message extends MY_Controller
                                     $this->sendBhashSmsWhatsappMessage($student_phone, $message);
                                 }
                                 if (count($student_token) > 0) {
-                                    pushnotificationCommunicationNewNew($title, $message, $student_token, 'NoticeBoard', $branchID);
+                                    pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
                                 }
 
 

@@ -22,13 +22,14 @@ class StudentAttendencedetails extends MY_Controller
 
                 $month = $this->input->get('month');
                 $year = $this->input->get('year');
+                $active_session = $jwtData['active_session'];
                 $sessionID = $this->input->get('session_id');
                 if (empty($year) || empty($month) || empty($student_id) || empty($sessionID)) {
                     $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
                     echo json_encode($arr);
                     exit;
                 } else {
-                    if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID)) {
+                    if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID,$active_session)) {
                         $student_session_ID = $studentData[0]['student_session_id'];
                         $get_data = $this->AttendaceModel->getstudentAttendanceApp($student_id, $month, $year, $branchID, $student_session_ID, $sessionID);
                         $arr = array('Status' => "success", "data" => $get_data);
@@ -61,12 +62,13 @@ class StudentAttendencedetails extends MY_Controller
                 $student_id = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
                 $attendanceDate = $this->input->get('attendanceDate');
+                $active_session = $jwtData['active_session'];
                 if (empty($attendanceDate) || empty($student_id)) {
                     $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
                     echo json_encode($arr);
                     exit;
                 } else {
-                    $studentData = $this->StudentModel->getstudentDetails($student_id, $branchID);
+                    $studentData = $this->StudentModel->getstudentDetails($student_id, $branchID,$active_session);
                     $student_session_ID = $studentData[0]['student_session_id'];
                     if ($studentData = $this->AttendaceModel->getStudentAttendanceStatus($student_session_ID, $branchID, $attendanceDate)) {
 
@@ -201,6 +203,7 @@ class StudentAttendencedetails extends MY_Controller
                     $month = $this->input->get('startDate');
                     $year = $this->input->get('endDate');
                     $sessionID = $this->input->get('session_id');
+                    $active_session = $jwtData['active_session'];
                     $start = new DateTime($month);
                     $end = new DateTime($year);
                     $end->modify('+1 day');
@@ -210,7 +213,7 @@ class StudentAttendencedetails extends MY_Controller
                         echo json_encode($arr);
                         exit;
                     } else {
-                        if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID)) {
+                        if ($studentData = $this->StudentModel->getstudentDetails($student_id, $branchID,$active_session)) {
                             $date_info = strtotime("$year-$month-01");
                             $day = date('d', $date_info);
                             $day = date('d', $date_info);

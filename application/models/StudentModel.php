@@ -707,13 +707,14 @@ class StudentModel extends CI_Model
         }
     }
 
-    public function getstudentDetails($student_id, $branchID)
+    public function getstudentDetails($student_id, $branchID,$activeSessionId)
     {
         $this->db->select('classes.class as Class_name,sections.section,students.*,student_session.id as student_session_id');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
         $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
         $this->db->where('students.id', $student_id);
+        $this->db->where('student_session.session_id', $activeSessionId);
         $this->db->where('students.created_by', $branchID);
         $this->db->from('students');
         $query = $this->db->get();
