@@ -29,12 +29,10 @@ class StudentDetails extends MY_Controller
         $sectionID = $this->input->get('section_id');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
-            $data = $this->StudentModel->studentsearchbyClassSection($classID, $sectionID, $branchID);
+            $branchID = $jwtData['branchID'];
+            $active_session = $jwtData['active_session'];
+            
+            $data = $this->StudentModel->studentsearchbyClassSection($classID, $sectionID, $branchID,$active_session);
             if ($data) {
                 $arr = array('Status' => "Success", 'data' => $data,);
             } else {

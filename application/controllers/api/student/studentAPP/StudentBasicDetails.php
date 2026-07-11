@@ -147,7 +147,8 @@ class StudentBasicDetails extends MY_Controller
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'student') {
                 $student_id = $jwtData['ID'];
-                if ($data = $this->StudentModel->getstudentsubjectlist($student_id)) {
+                $active_session = $jwtData['active_session'];
+                if ($data = $this->StudentModel->getstudentsubjectlist($student_id,$active_session)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data,);
                 } else {

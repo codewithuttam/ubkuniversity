@@ -16,6 +16,7 @@ class HomeworkModel extends CI_Model
     {
         $this->db->select('id,class_id,section_id');
         $this->db->from ('student_session');
+        $this->db->where('student_session.session_id',$active_session);
         $this->db->where('student_id',$studentID);
         $query = $this->db->get();
         $result = $query->num_rows();
@@ -43,8 +44,9 @@ class HomeworkModel extends CI_Model
     }
     public function getTotalRows($table,$branchID,$studentID,$active_session)
     {
-        $this->db->select('*');
+        $this->db->select('id,class_id,section_id');
         $this->db->from ('student_session');
+        $this->db->where('student_session.session_id',$active_session);
         $this->db->where('student_id',$studentID);
         $query = $this->db->get();
         $result = $query->num_rows();
@@ -60,8 +62,8 @@ class HomeworkModel extends CI_Model
             $this->db->where('status','publish');
             $this->db->from ($table);
             $query = $this->db->get();
-            $result = $query->num_rows();
-            return $result;
+            return $query->num_rows();
+            
         }
         else{ 
             return false ;

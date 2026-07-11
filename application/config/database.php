@@ -86,9 +86,9 @@ if (ENVIRONMENT === 'production') {
     $db_database = 'ubk_admin_db';
     $db_port = 3306;
 } else {
-    $db_hostname = '127.0.0.1';
+    $db_hostname = '192.168.0.11';
     $db_username = 'root';
-    $db_password = 'admin@123';
+    $db_password = '12345678';
     $db_database = 'ubk_admin_db';
     $db_port = 3306;
 }

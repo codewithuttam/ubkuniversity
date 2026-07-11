@@ -1149,9 +1149,7 @@ class AcademyModel extends CI_Model
         $this->db->where('staff.fk_branchID', $branchID);
         $query = $this->db->get();
         $result = $query->result_array();
-
         $subjectIDs = array_column($result, 'id');
-
         if (!empty($subjectIDs)) {
             return $subjectIDs;
         } else {

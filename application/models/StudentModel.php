@@ -51,11 +51,12 @@ class StudentModel extends CI_Model
 
         return $latest_roll_number;
     }
-    public function getstudentsubjectlist($studentID)
+    public function getstudentsubjectlist($studentID,$active_session)
     {
         $this->db->distinct();
         $this->db->select('subjects.*');
         $this->db->where('student_session.student_id', $studentID);
+        $this->db->where('student_session.session_id',$active_session);
         $this->db->from('class_subjects');
         $this->db->join('subjects', 'subjects.id = class_subjects.subject_id');
         $this->db->join('student_session', 'student_session.class_id = class_subjects.class_id');
@@ -1022,7 +1023,7 @@ class StudentModel extends CI_Model
             return false;
         }
     }
-    public function studentsearchbyClassSection(int $classID, int $sectionID, int $branchID)
+    public function studentsearchbyClassSection(int $classID, int $sectionID, int $branchID,int $active_session)
     {
         $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.id as class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,student_session.section_id,"Continue" AS nextSessionStatus,"Pass" AS currentResult');
         $this->db->from('students');
@@ -1033,6 +1034,7 @@ class StudentModel extends CI_Model
         $this->db->join('categories', 'categories.id = students.category_id', 'left');
         $this->db->where('student_session.class_id', $classID);
         $this->db->where('student_session.section_id', $sectionID);
+        $this->db->where('student_session.session_id', $active_session);
         $this->db->where('students.is_active', 'yes');
         $this->db->order_by('students.firstname', 'ASC');
         $query = $this->db->get();
