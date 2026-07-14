@@ -2893,7 +2893,7 @@ class ExamModel extends CI_Model
             return true;
         }
     }
-    public function getClassRoomdata(int $branchID, int $class_id, int $exam_id)
+    public function getClassRoomdata( $branchID,  $class_id,  $exam_id, $sessionID)
     {
         $this->db->distinct();
         $this->db->select('exam_class_room.section_id as id,exam_class_room.class_id,exam_class_room.section_id,classes.class,sections.section,exam_class_room.exam_id,exam_name.name as exam_name,exam_name.start_date,exam_name.end_date');
@@ -2908,6 +2908,7 @@ class ExamModel extends CI_Model
         if ($exam_id != '') {
             $this->db->where('exam_class_room.exam_id', $exam_id);
         }
+         $this->db->where('exam_name.session_id', $sessionID);
         $query = $this->db->get();
         $data = $query->result_array();
         foreach ($data as $key => $value) {

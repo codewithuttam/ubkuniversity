@@ -2083,11 +2083,7 @@ class Exam extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
                 $arr = withpagination('class_room', array("fk_branchID" => $branchID), $page, $perPage);
@@ -2216,15 +2212,13 @@ class Exam extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
+               $sessionID = $jwtData['active_session'];
+                
 
                 $class_id = $this->input->get('class_id');
                 $exam_id = $this->input->get('exam_id');
-                $data = $this->ExamModel->getClassRoomdata($branchID, $class_id, $exam_id);
+                $data = $this->ExamModel->getClassRoomdata($branchID, $class_id, $exam_id, $sessionID);
                 echo json_encode(array('Status' => 'Success', 'data' => $data));
             } catch (Exception $e) {
                 http_response_code('401');
