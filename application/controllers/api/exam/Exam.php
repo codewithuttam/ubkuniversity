@@ -133,11 +133,7 @@ class Exam extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $sessionID = $jwtData['active_session'];
                 $totalRows = $this->CommonModel->getTotalRowsWithconduction('exam_name', array('fk_branchID' => $branchID, 'session_id' => $sessionID));
                 if ($totalRows > $perPage) {
@@ -180,6 +176,7 @@ class Exam extends MY_Controller
                                 'data' => $data,
                                 'message' => 'No data Found'
                             );
+                            echo json_encode($arr);
                         }
                     }
                 }
@@ -188,7 +185,6 @@ class Exam extends MY_Controller
                 echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
                 exit;
             }
-            echo json_encode($arr);
         }
     }
     public function getExamData()
@@ -202,13 +198,7 @@ class Exam extends MY_Controller
             try {
                 $id = $this->input->get('id');
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 if ($data = $this->ExamModel->getExamlist($id, $branchID)) {
                     $arr = array('Status' => "Success", 'data' => $data);
                     echo json_encode($arr);
@@ -224,16 +214,15 @@ class Exam extends MY_Controller
             echo json_encode($arr);
         }
     }
-    public function deleteexam($id)
+    public function deleteexam(int $id)
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'DELETE') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = json_decode(file_get_contents('php://input'), true);
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($data = $this->ExamModel->deleteexamdata($id)) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
@@ -254,18 +243,11 @@ class Exam extends MY_Controller
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
-            $params   = $params = $params = $this->getJsonBody();
+
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-
+                $branchID = $jwtData['branchID'];
                 if ($data = $this->AcademyModel->classdropdownlist($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
@@ -317,7 +299,6 @@ class Exam extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-            echo json_encode($arr);
         }
     }
     public function examGroupdropdown()
@@ -331,13 +312,7 @@ class Exam extends MY_Controller
             $class_id = $this->input->get('class_id');
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $exam_type  = $this->ExamModel->getExamTypeExamgroup($exam_id, $branchID);
                 $exam_menu = array();
                 foreach ($exam_type as $key => $val) {
@@ -355,41 +330,30 @@ class Exam extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 exit;
             }
-            echo json_encode($arr);
         }
     }
     public function examdropdownInstraction()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
+         $this->validateRequest('GET');
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-                $exam_type = $data = $this->ExamModel->getExamType();
+                $branchID = $jwtData['branchID'];
+                $activeSession = $jwtData['active_session'];
+                $exam_type = $this->ExamModel->getExamType();
                 $exam_menu = array();
                 foreach ($exam_type as $key => $val) {
                     $exam_menu[$key]['label'] = $val['type_name'];
-                    $exam_menu[$key]['options'] = $this->ExamModel->examdropdownInstraction($branchID, $val['exam_type_id']);
+                    $exam_menu[$key]['options'] = $this->ExamModel->examdropdownInstraction($branchID, $val['exam_type_id'], $activeSession);
                 }
                 http_response_code('200');
                 echo json_encode($exam_menu);
                 exit;
             } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+                 $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
-        }
+            
+        
     }
     public function addexamMarks()
     {
@@ -706,7 +670,7 @@ class Exam extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -743,7 +707,7 @@ class Exam extends MY_Controller
                 );
                 echo json_encode($arr);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
     }
@@ -795,7 +759,7 @@ class Exam extends MY_Controller
                     );
                 }
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1165,7 +1129,7 @@ class Exam extends MY_Controller
                 }
                 $arr = withpagination('exam_grade', array("fk_branchID" => $branchID), $page, $perPage);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -1188,7 +1152,7 @@ class Exam extends MY_Controller
                 }
                 $arr = withpagination('gradecoscholastic', array("fk_branchID" => $branchID), $page, $perPage);
             } catch (Exception $e) {
-               $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }

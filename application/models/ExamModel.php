@@ -35,7 +35,7 @@ class ExamModel extends CI_Model
         if ($this->db->insert('exam_name', $exam_data)) {
             $insertedID = $this->db->insert_id();
             $sectionids = implode(",", $sections);
-            foreach ($schedule as $key => $val) {
+            foreach ($schedule as  $val) {
                 if (isset($val['theory'])) {
                     $exam_schedules = array(
                         'session_id' => $session_id,
@@ -792,7 +792,7 @@ class ExamModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function examdropdownInstraction($branchID, $exam_type_id)
+    public function examdropdownInstraction(int $branchID, int $exam_type_id, int $sessionID)
     {
         $this->db->distinct();
         $this->db->select('exam_name.id as value, CONCAT(exam_name.name, " - ", classes.class) as label');
@@ -801,10 +801,11 @@ class ExamModel extends CI_Model
         $this->db->join('exam_schedules', 'exam_schedules.exam_id = exam_name.id', 'left');
         $this->db->join('classes', 'classes.id = exam_schedules.classes_id');
         $this->db->where('exam_name.exam_type_id', $exam_type_id);
+        $this->db->where('exam_name.session_id', $sessionID);
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function examdropdownexam_type($branchID)
+    public function examdropdownexam_type(int $branchID)
     {
         $this->db->select('id as value,type_name as label');
         $this->db->from('exam_type');
@@ -2869,10 +2870,10 @@ class ExamModel extends CI_Model
     {
         $this->db->trans_start();
         $this->db->trans_strict(false);
-        foreach ($room_data as $key => $value) {
+        foreach ($room_data as  $value) {
             $this->db->delete('exam_class_room', array('class_id' => $class_id, 'exam_id' => $exam_id, 'section_id' => $value['section_id'],));
         }
-        foreach ($room_data as $key => $value) {
+        foreach ($room_data as $value) {
             $insert_array = array(
                 'class_room_id' => $value['room_no'],
                 'exam_id' => $exam_id,
@@ -2892,7 +2893,7 @@ class ExamModel extends CI_Model
             return true;
         }
     }
-    public function getClassRoomdata($branchID, $class_id, $exam_id)
+    public function getClassRoomdata(int $branchID, int $class_id, int $exam_id)
     {
         $this->db->distinct();
         $this->db->select('exam_class_room.section_id as id,exam_class_room.class_id,exam_class_room.section_id,classes.class,sections.section,exam_class_room.exam_id,exam_name.name as exam_name,exam_name.start_date,exam_name.end_date');
@@ -2922,7 +2923,7 @@ class ExamModel extends CI_Model
         return $data;
     }
 
-    public function getExamlist($id)
+    public function getExamlist(int $id)
     {
         $this->db->select("classes.class,exam_name.name,exam_name.start_date,exam_name.end_date,exam_name.exam_type_id,exam_name.Isassessment,,exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,exam_schedules.practical_full_marks, CASE WHEN COALESCE(exam_schedules.practical_full_marks, 0) > 0 THEN 'Practical' ELSE 'Theory' END AS paper_type");
         $this->db->from('exam_schedules');
@@ -2935,7 +2936,7 @@ class ExamModel extends CI_Model
         $result = $query->result_array();
         return $result;
     }
-    public function getSubjectAssement($assesments_id)
+    public function getSubjectAssement(int $assesments_id)
     {
         $this->db->select("subject_assessment.id as fk_subject_assessment_id,subjects.name as subject_name,subjects.code as subject_code,subjects.subject_type,'subject_wise' AS type, subjects.id as subject_id");
         $this->db->from('subject_assessment');
