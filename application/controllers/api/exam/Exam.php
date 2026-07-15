@@ -334,26 +334,24 @@ class Exam extends MY_Controller
     }
     public function examdropdownInstraction()
     {
-         $this->validateRequest('GET');
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID = $jwtData['branchID'];
-                $activeSession = $jwtData['active_session'];
-                $exam_type = $this->ExamModel->getExamType();
-                $exam_menu = array();
-                foreach ($exam_type as $key => $val) {
-                    $exam_menu[$key]['label'] = $val['type_name'];
-                    $exam_menu[$key]['options'] = $this->ExamModel->examdropdownInstraction($branchID, $val['exam_type_id'], $activeSession);
-                }
-                http_response_code('200');
-                echo json_encode($exam_menu);
-                exit;
-            } catch (Exception $e) {
-                 $this->response(401, $e->getMessage());
+        $this->validateRequest('GET');
+        $header = $this->input->request_headers();
+        try {
+            $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+            $branchID = $jwtData['branchID'];
+            $activeSession = $jwtData['active_session'];
+            $exam_type = $this->ExamModel->getExamType();
+            $exam_menu = array();
+            foreach ($exam_type as $key => $val) {
+                $exam_menu[$key]['label'] = $val['type_name'];
+                $exam_menu[$key]['options'] = $this->ExamModel->examdropdownInstraction($branchID, $val['exam_type_id'], $activeSession);
             }
-            
-        
+            http_response_code('200');
+            echo json_encode($exam_menu);
+            exit;
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
     }
     public function addexamMarks()
     {
@@ -2213,9 +2211,7 @@ class Exam extends MY_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $branchID = $jwtData['branchID'];
-               $sessionID = $jwtData['active_session'];
-                
-
+                $sessionID = $jwtData['active_session'];
                 $class_id = $this->input->get('class_id');
                 $exam_id = $this->input->get('exam_id');
                 $data = $this->ExamModel->getClassRoomdata($branchID, $class_id, $exam_id, $sessionID);
@@ -2354,40 +2350,33 @@ class Exam extends MY_Controller
     }
     public function updateAdmitCardSettings()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $arr = array(
-                    'fk_branchID' => $branchID,
-                    'subject_show' => $this->input->post('subject_show'),
-                    'room_no' => $this->input->post('room_no'),
-                    'roll_no_convert' => $this->input->post('roll_no_convert'),
-                    'ic_signature' => $this->input->post('ic_signature'),
-                    'invigilator_signature' => $this->input->post('invigilator_signature'),
-                    'student_photo' => $this->input->post('student_photo'),
-                    'student_address' => $this->input->post('student_address')
-                );
-                if ($this->CommonModel->dataupdateInsert('admitcard_settings', $arr, array('fk_BranchId' => $branchID))) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $arr, "msg" => "Product updated Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                exit;
+        $params = $this->validateRequest('POST');
+        try {
+           $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            
+            $arr = array(
+                'fk_branchID' => $branchID,
+                'subject_show' => $params['subject_show'],
+                'room_no' => $params['room_no'],
+                'roll_no_convert' => $params['roll_no_convert'],
+                'ic_signature' => $params['ic_signature'],
+                'invigilator_signature' => $params['invigilator_signature'],
+                'student_photo' => $params['student_photo'],
+                'student_address' => $params['student_address'],
+                'exam_datatime' => $params['exam_datatime'],
+            );
+            if ($this->CommonModel->dataupdateInsert('admitcard_settings', $arr, array('fk_BranchId' => $branchID))) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $arr, "msg" => "Product updated Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            exit;
         }
     }
     public function getAdmitCardSettings()

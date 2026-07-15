@@ -382,7 +382,8 @@ class ExamModel extends CI_Model
 
     public function getstudentlistbyclasssection($class_id, $section_id, $exam_id, $room_no_show, $active_session, $subject_show)
     {
-        if ($room_no_show == 'Yes') {
+        //echo $room_no_show;  exit;
+        if ($room_no_show == 1) {
             $show_room_str = 'class_room.class_room';
         } else {
             $show_room_str = '';
@@ -392,7 +393,7 @@ class ExamModel extends CI_Model
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
-        if ($room_no_show == 'Yes') {
+        if ($room_no_show==1) {
             $this->db->join(
                 'exam_class_room',
                 'exam_class_room.class_id = student_session.class_id
@@ -411,7 +412,7 @@ class ExamModel extends CI_Model
         $this->db->where('student_session.session_id', $active_session);
         $this->db->order_by('students.firstname', 'ASC');
         $group_by_cols = array('students.id', 'students.firstname', 'students.lastname', 'students.image', 'students.admission_no', 'students.roll_no', 'students.address', 'students.father_name', 'students.mother_name', 'classes.class', 'classes.id', 'sections.id', 'sections.section', 'students.created_by');
-        if ($room_no_show == 'Yes') {
+        if ($room_no_show ==1) {
             $group_by_cols[] = 'class_room.class_room';
         }
         $this->db->group_by($group_by_cols);
