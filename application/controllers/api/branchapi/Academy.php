@@ -62,7 +62,7 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['ID'];
             if ($data = $this->CommonModel->showalldata('subjects', $id, $branchID)) {
-                 $this->response(200, "Subject data found", $data);
+                $this->response(200, "Subject data found", $data);
             } else {
                 $this->response(400, NO_DATA_FOUND);
             }
@@ -79,7 +79,7 @@ class Academy extends MY_Controller
             $branchID = $jwtData['branchID'];
 
             if ($data = $this->AcademyModel->fetchsubjectlist($branchID)) {
-                 $this->response(200, "Subject list found", $data);
+                $this->response(200, "Subject list found", $data);
             } else {
                 $this->response(400, NO_DATA_FOUND);
             }
@@ -485,7 +485,7 @@ class Academy extends MY_Controller
             );
             $id = $params['id'];
             $this->CommonModel->data_update('classes', $classsectiondata, array("id" => $id));
-            $updatedSections=[];
+            $updatedSections = [];
             foreach ($params['section'] as  $value) {
 
                 $classsectiondata = array(
@@ -1271,12 +1271,11 @@ class Academy extends MY_Controller
                     http_response_code(200);
                     $arr = array("Status" => "Failed", "data" => [], "message" => "no data found");
                 }
-                 echo json_encode($arr);
+                echo json_encode($arr);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-       
     }
     public function getassignedSubjectsofTeacher()
     {
@@ -1317,7 +1316,7 @@ class Academy extends MY_Controller
         try {
             $this->getJwtData();
             if ($this->CommonModel->data_remove('teacher_subjects', array("id" => $id))) {
-               $this->response(200, DELETE_SUCCESSFULL);
+                $this->response(200, DELETE_SUCCESSFULL);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN);
             }
@@ -1335,87 +1334,87 @@ class Academy extends MY_Controller
             if (!empty($params['student_id'])) {
                 $this->response(400, REQUIRED_FIELD);
             }
-                if ($last_month = $this->AcademyModel->getlastpaidmonthofStudent($params['student_id'], $branchID)) {
-                    $last_paid_month = $last_month['fee_collect_for'];
-                } else {
-                    $last_paid_month = '';
-                }
-                if ($school_consesion =  $this->AcademyModel->getschoolconsetionofStudent($params['student_id'], $branchID)) {
-                    $school_consesion = $school_consesion['discount'];
-                } else {
-                    $school_consesion = 'No';
-                }
-                $active_session =  $this->AcademyModel->getTotalWorkingdays($branchID);
-                $week_off = $this->AcademyModel->getweekendofBranch($branchID, $active_session['session_id']);
-                $startDate = strtotime($active_session['start_date']);
-                $endDate = strtotime($active_session['end_date']);
+            if ($last_month = $this->AcademyModel->getlastpaidmonthofStudent($params['student_id'], $branchID)) {
+                $last_paid_month = $last_month['fee_collect_for'];
+            } else {
+                $last_paid_month = '';
+            }
+            if ($school_consesion =  $this->AcademyModel->getschoolconsetionofStudent($params['student_id'], $branchID)) {
+                $school_consesion = $school_consesion['discount'];
+            } else {
+                $school_consesion = 'No';
+            }
+            $active_session =  $this->AcademyModel->getTotalWorkingdays($branchID);
+            $week_off = $this->AcademyModel->getweekendofBranch($branchID, $active_session['session_id']);
+            $startDate = strtotime($active_session['start_date']);
+            $endDate = strtotime($active_session['end_date']);
 
-                $totalDays = round(($endDate - $startDate) / (60 * 60 * 24) + 1);
-                if (!empty($week_off)) {
-                    $week_off_days = json_decode($week_off[0]['weekly_off'], true);
-                    $workingDays = 0;
-                    $currentDate = $startDate;
+            $totalDays = round(($endDate - $startDate) / (60 * 60 * 24) + 1);
+            if (!empty($week_off)) {
+                $week_off_days = json_decode($week_off[0]['weekly_off'], true);
+                $workingDays = 0;
+                $currentDate = $startDate;
 
-                    while ($currentDate <= $endDate) {
-                        $currentDayOfWeek = date('l', $currentDate);
-                        if (!in_array($currentDayOfWeek, $week_off_days)) {
-                            $workingDays++;
-                        }
-                        $currentDate = strtotime('+1 day', $currentDate);
+                while ($currentDate <= $endDate) {
+                    $currentDayOfWeek = date('l', $currentDate);
+                    if (!in_array($currentDayOfWeek, $week_off_days)) {
+                        $workingDays++;
                     }
-                } else {
-                    $workingDays = $totalDays;
+                    $currentDate = strtotime('+1 day', $currentDate);
                 }
-                $totalHolidayDays = 0;
-                if ($total_holiday = $this->AcademyModel->gettotalNumberofholidays($branchID, $active_session['session_id'])) {
-                    foreach ($total_holiday as $holiday) {
-                        $startDate = strtotime($holiday['start_date']);
-                        $endDate = strtotime($holiday['end_date']);
+            } else {
+                $workingDays = $totalDays;
+            }
+            $totalHolidayDays = 0;
+            if ($total_holiday = $this->AcademyModel->gettotalNumberofholidays($branchID, $active_session['session_id'])) {
+                foreach ($total_holiday as $holiday) {
+                    $startDate = strtotime($holiday['start_date']);
+                    $endDate = strtotime($holiday['end_date']);
 
-                        $holidayDays = ($endDate - $startDate) / (60 * 60 * 24) + 1;
-                        if ($startDate == $endDate) {
-                            $holidayDays = 1;
-                        }
-                        $totalHolidayDays += $holidayDays;
+                    $holidayDays = ($endDate - $startDate) / (60 * 60 * 24) + 1;
+                    if ($startDate == $endDate) {
+                        $holidayDays = 1;
                     }
+                    $totalHolidayDays += $holidayDays;
                 }
-                $total_working_days = $workingDays - $totalHolidayDays;
-                $total_present = 0;
-                if ($total_prsent = $this->AcademyModel->getTotalPresent($params['student_id'], $branchID, $active_session['start_date'], $active_session['end_date'])) {
-                    $total_present = $total_prsent['total_present'];
-                }
-                $student_data = array(
-                    'student_id' => $this->input->post('student_id'),
-                    'failed' => $this->input->post('failed'),
-                    'qualified' => $this->input->post('qualified_for_promotion'),
-                    'qualified_class' => $this->input->post('qualified_class'),
-                    'school_dues_paid_months' => $last_paid_month,
-                    'fees_concession' => $school_consesion,
-                    'total_working_days' => $total_working_days,
-                    'total_present_days' => $total_present,
-                    'ncc_details' => $this->input->post('ncc_details'),
-                    'extra_curricular_activites' => $this->input->post('extra_curricular_activites'),
-                    'general_conduct' => $this->input->post('generalConduct'),
-                    'issue_date' => $this->input->post('issue_date'),
-                    'nationality' => $this->input->post('nationality'),
-                    'application_date' => $this->input->post('application_date'),
-                    'reason_of_leaving' => $this->input->post('reason_of_leaving'),
-                    'other_remarks' => $this->input->post('otherRemarks'),
-                    'checked_by' => $this->input->post('checked_by'),
-                    'checked_by_designation' => $this->input->post('checked_by_designation'),
-                    'school_id' => $branchID,
-                    'change_of_school' => $this->input->post('change_of_school'),
-                    'last_attendance' => $this->input->post('last_attendance'),
-                    'character_remark' => $this->input->post('character_remark'),
-                );
-                if ($this->CommonModel->data_insert('transfer_certificate', $student_data)) {
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
-                } else {
-                    http_response_code('200');
-                    $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
-                }
-                echo json_encode($arr);
+            }
+            $total_working_days = $workingDays - $totalHolidayDays;
+            $total_present = 0;
+            if ($total_prsent = $this->AcademyModel->getTotalPresent($params['student_id'], $branchID, $active_session['start_date'], $active_session['end_date'])) {
+                $total_present = $total_prsent['total_present'];
+            }
+            $student_data = array(
+                'student_id' => $this->input->post('student_id'),
+                'failed' => $this->input->post('failed'),
+                'qualified' => $this->input->post('qualified_for_promotion'),
+                'qualified_class' => $this->input->post('qualified_class'),
+                'school_dues_paid_months' => $last_paid_month,
+                'fees_concession' => $school_consesion,
+                'total_working_days' => $total_working_days,
+                'total_present_days' => $total_present,
+                'ncc_details' => $this->input->post('ncc_details'),
+                'extra_curricular_activites' => $this->input->post('extra_curricular_activites'),
+                'general_conduct' => $this->input->post('generalConduct'),
+                'issue_date' => $this->input->post('issue_date'),
+                'nationality' => $this->input->post('nationality'),
+                'application_date' => $this->input->post('application_date'),
+                'reason_of_leaving' => $this->input->post('reason_of_leaving'),
+                'other_remarks' => $this->input->post('otherRemarks'),
+                'checked_by' => $this->input->post('checked_by'),
+                'checked_by_designation' => $this->input->post('checked_by_designation'),
+                'school_id' => $branchID,
+                'change_of_school' => $this->input->post('change_of_school'),
+                'last_attendance' => $this->input->post('last_attendance'),
+                'character_remark' => $this->input->post('character_remark'),
+            );
+            if ($this->CommonModel->data_insert('transfer_certificate', $student_data)) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => array('student_id' => $params['student_id']), "msg" => "Student Admission Step 1 Basic Information Is Completed");
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+            }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -1449,14 +1448,13 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if ($data = $this->AcademyModel->getclasswithSectionValue($branchID)) {
-                $this->response(200, "class section data",$data);
+                $this->response(200, "class section data", $data);
             } else {
-                $this->response(400, NO_DATA_FOUND,[]);
+                $this->response(400, NO_DATA_FOUND, []);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-       
     }
 
     ////////////////////////---------- Time Groups ---------------//////////////////
@@ -1480,9 +1478,9 @@ class Academy extends MY_Controller
             );
             if ($data = $this->CommonModel->data_insert('timegroups', $insert_array)) {
                 $insert_array['id'] = $data;
-                $this->response(200, "Time Group added Successfully",[$insert_array]);
+                $this->response(200, "Time Group added Successfully", [$insert_array]);
             } else {
-                $this->response(400, PLEASE_TRY_AGAIN,[]);
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -1678,7 +1676,7 @@ class Academy extends MY_Controller
             $page = $this->input->get('page');
             $perPage = $this->input->get('per_page');
             $branchID = $jwtData['branchID'];
-            
+
             $totalRows = $this->CommonModel->fetch_all_table_RowCount('timegroups', array('fk_branchID' => $branchID));
             if ($totalRows > $perPage) {
                 $totalPages = ceil($totalRows / $perPage);
@@ -1734,7 +1732,7 @@ class Academy extends MY_Controller
             if ($data = $this->CommonModel->getdatabyID('timegroup_assign', array('fk_timegroupId' => $id, 'fk_branchID' => $branchID))) {
                 $this->response(200, "Success", $data);
             } else {
-                $this->response(400, NO_DATA_FOUND,[]);
+                $this->response(400, NO_DATA_FOUND, []);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -1762,7 +1760,7 @@ class Academy extends MY_Controller
                 $data['class_ids'] = $fk_classes;
                 $this->response(200, "Success", $data);
             } else {
-                $this->response(400, NO_DATA_FOUND,[]);
+                $this->response(400, NO_DATA_FOUND, []);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
@@ -2016,11 +2014,8 @@ class Academy extends MY_Controller
         $this->validateRequest('GET');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
+
             if ($dropdown = $this->CommonModel->getdropdown('scholastic_category', $branchID, 'id', 'title')) {
                 $arr = $dropdown;
             } else {

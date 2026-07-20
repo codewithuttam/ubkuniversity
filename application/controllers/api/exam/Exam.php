@@ -2156,7 +2156,55 @@ class Exam extends MY_Controller
             echo json_encode($arr);
         }
     }
-    public function assignClassRoom()
+   public function assignClassRoom()
+    {
+        $method = $this->input->server('REQUEST_METHOD');
+        if ($method != 'POST') {
+            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
+        } else {
+            $header = $this->input->request_headers();
+            try {
+                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                if ($jwtData['role'] == 'school') {
+                    $branchID = $jwtData['ID'];
+                } else {
+                    $branchID = $jwtData['branchID'];
+                }
+                $class_id = $this->input->post('class_id');
+                $exam_id = $this->input->post('exam_id');
+                $added = json_decode($this->input->post('added'), true) ?: [];
+                $updated = json_decode($this->input->post('updated'), true) ?: [];
+                $deleted = json_decode($this->input->post('deleted'), true) ?: [];
+                if (isset($class_id) && $class_id != '' && isset($exam_id) && $exam_id != '') {
+                    if ($this->ExamModel->assignClassRoom($added, $updated, $deleted, $class_id, $exam_id, $branchID)) {
+                        $arr = array(
+                            'Status' => "Success",
+                            'data' => []
+                        );
+                    } else {
+                        $arr = array(
+                            'Status' => "Failed",
+                            'message' => '!ohh someting Went Wrong'
+                        );
+                    }
+                } else {
+
+                    $arr = array(
+                        'Status' => "Failed",
+                        'message' => '!ohh Required Fields'
+                    );
+                }
+                echo json_encode($arr);
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
+            }
+        }
+    }
+
+
+    public function assignClassRoom_old()
     {
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'POST') {
@@ -2201,6 +2249,9 @@ class Exam extends MY_Controller
             }
         }
     }
+
+
+    
     public function getClassRoomdata()
     {
         $method = $this->input->server('REQUEST_METHOD');

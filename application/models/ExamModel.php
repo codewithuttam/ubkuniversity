@@ -2867,12 +2867,67 @@ class ExamModel extends CI_Model
     {
         return $this->getExamTotalsByType($branchID, $exam_id, $student_id, $subject_type);
     }
-    public function assignClassRoom($room_data, $class_id, $exam_id, $branchID)
+
+
+    public function assignClassRoom($added, $updated, $deleted, $class_id, $exam_id, $branchID)
+    {
+        $this->db->trans_start();
+        $this->db->trans_strict(false);
+        
+        // Delete entries
+        if (!empty($deleted)) {
+            foreach ($deleted as $id) {
+                $this->db->delete('exam_class_room', array('id' => $id));
+            }
+        }
+        
+        // Update entries
+        if (!empty($updated)) {
+            foreach ($updated as $value) {
+                $update_array = array(
+                    'class_room_id' => $value['class_room_id'],
+                    'rollno_from' => $value['rollno_from'],
+                    'rollno_to' => $value['rollno_to'],
+                );
+                $this->db->where('id', $value['id']);
+                $this->db->where('class_id', $class_id);
+                $this->db->where('exam_id', $exam_id);
+                $this->db->update('exam_class_room', $update_array);
+            }
+        }
+        
+        // Insert new entries
+        if (!empty($added)) {
+            foreach ($added as $value) {
+                $insert_array = array(
+                    'class_room_id' => $value['class_room_id'],
+                    'exam_id' => $exam_id,
+                    'rollno_from' => $value['rollno_from'],
+                    'rollno_to' => $value['rollno_to'],
+                    'class_id' => $class_id,
+                    'section_id' => $value['section_id'],
+                    'fk_branchID' => $branchID,
+                );
+                $this->db->insert('exam_class_room', $insert_array);
+            }
+        }
+        
+        if ($this->db->trans_status() === false) {
+            $this->db->trans_rollback();
+            return false;
+        } else {
+            $this->db->trans_commit();
+            return true;
+        }
+    }
+
+
+     public function assignClassRoom_old($room_data, $class_id, $exam_id, $branchID)
     {
         $this->db->trans_start();
         $this->db->trans_strict(false);
         foreach ($room_data as  $value) {
-            $this->db->delete('exam_class_room', array('class_id' => $class_id, 'exam_id' => $exam_id, 'section_id' => $value['section_id'],));
+            $this->db->delete('exam_class_room', array('class_id' => $class_id, 'exam_id' => $exam_id, 'section_id' => $value['section_id']));
         }
         foreach ($room_data as $value) {
             $insert_array = array(
@@ -2913,7 +2968,7 @@ class ExamModel extends CI_Model
         $query = $this->db->get();
         $data = $query->result_array();
         foreach ($data as $key => $value) {
-            $this->db->select('exam_class_room.class_room_id,class_room.class_room,exam_class_room.rollno_from,exam_class_room.rollno_to');
+            $this->db->select('exam_class_room.id,exam_class_room.class_room_id,class_room.class_room,exam_class_room.rollno_from,exam_class_room.rollno_to');
             $this->db->from('exam_class_room');
             $this->db->join('class_room', 'class_room.id=exam_class_room.class_room_id');
             $this->db->where('exam_class_room.class_id', $value['class_id']);

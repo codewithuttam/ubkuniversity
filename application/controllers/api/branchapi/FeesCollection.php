@@ -120,10 +120,10 @@ class FeesCollection extends MY_Controller
                 http_response_code('500');
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function feesTypeDropdown()
@@ -143,11 +143,11 @@ class FeesCollection extends MY_Controller
             } else {
                 http_response_code('500');
                 $arr = array();
+                echo json_encode($arr);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function feesTypeTable()
@@ -158,28 +158,19 @@ class FeesCollection extends MY_Controller
         $all = $this->input->get('all');
         try {
             $jwtData = $this->getJwtData();
-            if (($jwtData['role'] ?? '') == 'school') {
-                $branchID = (int) ($jwtData['ID'] ?? 0);
-            } else {
-                $branchID = (int) ($jwtData['branchID'] ?? 0);
-            }
+            $branchID = $jwtData['branchID'];
             if (isset($all) && $all == 'YES') {
                 if ($data = $this->CommonModel->fetchfrontofficeAllDdata('feetype', $branchID)) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $data,);
+                    $this->response(200, "Success", $data);
                 } else {
-                    $arr = array(
-                        'Status' => "Failed",
-                        'data' => [],
-                        'msg' => NO_DATA_FOUND
-                    );
+                    $this->response(400, NO_DATA_FOUND);
                 }
-                echo json_encode($arr);
                 return;
             } else {
                 $totalRows = $this->CommonModel->getTotalRows("feetype", $branchID);
                 if ($totalRows == 0) {
-                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                    $this->response(400, NO_DATA_FOUND);
                 } else {
                     if ($totalRows > $perPage) {
                         $totalPages = ceil($totalRows / $perPage);
@@ -187,7 +178,7 @@ class FeesCollection extends MY_Controller
                         $totalPages = 1;
                     }
                     if ($page <= 0 || $page > $totalPages) {
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => INVALID_PAGE_NUMBER);
+                        $this->response(400, INVALID_PAGE_NUMBER);
                     } else {
                         $offset = ($page - 1) * $perPage;
                         if ($data = $this->CommonModel->fetchfrontofficetable('feetype', $branchID, $offset, $perPage)) {
@@ -200,15 +191,13 @@ class FeesCollection extends MY_Controller
                         } else {
                             $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                         }
+                        echo json_encode($arr);
                     }
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function feestypeDuration()
@@ -218,14 +207,13 @@ class FeesCollection extends MY_Controller
             $this->getJwtData();
             if ($data = $this->FeesCollectionModel->durationdata($params['id'])) {
                 http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data);
+                $this->response(200, "Success", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
+                $this->response(400, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     //--------------------------------------FEES MASTER-------------------------------------------//
     public function addfeesMaster()
@@ -251,19 +239,13 @@ class FeesCollection extends MY_Controller
                 'amount'   =>  $params['amount'],
             );
             if ($this->CommonModel->data_insert('fee_groups_feetype', $insert_array)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $insert_array, "msg" => "Fees master added Successfully");
+                $this->response(200, "Fees master added Successfully", $insert_array);
             } else {
-                http_response_code('500');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(400, PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function editfeesMaster()
@@ -278,11 +260,10 @@ class FeesCollection extends MY_Controller
             );
             if ($this->CommonModel->data_update('fee_groups_feetype', $insert_array, array('id' => $id))) {
                 $insert_array['id'] = $id;
-                $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Fees master updated Successfully");
+                $this->response(200, "Fees master updated Successfully", [$insert_array]);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                $this->response(400, PLEASE_TRY_AGAIN);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -297,33 +278,29 @@ class FeesCollection extends MY_Controller
             $branchID = $jwtData['branchID'];
 
             if ($data = $this->CommonModel->showalldata('fee_groups_feetype', $id, $branchID)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
+
+                $this->response(200, "Fees type data", $data);
             } else {
-                http_response_code('500');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(400, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
-    public function deletefeesMaster($id)
+    public function deletefeesMaster(int $id)
     {
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
             if ($data = $this->CommonModel->data_remove('fee_groups_feetype', array("id" => $id))) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                $this->response(200, "Data deleted Successfully", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(400, PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function feesmasterTable()
@@ -347,9 +324,7 @@ class FeesCollection extends MY_Controller
                 return;
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function extraCurricularActivitiesFess()
@@ -363,18 +338,16 @@ class FeesCollection extends MY_Controller
             $student_cat_id = $this->input->get('category_id');
             $active_session = $jwtData['active_session'];
             if (empty($student_id) || $student_id == 0) {
-                $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
+                $this->response(400, REQUIRED_FIELD);
             } else {
                 $data = $this->FeesCollectionModel->extraCurricularActivitiesFess($branchID, $class, $active_session, $student_cat_id);
                 $assigned_data = $this->CommonModel->fetch_all_table_new('assign_extracurricular', array('fk_student_id' => $student_id));
                 http_response_code(200);
                 $arr = array('data' => $data, 'assigned_data' => $assigned_data);
+                echo json_encode($arr);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
     public function extracurricularFees()
@@ -386,21 +359,17 @@ class FeesCollection extends MY_Controller
             $student_id = $this->input->post('student_id');
             $fee_groups_feetype_id = $this->input->post('fee_groups_feetype_id');
             if (empty($student_id) || $student_id == 0) {
-                $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
+                $this->response(400, REQUIRED_FIELD);
             } else {
                 if ($this->FeesCollectionModel->extracurricularFees($student_id, $fee_groups_feetype_id, $active_session)) {
-                    http_response_code(200);
-                    $arr = array('Status' => "Success", "msg" => " Assigned Successfully");
+                    $this->response(200, " Assigned Successfully");
                 } else {
 
-                    $arr = array('Status' => "failed", "msg" => "!ohh someting Went Wrong");
+                    $this->response(400, PLEASE_TRY_AGAIN);
                 }
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -678,7 +647,7 @@ class FeesCollection extends MY_Controller
 
     public function editfeesgroup()
     {
-       $params = $this->validateRequest('POST');
+        $params = $this->validateRequest('POST');
         $id      = $params['id'];
         if (empty($params['name'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -714,33 +683,28 @@ class FeesCollection extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['ID'];
             if ($data = $this->CommonModel->showalldata('fee_groups', $id, $branchID)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
+                $this->response(200, "Fees type data", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(400, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
-    public function deletefeesgroup($id)
+    public function deletefeesgroup(int $id)
     {
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
             if ($data = $this->CommonModel->data_remove('fee_groups', array("id" => $id))) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                $this->response(200, DELETE_SUCCESSFULL, $data);
             } else {
-                http_response_code('500');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(500, PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function feesgroupDropdown()
@@ -754,12 +718,11 @@ class FeesCollection extends MY_Controller
                 echo json_encode($data);
                 return;
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                $this->response(400, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function feesgroupTable()
@@ -790,13 +753,11 @@ class FeesCollection extends MY_Controller
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
+                    echo json_encode($arr);
                 }
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 }

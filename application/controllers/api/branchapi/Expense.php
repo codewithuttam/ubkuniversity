@@ -97,15 +97,13 @@ class Expense extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->getdropdown('expense_head', $branchID, 'id', 'exp_category')) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data,);
+                $this->response(200, "Expense head dropdown loaded successfully", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                $this->response(404, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function expenseheadTableList()
@@ -163,7 +161,7 @@ class Expense extends MY_Controller
             }
         } catch (Exception $e) {
             http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
             return;
         }
         echo json_encode($arr);
@@ -175,21 +173,15 @@ class Expense extends MY_Controller
         $id = $this->input->get('id');
         try {
             $jwtData = $this->getJwtData();
-            if ($jwtData['role'] == 'school') {
-                $branchID = $jwtData['ID'];
-            } else {
-                $branchID = $jwtData['branchID'];
-            }
+            $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->showalldata('expense_head', $id, $branchID)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
+                $this->response(200, "Expense head data loaded successfully", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(404, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function deleteexpensehead(int $id)
@@ -198,18 +190,14 @@ class Expense extends MY_Controller
         try {
             $this->getJwtData();
             if ($this->CommonModel->data_remove('expense_head', array("id" => $id))) {
-                http_response_code('200');
-                $arr = new stdClass;
+                $this->response(200, DELETE_SUCCESSFULL);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(404, NO_DATA_FOUND);
             }
-            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
     }
-
-
     public function addexpense()
     {
         $params  = $this->validateRequest('POST');
@@ -217,55 +205,47 @@ class Expense extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if (empty($params['expense_head']) || empty($params['name']) || empty($params['date']) || empty($params['amount'])) {
-               $this->response(400, REQUIRED_FIELD);
+                $this->response(400, REQUIRED_FIELD);
             }
-                $voucher = voucherNumber($branchID);
-                $invoice = voucherNumber($branchID);
-                $expense_data = array(
-                    'exp_head_id' => $params['expense_head'],
-                    'name' => $params['name'],
-                    'fk_vendor_id' => $params['vendor'],
-                    'invoice_no' => $invoice,
-                    'voucher_number' => $voucher,
-                    'payment_mode' => $params['payment_mode'],
-                    'date' => $params['date'],
-                    'note' => $params['note'],
-                    'amount' => $params['amount'],
-                    'documents' => $params['doc'],
-                    'fk_branchID' => $branchID,
-                    'is_active' => 'yes'
-                );
+            $voucher = voucherNumber($branchID);
+            $invoice = voucherNumber($branchID);
+            $expense_data = array(
+                'exp_head_id' => $params['expense_head'],
+                'name' => $params['name'],
+                'fk_vendor_id' => $params['vendor'],
+                'invoice_no' => $invoice,
+                'voucher_number' => $voucher,
+                'payment_mode' => $params['payment_mode'],
+                'date' => $params['date'],
+                'note' => $params['note'],
+                'amount' => $params['amount'],
+                'documents' => $params['doc'],
+                'fk_branchID' => $branchID,
+                'is_active' => 'yes'
+            );
 
-                $receiptID = transactionreceiptNumber($branchID);
-                $transactionData = array(
-                    'transaction_id' => $receiptID,
-                    'transaction_amount' => $params['amount'],
-                    'trans_type' => 'Debit',
-                    'type' => $jwtData['role'],
-                    'fk_branchID' => $branchID,
-                    'transaction_date' => date('Y-m-d')
-                );
-                if ($data = $this->IncomeExpenseModel->addexpense($expense_data, $transactionData)) {
-                    $income_data['id'] = $data;
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $income_data,
-                        "msg" => "Expense data added Successfully"
-                    );
-                } else {
-                    http_response_code('404');
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
-                }
-            
+            $receiptID = transactionreceiptNumber($branchID);
+            $transactionData = array(
+                'transaction_id' => $receiptID,
+                'transaction_amount' => $params['amount'],
+                'trans_type' => 'Debit',
+                'type' => $jwtData['role'],
+                'fk_branchID' => $branchID,
+                'transaction_date' => date('Y-m-d')
+            );
+            if ($data = $this->IncomeExpenseModel->addexpense($expense_data, $transactionData)) {
+                $income_data['id'] = $data;
+                $this->response(200, "Expense data added Successfully", $income_data);
+            } else {
+                $this->response(404, NO_DATA_FOUND);
+            }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     public function editexpense()
     {
-        $params =$this->validateRequest('POST');
+        $params = $this->validateRequest('POST');
         try {
             $this->getJwtData();
             if (empty($params['expense_head']) || empty($params['name']) || empty($params['date']) || empty($params['amount'])) {
@@ -291,23 +271,13 @@ class Expense extends MY_Controller
                 }
             }
             if ($this->IncomeExpenseModel->edit_expense($expensedata, $params['id'])) {
-                http_response_code('200');
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => [$params],
-                    "msg" => "Expenses data updated Successfully"
-                );
+                $this->response(200, "Expenses data updated Successfully", [$params]);
             } else {
-                http_response_code('404');
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(404, NO_DATA_FOUND);
             }
-             echo json_encode($arr);
-
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-
-       
     }
 
     public function expenseTableList()
@@ -379,15 +349,13 @@ class Expense extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->showalldata('expenses', $id, $branchID)) {
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
+                $this->response(200, "Fees type data", $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
+                $this->response(404, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function deleteExpense(int $id)
@@ -396,15 +364,13 @@ class Expense extends MY_Controller
         try {
             $this->getJwtData();
             if ($this->IncomeExpenseModel->deleteExpense($id)) {
-                http_response_code('200');
-                $arr = new stdClass;
+                $this->response(200, DELETE_SUCCESSFULL);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(400, NO_DATA_FOUND);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
     public function searchexpensebydates()
     {
