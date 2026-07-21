@@ -18,11 +18,8 @@ class AcademySetting extends MY_Controller
         } else {
             try {
                 $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
+                
                 $id = $params['id'] ?? null;
                 $sections_data = array('id' => $id, 'fk_branchID' => $branchID, 'section' => $params['section']);
                 if ($inserted_id =  $this->AcademyModel->addsectionSdk($branchID, $sections_data)) {
@@ -49,7 +46,7 @@ class AcademySetting extends MY_Controller
     }
     public function editsection()
     {
-        $this->validateRequest('POST');
+       $payload =  $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $userID = $jwtData['ID'];
@@ -58,12 +55,8 @@ class AcademySetting extends MY_Controller
             } else {
                 $userType = 'staff';
             }
-            $payload = $this->getJsonBody();
-            if ($payload === array()) {
-                $payload = (array) $params = $this->getJsonBody();
-            }
             $id    =  $payload['id'];
-            if (empty($payload['section'])||empty($id)) {
+            if (empty($payload['section']) || empty($id)) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 echo json_encode($arr);
                 return;
@@ -110,37 +103,36 @@ class AcademySetting extends MY_Controller
     public function deletesection(int $id)
     {
         $this->validateRequest('DELETE');
-            try {
-                $jwtData = $this->getJwtData();
-                $userID = $jwtData['ID'];
-                if ($jwtData['role'] == 'school') {
-                    $userType = 'admin';
-                } else {
-                    $userType = 'staff';
-                }
-                if ($data = $this->CommonModel->data_remove('sections', array("id" => $id))) {
-                    http_response_code('200');
-                    $this->activitylog->save([
-                        'user_id'     => $userID,
-                        'user_type'   => $userType,
-                        'module'      => 'Academy',
-                        'action_type' => 'DELETE',
-                        'record_id'   => $id,
-                        'old_data'    => [],
-                        'new_data'    => [],
-                        'remarks'     => 'Section deleted Successfully'
-                    ]);
-                    $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                }
-            } catch (Exception $e) {
-                http_response_code('401');
-                echo json_encode(array("status" => false, "message" => $e->getMessage()));
-                return;
+        try {
+            $jwtData = $this->getJwtData();
+            $userID = $jwtData['ID'];
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
+            } else {
+                $userType = 'staff';
             }
-            echo json_encode($arr);
-        
+            if ($data = $this->CommonModel->data_remove('sections', array("id" => $id))) {
+                http_response_code('200');
+                $this->activitylog->save([
+                    'user_id'     => $userID,
+                    'user_type'   => $userType,
+                    'module'      => 'Academy',
+                    'action_type' => 'DELETE',
+                    'record_id'   => $id,
+                    'old_data'    => [],
+                    'new_data'    => [],
+                    'remarks'     => 'Section deleted Successfully'
+                ]);
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
     }
     public function addclasses()
     {
@@ -155,7 +147,7 @@ class AcademySetting extends MY_Controller
             if ($params !== null) {
                 $class = $params['class_name'];
                 if (empty($class) || empty($params['section_ids'])) {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 } else {
                     $id = $params['id'] ?? null;
                     $class_data = array('id' => $id, 'fk_branchID' => $branchID, 'class' => $class, 'is_active' => 'yes');
@@ -190,18 +182,13 @@ class AcademySetting extends MY_Controller
         try {
             $this->getJwtData();
             if ($data = $this->AcademyModel->deleteclass($id)) {
-                http_response_code('200');
-                
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                $this->response(200, DELETE_SUCCESSFULL, $data);
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+                $this->response(400, PLEASE_TRY_AGAIN, []);
             }
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
-            return;
+            $this->response(401, $e->getMessage());
         }
-        echo json_encode($arr);
     }
 
     public function addsession()
@@ -213,11 +200,7 @@ class AcademySetting extends MY_Controller
         } else {
             try {
                 $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $id = $params['id'] ?? null;
                 $insert_array = array('id' => $id, 'name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Deactive', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
                 if ($data = $this->CommonModel->data_insert('academy_years', $insert_array)) {
@@ -237,60 +220,61 @@ class AcademySetting extends MY_Controller
         echo json_encode($arr);
     }
     public function editsession()
-	{
-			$params = $this->validateRequest('POST');
-			if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
-				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
-			} else {
-				try {
-                    $this->getJwtData();
-					$insert_array = array(
-						'name' => $params['name'],
-						'start_date' => $params['start_date'],
-						'end_date' => $params['end_date'],
-					);
-					if ($this->CommonModel->data_update_insert('academy_years', $insert_array, array('id' => $params['id']))) {
-						$insert_array['id'] = $params['id'];
-						http_response_code('200');
-						$arr = array(
-							'Status' => "Success",
-							'data' => [$insert_array],
-							"msg" => "Session updated Successfully"
-						);
-					} else {
-						http_response_code('500');
-						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-					}
-				} catch (Exception $e) {
-					http_response_code('401');
-					echo json_encode(array("status" => false, "message" => $e->getMessage()));
-					return;
-				}
-			}
-			echo json_encode($arr);
-		
-	}
-	public function deletesession(int $id)
-	{
-		$this->validateRequest('DELETE');		
-			try {
-                $this->getJwtData();
-				if ($data = $this->CommonModel->data_remove('academy_years', array("id" => $id))) {
+    {
+        $params = $this->validateRequest('POST');
+        if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date']) || empty($params['id'])) {
+            $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
+        } else {
+            try {
+              $jwtData = $this->getJwtData();
+                $branchID = $jwtData['branchID'];
+                $insert_array = array(
+                    'name' => $params['name'],
+                    'start_date' => $params['start_date'],
+                    'end_date' => $params['end_date'],
+                );
+                $id = $params['id'];
+                //$this->AcademyModel->updateInsertAcademicYear($id, $insert_array);
+                if ($this->CommonModel->data_update_insert('academy_years', $insert_array, array('id' => $params['id']))) {
+                    $insert_array['id'] = $params['id'];
+                    http_response_code('200');
+                    $arr = array(
+                        'Status' => "Success",
+                        'data' => [$insert_array],
+                        "msg" => "Session updated Successfully"
+                    );
+                } else {
+                    http_response_code('500');
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                return;
+            }
+        }
+        echo json_encode($arr);
+    }
+    public function deletesession(int $id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $this->getJwtData();
+            if ($data = $this->CommonModel->data_remove('academy_years', array("id" => $id))) {
 
-					http_response_code('200');
-                    
-					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
-				} else {
-					$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-				}
-			} catch (Exception $e) {
-				http_response_code('401');
-				echo json_encode(array("status" => false, "message" => $e->getMessage()));
-				return;
-			}
-			echo json_encode($arr);
-		
-	}
+                http_response_code('200');
+
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+        echo json_encode($arr);
+    }
     public function setsession()
     {
 
@@ -321,15 +305,14 @@ class AcademySetting extends MY_Controller
         }
         echo json_encode($arr);
     }
-    public function editclass()
+    public function editclasses()
     {
         $params = $this->validateRequest('POST');
         try {
-           $jwtData = $this->getJwtData();
-           $branchID = $jwtData['branchID'];
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
             if ($params !== null) {
-                  $id = $params['id'];
-               
+                $id = $params['id'];
                 if ($this->AcademyModel->updateclassSectionSdk($params, $branchID)) {
                     $classsectiondata['id'] = $id;
                     http_response_code('200');
@@ -348,5 +331,4 @@ class AcademySetting extends MY_Controller
         }
         echo json_encode($arr);
     }
-
 }

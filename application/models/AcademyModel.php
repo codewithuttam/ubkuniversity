@@ -120,6 +120,24 @@ class AcademyModel extends CI_Model
             return false;
         }
     }
+    public function updateInsertAcademicYear(int $id, array $academic_year_data)
+    {
+        $this->db->select('id');
+        $this->db->from('academy_years');
+        $this->db->where('id', $id);
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result == 0) {
+            $academic_year_data['id'] = $id;
+            if ($this->db->insert('academy_years', $academic_year_data)) {
+                return $this->db->insert_id();
+            }
+        } else {
+            $this->db->where('id', $id);
+            $this->db->update('academy_years', $academic_year_data);
+            return true;
+        }
+    }
     public function assign_class_subjects($branchID, $class_id, $subject_id)
     {
         $this->db->select('id');
@@ -531,7 +549,7 @@ class AcademyModel extends CI_Model
         $id = $params['id'];
         $classsData = array(
             'id' => $id,
-            'fk_branchID' => $branchID, 
+            'fk_branchID' => $branchID,
             'class' => $params['class_name'],
             'is_active' => 'yes'
         );
@@ -544,18 +562,18 @@ class AcademyModel extends CI_Model
             $this->db->where('class_id', $id);
             $this->db->delete('class_sections');
             foreach ($params['section_ids'] as $val) {
-               
+
                 $this->db->insert('class_sections', array(
                     'class_id' => $id,
                     'section_id' => $val,
                     'is_active' => 'yes'
                 ));
             }
-              return true;
+            return true;
         } else {
-            $this->db->insert('classes', $classsData); 
-             foreach ($params['section_ids'] as $val) {
-              $this->db->insert('class_sections', array(
+            $this->db->insert('classes', $classsData);
+            foreach ($params['section_ids'] as $val) {
+                $this->db->insert('class_sections', array(
                     'class_id' => $id,
                     'section_id' => $val,
                     'is_active' => 'yes'
@@ -563,7 +581,6 @@ class AcademyModel extends CI_Model
             }
             return true;
         }
-       
     }
 
     public function fetchholidayList($branchID, $session)
@@ -1301,7 +1318,7 @@ class AcademyModel extends CI_Model
         $this->db->group_end();
         $query = $this->db->get();
         $result = $query->num_rows();
-        if($result > 0) {
+        if ($result > 0) {
             return false;
         } else {
             return true;
@@ -1517,7 +1534,7 @@ class AcademyModel extends CI_Model
         $this->db->from('syllabus');
         $this->db->join('subjects', 'subjects.id = syllabus.subject_id');
         $this->db->where('syllabus.class_id', $class_id);
-        if($perPage > 0 && $offset >= 0){
+        if ($perPage > 0 && $offset >= 0) {
             $this->db->limit($perPage, $offset);
         }
         $query = $this->db->get();
