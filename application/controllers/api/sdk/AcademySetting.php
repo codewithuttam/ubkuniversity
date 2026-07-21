@@ -226,16 +226,16 @@ class AcademySetting extends MY_Controller
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
             try {
-              $jwtData = $this->getJwtData();
-                $branchID = $jwtData['branchID'];
+             $jwtData = $this->getJwtData();
+             $branchID = $jwtData['branchID'];
                 $insert_array = array(
                     'name' => $params['name'],
                     'start_date' => $params['start_date'],
                     'end_date' => $params['end_date'],
+                    'fk_branchID' => $branchID,
                 );
                 $id = $params['id'];
-                //$this->AcademyModel->updateInsertAcademicYear($id, $insert_array);
-                if ($this->CommonModel->data_update_insert('academy_years', $insert_array, array('id' => $params['id']))) {
+                if ($this->AcademyModel->updateInsertAcademicYear($id, $insert_array)) {
                     $insert_array['id'] = $params['id'];
                     http_response_code('200');
                     $arr = array(
@@ -277,18 +277,13 @@ class AcademySetting extends MY_Controller
     }
     public function setsession()
     {
-
         $params = $this->validateRequest('POST');
         if (empty($params['session_id'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
             try {
                 $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
+                $branchID = $jwtData['branchID'];
                 $session_id = $params['session_id'];
                 if ($data = $this->GeneralSettingModel->updateSession($session_id, $branchID)) {
                     http_response_code('200');
