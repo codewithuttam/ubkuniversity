@@ -61,16 +61,15 @@ class Staff extends MY_Controller
             if ($staffID = $this->StaffModel->add_staff($data_insert, $branchID)) {
                 $data_insert['ID'] = $staffID;
                 $data_insert['Password'] = $user_password;
-                http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data_insert, "msg" => "staff added successfully");
             } else {
-                $arr = array('Status' => "Exist", 'data' => [], "msg" => "Phone Number already exist");
+            
+                 $arr = array('Status' => "Failed",  "msg" => "staff already exist");
             }
-
             echo json_encode($arr);
+
         } catch (Exception $e) {
-            http_response_code('401');
-            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            $this->response(401, $e->getMessage());
         }
     }
 
