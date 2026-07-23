@@ -83,7 +83,9 @@ class BranchModel extends CI_Model
         }
 
         if (isset($ci->db) && is_object($ci->db)) {
-            $ci->db->close();
+            /** @var CI_DB_driver $currentDb */
+            $currentDb = $ci->db;
+            $currentDb->close();
         }
 
         include(APPPATH . 'config/database.php');
@@ -99,13 +101,13 @@ class BranchModel extends CI_Model
         $sql = "
             SELECT branch.branch_name, branch.erp_type,branch.email,branch.conatct_number as contact_no, branch.branch_id as branch_id, branch.type_branch, branch.password, branch.branch_id as ID, branch.genrall_settings as branch_general_settings
             FROM branch
-            WHERE email = ?
+            WHERE email = ? OR conatct_number = ?
             UNION
             SELECT staff.name as staff_name, '',staff.email,staff.contact_no, staff.fk_branchID as branch_id, staff.fk_roleid, staff.password, staff.id as ID, staff.is_active as branch_general_settings
             FROM staff
-            WHERE email = ?
+            WHERE email = ? OR contact_no = ?
         ";
-        $query = $this->db->query($sql, array($email, $email));
+        $query = $this->db->query($sql, array($email, $email, $email, $email));
         return $query->result_array();
     }
 

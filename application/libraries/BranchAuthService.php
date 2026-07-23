@@ -21,6 +21,7 @@ class BranchAuthService
     public function loginNow(string $email, ?string $schemaName = null): array
     {
         $data = $this->ci->BranchModel->BranchLogin($email);
+        //print_r($data);exit;
         if (!$data || !isset($data[0]) || !is_array($data[0])) {
             return array(
                 'Status' => 'Failed',
@@ -111,7 +112,7 @@ class BranchAuthService
                 $menuData = array();
             }
         }
-
+     //   print_r($menuData);exit;
         return array(
             'Status' => 'Success',
             'data' => $data,

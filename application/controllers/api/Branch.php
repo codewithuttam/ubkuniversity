@@ -82,6 +82,8 @@ class Branch extends MY_Controller
         } else {
             if ($schema_name = $this->CommonModel->getSchema($sub_domain)) {
                 if (!$this->CommonModel->connectTenantDatabase($schema_name)) {
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Unable to connect school database");
+                } else {
                     $arr = $this->branchauthservice->loginNow($email, $schema_name);
                     $userID = $arr['data'][0]['branch_id'];
                     $this->activitylog->save([
@@ -96,8 +98,6 @@ class Branch extends MY_Controller
                     ]);
                     echo json_encode($arr);
                     return;
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "User not found");
                 }
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "School not found");
@@ -218,11 +218,11 @@ class Branch extends MY_Controller
 
     public function resetPassword()
     {
-       $params=  $this->validateRequest('POST');
+        $params =  $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            
+
             $oldpassword = isset($params['oldpassword']) ? $params['oldpassword'] : '';
             $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
             if (empty($oldpassword) || empty($new_password)) {

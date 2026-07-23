@@ -29,4 +29,10 @@ $route['api/branchapi/library/BookCategorytable'] = 'api/branchapi/Library/bookC
 
 //=====Admin Page Routes---------->>
 
+$route['api/accounting/vouchers'] = 'api/accounts/VoucherEntry/vouchers';
+$route['api/accounting/vouchers/next-number'] = 'api/accounts/VoucherEntry/nextNumber';
+$route['api/accounting/vouchers/(:num)/print'] = 'api/accounts/VoucherEntry/print/$1';
+$route['api/accounting/vouchers/(:num)'] = 'api/accounts/VoucherEntry/voucher/$1';
+$route['api/accounting/ledgers/search'] = 'api/accounts/VoucherEntry/ledgerSearch';
+$route['api/accounting/payment-modes'] = 'api/accounts/VoucherEntry/paymentModes';
 

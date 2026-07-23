@@ -17,6 +17,7 @@ class Menu extends MY_Controller
         $this->load->model('CommonModel');
         $this->load->helper('main_helper');
         $this->load->model('MenuModel');
+        $this->load->model('AdminModel');
     }
     public function index()
     {
@@ -122,9 +123,8 @@ class Menu extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $adminID = $jwtData['ID'];
                 if ($jwtData['role'] == 'admin') {
-                    if ($data = $this->MenuModel->getroletabelforAdmin($adminID)) {
+                    if ($data = $this->MenuModel->getroletabelforAdmin()) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $data);
                         echo json_encode($arr);
@@ -150,9 +150,9 @@ class Menu extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $adminID = $jwtData['ID'];
-                if ($data = $this->MenuModel->getroleforAdmin($adminID)) {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+
+                if ($data = $this->MenuModel->getroleforAdmin()) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data);
                     echo json_encode($arr);
@@ -164,7 +164,6 @@ class Menu extends MY_Controller
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
             }
-            echo json_encode($arr);
         }
     }
     public function  addBranchPermission()
@@ -177,81 +176,76 @@ class Menu extends MY_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
-                if ($jwtData['role'] == 'admin') {
-                    $params = $params = $this->getJsonBody();
-                    if (!empty($params)) {
-                        $roleID = $params['role_id'];
-                        $success = false;
-                        $check = $this->MenuModel->addpermission($adminID, $roleID);
-                        if (!empty($params['permission'])) {
-                            foreach ($params['permission'] as $value) {
-                                $menuID = $value['menu_id'];
-                                $menu_permission = array(
-                                    'fk_role_id' => $roleID,
-                                    'menu_id' => $menuID,
-                                    'fk_admin_id' => $adminID
+                $params = $params = $this->getJsonBody();
+                if (!empty($params)) {
+                    $roleID = $params['role_id'];
+                    $success = false;
+                    $this->MenuModel->addpermission($roleID);
+                    if (!empty($params['permission'])) {
+                        foreach ($params['permission'] as $value) {
+                            $menuID = $value['menu_id'];
+                            $menu_permission = array(
+                                'fk_role_id' => $roleID,
+                                'menu_id' => $menuID,
+                                'fk_admin_id' => $adminID
 
-                                );
-                                if ($fk_menuID = $this->CommonModel->data_insert('menu_permission', $menu_permission)) {
-                                    foreach ($value['submenu'] as $kye => $val) {
-                                        $submenuID = $val['submenu_id'];
-                                        $add_permission = 0;
-                                        $update_permission = 0;
-                                        $delete_permission = 0;
-                                        $view_permission = 0;
-                                        if (array_key_exists('add', $val)) {
-                                            $add_permission = 1;
-                                        }
-                                        if (array_key_exists('edit', $val)) {
-                                            $update_permission = 1;
-                                        }
-                                        if (array_key_exists('delete', $val)) {
-                                            $delete_permission = 1;
-                                        }
-                                        if (array_key_exists('view', $val)) {
-                                            $view_permission = 1;
-                                        }
-                                        $submenu_permission = array(
-                                            'fk_menu_permission_id' => $fk_menuID,
-                                            'fk_admin_id' => $adminID,
-                                            'fk_role_id' => $roleID,
-                                            'sub_menu_id' => $submenuID,
-                                            'add_permission' => $add_permission,
-                                            'update_permission' => $update_permission,
-                                            'delete_permission' => $delete_permission,
-                                            'view_permission' => $view_permission,
-                                        );
-                                        if ($this->CommonModel->data_insert('submenu_permission', $submenu_permission)) {
-                                            $success = true;
-                                        }
+                            );
+                            if ($fk_menuID = $this->CommonModel->data_insert('menu_permission', $menu_permission)) {
+                                foreach ($value['submenu'] as $kye => $val) {
+                                    $submenuID = $val['submenu_id'];
+                                    $add_permission = 0;
+                                    $update_permission = 0;
+                                    $delete_permission = 0;
+                                    $view_permission = 0;
+                                    if (array_key_exists('add', $val)) {
+                                        $add_permission = 1;
+                                    }
+                                    if (array_key_exists('edit', $val)) {
+                                        $update_permission = 1;
+                                    }
+                                    if (array_key_exists('delete', $val)) {
+                                        $delete_permission = 1;
+                                    }
+                                    if (array_key_exists('view', $val)) {
+                                        $view_permission = 1;
+                                    }
+                                    $submenu_permission = array(
+                                        'fk_menu_permission_id' => $fk_menuID,
+                                        'fk_admin_id' => $adminID,
+                                        'fk_role_id' => $roleID,
+                                        'sub_menu_id' => $submenuID,
+                                        'add_permission' => $add_permission,
+                                        'update_permission' => $update_permission,
+                                        'delete_permission' => $delete_permission,
+                                        'view_permission' => $view_permission,
+                                    );
+                                    if ($this->CommonModel->data_insert('submenu_permission', $submenu_permission)) {
+                                        $success = true;
                                     }
                                 }
                             }
-                        } else {
-                            http_response_code(500);
-                            $arr = array('Status' => "failed", 'msg' => 'please enter all required field');
-                        }
-                        if ($success) {
-                            http_response_code(200);
-                            $arr = array('Status' => "Success", 'data' => [$params]);
-                            echo json_encode($arr);
-                            return;
-                        } else {
-                            http_response_code(400);
-                            $arr = array('Status' => "failed", 'data' => []);
                         }
                     } else {
                         http_response_code(500);
                         $arr = array('Status' => "failed", 'msg' => 'please enter all required field');
                     }
+                    if ($success) {
+                        http_response_code(200);
+                        $arr = array('Status' => "Success", 'data' => [$params]);
+                        echo json_encode($arr);
+                        return;
+                    } else {
+                        http_response_code(400);
+                        $arr = array('Status' => "failed", 'data' => []);
+                    }
                 } else {
-                    http_response_code(401);
-                    $arr = array('Status' => "failed", 'msg' => 'Try To unauthorized Access');
+                    http_response_code(500);
+                    $arr = array('Status' => "failed", 'msg' => 'please enter all required field');
                 }
+                echo json_encode($arr);
             } catch (Exception $e) {
                 $this->response(401, $e->getMessage());
             }
-            echo json_encode($arr);
         }
     }
     public function getbranchPermissionData()
@@ -262,35 +256,87 @@ class Menu extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                $adminID = $jwtData['ID'];
-                if ($jwtData['role'] == 'admin') {
-                    $roleID = $this->input->get('role_id');
-                    if ($data = $this->MenuModel->getmenupermission($roleID, $adminID)) {
-                        foreach ($data as &$permission) {
-                            $permission['submenu'] = array();
-                            if ($feesdata = $this->MenuModel->getSubmenu($permission['id'])) {
-                                foreach ($feesdata as $fee) {
-                                    $permission['submenu'][] = $fee;
-                                }
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                $roleID = $this->input->get('role_id');
+                if ($data = $this->MenuModel->getmenupermission($roleID)) {
+                    foreach ($data as &$permission) {
+                        $permission['submenu'] = array();
+                        if ($feesdata = $this->MenuModel->getSubmenu($permission['id'])) {
+                            foreach ($feesdata as $fee) {
+                                $permission['submenu'][] = $fee;
                             }
                         }
-                        $arr = array('Status' => "Success", 'data' => $data);
-                        echo json_encode($arr);
-                        return;
-                    } else {
-                        http_response_code(400);
-                        $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     }
+                    $arr = array('Status' => "Success", 'data' => $data);
+                    echo json_encode($arr);
+                    return;
                 } else {
-                    http_response_code(401);
-                    $arr = array('Status' => "failed", 'msg' => 'Try To unauthorized Access');
+                    http_response_code(400);
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                 }
-
-                echo json_encode($arr);
             } catch (Exception $e) {
                 $this->response(401, $e->getMessage());
             }
+        }
+    }
+    public function getMenuandSubmenu()
+    {
+        $method = $this->input->server('REQUEST_METHOD');
+        if ($method != 'GET') {
+            echo json_encode(array('status' => 400, 'message' => 'Bad request.'));
+            exit;
+        } else {
+            $header = $this->input->request_headers();
+            try {
+                $this->objOfJwt->DecodeToken($header['Authorization']);
+                $roleID = $this->input->get('role_id');
+                if ($menu = $this->AdminModel->getAdminPermissionMenu()) {
+                    $index = 1;
+                    foreach ($menu as $key => $menus) {
+                        $sub_menu_id = array();
+                        if ($submenu_data = $this->AdminModel->getSubmenubyMenuidExisting($menus['menu_id'], $roleID)) {
+                            foreach ($submenu_data as $sub_data) {
+                                array_push($sub_menu_id, $sub_data['submenu_id']);
+                            }
+                            $submenu_not_assigned = $this->AdminModel->getSubmenubyId($menus['menu_id'], $sub_menu_id);
+                            if (is_array($submenu_not_assigned)) {
+                                if (count($submenu_not_assigned) > 0) {
+                                    foreach ($submenu_not_assigned as $subval) {
+                                        $subval['add_permission'] = 0;
+                                        $subval['view_permission'] = 0;
+                                        $subval['update_permission'] = 0;
+                                        $subval['delete_permission'] = 0;
+                                        array_push($submenu_data, $subval);
+                                    }
+                                }
+                            }
+                            $menu[$key]["submenu"] = $submenu_data;
+                            $index++;
+                        } else {
+                            $submenu_data = $this->AdminModel->getSubmenubyId($menus['menu_id'], null);
+                            $menu[$key]["submenu"] = $submenu_data;
+                            $index++;
+                        }
+                    }
+                    if (count($menu)) {
+                        http_response_code('200');
+                        $arr = array('Status' => "Success", 'data' => $menu);
+                        echo json_encode($arr);
+                        exit;
+                    } else {
+                        http_response_code('400');
+                        $arr = array('Status' => "failed", 'message' => "No Data Found");
+                    }
+                } else {
+                    http_response_code('400');
+                    $arr = array('Status' => "Failed", 'data' => [], 'msg' => "No data found.");
+                }
+            } catch (Exception $e) {
+                http_response_code('401');
+                echo json_encode(array("status" => false, "message" => $e->getMessage()));
+                exit;
+            }
+            echo json_encode($arr);
         }
     }
 }

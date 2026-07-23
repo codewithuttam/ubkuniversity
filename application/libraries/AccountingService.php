@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') or exit('No direct script access allowed');
+defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
  * Centralized Accounting Service for Double Entry Bookkeeping
@@ -25,11 +25,15 @@ class AccountingService
      */
     public function createVoucher(array $data)
     {
+        /** @var CI_DB_driver $db */
+        $db = $this->ci->db;
+        $transactionDate = (string) ($data['transaction_date'] ?? ($data['date'] ?? ''));
+
         // 1. Basic validation
         if (empty($data['voucher_type'])) {
             throw new Exception('Voucher type is required');
         }
-        if (empty($data['date'])) {
+        if ($transactionDate === '') {
             throw new Exception('Transaction date is required');
         }
         if (empty($data['branch_id'])) {
@@ -48,7 +52,7 @@ class AccountingService
         foreach ($data['entries'] as $entry) {
             if ($entry['entry_type'] == 'Dr') {
                 $total_debit += $entry['amount'];
-            } else if ($entry['entry_type'] == 'Cr') {
+            } elseif ($entry['entry_type'] == 'Cr') {
                 $total_credit += $entry['amount'];
             }
         }
@@ -62,12 +66,15 @@ class AccountingService
         }
 
         // 3. Start transaction
-        $this->ci->db->trans_start();
+        $db->trans_start();
         try {
-            // 4. Get active academic year
-            $academic_year = $this->ci->Account_model->get_active_academic_year($data['branch_id']);
-            if (!$academic_year) {
-                throw new Exception('Active academic year not found');
+            $fiscalYearId = isset($data['fiscal_year_id']) ? (int) $data['fiscal_year_id'] : 0;
+            if ($fiscalYearId <= 0) {
+                $academic_year = $this->ci->Account_model->get_active_academic_year($data['branch_id']);
+                if (!$academic_year) {
+                    throw new Exception('Active academic year not found');
+                }
+                $fiscalYearId = (int) $academic_year['id'];
             }
 
             // 5. Generate voucher number
@@ -80,8 +87,8 @@ class AccountingService
             $voucher_master = [
                 'voucher_no' => $voucher_no,
                 'voucher_type' => $data['voucher_type'],
-                'transaction_date' => $data['date'],
-                'fiscal_year_id' => $academic_year['id'],
+                'transaction_date' => $transactionDate,
+                'fiscal_year_id' => $fiscalYearId,
                 'narration' => $data['narration'] ?? '',
                 'reference_module' => $data['reference_module'] ?? null,
                 'reference_id' => $data['reference_id'] ?? null,
@@ -97,7 +104,9 @@ class AccountingService
 
             // 8. Log transaction - Safe IP address retrieval to avoid deprecation warning
             $ip_address = '';
-            if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            if (!empty($data['ip_address'])) {
+                $ip_address = (string) $data['ip_address'];
+            } elseif (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
                 $ip_address = $_SERVER['HTTP_X_FORWARDED_FOR'];
             } elseif (isset($_SERVER['HTTP_CLIENT_IP']) && !empty($_SERVER['HTTP_CLIENT_IP'])) {
                 $ip_address = $_SERVER['HTTP_CLIENT_IP'];
@@ -114,16 +123,25 @@ class AccountingService
             ]);
 
             // 9. Commit transaction
-            $this->ci->db->trans_complete();
+            $db->trans_complete();
 
-            if ($this->ci->db->trans_status() === FALSE) {
-                throw new Exception('Database transaction failed');
+            if ($db->trans_status() === false) {
+                throw new AccountingTransactionFailedException('Database transaction failed');
             }
 
             return $voucher_id;
         } catch (Exception $e) {
-            $this->ci->db->trans_rollback();
+            $db->trans_rollback();
             throw $e;
         }
     }
 }
+
+class AccountingException extends RuntimeException
+{
+}
+
+class AccountingTransactionFailedException extends AccountingException
+{
+}
+

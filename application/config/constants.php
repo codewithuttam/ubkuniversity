@@ -79,6 +79,7 @@ define('ADMISSION_NUMBER_SHOULD_BE_UNIQUE','Admission Number should be Unique');
 define('HOMWORK_SUBMITTED_SUCCESSFULL','Homework submitted Successfully');
 define('EMPLOYEE_NUMBER_ALREADY_EXIST','Employee number is Already Exist');
 define('DATA_UPDATED_SUCCESSFULL','Data updated successfully');
+define('VOUCHER_NOT_FOUND','Voucher not found');
 
 
 

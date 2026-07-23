@@ -19,10 +19,9 @@ class AdminModel extends CI_Model
         $this->db->order_by('id', 'ASC');
         $query = $this->db->get();
         $result = $query->num_rows();
-        if($result > 0){
+        if ($result > 0) {
             return $query->result_array();
-        }else
-        {
+        } else {
             return false;
         }
     }
@@ -34,20 +33,18 @@ class AdminModel extends CI_Model
         $this->db->order_by('branch_id', 'ASC');
         $query = $this->db->get();
         $result = $query->num_rows();
-        if($result > 0){
+        if ($result > 0) {
             return $query->result_array();
-        }else
-        {
+        } else {
             return false;
         }
     }
 
-    public function  getAdminPermissionMenu($adminID, $roleID)
+    public function  getAdminPermissionMenu()
     {
-        $this->db->select('admin_permission.menu_id,menus.name');
-        $this->db->from('admin_permission');
-            $this->db->join('menus', 'menus.menu_id = admin_permission.menu_id','left');
-        $this->db->where('admin_permission.fk_admin_id', $adminID);
+        $this->db->select('menu_permission.menu_id,menus.name');
+        $this->db->from('menu_permission');
+        $this->db->join('menus', 'menus.menu_id = menu_permission.menu_id', 'left');
         $query = $this->db->get();
         if ($query->num_rows() > 0) {
             return $query->result_array();
@@ -56,14 +53,11 @@ class AdminModel extends CI_Model
         }
     }
 
-    public function getmenu($adminID, $roleID)
+    public function getmenu($roleID)
     {
         $this->db->select('menus.*,menu_permission.id as permissionID, IFnull(CASE WHEN menu_permission.menu_id IS NOT null THEN "yes" ELSE "no" END, "no") AS permission_key');
-        $this->db->from('admin_permission');
-        $this->db->join('menus', 'menus.menu_id = admin_permission.menu_id', 'left');
-        $this->db->join('menu_permission', 'menus.menu_id = menu_permission.menu_id', 'left');
-        $this->db->where('admin_permission.fk_admin_id', $adminID);
-        $this->db->where('menu_permission.fk_admin_id', $adminID);
+        $this->db->from('menu_permission');
+        $this->db->join('menus', 'menus.menu_id = menu_permission.menu_id', 'left');
         $this->db->where('menu_permission.fk_role_id', $roleID);
         $this->db->where('menus.status', 'Active');
         $this->db->order_by('menus.menu_id', 'ASC');
@@ -75,24 +69,23 @@ class AdminModel extends CI_Model
             return false;
         }
     }
-    public function getAdminMenu($adminID)
+    public function getAdminMenu($roleID)
     {
         $this->db->distinct();
         $this->db->select('menus.menu_id  as value ,menus.name as label');
-        $this->db->from('admin_permission');
-        $this->db->join('menus', 'menus.menu_id = admin_permission.menu_id', 'left');
-        $this->db->where('admin_permission.fk_admin_id', $adminID);
+        $this->db->from('menu_permission');
+        $this->db->join('menus', 'menus.menu_id = menu_permission.menu_id', 'left');
         $this->db->where('menus.status', 'Active');
         $this->db->order_by('menus.menu_id', 'ASC');
         $this->db->group_by(array('menus.menu_id', 'menus.name'));
-        $query = $this->db->get();;
+        $query = $this->db->get();
         if ($query->num_rows() > 0) {
             return $query->result_array();
         } else {
             return false;
         }
     }
-    public function getSubmenubyMenuidExisting($admin_id,$menu_id,$roleID)
+    public function getSubmenubyMenuidExisting($menu_id, $roleID)
     {
         $this->db->distinct();
         $this->db->select('submenu.name, submenu.submenu_id,submenu_permission.add_permission, submenu_permission.view_permission,submenu_permission.update_permission,submenu_permission.delete_permission,menus.menu_id as parent_id');
@@ -100,8 +93,6 @@ class AdminModel extends CI_Model
         $this->db->join('submenu_permission', 'submenu_permission.sub_menu_id = submenu.submenu_id');
         $this->db->join('menus', 'menus.menu_id = submenu.parent_id');
         $this->db->join('menu_permission', 'menus.menu_id = menu_permission.menu_id');
-        $this->db->where('menu_permission.fk_admin_id', $admin_id);
-        $this->db->where('submenu_permission.fk_admin_id', $admin_id);
         $this->db->where('submenu_permission.fk_role_id', $roleID);
         $this->db->where('menus.menu_id', $menu_id);
         $this->db->where('submenu.status', 'Active');
@@ -114,27 +105,36 @@ class AdminModel extends CI_Model
             return false;
         }
     }
-    public function getSubmenubyMenuidExistingBranch($menu_id,$roleID)
+    public function getSubmenubyMenuidExistingBranch($menu_id, $roleID)
     {
         $this->db->distinct();
-        $this->db->select('*,submenu.name as submenu_name,submenu.icons');
+        $this->db->select('
+                submenu.submenu_id,
+                submenu.name AS submenu_name,
+                submenu.path,
+                submenu.menu_key,
+                submenu.icons,
+                submenu.parent_id,
+                submenu.dashboard_show,
+                submenu.status
+                ');
         $this->db->from('submenu');
-        $this->db->join('submenu_permission', 'submenu_permission.sub_menu_id = submenu.submenu_id');
-        $this->db->join('menus', 'menus.menu_id = submenu.parent_id');
-        $this->db->join('menu_permission', 'menus.menu_id = menu_permission.menu_id');
+        $this->db->join('submenu_permission', 'submenu_permission.sub_menu_id = submenu.submenu_id', 'inner');
+        $this->db->join('menus', 'menus.menu_id = submenu.parent_id', 'inner');
+        $this->db->join('menu_permission', 'menus.menu_id = menu_permission.menu_id', 'inner');
         $this->db->where('submenu_permission.fk_role_id', $roleID);
         $this->db->where('menus.menu_id', $menu_id);
         $this->db->where('submenu.status', 'Active');
-        $this->db->group_by('submenu.submenu_id');
         $this->db->order_by('submenu.submenu_id', 'ASC');
         $query = $this->db->get();
+
         if ($query->num_rows() > 0) {
             return $query->result_array();
         } else {
             return false;
         }
     }
-    public function getSubmenubyId($menu_id,$sub_ids)
+    public function getSubmenubyId($menu_id, $sub_ids)
     {
         $this->db->select('*');
         $this->db->from('submenu');
@@ -152,22 +152,20 @@ class AdminModel extends CI_Model
     public function adminLogin($email)
     {
         $this->db->select('*');
-        $this->db->from ('admin');
-        $this->db->where('email_id',$email);
+        $this->db->from('admin');
+        $this->db->where('email_id', $email);
         $query = $this->db->get();
         $result = $query->num_rows();
-        if($result>0)
-        {
+        if ($result > 0) {
             return $query->result_array();
-        }
-        else{ 
+        } else {
             return false;
         }
     }
     public function getbranchDetails($id, $perPage, $offset)
     {
         $this->db->select('branch.*,branch.branch_id as id');
-        $this->db->where('fk_admin_id',$id);
+        $this->db->where('fk_admin_id', $id);
         $this->db->from("branch");
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();

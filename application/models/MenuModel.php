@@ -23,12 +23,12 @@ class MenuModel extends CI_Model
     public function  getAdminPermissionMenu($fk_branchID, $roleID)
     {
         $this->db->select('menus.*,menus.name as menu_name');
-        $this->db->from('admin_permission');
-        $this->db->join('menus', 'menus.menu_id = admin_permission.menu_id', 'left');
+        $this->db->from('menus');
         $this->db->join('menu_permission', 'menu_permission.menu_id =menus.menu_id');
         $this->db->where('menu_permission.fk_role_id', $roleID);
-        $this->db->where('menu_permission.fk_branchID', $fk_branchID);;
+        $this->db->where('menu_permission.fk_branchID', $fk_branchID);
         $query = $this->db->get();
+        //echo $this->db->last_query();exit;
         if ($query->num_rows() > 0) {
             return $query->result_array();
         } else {
@@ -56,29 +56,26 @@ class MenuModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function getroleforAdmin($adminID)
+    public function getroleforAdmin()
     {
         $this->db->select('roles.id as value, roles.name as label');
         $this->db->where('roles.is_active', 1);
         $this->db->where('roles.is_system', 1);
-        $this->db->or_where('roles.fk_admin_id', $adminID);
         $this->db->from('roles');
         $query = $this->db->get();
         return $query->result_array();
     }
 
-    public function getroletabelforAdmin($adminID)
+    public function getroletabelforAdmin()
     {
         $this->db->select('roles.id,roles.name,roles.is_active');
-        $this->db->where('roles.fk_admin_id', $adminID);
         $this->db->from('roles');
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function addpermission($adminID, $roleID)
+    public function addpermission($roleID)
     {
         $this->db->select('id');
-        $this->db->where('fk_admin_id', $adminID);
         $this->db->where('fk_role_id', $roleID);
         $this->db->from('menu_permission');
         $query = $this->db->get();
@@ -98,10 +95,9 @@ class MenuModel extends CI_Model
             return true;
         }
     }
-    public function getmenupermission($roleID, $adminID)
+    public function getmenupermission($roleID)
     {
         $this->db->select('id,menu_id');
-        $this->db->where('fk_admin_id', $adminID);
         $this->db->where('fk_role_id', $roleID);
         $this->db->from('menu_permission');
         $query = $this->db->get();

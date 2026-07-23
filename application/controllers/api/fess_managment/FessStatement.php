@@ -209,7 +209,6 @@ class FessStatement extends MY_Controller
                 $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $fee_receipt_setting = $this->FeesCollectionModel->receipt_settings($branchID);
                 $previois_fees = $fee_receipt_setting[0]['previois_fees'];
-
                 $student_id = $params['student_id'];
                 $searchDate = $params['search_date'];
                 $class = $params['class_id'];
@@ -254,9 +253,6 @@ class FessStatement extends MY_Controller
                     $getStudentFeesDetailsData = $this->FeesCollectionModel->getStudentFeesDetails($branchID, $student_id);
                     $payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsAdmissionDetails($student_id, $branchID, $academy_session_id);
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-                    // $fee_receipt_setting = $this->CommonModel->fetch_all_table_new('fee_receipt_setting', array('fk_branchID' => $branchID));
-
-
 
                     $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                     $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);

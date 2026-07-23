@@ -146,21 +146,18 @@ if (!function_exists('pushnotificationCommunicationNewFileName')) {
 	function pushnotificationCommunicationNewFileName($title, $message_body, $target, $path, $branchID, $filename)
 	{
 	
-
-		
-		
 		$ci = get_instance();
 		//$firebase_json = $ci->CommonModel->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
 
 		
 
 		
-		if (!file_exists(FCPATH . 'uploads/firebase-token/' . $filename)) {
+		if (!file_exists( 'uploads/firebase-token/' . $filename)) {
 			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
 		
 		}
 
-        $file_path=	FCPATH . 'uploads/firebase-token/' .  $filename;
+        $file_path=	 'uploads/firebase-token/' .  $filename;
 	    $firebase = json_decode(file_get_contents($file_path), true);
 
 		$credential = new ServiceAccountCredentials(
