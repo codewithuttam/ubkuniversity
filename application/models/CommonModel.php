@@ -18,17 +18,17 @@ class CommonModel extends CI_Model
         return 1;
     }
 
-    public function data_insert($table, $insert_array)
+    public function data_insert(string $table, array $insert_array)
     {
         $this->db->insert($table, $insert_array);
         return $this->db->insert_id();
     }
-    public function data_update($table, $set_array, $condition)
+    public function data_update(string $table, array $set_array, array $condition)
     {
         $this->db->update($table, $set_array, $condition);
         return $this->db->affected_rows();
     }
-    public function data_update_insert($table, $set_array, $condition)
+    public function data_update_insert(string $table, array $set_array, array $condition)
     {
         $this->db->where($condition);
         $query = $this->db->get();
@@ -40,7 +40,6 @@ class CommonModel extends CI_Model
             $this->db->insert($table, $set_array);
             return true;
         }
-       // return $this->db->affected_rows();
     }
     public function update_attendance($data)
     {
