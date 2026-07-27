@@ -28,7 +28,7 @@ class BranchAuthService
                 'msg' => 'User not found',
             );
         }
-        print_r($data);exit;
+       // print_r($data);exit;
         $branchId = isset($data[0]['branch_id']) ? (int) $data[0]['branch_id'] : 0;
         $receiptInfo = $branchId > 0
             ? $this->ci->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchId))
@@ -82,6 +82,8 @@ class BranchAuthService
         $menuData = array();
         if ($typeBranch === 'single_branch') {
             $menuData = $this->ci->MenuModel->getMenuList($branchId);
+            echo 111;
+            print_r($menuData);
             if (is_array($menuData)) {
                 foreach ($menuData as $menuKey => $menu) {
                     if (!isset($menu['menu_id'])) {
@@ -97,6 +99,8 @@ class BranchAuthService
             }
         } else {
             $menuData = $this->ci->MenuModel->getAdminPermissionMenu($branchId, $typeBranch);
+               echo 222;
+            print_r($menuData);
             if (is_array($menuData)) {
                 foreach ($menuData as $menuKey => $menu) {
                     if (!isset($menu['menu_id'])) {
@@ -111,7 +115,7 @@ class BranchAuthService
                 $menuData = array();
             }
         }
-     //   print_r($menuData);exit;
+       print_r($menuData);exit;
         return array(
             'Status' => 'Success',
             'data' => $data,
