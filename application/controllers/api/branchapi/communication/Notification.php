@@ -142,7 +142,6 @@ class Notification extends MY_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 if ($jwtData['role'] == 'school') {
-                    $staffID = $jwtData['ID'];
                     $branchID = $jwtData['ID'];
                 } else {
                     $staffID = $jwtData['ID'];

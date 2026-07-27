@@ -38,9 +38,9 @@ class NoticeBoard extends MY_Controller
                 );
                 pushnotificationCommunicationNew('New Notice', $params['title'], $studentToken, "Message", $branchID);
 
-                $this->response(200, "Notification send successfully");
+                $this->response(200, "Notice sent successfully");
             } else {
-                $this->response(400, "Notification send failed", []);
+                $this->response(400, "Notice failed", []);
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
