@@ -72,7 +72,7 @@ class Branch extends MY_Controller
         }
         $email = isset($params['email']) ? trim($params['email']) : '';
         $password = isset($params['password']) ? $params['password'] : '';
-        $sub_domain = isset($params['schoolCode']) ? trim($params['schoolCode']) : '';
+        $sub_domain = 'ubk121';//isset($params['schoolCode']) ? trim($params['schoolCode']) : '';
         if (empty($email)) {
             $arr = array('status' => 400, 'message' => 'please enter phone');
         } elseif (empty($password)) {
