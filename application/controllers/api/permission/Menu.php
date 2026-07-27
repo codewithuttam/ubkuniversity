@@ -176,7 +176,8 @@ class Menu extends MY_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $adminID = $jwtData['ID'];
-                $params = $params = $this->getJsonBody();
+                $branchID = $jwtData['branchID'];
+                $params = $this->getJsonBody();
                 if (!empty($params)) {
                     $roleID = $params['role_id'];
                     $success = false;
@@ -187,11 +188,11 @@ class Menu extends MY_Controller
                             $menu_permission = array(
                                 'fk_role_id' => $roleID,
                                 'menu_id' => $menuID,
-                                'fk_admin_id' => $adminID
-
+                                'fk_admin_id' => $adminID,
+                                'fk_branchID' => $branchID,
                             );
                             if ($fk_menuID = $this->CommonModel->data_insert('menu_permission', $menu_permission)) {
-                                foreach ($value['submenu'] as $kye => $val) {
+                                foreach ($value['submenu'] as $val) {
                                     $submenuID = $val['submenu_id'];
                                     $add_permission = 0;
                                     $update_permission = 0;

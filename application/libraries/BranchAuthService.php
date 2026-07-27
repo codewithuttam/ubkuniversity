@@ -82,8 +82,6 @@ class BranchAuthService
         $menuData = array();
         if ($typeBranch === 'single_branch') {
             $menuData = $this->ci->MenuModel->getMenuList($branchId);
-            echo 111;
-            print_r($menuData);
             if (is_array($menuData)) {
                 foreach ($menuData as $menuKey => $menu) {
                     if (!isset($menu['menu_id'])) {
@@ -99,8 +97,6 @@ class BranchAuthService
             }
         } else {
             $menuData = $this->ci->MenuModel->getAdminPermissionMenu($branchId, $typeBranch);
-               echo 222;
-            print_r($menuData);
             if (is_array($menuData)) {
                 foreach ($menuData as $menuKey => $menu) {
                     if (!isset($menu['menu_id'])) {

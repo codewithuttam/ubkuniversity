@@ -28,7 +28,6 @@ class MenuModel extends CI_Model
         $this->db->where('menu_permission.fk_role_id', $roleID);
         $this->db->where('menu_permission.fk_branchID', $fk_branchID);
         $query = $this->db->get();
-        //echo $this->db->last_query();exit;
         if ($query->num_rows() > 0) {
             return $query->result_array();
         } else {
