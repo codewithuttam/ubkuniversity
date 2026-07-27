@@ -111,7 +111,6 @@ class BranchAuthService
                 $menuData = array();
             }
         }
-       print_r($menuData);exit;
         return array(
             'Status' => 'Success',
             'data' => $data,
