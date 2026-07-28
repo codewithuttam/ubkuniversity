@@ -614,8 +614,6 @@ class Library extends MY_Controller
             }
         }
     }
-
-
     /*------------------------------------------TESTED OK START returnedLibrarybook---------------------------------------------**/
     public function returnedLibrarybook()
     {

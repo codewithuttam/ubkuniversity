@@ -9,6 +9,7 @@ class SdkStudent extends MY_Controller
         $this->load->helper('main_helper');
         $this->load->model('StudentModel');
         $this->load->model('MenuModel');
+        $this->load->helper('logs_helper');
     }
     public function addstudent()
     {
@@ -19,24 +20,26 @@ class SdkStudent extends MY_Controller
             $payload = $this->getJsonBody();
             $id = $payload['id'] ?? null;
             $gender = $payload['gender'];
-            if($gender=='M'){
+            if ($gender == 'M') {
                 $gender = 'Male';
-            }else{
+            } else {
                 $gender = 'Female';
             }
-                if($student_login=$this->StudentModel->addStudentsdk($payload,$id,$branchID,$gender)){
+            writeLogFile('addstudent', $payload, 'INFO=>' . $branchID);
+            if ($student_login = $this->StudentModel->addStudentsdk($payload, $id, $branchID, $gender)) {
 
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Admission  Is Completed");
-                    echo json_encode($arr);
-                    return;
-                }else{
-                    http_response_code('200');
-                    $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
-                    echo json_encode($arr);
-                    return;
-                }
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Admission  Is Completed");
+                echo json_encode($arr);
+                return;
+            } else {
+                http_response_code('200');
+                $arr = array('Status' => "failed", 'data' => [], "msg" => "Ohh! someting Went Wrong Please Try Again");
+                echo json_encode($arr);
+                return;
+            }
         } catch (Exception $e) {
+            writeLogFile('addstudent', [], 'ERROR=>' . $e->getMessage());
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
@@ -49,9 +52,7 @@ class SdkStudent extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $payload = $this->getJsonBody();
-            if ($payload === array()) {
-                $payload = (array) $params = $this->getJsonBody();
-            }
+
             $student_id = $payload['id'];
             if (empty($student_id) || empty($payload['roll_no'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -59,9 +60,9 @@ class SdkStudent extends MY_Controller
                 return;
             }
             $gender = $payload['gender'];
-            if($gender=='M'){
+            if ($gender == 'M') {
                 $gender = 'male';
-            }else{
+            } else {
                 $gender = 'female';
             }
             $student_data = array(
@@ -87,7 +88,7 @@ class SdkStudent extends MY_Controller
                 'class_id' => $payload['class_id'],
                 'section_id' => $payload['section_id'],
             );
-           $student_login =  $this->StudentModel->updateStudentSdk($student_data, $student_session);
+            $student_login =  $this->StudentModel->updateStudentSdk($student_data, $student_session);
             $arr = array('Status' => "Success", 'data' => $student_login, "msg" => "Student Information Updated with Class and Section");
             echo json_encode($arr);
             return;

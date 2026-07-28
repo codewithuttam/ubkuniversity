@@ -28,7 +28,8 @@ class NoticeBoardModel extends CI_Model
             'is_individual' => $data['is_individual'],
             'publish_date' => date('Y-m-d'),
             'session_id' => $data['session_id'],
-            'date' => $data['date']
+            'date' => $data['date'],
+            'file' => $data['file'],
         ];
         $this->db->insert('notices', $message);
         $messageID = $this->db->insert_id();
@@ -131,11 +132,12 @@ class NoticeBoardModel extends CI_Model
     }
     public function getNoticeBoardListClass(int $classId, int $sectionId, int $activeSessionId, mixed $duration, int $offset, int $perPage)
     {
+        $this->db->distinct();
         $startDate = $duration[0];
         $endDate = $duration[1];
         $this->db->select('notices.*');
         $this->db->from('notices');
-        $this->db->join('class_notice','notices.id = class_notice.fk_notice_id');
+        $this->db->join('class_notice','notices.id = class_notice.fk_notice_id','left');
         $this->db->where('notices.session_id', $activeSessionId);
         if (!empty($startDate) && !empty($endDate)) {
             $this->db->where("DATE(notices.date) BETWEEN '$startDate' AND '$endDate'");
@@ -149,6 +151,9 @@ class NoticeBoardModel extends CI_Model
         if ($perPage > 0) {
             $this->db->limit($perPage, $offset);
         }
+        $this->db->order_by('notices.id', 'DESC');
+        
+
         $query = $this->db->get();
         return $query->result_array();
     }

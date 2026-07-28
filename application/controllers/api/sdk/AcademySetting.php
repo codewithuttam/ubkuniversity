@@ -9,17 +9,19 @@ class AcademySetting extends MY_Controller
         $this->load->model('SuperAdminModel');
         $this->load->model('GeneralSettingModel');
         $this->load->model('CommonModel');
+        $this->load->helper('logs_helper');
     }
     public function addsections()
     {
         $params = $this->validateRequest('POST');
+
         if (empty($params['section'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
             try {
                 $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
-                
+                writeLogFile('addsections', $params, 'INFO=>' . $branchID);
                 $id = $params['id'] ?? null;
                 $sections_data = array('id' => $id, 'fk_branchID' => $branchID, 'section' => $params['section']);
                 if ($inserted_id =  $this->AcademyModel->addsectionSdk($branchID, $sections_data)) {
@@ -36,6 +38,7 @@ class AcademySetting extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "Section already Exist");
                 }
             } catch (Exception $e) {
+                writeLogFile('addsections', [], 'ERROR=>' . $e->getMessage());
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
@@ -46,7 +49,7 @@ class AcademySetting extends MY_Controller
     }
     public function editsection()
     {
-       $payload =  $this->validateRequest('POST');
+        $payload =  $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $userID = $jwtData['ID'];
@@ -56,6 +59,7 @@ class AcademySetting extends MY_Controller
                 $userType = 'staff';
             }
             $id    =  $payload['id'];
+            writeLogFile('editsection', $payload, 'INFO=>' . $userID);
             if (empty($payload['section']) || empty($id)) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
                 echo json_encode($arr);
@@ -92,6 +96,7 @@ class AcademySetting extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
         } catch (Exception $e) {
+            writeLogFile('editsection', [], 'ERROR=>' . $e->getMessage());
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
@@ -136,6 +141,7 @@ class AcademySetting extends MY_Controller
     }
     public function addclasses()
     {
+        writeLogFile('addClassclasses',[], 'INFO=>');
         $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
@@ -144,6 +150,7 @@ class AcademySetting extends MY_Controller
             } else {
                 $branchID = $jwtData['branchID'];
             }
+            writeLogFile('addClassclasses', $params, 'INFO=>' . $branchID);
             if ($params !== null) {
                 $class = $params['class_name'];
                 if (empty($class) || empty($params['section_ids'])) {
@@ -170,6 +177,7 @@ class AcademySetting extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
             }
         } catch (Exception $e) {
+            writeLogFile('addClassclasses', [], 'ERROR=>' . $e->getMessage());
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
@@ -185,15 +193,16 @@ class AcademySetting extends MY_Controller
                 $this->response(200, DELETE_SUCCESSFULL, $data);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN, []);
+               
             }
         } catch (Exception $e) {
-            $this->response(401, $e->getMessage());
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
         }
     }
-
     public function addsession()
     {
-
         $params = $this->validateRequest('POST');
         if (empty($params['name']) || empty($params['start_date']) || empty($params['end_date'])) {
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
@@ -202,6 +211,7 @@ class AcademySetting extends MY_Controller
                 $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $id = $params['id'] ?? null;
+                writeLogFile('addsession', $params, 'INFO=>' . $branchID);
                 $insert_array = array('id' => $id, 'name' => $params['name'], 'fk_branchID' => $branchID, 'status' => 'Deactive', 'start_date' => $params['start_date'], 'end_date' => $params['end_date']);
                 if ($data = $this->CommonModel->data_insert('academy_years', $insert_array)) {
                     $insert_array['id'] = $data;
@@ -212,6 +222,7 @@ class AcademySetting extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
+                writeLogFile('addsession', [], 'ERROR=>' . $e->getMessage());
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
@@ -226,14 +237,15 @@ class AcademySetting extends MY_Controller
             $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
         } else {
             try {
-             $jwtData = $this->getJwtData();
-             $branchID = $jwtData['branchID'];
+                $jwtData = $this->getJwtData();
+                $branchID = $jwtData['branchID'];
                 $insert_array = array(
                     'name' => $params['name'],
                     'start_date' => $params['start_date'],
                     'end_date' => $params['end_date'],
                     'fk_branchID' => $branchID,
                 );
+                writeLogFile('editsession', $params, 'INFO=>' . $branchID);
                 $id = $params['id'];
                 if ($this->AcademyModel->updateInsertAcademicYear($id, $insert_array)) {
                     $insert_array['id'] = $params['id'];
@@ -248,6 +260,7 @@ class AcademySetting extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
             } catch (Exception $e) {
+                writeLogFile('editsession', [], 'ERROR=>' . $e->getMessage());
                 http_response_code('401');
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
                 return;
@@ -306,6 +319,7 @@ class AcademySetting extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
+            writeLogFile('editclasses', $params, 'INFO=>' . $branchID);
             if ($params !== null) {
                 $id = $params['id'];
                 if ($this->AcademyModel->updateclassSectionSdk($params, $branchID)) {
@@ -320,6 +334,7 @@ class AcademySetting extends MY_Controller
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "please enter all data field");
             }
         } catch (Exception $e) {
+            writeLogFile('editclasses', [], 'ERROR=>' . $e->getMessage());
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
