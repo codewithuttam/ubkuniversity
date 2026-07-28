@@ -178,10 +178,11 @@ class HomeworkModel extends CI_Model
             $this->db->where('homework.subject_id', $subject_id);
         }
         if ($date != null) {
-            $this->db->where('homework.homework_date', $date);
+            $this->db->where('homework.submit_date', $date);
         }
         $this->db->group_by('homework.id');
         $this->db->order_by('homework.id', 'desc');
+
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {
@@ -216,7 +217,7 @@ class HomeworkModel extends CI_Model
             $this->db->where('homework.subject_id', $subject_id);
         }
         if ($date != null) {
-            $this->db->where('homework.homework_date', $date);
+            $this->db->where('homework.submit_date', $date);
         }
         $this->db->group_by('homework.id');
         $this->db->order_by('homework.id', 'desc');
