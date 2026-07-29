@@ -357,7 +357,7 @@ class PayOnline extends MY_Controller
                     if (!empty($student_token)) {
                         $payment_date = date('Y-m-d');
                         $title = "Payment Successful";
-                        $message = "Dear Parent,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$payment_type} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
+                        $message = "Dear Parents,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$payment_type} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
                         $message .= $student_token[0]['branch_name'] ? $student_token[0]['branch_name'] : "Principal";
                         pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'Fees', $branchID);
                         $notification_data = array(

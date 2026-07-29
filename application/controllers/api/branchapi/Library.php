@@ -591,7 +591,7 @@ class Library extends MY_Controller
                         $studentName = $student_token[0]['full_name'];
                         $date = date('Y-m-d');
                         $returnDate = $getReturnDate;
-                        $message = "Dear Parent,\n\n";
+                        $message = "Dear Parents,\n\n";
                         $message .= "This is to inform you that your student, $studentName, has collected $totalBooksIssued books from the library on $date. ";
                         $message .= "The return date for these books is $returnDate.\n\n";
                         $message .= "Thank you.\n\nSincerely,\n";
@@ -702,7 +702,7 @@ class Library extends MY_Controller
                                     $title = "Book Returned";
                                     $studentName = $student_token[0]['full_name'];
                                     $returnDate = date('Y-m-d');
-                                    $message = "Dear Parent,\n\n";
+                                    $message = "Dear Parents,\n\n";
                                     $message .= "This is to inform you that your student, $studentName, has returned $total_books books to the library on $returnDate. ";
                                     if ($params['fine']) {
                                         $fineAmount = $params['amount'];

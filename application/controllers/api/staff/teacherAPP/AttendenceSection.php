@@ -259,9 +259,9 @@ class AttendenceSection extends MY_Controller
                 $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
                 $student_name = $val['full_name'];
                 if ($val['attendence_type_id'] == '1') {
-                    $message_body = "Dear Parent, Your child $student_name is Present at '" . $attendance_date . "'";
+                    $message_body = "Dear Parents, Your child $student_name has attended today on $attendance_date ";
                 } elseif ($val['attendence_type_id'] == '4') {
-                    $message_body = "Dear Parent, today, Your child $student_name is Absent  at '" . $attendance_date  . "'";
+                    $message_body = "Dear Parents, Your child $student_name has absent today on $attendance_date ";
                 }
                 $token = $student_session[0]['device_token'];
                 if ($token != null || !empty($token)) {

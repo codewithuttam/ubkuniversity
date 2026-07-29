@@ -18,10 +18,10 @@ if (!function_exists('feesReciptalert')) {
         $student_data = $ci->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
         $title = 'Payment ' . $msg_type;
         if ($msg_type == 'Success') {
-            $message = "Dear Parent,\n\nThis is to inform you that a payment of {$amount} has been successfully received for {$student_data[0]['full_name']}. The payment was made using online on {$dtNow}. The receipt number for the transaction is {$receipt_no}.\n\nThank you.\n\nSincerely,\n";
-            $message .= $student_data[0]['branch_name'] ? $student_data[0]['branch_name'] : "Principal";
+            $message = "Dear Parents,\n\nThis is to inform you that a payment of {$amount} has been successfully received for {$student_data[0]['full_name']}. The payment was made using online on {$dtNow}. The receipt number for the transaction is {$receipt_no}.\n\nThank you.\n\nSincerely,\n";
+            $message .= $student_data[0]['branch_name'] ? $student_data[0]['branch_name'] : "";
         } else {
-            $message = "Dear Parent,\n\nThis is to inform you that a payment of {$amount} has been failed for {$student_data[0]['full_name']}. The payment was made using online on {$dtNow}. The receipt number for the transaction is {$receipt_no}.\n\nThank you.\n\nSincerely,\n";
+            $message = "Dear Parents,\n\nThis is to inform you that a payment of {$amount} has been failed for {$student_data[0]['full_name']}. The payment was made using online on {$dtNow}. The receipt number for the transaction is {$receipt_no}.\n\nThank you.\n\nSincerely,\n";
         }
         $guardian_phone = $student_data[0]['guardian_phone'];
         $student_name = $student_data[0]['full_name'];

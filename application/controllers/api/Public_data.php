@@ -579,7 +579,7 @@ class Public_data extends MY_Controller
             } else {
                 $status = 'left';
             }
-            $message = "Dear Parent Your child $student_name is  at $status  $dtNow ";
+            $message = "Dear Parentss, Your child $student_name is  at $status  $dtNow ";
             $token = $student_session[0]['device_token'];
             if ($token != null || !empty($token)) {
                 $title = 'Attendance Alert';

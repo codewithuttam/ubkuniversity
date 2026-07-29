@@ -152,9 +152,9 @@ class StudentAttendace extends MY_Controller
                 if ($this->AttendaceModel->studentAttendenceStatusupdate($data, $branchID)) {
 
                     if ($attendance_id == '1') {
-                        $message_body = "Dear Parent, Your child  $student_name has reached at $current_data_time  ";
+                        $message_body = "Dear Parents, Your child  $student_name has attended today on $current_data_time ";
                     } elseif ($attendance_id == '4') {
-                        $message_body = "Dear parent, Your child $student_name has left at $current_data_time  ";
+                        $message_body = "Dear Parents, Your child $student_name has absent today on $current_data_time ";
                     }
                     $token = $student_session[0]['device_token'];
                     if ($token != '') {

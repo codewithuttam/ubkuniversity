@@ -37,33 +37,27 @@ class Gallerylist extends MY_Controller
     }
     public function galleryTableList()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'GET') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['authorization']);
-                $branchID = $jwtData['branchID'];
-                $catID = $this->input->get('cat_id');
-                if ($data = $this->CommonModel->fetch_all_table_new('gallery', array("fk_branchID" => $branchID, "gal_cat_id" => $catID))) {
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        'data' => $data,
-                    );
-                } else {
-                    http_response_code('404');
-                    $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_DATA_FOUND);
-                }
-            } catch (Exception $e) {
-                http_response_code(401);
-                echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-                return;
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $catID = $this->input->get('cat_id');
+            if ($data = $this->CommonModel->fetch_all_table_new('gallery', array("fk_branchID" => $branchID, "gal_cat_id" => $catID))) {
+                http_response_code('200');
+                $arr = array(
+                    'Status' => "Success",
+                    'data' => $data,
+                );
+            } else {
+                http_response_code('404');
+                $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
-            echo json_encode($arr);
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
             return;
         }
+        echo json_encode($arr);
+        return;
     }
 }

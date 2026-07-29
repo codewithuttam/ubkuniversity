@@ -431,7 +431,7 @@ class Transport extends MY_Controller
                         $routeTitle = $student_token[0]['route_title'];
                         $studentName = $student_token[0]['full_name'];
 
-                        $message = "Dear Parent,\n\nThis is to inform you that your student, $studentName, has been assigned to the route vehicle \"$routeTitle\" for our school transportation. The assigned stop is \"$stopName\". The route cost for this assignment is $routeCost. Your student will start using this transportation service from $startDate.\n\nThank you.\n\nSincerely,\n";
+                        $message = "Dear Parents,\n\nThis is to inform you that your student, $studentName, has been assigned to the route vehicle \"$routeTitle\" for our school transportation. The assigned stop is \"$stopName\". The route cost for this assignment is $routeCost. Your student will start using this transportation service from $startDate.\n\nThank you.\n\nSincerely,\n";
                         $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
 
                         pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
