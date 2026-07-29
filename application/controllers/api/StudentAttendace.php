@@ -109,7 +109,7 @@ class StudentAttendace extends MY_Controller
             if (weekdaysoff($attendance_date, $branchID) || $this->AttendaceModel->holidayForErp($attendance_date, $activeSession, $branchID)) {
                 echo json_encode(array('Status' => 'Failed', 'msg' => 'Holiday attendance is not allowed', 'data' => []));
             }
-            $title = "Attendence Notification";
+            $title = "Attendance Notification";
             $path = "attendance";
             $all_assigned = false;
             $return_arr = array();
@@ -152,9 +152,9 @@ class StudentAttendace extends MY_Controller
                 if ($this->AttendaceModel->studentAttendenceStatusupdate($data, $branchID)) {
 
                     if ($attendance_id == '1') {
-                        $message_body = "Dear Parent your child  $student_name has reached at $current_data_time Regards Principal )";
+                        $message_body = "Dear Parent, Your child  $student_name has reached at $current_data_time  ";
                     } elseif ($attendance_id == '4') {
-                        $message_body = "Dear parents your child $student_name has left at $current_data_time Regards Principal ";
+                        $message_body = "Dear parent, Your child $student_name has left at $current_data_time  ";
                     }
                     $token = $student_session[0]['device_token'];
                     if ($token != '') {
