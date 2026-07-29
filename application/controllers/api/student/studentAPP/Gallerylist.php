@@ -18,22 +18,13 @@ class Gallerylist extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->fetch_all_table_new('gallery_category', array("fk_branchID" => $branchID))) {
-                http_response_code('200');
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $data,
-                );
+                $this->response(200,"Success",$data);
             } else {
-                http_response_code('200');
-                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+                 $this->response(400,"Failed",[]);
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response($e->getMessage(), 401);
         }
-        echo json_encode($arr);
-        return;
     }
     public function galleryTableList()
     {
@@ -43,21 +34,12 @@ class Gallerylist extends MY_Controller
             $branchID = $jwtData['branchID'];
             $catID = $this->input->get('cat_id');
             if ($data = $this->CommonModel->fetch_all_table_new('gallery', array("fk_branchID" => $branchID, "gal_cat_id" => $catID))) {
-                http_response_code('200');
-                $arr = array(
-                    'Status' => "Success",
-                    'data' => $data,
-                );
+                  $this->response(200,"Success",$data);
             } else {
-                http_response_code('404');
-                $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_DATA_FOUND);
+                 $this->response(400,NO_DATA_FOUND,[]);
             }
         } catch (Exception $e) {
-            http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
-            return;
+            $this->response($e->getMessage(), 401);
         }
-        echo json_encode($arr);
-        return;
     }
 }
