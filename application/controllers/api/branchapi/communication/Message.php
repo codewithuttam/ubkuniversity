@@ -348,7 +348,7 @@ class Message extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                 $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -410,7 +410,7 @@ class Message extends MY_Controller
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
                 }
             } catch (Exception $e) {
-                 $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
             echo json_encode($arr);
         }
@@ -469,56 +469,46 @@ class Message extends MY_Controller
     }
     public function createWhatsappGroup()
     {
-        $method = $this->input->server('REQUEST_METHOD');
-        if ($method != 'POST') {
-            echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            exit;
-        } else {
-            $header = $this->input->request_headers();
-            try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $branchID = $jwtData['branchID'];
-                }
-                $chatId = md5($branchID);
-                $name = $this->input->post('name');
-                $type = $this->input->post('type');
-                if ($type == 'Staff') {
-                    $staff_id = $this->input->post('staff_id');
-
-                    $member_data = $this->NotificationModel->getmemberforWhatsapp($branchID, $staff_id);
-                    $group_type = 'Staff';
-                } else {
-                    $class_id = $this->input->post('class_id');
-                    $section_id = $this->input->post('section_id');
-                    $member_data = $this->NotificationModel->getmemberforWhatsappStudent($branchID, $class_id, $section_id);
-                    $group_type = 'Student';
-                }
-                $response = createWhatappGroup($name, $chatId, $member_data);
-                if ($response['success']) {
-                    $group_data = array(
-                        'group_name' => $name,
-                        'whatsapp_group_id' => $response['group_id'],
-                        'members' => json_encode($member_data),
-                        'fk_branchId' => $branchID,
-                        'type' => $group_type,
-                    );
-                    if ($this->CommonModel->data_insert('whatsapp_groups', $group_data)) {
-                        $arr = array('Status' => "Success", 'data' => $group_data, "msg" => "Group created successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Group creation failed");
-                    }
+       $params = $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $chatId = md5($branchID);
+            $name = $params['name'];
+            $type = $params['type'];
+            if ($type == 'Staff') {
+                $staff_id = $params['staff_id'];
+                $member_data = $this->NotificationModel->getmemberforWhatsapp($branchID, $staff_id);
+                $group_type = 'Staff';
+            } else {
+                $class_id = $params['class_id'];
+                $section_id = $params['section_id'];
+                $member_data = $this->NotificationModel->getmemberforWhatsappStudent($branchID, $class_id, $section_id);
+                $group_type = 'Student';
+            }
+            $response = createWhatappGroup($name, $chatId, $member_data, $branchID);
+            if ($response['success']) {
+                $group_data = array(
+                    'group_name' => $name,
+                    'whatsapp_group_id' => $response['group_id'],
+                    'members' => json_encode($member_data),
+                    'fk_branchId' => $branchID,
+                    'type' => $group_type,
+                );
+                if ($this->CommonModel->data_insert('whatsapp_groups', $group_data)) {
+                    $arr = array('Status' => "Success", 'data' => $group_data, "msg" => "Group created successfully");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "Group creation failed");
                 }
-                echo json_encode($arr);
-            } catch (Exception $e) {
-                 $this->response(401, $e->getMessage());
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => "Group creation failed");
             }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
+
     public function whatappgroupList()
     {
         $method = $this->input->server('REQUEST_METHOD');
@@ -542,7 +532,7 @@ class Message extends MY_Controller
                 }
                 echo json_encode($arr);
             } catch (Exception $e) {
-                 $this->response(401, $e->getMessage());
+                $this->response(401, $e->getMessage());
             }
         }
     }

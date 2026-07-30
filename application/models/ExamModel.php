@@ -22,7 +22,7 @@ class ExamModel extends CI_Model
         $this->db->where('exam_schedules.classes_id', $classes_id);
         $query = $this->db->get();
         $result = $query->num_rows();
-        if($result > 0) {
+        if ($result > 0) {
             return true;
         } else {
             return false;
@@ -393,7 +393,7 @@ class ExamModel extends CI_Model
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
-        if ($room_no_show==1) {
+        if ($room_no_show == 1) {
             $this->db->join(
                 'exam_class_room',
                 'exam_class_room.class_id = student_session.class_id
@@ -412,7 +412,7 @@ class ExamModel extends CI_Model
         $this->db->where('student_session.session_id', $active_session);
         $this->db->order_by('students.firstname', 'ASC');
         $group_by_cols = array('students.id', 'students.firstname', 'students.lastname', 'students.image', 'students.admission_no', 'students.roll_no', 'students.address', 'students.father_name', 'students.mother_name', 'classes.class', 'classes.id', 'sections.id', 'sections.section', 'students.created_by');
-        if ($room_no_show ==1) {
+        if ($room_no_show == 1) {
             $group_by_cols[] = 'class_room.class_room';
         }
         $this->db->group_by($group_by_cols);
@@ -1305,15 +1305,31 @@ class ExamModel extends CI_Model
     }
     public function getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $class, $section, $notAssignedSubjectids = array())
     {
-        $this->db->select("exam_schedules.*,COALESCE(exam_schedules.full_marks, 0)  as full_marks,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,subjects.code as subject_code");
+        $this->db->select("
+    exam_schedules.*,
+    COALESCE(exam_schedules.full_marks, 0) AS full_marks,
+    subjects.name AS subject,
+    subjects.subject_type,
+    subjects.is_practical,
+    subjects.is_theory,
+    subjects.code AS subject_code
+");
+
         $this->db->from('exam_schedules');
         $this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
+
         if (!empty($notAssignedSubjectids)) {
             $this->db->where_not_in('subjects.id', $notAssignedSubjectids);
         }
+
         $this->db->where('exam_schedules.exam_id', $exam);
         $this->db->where('exam_schedules.classes_id', $class);
+
+        // Remove practical records
+        $this->db->where('exam_schedules.full_marks >', 0);
+
         $this->db->order_by('exam_schedules.sl_no', 'ASC');
+
         $query = $this->db->get();
         return $query->result_array();
     }
@@ -2873,14 +2889,14 @@ class ExamModel extends CI_Model
     {
         $this->db->trans_start();
         $this->db->trans_strict(false);
-        
+
         // Delete entries
         if (!empty($deleted)) {
             foreach ($deleted as $id) {
                 $this->db->delete('exam_class_room', array('id' => $id));
             }
         }
-        
+
         // Update entries
         if (!empty($updated)) {
             foreach ($updated as $value) {
@@ -2895,7 +2911,7 @@ class ExamModel extends CI_Model
                 $this->db->update('exam_class_room', $update_array);
             }
         }
-        
+
         // Insert new entries
         if (!empty($added)) {
             foreach ($added as $value) {
@@ -2911,7 +2927,7 @@ class ExamModel extends CI_Model
                 $this->db->insert('exam_class_room', $insert_array);
             }
         }
-        
+
         if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
@@ -2922,7 +2938,7 @@ class ExamModel extends CI_Model
     }
 
 
-     public function assignClassRoom_old($room_data, $class_id, $exam_id, $branchID)
+    public function assignClassRoom_old($room_data, $class_id, $exam_id, $branchID)
     {
         $this->db->trans_start();
         $this->db->trans_strict(false);
@@ -2949,7 +2965,7 @@ class ExamModel extends CI_Model
             return true;
         }
     }
-    public function getClassRoomdata( $branchID,  $class_id,  $exam_id, $sessionID)
+    public function getClassRoomdata($branchID,  $class_id,  $exam_id, $sessionID)
     {
         $this->db->distinct();
         $this->db->select('exam_class_room.section_id as id,exam_class_room.class_id,exam_class_room.section_id,classes.class,sections.section,exam_class_room.exam_id,exam_name.name as exam_name,exam_name.start_date,exam_name.end_date');
@@ -2964,7 +2980,7 @@ class ExamModel extends CI_Model
         if ($exam_id != '') {
             $this->db->where('exam_class_room.exam_id', $exam_id);
         }
-         $this->db->where('exam_name.session_id', $sessionID);
+        $this->db->where('exam_name.session_id', $sessionID);
         $query = $this->db->get();
         $data = $query->result_array();
         foreach ($data as $key => $value) {
@@ -3115,7 +3131,7 @@ class ExamModel extends CI_Model
         return $result;
     }
 
-    public function updatesubjectWiseSkill($skills_updated, $assesments_skill_addnew,$skills_deleted)
+    public function updatesubjectWiseSkill($skills_updated, $assesments_skill_addnew, $skills_deleted)
     {
         $this->db->trans_start();
         $this->db->trans_strict(false);

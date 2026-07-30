@@ -10,6 +10,7 @@ class AttendaceModel extends CI_Model
     {
         $this->load->database();
         parent::__construct();
+        $this->load->helper('Main_helper');
     }
     public function get_studenetAttendace($student_sessionid, $month_years)
     {
@@ -199,7 +200,7 @@ class AttendaceModel extends CI_Model
     }
     public function searchAttendenceClassSection($branchID, $date, $section_id, $class_id, $active_session)
     {
-       
+
         $subquery = $this->db->select('student_session.id, student_session.student_id, IFnull(student_attendences.date, "") as date, student_attendences.remark, IFnull(student_attendences.intime, 0) as intime, IFnull(student_attendences.outtime, 0) as outtime,student_attendences.bus_in,student_attendences.bus_out, IFnull(student_attendences.id, 0) as attendence_id, student_attendences.attendence_type_id')
             ->from('student_session')
             ->join('student_attendences', 'student_attendences.student_session_id = student_session.id and student_attendences.date = ' . $this->db->escape($date), 'left')
@@ -306,7 +307,7 @@ class AttendaceModel extends CI_Model
     }
     public function studentsessiondetails($student_session_id, $branchID)
     {
-       // $this->db->distinct();
+        // $this->db->distinct();
         $this->db->select("student_session.*,students.device_token,students.firstname,students.lastname,students.id as student_id,students.guardian_phone ");
         $this->db->join('students', 'students.id = student_session.student_id');
         $this->db->where('student_session.id', $student_session_id);
@@ -839,7 +840,7 @@ class AttendaceModel extends CI_Model
         $this->db->where('sections.id', $section_id);
         $this->db->where('students.created_by', $branchID);
         $this->db->where('student_session.session_id', $session_id);
-         $this->db->where('student_session.current_status', 'Active');
+        $this->db->where('student_session.current_status', 'Active');
         $query = $this->db->get();
         return $query->result_array();
     }
@@ -1463,6 +1464,7 @@ class AttendaceModel extends CI_Model
     {
         $month = (int) $month;
         $year = (int) $year;
+
         $startDate = sprintf('%04d-%02d-01', $year, $month);
         $endDate = date('Y-m-t', strtotime($startDate));
         $days_in_month = (int) date('t', strtotime($startDate));
@@ -1472,8 +1474,29 @@ class AttendaceModel extends CI_Model
         $absents = 0;
         $holidays_count = 0;
         $leaves_count = 0;
+        $weekoff_count = 0;
 
+        // ============================
+        // Weekly Off (Fetch Once)
+        // ============================
+        $this->load->model('GeneralSettingModel');
+        $weekOffDays = [];
+
+        $getweekoff = $this->GeneralSettingModel->getweekoff($branchID);
+
+        if (!empty($getweekoff) && !empty($getweekoff[0]['weekly_off'])) {
+            $weekOffDays = json_decode($getweekoff[0]['weekly_off'], true);
+
+            if (!is_array($weekOffDays)) {
+                $weekOffDays = [];
+            }
+        }
+
+        // ============================
+        // Attendance
+        // ============================
         $attendanceByDate = [];
+
         $this->db->select('id,date,staff_attendance_type_id,intime,outtime');
         $this->db->from('staff_attendance');
         $this->db->where('fk_branchID', $branchID);
@@ -1482,14 +1505,20 @@ class AttendaceModel extends CI_Model
         $this->db->where('date <=', $endDate);
         $this->db->order_by('date', 'ASC');
         $this->db->order_by('id', 'DESC');
+
         $attendanceRows = $this->db->get()->result_array();
+
         foreach ($attendanceRows as $row) {
             if (!isset($attendanceByDate[$row['date']])) {
                 $attendanceByDate[$row['date']] = $row;
             }
         }
 
+        // ============================
+        // Holidays
+        // ============================
         $holidaysByDate = [];
+
         $this->db->select('holiday_title,start_date,end_date');
         $this->db->from('holidays');
         $this->db->where('created_by', $branchID);
@@ -1498,20 +1527,29 @@ class AttendaceModel extends CI_Model
         $this->db->where('start_date <=', $endDate);
         $this->db->where('end_date >=', $startDate);
         $this->db->group_end();
+
         $holidayRows = $this->db->get()->result_array();
+
         foreach ($holidayRows as $holiday) {
             $hStart = new DateTime(max($holiday['start_date'], $startDate));
             $hEnd = new DateTime(min($holiday['end_date'], $endDate));
+
             while ($hStart <= $hEnd) {
                 $dateKey = $hStart->format('Y-m-d');
+
                 if (!isset($holidaysByDate[$dateKey])) {
                     $holidaysByDate[$dateKey] = $holiday['holiday_title'];
                 }
+
                 $hStart->modify('+1 day');
             }
         }
 
+        // ============================
+        // Approved Leaves
+        // ============================
         $leaveByDate = [];
+
         $this->db->select('leave_from,leave_to,leave_type_id');
         $this->db->from('staff_leave_request');
         $this->db->where('fk_branchID', $branchID);
@@ -1521,10 +1559,13 @@ class AttendaceModel extends CI_Model
         $this->db->where('leave_from <=', $endDate);
         $this->db->where('leave_to >=', $startDate);
         $this->db->group_end();
+
         $leaveRows = $this->db->get()->result_array();
+
         foreach ($leaveRows as $leave) {
             $lStart = new DateTime(max($leave['leave_from'], $startDate));
             $lEnd = new DateTime(min($leave['leave_to'], $endDate));
+
             while ($lStart <= $lEnd) {
                 $leaveByDate[$lStart->format('Y-m-d')] = $leave['leave_type_id'];
                 $lStart->modify('+1 day');
@@ -1532,118 +1573,192 @@ class AttendaceModel extends CI_Model
         }
 
         $now = new DateTime();
+
+        // ============================
+        // Generate Attendance Report
+        // ============================
         for ($day = 1; $day <= $days_in_month; $day++) {
+
             $date = sprintf('%04d-%02d-%02d', $year, $month, $day);
 
+            // Holiday
             if (isset($holidaysByDate[$date])) {
-                $holidays_count += 1;
+
+                $holidays_count++;
+
                 $formatted_report[] = [
                     'attendanceDate' => $date,
                     'attendance' => 'Holiday',
                     'intime' => '',
                     'outtime' => '',
-                    'selectedColor' => "#FF7A00",
+                    'selectedColor' => '#FF7A00',
                     'description' => $holidaysByDate[$date]
                 ];
+
                 continue;
             }
 
+            // Leave
             if (isset($leaveByDate[$date])) {
-                $leaves_count += 1;
+
+                $leaves_count++;
+
                 $formatted_report[] = [
                     'attendanceDate' => $date,
+                    'attendance' => 'Leave',
                     'intime' => '',
                     'outtime' => '',
-                    'selectedColor' => "#0066CC",
-                    'description' => 'Leave',
-                    'attendance' => 'Leave',
+                    'selectedColor' => '#0066CC',
+                    'description' => 'Leave'
                 ];
+
                 continue;
             }
 
+            // Attendance
             if (isset($attendanceByDate[$date])) {
-                $attType = (int) $attendanceByDate[$date]['staff_attendance_type_id'];
-                $inTime = isset($attendanceByDate[$date]['intime']) ? $attendanceByDate[$date]['intime'] : '';
-                $outTime = isset($attendanceByDate[$date]['outtime']) ? $attendanceByDate[$date]['outtime'] : '';
-                if ($attType === 1) {
-                    $presents++;
-                    $formatted_report[] = [
-                        'attendanceDate' => $date,
-                        'attendance' => 'Present',
-                        'intime' => $inTime,
-                        'outtime' => $outTime,
-                        'selectedColor' => "#39AC00"
 
-                    ];
-                } elseif ($attType === 3) {
-                    $presents++;
-                    $formatted_report[] = [
-                        'attendanceDate' => $date,
-                        'attendance' => 'Late',
-                        'intime' => $inTime,
-                        'outtime' => $outTime,
-                        'selectedColor' => "#39AC00"
-                    ];
-                } else {
-                    $absents++;
-                    $formatted_report[] = [
-                        'attendanceDate' => $date,
-                        'attendance' => 'Absent',
-                        'intime' => $inTime,
-                        'outtime' => $outTime,
-                        'selectedColor' => "#DE0000"
-                    ];
+                $attendance = $attendanceByDate[$date];
+
+                $attType = (int)$attendance['staff_attendance_type_id'];
+
+                $inTime = !empty($attendance['intime']) ? $attendance['intime'] : '';
+                $outTime = !empty($attendance['outtime']) ? $attendance['outtime'] : '';
+
+                switch ($attType) {
+
+                    case 1: // Present
+                        $presents++;
+
+                        $formatted_report[] = [
+                            'attendanceDate' => $date,
+                            'attendance' => 'Present',
+                            'intime' => $inTime,
+                            'outtime' => $outTime,
+                            'selectedColor' => '#39AC00'
+                        ];
+                        break;
+
+                    case 3: // Late
+                        $presents++;
+
+                        $formatted_report[] = [
+                            'attendanceDate' => $date,
+                            'attendance' => 'Late',
+                            'intime' => $inTime,
+                            'outtime' => $outTime,
+                            'selectedColor' => '#39AC00'
+                        ];
+                        break;
+
+                    default: // Absent
+                        $absents++;
+
+                        $formatted_report[] = [
+                            'attendanceDate' => $date,
+                            'attendance' => 'Absent',
+                            'intime' => $inTime,
+                            'outtime' => $outTime,
+                            'selectedColor' => '#DE0000'
+                        ];
                 }
+
                 continue;
             }
 
-            $dateObj = new DateTime($date);
-            if ($dateObj < $now) {
-                $absents++;
+            // Weekly Off
+            $dayName = date('l', strtotime($date));
+
+            if (in_array($dayName, $weekOffDays)) {
+
+                $weekoff_count++;
+
                 $formatted_report[] = [
                     'attendanceDate' => $date,
-                    'selectedColor' => "#DE0000",
+                    'attendance' => 'Week Off',
+                    'intime' => '',
+                    'outtime' => '',
+                    'selectedColor' => '#808080',
+                    'description' => 'Weekly Off'
+                ];
+
+                continue;
+            }
+
+            // Absent / Upcoming
+            $dateObj = new DateTime($date);
+
+            if ($dateObj < $now) {
+
+                $absents++;
+
+                $formatted_report[] = [
+                    'attendanceDate' => $date,
                     'attendance' => 'Absent',
                     'intime' => '',
                     'outtime' => '',
+                    'selectedColor' => '#DE0000'
                 ];
             } else {
+
                 $formatted_report[] = [
+                    'attendanceDate' => $date,
                     'attendance' => 'Upcoming',
                     'selected' => false,
                     'marked' => false,
-                    'attendanceDate' => $date,
                     'intime' => '',
-                    'outtime' => '',
+                    'outtime' => ''
                 ];
             }
         }
 
-        return array(
+        return [
             'attendance_data' => $formatted_report,
-            'attendance_counts' => array(
+            'attendance_counts' => [
                 'presents' => $presents,
                 'absents' => $absents,
                 'holidays' => $holidays_count,
                 'leaves' => $leaves_count,
-            )
-        );
+                'weekoffs' => $weekoff_count
+            ]
+        ];
     }
     public function getAttendenceReporforPayroll($staffID, $branchID, $month, $year, $sessionID)
     {
-        $month = (int) $month;
-        $year = (int) $year;
+        $month = (int)$month;
+        $year = (int)$year;
+
         $startDate = sprintf('%04d-%02d-01', $year, $month);
         $endDate = date('Y-m-t', strtotime($startDate));
-        $days_in_month = (int) date('t', strtotime($startDate));
+        $days_in_month = (int)date('t', strtotime($startDate));
 
-        //$formatted_report = [];
         $presents = 0;
         $absents = 0;
         $holidays_count = 0;
         $leaves_count = 0;
+        $weekoff_count = 0;
 
+        // ==========================
+        // Weekly Off (Fetch Once)
+        // ==========================
+        $this->load->model('GeneralSettingModel');
+        $weekOffDays = [];
+
+        $getweekoff = $this->GeneralSettingModel->getweekoff($branchID);
+
+        if (!empty($getweekoff) && !empty($getweekoff[0]['weekly_off'])) {
+            $weekOffDays = json_decode($getweekoff[0]['weekly_off'], true);
+
+            if (!is_array($weekOffDays)) {
+                $weekOffDays = [];
+            }
+        }
+
+        // ==========================
+        // Attendance
+        // ==========================
         $attendanceByDate = [];
+
         $this->db->select('id,date,staff_attendance_type_id,intime,outtime');
         $this->db->from('staff_attendance');
         $this->db->where('fk_branchID', $branchID);
@@ -1652,14 +1767,20 @@ class AttendaceModel extends CI_Model
         $this->db->where('date <=', $endDate);
         $this->db->order_by('date', 'ASC');
         $this->db->order_by('id', 'DESC');
+
         $attendanceRows = $this->db->get()->result_array();
+
         foreach ($attendanceRows as $row) {
             if (!isset($attendanceByDate[$row['date']])) {
                 $attendanceByDate[$row['date']] = $row;
             }
         }
 
+        // ==========================
+        // Holidays
+        // ==========================
         $holidaysByDate = [];
+
         $this->db->select('holiday_title,start_date,end_date');
         $this->db->from('holidays');
         $this->db->where('created_by', $branchID);
@@ -1668,20 +1789,24 @@ class AttendaceModel extends CI_Model
         $this->db->where('start_date <=', $endDate);
         $this->db->where('end_date >=', $startDate);
         $this->db->group_end();
+
         $holidayRows = $this->db->get()->result_array();
+
         foreach ($holidayRows as $holiday) {
             $hStart = new DateTime(max($holiday['start_date'], $startDate));
             $hEnd = new DateTime(min($holiday['end_date'], $endDate));
+
             while ($hStart <= $hEnd) {
-                $dateKey = $hStart->format('Y-m-d');
-                if (!isset($holidaysByDate[$dateKey])) {
-                    $holidaysByDate[$dateKey] = $holiday['holiday_title'];
-                }
+                $holidaysByDate[$hStart->format('Y-m-d')] = $holiday['holiday_title'];
                 $hStart->modify('+1 day');
             }
         }
 
+        // ==========================
+        // Leaves
+        // ==========================
         $leaveByDate = [];
+
         $this->db->select('leave_from,leave_to,leave_type_id');
         $this->db->from('staff_leave_request');
         $this->db->where('fk_branchID', $branchID);
@@ -1691,55 +1816,78 @@ class AttendaceModel extends CI_Model
         $this->db->where('leave_from <=', $endDate);
         $this->db->where('leave_to >=', $startDate);
         $this->db->group_end();
+
         $leaveRows = $this->db->get()->result_array();
+
         foreach ($leaveRows as $leave) {
             $lStart = new DateTime(max($leave['leave_from'], $startDate));
             $lEnd = new DateTime(min($leave['leave_to'], $endDate));
+
             while ($lStart <= $lEnd) {
                 $leaveByDate[$lStart->format('Y-m-d')] = $leave['leave_type_id'];
                 $lStart->modify('+1 day');
             }
         }
 
-        $now = new DateTime();
+        $today = new DateTime();
+        $today->setTime(0, 0, 0);
+
+        // ==========================
+        // Count Attendance
+        // ==========================
         for ($day = 1; $day <= $days_in_month; $day++) {
+
             $date = sprintf('%04d-%02d-%02d', $year, $month, $day);
 
+            // Holiday
             if (isset($holidaysByDate[$date])) {
-                $holidays_count += 1;
+                $holidays_count++;
                 continue;
             }
 
+            // Leave
             if (isset($leaveByDate[$date])) {
-                $leaves_count += 1;
+                $leaves_count++;
                 continue;
             }
 
+            // Attendance
             if (isset($attendanceByDate[$date])) {
-                $attType = (int) $attendanceByDate[$date]['staff_attendance_type_id'];
-                $inTime = isset($attendanceByDate[$date]['intime']) ? $attendanceByDate[$date]['intime'] : '';
-                $outTime = isset($attendanceByDate[$date]['outtime']) ? $attendanceByDate[$date]['outtime'] : '';
-                if ($attType === 1) {
-                    $presents++;
-                } elseif ($attType === 3) {
+
+                $attType = (int)$attendanceByDate[$date]['staff_attendance_type_id'];
+
+                if ($attType == 1 || $attType == 3) {
                     $presents++;
                 } else {
                     $absents++;
                 }
+
                 continue;
             }
 
+            // Weekly Off
+            $dayName = date('l', strtotime($date));
+
+            if (in_array($dayName, $weekOffDays)) {
+                $weekoff_count++;
+                continue;
+            }
+
+            // Absent (Past Dates Only)
             $dateObj = new DateTime($date);
-            if ($dateObj < $now) {
+            $dateObj->setTime(0, 0, 0);
+
+            if ($dateObj < $today) {
                 $absents++;
             }
         }
-        return array(
+
+        return [
             'presents' => $presents,
             'absents' => $absents,
             'holidays' => $holidays_count,
             'leaves' => $leaves_count,
-
-        );
+            'weekoffs' => $weekoff_count,
+        ];
     }
 }

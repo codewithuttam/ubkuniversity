@@ -48,15 +48,18 @@ if (!function_exists('sendWhatsappMessage')) {
         return ['success' => true, 'response' => $response, 'httpCode' => $httpCode];
     }
 }
-function createWhatappGroup($name, $chatId, $members)
+function createWhatappGroup(string $name, string $chatId, array $members, int $branchID)
 {
-
-    $url = "https://automessage.in/api/createWhatsappGroup";
+    $url = "https://whatsapi.ubkerp.com/api/whatsapp/groups";
     $ch = curl_init($url);
     $data = [
-        "name" => $name,
-        "chatId" => $chatId,
-        "member" => $members
+        [
+            "schoolCode" => $branchID,
+            "type" => 'student',
+            "subject" => $name,
+            "participants" => $members
+        ]
+
     ];
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
@@ -67,6 +70,6 @@ function createWhatappGroup($name, $chatId, $members)
         CURLOPT_SSL_VERIFYHOST => false, // <--- ignore SSL
     ]);
     $response = curl_exec($ch);
+    echo $response;exit;
     return json_decode($response, true);
 }
-
