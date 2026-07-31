@@ -76,8 +76,8 @@ class VoucherEntry extends MY_Controller
             $result = $this->VoucherEntryModel->listVouchers($filters, $page, $perPage);
 
             $this->response(200, 'Vouchers fetched successfully', $result);
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -95,8 +95,8 @@ class VoucherEntry extends MY_Controller
             }
 
             $this->response(200, 'Voucher fetched successfully', $voucher);
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -107,9 +107,10 @@ class VoucherEntry extends MY_Controller
 
         try {
             $branchID = $jwtData['branchID'];
+            $activeSessionId=$jwtData['active_session'];
             $userId = (int) ($jwtData['ID'] ?? $jwtData['id'] ?? $jwtData['staffID'] ?? 0);
-
             $payload['branch_id'] = (int) ($payload['branch_id'] ?? $branchID);
+            $payload['fiscal_year_id'] =(int) $activeSessionId;
 
             $id = $this->VoucherEntryModel->createVoucher(
                 $payload,
@@ -121,8 +122,8 @@ class VoucherEntry extends MY_Controller
             $this->response(200, 'Voucher created successfully', $data);
         } catch (InvalidArgumentException $e) {
             $this->response(400, $e->getMessage());
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -134,8 +135,9 @@ class VoucherEntry extends MY_Controller
         try {
             $branchId = $jwtData['branchID'];
             $userId = (int) ($jwtData['ID'] ?? $jwtData['id'] ?? $jwtData['staffID'] ?? 0);
-
             $payload['branch_id'] = (int) ($payload['branch_id'] ?? $branchId);
+            $activeSessionId=$jwtData['active_session'];
+            $payload['fiscal_year_id'] =(int) $activeSessionId;
 
             $ok = $this->VoucherEntryModel->updateVoucher(
                 $id,
@@ -151,8 +153,8 @@ class VoucherEntry extends MY_Controller
             $this->response(200, 'Voucher updated successfully', $data);
         } catch (InvalidArgumentException $e) {
             $this->response(400, $e->getMessage());
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -176,8 +178,8 @@ class VoucherEntry extends MY_Controller
             }
 
             $this->response(200, 'Voucher deleted successfully', []);
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -198,11 +200,10 @@ class VoucherEntry extends MY_Controller
             if ($voucherType === '') {
                 $this->response(400, REQUIRED_FIELD);
             }
-
             $voucherNo = $this->VoucherEntryModel->getNextVoucherNumber($voucherType, $branchID);
             $this->response(200, 'Next voucher number generated', ['voucher_no' => $voucherNo]);
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -212,14 +213,14 @@ class VoucherEntry extends MY_Controller
         $jwtData = $this->getJwtData();
 
         try {
-            $branchID = $jwtData['branchID'];
+             $jwtData['branchID'];
             $keyword = (string) $this->input->get('keyword');
             $limit = (int) ($this->input->get('limit') ?: 20);
 
-            $rows = $this->VoucherEntryModel->searchLedgers($keyword, $branchID, $limit);
+            $rows = $this->VoucherEntryModel->searchLedgers($keyword, $limit);
             $this->response(200, 'Ledgers fetched successfully', $rows);
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -232,13 +233,12 @@ class VoucherEntry extends MY_Controller
             $activeOnly = (string) $this->input->get('active_only');
             $rows = $this->VoucherEntryModel->getPaymentModes($activeOnly !== 'false');
             $this->response(200, 'Payment modes fetched successfully', $rows);
-        } catch (Throwable $throwable) {
-            $this->response(500, $throwable->getMessage());
+         } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
     private function getClientIpAddress(): string
     {
-        $ip = $this->input->ip_address();
-        return is_string($ip) ? $ip : '';
+       return $_SERVER['REMOTE_ADDR'];
     }
 }

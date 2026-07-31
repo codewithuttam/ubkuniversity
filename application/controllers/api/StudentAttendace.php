@@ -13,6 +13,7 @@ class StudentAttendace extends MY_Controller
         $this->load->model('StudentAppModel');
         $this->load->model('AttendaceModel');
         $this->load->model('CommonModel');
+        $this->load->model('BranchModel');
         $this->load->helper('notification_helper');
         $this->load->helper('Main_helper');
     }
@@ -95,15 +96,16 @@ class StudentAttendace extends MY_Controller
                 $staffID = $jwtData['ID'];
                 $remark = 'by teacher';
             }
-            if ( empty($params['attendenceData'])) {
-                $this->response(400,  REQUIRED_FIELD ,[]);
+            if (empty($params['attendenceData'])) {
+                $this->response(400,  REQUIRED_FIELD, []);
             }
             $attendance_date = $params['date'];
             $attendanceTimestamp = strtotime($attendance_date);
-
+            $branchName = $this->BranchModel->getBranchDetails($branchID);
+            $branchName = $branchName[0]['branch_name'];
 
             if (date('Y-m-d', $attendanceTimestamp) > date('Y-m-d')) {
-                $this->response(400,  'Future date attendance is not allowed',[]);
+                $this->response(400,  'Future date attendance is not allowed', []);
             }
             $activeSession = $jwtData['active_session'] ?? ($params['session_id'] ?? null);
             if (weekdaysoff($attendance_date, $branchID) || $this->AttendaceModel->holidayForErp($attendance_date, $activeSession, $branchID)) {
@@ -152,13 +154,15 @@ class StudentAttendace extends MY_Controller
                 if ($this->AttendaceModel->studentAttendenceStatusupdate($data, $branchID)) {
 
                     if ($attendance_id == '1') {
-                        $message_body = "Dear Parents, Your child  $student_name has attended today on $current_data_time ";
+                        $message_body = "Dear Parents, Your child  $student_name has attended today on $current_data_time Regards, $branchName";
                     } elseif ($attendance_id == '4') {
-                        $message_body = "Dear Parents, Your child $student_name has absent today on $current_data_time ";
+                        $message_body = "This is to inform you that your child, $student_name, was marked absent from school today, $attendance_date
+                                       If your child was absent due to illness or any other valid reason, kindly inform the school and submit the necessary leave application, if applicable.
+                                       Regards, $branchName";
                     }
                     $token = $student_session[0]['device_token'];
                     if ($token != '') {
-                        pushnotificationCommunicationNew($title, $message_body, $token, $path, $branchID);
+                        pushnotification($title, $message_body, $token, $path, $branchID);
                     }
                     $notification_data = array(
                         "student_id" => $student_session[0]['student_id'],

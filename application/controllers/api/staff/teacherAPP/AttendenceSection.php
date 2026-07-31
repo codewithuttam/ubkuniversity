@@ -15,6 +15,7 @@ class AttendenceSection extends MY_Controller
         parent::__construct();
         $this->objOfJwt = new CreatorJwt();
         $this->load->model('StaffModel');
+        $this->load->model('BranchModel');
         $this->load->model('CommonModel');
         $this->load->model('AcademyModel');
         $this->load->model('AttendaceModel');
@@ -254,6 +255,8 @@ class AttendenceSection extends MY_Controller
             $date = $params['attendanceDate'];
             $title = "Attendence Notification";
             $path = "notifiction";
+            $branchName = $this->BranchModel->getBranchDetails($branchID);
+            $branchName = $branchName[0]['branch_name'];
             $attendance_date = $date . ' ' . date('H:i:s');
             foreach ($attendanceData as $val) {
                 $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
@@ -261,7 +264,10 @@ class AttendenceSection extends MY_Controller
                 if ($val['attendence_type_id'] == '1') {
                     $message_body = "Dear Parents, Your child $student_name has attended today on $attendance_date ";
                 } elseif ($val['attendence_type_id'] == '4') {
-                    $message_body = "Dear Parents, Your child $student_name has absent today on $attendance_date ";
+                    $message_body = "This is to inform you that your child, $student_name, was marked absent from school today, $attendance_date
+                    If your child was absent due to illness or any other valid reason, kindly inform the school and submit the necessary leave application, if applicable.
+                    Regards, $branchName";
+                pushnotification($title, $message_body, $token, $path, $branchID);
                 }
                 $token = $student_session[0]['device_token'];
                 if ($token != null || !empty($token)) {

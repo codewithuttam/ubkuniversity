@@ -164,7 +164,7 @@ class VoucherEntryModel extends CI_Model
         return $this->generateVoucherNumber($voucherType, $branchId);
     }
 
-    public function searchLedgers(string $keyword, int $branchId, int $limit = 20): array
+    public function searchLedgers(string $keyword, int $limit = 20): array
     {
         $keyword = trim($keyword);
         if ($keyword === '') {
@@ -176,11 +176,9 @@ class VoucherEntryModel extends CI_Model
         $this->db->select('id, name');
         $this->db->from('account_ledgers');
         $this->db->where('status', 'active');
-        $this->db->where('branch_id', $branchId);
         $this->db->like('name', $keyword);
         $this->db->order_by('name', 'ASC');
         $this->db->limit($limit);
-
         return $this->db->get()->result_array();
     }
 
@@ -295,7 +293,7 @@ class VoucherEntryModel extends CI_Model
             throw new InvalidArgumentException('Debit and Credit totals do not match');
         }
 
-        $this->assertLedgersActive($normalizedEntries, $branchId);
+        $this->assertLedgersActive($normalizedEntries);
 
         return [
             'voucher_type' => $voucherType,
@@ -421,7 +419,7 @@ class VoucherEntryModel extends CI_Model
         }
     }
 
-    private function assertLedgersActive(array $entries, int $branchId): void
+    private function assertLedgersActive(array $entries): void
     {
         $ledgerIds = array_values(array_unique(array_map(
             static fn(array $entry): int => (int) $entry['ledger_id'],
@@ -434,7 +432,6 @@ class VoucherEntryModel extends CI_Model
 
         $this->db->select('id');
         $this->db->from('account_ledgers');
-        $this->db->where('branch_id', $branchId);
         $this->db->where('status', 'active');
         $this->db->where_in('id', $ledgerIds);
         $rows = $this->db->get()->result_array();

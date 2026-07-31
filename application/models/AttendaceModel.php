@@ -308,7 +308,7 @@ class AttendaceModel extends CI_Model
     public function studentsessiondetails($student_session_id, $branchID)
     {
         // $this->db->distinct();
-        $this->db->select("student_session.*,students.device_token,students.firstname,students.lastname,students.id as student_id,students.guardian_phone ");
+        $this->db->select("student_session.*,students.device_token,students.firstname,students.lastname,students.id as student_id,students.guardian_phone");
         $this->db->join('students', 'students.id = student_session.student_id');
         $this->db->where('student_session.id', $student_session_id);
         $this->db->where('student_session.fk_createdby', $branchID);
