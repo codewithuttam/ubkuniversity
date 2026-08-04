@@ -893,6 +893,10 @@ class GeneralSettings extends MY_Controller
 					'shift_start_to' => $params['shift_start_to'],
 					'shift_end_from' => $params['shift_end_from'],
 					'shift_end_to' => $params['shift_end_to'],
+					'late_from_time' => $params['late_from_time'] ?? null,
+					'late_to_time' => $params['late_to_time'] ?? null,
+					'half_day_from_time' => $params['half_day_from_time'] ?? null,
+					'early_leave_before_time' => $params['early_leave_before_time'] ?? null,
 					'fk_branchID' => $branchID,
 				);
 				// print_r($office_shifts);
@@ -938,6 +942,10 @@ class GeneralSettings extends MY_Controller
 					'shift_start_to' => $params['shift_start_to'],
 					'shift_end_from' => $params['shift_end_from'],
 					'shift_end_to' => $params['shift_end_to'],
+					'late_from_time' => $params['late_from_time'] ?? null,
+					'late_to_time' => $params['late_to_time'] ?? null,
+					'half_day_from_time' => $params['half_day_from_time'] ?? null,
+					'early_leave_before_time' => $params['early_leave_before_time'] ?? null,
 				);
 				if ($data = $this->CommonModel->data_update('office_shifts', $insert_array, array('office_shift_id' => $id))) {
 					http_response_code('200');

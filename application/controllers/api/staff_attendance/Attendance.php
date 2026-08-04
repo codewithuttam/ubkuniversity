@@ -1,0 +1,203 @@
+<?php
+defined('BASEPATH') || exit('No direct script access allowed');
+
+/**
+ * Attendance CRUD + biometric processing entrypoint.
+ * branch_id is always taken from the authenticated token, never trusted
+ * from the request body.
+ */
+class Attendance extends MY_Controller
+{
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->library('AttendanceService');
+        $this->load->model('StaffAttendanceModel');
+    }
+
+    public function list()
+    {
+        $this->validateRequest('GET');
+        $jwtData = $this->requireJwtData();
+        $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+
+        $page = max(1, (int) $this->input->get('page'));
+        $limit = max(1, (int) ($this->input->get('limit') ?: 25));
+        $offset = ($page - 1) * $limit;
+
+        $filters = [
+            'staff_id'        => $this->input->get('staff_id'),
+            'date'            => $this->input->get('date'),
+            'from_date'       => $this->input->get('from_date'),
+            'to_date'         => $this->input->get('to_date'),
+            'attendance_type' => $this->input->get('attendance_type'),
+            'shift_id'        => $this->input->get('shift_id')
+        ];
+
+        $result = $this->StaffAttendanceModel->getPaginated($branchID, $filters, $limit, $offset);
+
+        $this->response(200, 'Attendance fetched successfully.', [
+            'items'      => $result['items'],
+            'pagination' => $this->paginationMeta($result['total'], $page, $limit)
+        ], []);
+    }
+
+    public function byDate(string $date)
+    {
+        $this->validateRequest('GET');
+        $jwtData = $this->requireJwtData();
+        $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+
+        if (strtotime($date) === false) {
+            $this->response(422, 'Validation failed.', null, [['field' => 'date', 'message' => 'Invalid date format, expected YYYY-MM-DD.']]);
+
+            return;
+        }
+
+        $items = $this->StaffAttendanceModel->getByDate($branchID, $date);
+
+        $this->response(200, 'Attendance fetched successfully.', ['items' => $items], []);
+    }
+
+    public function byStaff(string $staffId)
+    {
+        $this->validateRequest('GET');
+        $jwtData = $this->requireJwtData();
+        $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
+        $staffId = (int) $staffId;
+
+        if ($staffID !== '' && (int) $staffID !== $staffId) {
+            $this->response(403, 'You may only view your own attendance.', null, [['field' => 'staff_id', 'message' => 'Ownership mismatch.']]);
+
+            return;
+        }
+
+        $fromDate = $this->input->get('from_date');
+        $toDate = $this->input->get('to_date');
+
+        $items = $this->StaffAttendanceModel->getByStaff($branchID, $staffId, $fromDate, $toDate);
+
+        $this->response(200, 'Attendance fetched successfully.', ['items' => $items], []);
+    }
+
+    public function process()
+    {
+        $params = $this->validateRequest('POST');
+        $jwtData = $this->requireJwtData();
+        $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+
+        if (empty($params['staff_id']) || empty($params['date'])) {
+            $this->response(422, 'Validation failed.', null, [
+                ['field' => 'staff_id', 'message' => 'staff_id is required.'],
+                ['field' => 'date', 'message' => 'date is required.']
+            ]);
+
+            return;
+        }
+
+        if (strtotime($params['date']) === false) {
+            $this->response(422, 'Validation failed.', null, [['field' => 'date', 'message' => 'Invalid date format, expected YYYY-MM-DD.']]);
+
+            return;
+        }
+
+        try {
+            $result = $this->attendanceservice->processAttendance((int) $params['staff_id'], $branchID, $params['date']);
+            $this->response(200, 'Attendance processed successfully.', $result, []);
+        } catch (InvalidArgumentException $exception) {
+            $this->response(422, 'Validation failed.', null, [['field' => 'staff_id', 'message' => $exception->getMessage()]]);
+        } catch (Throwable $throwable) {
+            $this->logApiError('Attendance::process', uniqid('att_', true), $throwable);
+            $this->response(500, 'Unable to process attendance.', null, [['field' => null, 'message' => 'Internal error.']]);
+        }
+    }
+
+    /**
+     * GET/PUT dispatched on REQUEST_METHOD - both act on the same URI
+     * (/attendance/{id}), and CI3 routes by URI pattern only, so one
+     * method must handle both verbs.
+     */
+    public function record(string $id)
+    {
+        $method = $this->input->server('REQUEST_METHOD');
+        $jwtData = $this->requireJwtData();
+        $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+
+        $existing = $this->StaffAttendanceModel->findById($branchID, (int) $id);
+
+        if (!$existing) {
+            $this->response(404, 'Attendance record not found.', null, [['field' => 'id', 'message' => 'Not found for this branch.']]);
+
+            return;
+        }
+
+        if ($method === 'GET') {
+            $this->response(200, 'Attendance fetched successfully.', $existing, []);
+
+            return;
+        }
+
+        if ($method === 'PUT') {
+            $params = $this->validateRequest('PUT');
+            $allowed = array_intersect_key($params, array_flip(['intime', 'outtime', 'remark']));
+
+            $this->StaffAttendanceModel->updateRecord((int) $id, $allowed);
+
+            try {
+                $result = $this->attendanceservice->processAttendance((int) $existing['staff_id'], $branchID, $existing['date']);
+                $this->response(200, 'Attendance updated successfully.', $result, []);
+            } catch (Throwable $throwable) {
+                $this->logApiError('Attendance::record', uniqid('att_', true), $throwable);
+                $this->response(500, 'Attendance updated but reprocessing failed.', null, [['field' => null, 'message' => 'Internal error.']]);
+            }
+
+            return;
+        }
+
+        $this->response(400, BAD_REQUEST, null, [['field' => null, 'message' => 'Unsupported method.']]);
+    }
+
+    public function rebuildSummary()
+    {
+        $params = $this->validateRequest('POST');
+        $jwtData = $this->requireJwtData();
+        $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+
+        $errors = [];
+        if (empty($params['staff_id'])) {
+            $errors[] = ['field' => 'staff_id', 'message' => 'staff_id is required.'];
+        }
+        if (empty($params['month']) || (int) $params['month'] < 1 || (int) $params['month'] > 12) {
+            $errors[] = ['field' => 'month', 'message' => 'month must be between 1 and 12.'];
+        }
+        if (empty($params['year'])) {
+            $errors[] = ['field' => 'year', 'message' => 'year is required.'];
+        }
+        if ($errors !== []) {
+            $this->response(422, 'Validation failed.', null, $errors);
+
+            return;
+        }
+
+        $this->attendanceservice->rebuildAttendanceSummary(
+            (int) $params['staff_id'],
+            $branchID,
+            (int) $params['month'],
+            (int) $params['year']
+        );
+
+        $this->attendanceservice->calculatePenalties(
+            (int) $params['staff_id'],
+            $branchID,
+            (int) $params['month'],
+            (int) $params['year']
+        );
+
+        $this->response(200, 'Attendance summary rebuilt successfully.', [
+            'staff_id' => (int) $params['staff_id'],
+            'month'    => (int) $params['month'],
+            'year'     => (int) $params['year']
+        ], []);
+    }
+}

@@ -21,13 +21,20 @@ class TestableTimetable extends Timetable
         return $this->responded;
     }
 
-    protected function response(int $code, string $message, array $data = []): void
+    protected function response(int $code, string $message, mixed $data = [], ?array $errors = null): void
     {
-        $payload = [
-            'Status' => $code === 200 ? 'Success' : 'Failed',
-            'data' => $data,
-            'msg' => $message,
-        ];
+        $payload = $errors === null
+            ? [
+                'Status' => $code === 200 ? 'Success' : 'Failed',
+                'data' => $data,
+                'msg' => $message,
+            ]
+            : [
+                'status' => $code >= 200 && $code < 300,
+                'message' => $message,
+                'data' => $data,
+                'errors' => $errors,
+            ];
 
         $this->responses[] = [
             'code' => $code,
