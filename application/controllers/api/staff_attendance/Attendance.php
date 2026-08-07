@@ -13,6 +13,7 @@ class Attendance extends MY_Controller
         parent::__construct();
         $this->load->library('AttendanceService');
         $this->load->model('StaffAttendanceModel');
+        $this->load->model('CommonModel');
     }
 
     public function list()
@@ -25,21 +26,71 @@ class Attendance extends MY_Controller
         $limit = max(1, (int) ($this->input->get('limit') ?: 25));
         $offset = ($page - 1) * $limit;
 
+        $date = $this->input->get('date');
+        $fromDate = $this->input->get('from_date');
+        $toDate = $this->input->get('to_date');
+
         $filters = [
             'staff_id'        => $this->input->get('staff_id'),
-            'date'            => $this->input->get('date'),
-            'from_date'       => $this->input->get('from_date'),
-            'to_date'         => $this->input->get('to_date'),
+            'date'            => $date,
+            'from_date'       => $fromDate,
+            'to_date'         => $toDate,
             'attendance_type' => $this->input->get('attendance_type'),
             'shift_id'        => $this->input->get('shift_id')
         ];
 
-        $result = $this->StaffAttendanceModel->getPaginated($branchID, $filters, $limit, $offset);
+        if (!empty($date) && empty($fromDate) && empty($toDate)) {
+            if (strtotime($date) === false) {
+                $this->response(422, 'Validation failed.', null, [['field' => 'date', 'message' => 'Invalid date format, expected YYYY-MM-DD.']]);
+
+                return;
+            }
+
+            $result = $this->getAllStaffAttendanceForDate($branchID, $date, $filters, $limit, $offset);
+        } else {
+            $result = $this->StaffAttendanceModel->getPaginated($branchID, $filters, $limit, $offset);
+        }
 
         $this->response(200, 'Attendance fetched successfully.', [
             'items'      => $result['items'],
             'pagination' => $this->paginationMeta($result['total'], $page, $limit)
         ], []);
+    }
+    public function attendenceType()
+    {
+        $this->validateRequest('GET');
+        $this->getJwtData();
+        $data = $this->CommonModel->commonDropdown('attendence_type', [], 'id  as value,type as label ');
+        echo json_encode($data);
+    }
+
+    /**
+     * Staff-anchored variant of list(): every active staff member appears
+     * for the date, even without a staff_attendance row. Missing rows are
+     * classified through AttendanceService::calculateAttendanceStatus() -
+     * the same logic process() uses - so leave/holiday/weekoff staff are
+     * reported correctly and only truly unaccounted staff default to Absent.
+     *
+     * @param array<string,mixed> $filters
+     * @return array{items: array<int,array<string,mixed>>, total: int}
+     */
+    private function getAllStaffAttendanceForDate(int $branchID, string $date, array $filters, int $limit, int $offset): array
+    {
+        $result = $this->StaffAttendanceModel->getPaginatedByStaffForDate($branchID, $date, $filters, $limit, $offset);
+
+        foreach ($result['items'] as &$item) {
+            if ($item['id'] !== null) {
+                continue;
+            }
+
+            $classification = $this->attendanceservice->calculateAttendanceStatus((int) $item['staff_id'], $branchID, $date);
+            $item['date'] = $date;
+            $item['staff_attendance_type_id'] = $classification['attendance_type_id'];
+            $item['attendance_type_label'] = $classification['status_label'];
+        }
+        unset($item);
+
+        return $result;
     }
 
     public function byDate(string $date)

@@ -47,16 +47,26 @@ class StaffLeaveBalanceModel extends CI_Model
      *
      * @return array{items: array<int,array<string,mixed>>, total: int}
      */
-    public function getBranchBalances(int $branchID, int $year, int $page, int $limit): array
-    {
+    public function getBranchBalances(
+        int $branchID,
+        int $year,
+        int $page,
+        int $limit
+    ): array {
+        $page = max(1, $page);
+        $limit = max(1, $limit);
+
+        // Total active staff
         $total = $this->db
             ->where('fk_branchID', $branchID)
             ->where('status', 'active')
             ->from('staff')
             ->count_all_results();
 
+        // Pagination offset
         $offset = ($page - 1) * $limit;
 
+        // Get active staff
         $staff = $this->db
             ->select('id, employee_id, name, surname')
             ->where('fk_branchID', $branchID)
@@ -68,25 +78,50 @@ class StaffLeaveBalanceModel extends CI_Model
 
         $staffIds = array_column($staff, 'id');
 
-        $balances = $staffIds === [] ? [] : $this->db
-            ->where('fk_branchID', $branchID)
-            ->where('leave_year', $year)
-            ->where_in('staff_id', $staffIds)
-            ->get('staff_leave_balance')
-            ->result_array();
+        // Get leave balances with leave type
+        $balances = [];
 
+        if ($staffIds !== []) {
+            $balances = $this->db
+                ->select('
+                staff_leave_balance.*,
+                leave_types.type AS leave_type
+            ')
+                ->from('staff_leave_balance')
+                ->join(
+                    'leave_types',
+                    'leave_types.id = staff_leave_balance.leave_type_id',
+                    'inner'
+                )
+                ->where('staff_leave_balance.fk_branchID', $branchID)
+                ->where('staff_leave_balance.leave_year', $year)
+                ->where_in('staff_leave_balance.staff_id', $staffIds)
+                ->get()
+                ->result_array();
+        }
+
+        // Group balances by staff ID
         $balancesByStaffId = [];
+
         foreach ($balances as $balance) {
             $balancesByStaffId[(int) $balance['staff_id']][] = $balance;
         }
 
-        $items = array_map(static function (array $row) use ($balancesByStaffId) {
-            $row['leave_balances'] = $balancesByStaffId[(int) $row['id']] ?? [];
+        // Attach balances to each staff member
+        $items = array_map(
+            static function (array $row) use ($balancesByStaffId): array {
+                $row['leave_balances'] =
+                    $balancesByStaffId[(int) $row['id']] ?? [];
 
-            return $row;
-        }, $staff);
+                return $row;
+            },
+            $staff
+        );
 
-        return ['items' => $items, 'total' => $total];
+        return [
+            'items' => $items,
+            'total' => $total,
+        ];
     }
 
     /**

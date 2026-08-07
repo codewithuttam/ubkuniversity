@@ -87,7 +87,7 @@ class LeaveBalances extends MY_Controller
             (float) ($params['opening_balance'] ?? 0)
         );
 
-        $this->response(200, 'Leave balance initialized successfully.', ['id' => $id], []);
+        $this->response(200, 'Leave balance initialized successfully.', $params);
     }
 
     public function adjust()
@@ -117,7 +117,7 @@ class LeaveBalances extends MY_Controller
             (float) $params['delta']
         );
 
-        $this->response(200, 'Leave balance adjusted successfully.', null, []);
+        $this->response(200, 'Leave balance adjusted successfully.', $params);
     }
 
     /**

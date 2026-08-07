@@ -74,7 +74,7 @@ via `page`/`limit` query params (default `page=1`, `limit=25`).
 
 ---
 
-## Attendance — `/api/staff_attendance/attendance`
+## Attendance — `/api/staff_attendance/attendance/`
 
 ### `GET /attendance`
 List attendance records for the branch.

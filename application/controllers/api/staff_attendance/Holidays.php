@@ -54,7 +54,7 @@ class Holidays extends MY_Controller
         }
 
         $errors = [];
-        foreach (['session', 'holiday_title', 'start_date', 'end_date'] as $field) {
+        foreach (['session_id', 'title', 'start_date', 'end_date'] as $field) {
             if (empty($params[$field])) {
                 $errors[] = ['field' => $field, 'message' => $field . ' is required.'];
             }
@@ -73,7 +73,7 @@ class Holidays extends MY_Controller
             }
         }
 
-        $this->response(200, 'Holiday created successfully.', ['id' => $id], []);
+        $this->response(200, 'Holiday created successfully.', $params);
     }
 
     public function holiday(string $id)
@@ -109,7 +109,7 @@ class Holidays extends MY_Controller
 
      
             }
-            $this->response(200, 'Holiday updated successfully.', ['id' => (int) $id], []);
+            $this->response(200, 'Holiday updated successfully.',  $params);
 
 
         }

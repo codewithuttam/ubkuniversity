@@ -55,7 +55,7 @@ class AttendancePenalties extends MY_Controller
         try {
             $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
             $id = $this->attendancepenaltyservice->createRule($branchID, $params);
-            $this->response(200, 'Attendance penalty rule created successfully.', ['id' => $id], []);
+            $this->response(200, 'Attendance penalty rule created successfully.',$params);
         } catch (InvalidArgumentException $exception) {
             $this->response(422, 'Validation failed.', null, [['field' => null, 'message' => $exception->getMessage()]]);
         }

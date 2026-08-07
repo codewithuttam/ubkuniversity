@@ -347,14 +347,13 @@ class CommonModel extends CI_Model
     {
         $this->db->select($select);
         $this->db->from($table);
-        $this->db->where($condition);
-        $query = $this->db->get();
-        $result = $query->num_rows();
-        if ($result > 0) {
-            return $query->result_array();
-        } else {
-            return false;
+        if(!empty($condition)){
+            $this->db->where($condition);
         }
+        $query = $this->db->get();
+
+        return $query->result_array();
+         
     }
     public function fetchfrontofficeAllDdata($table, $branchID)
     {

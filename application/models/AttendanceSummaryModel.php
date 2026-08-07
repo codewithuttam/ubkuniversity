@@ -19,13 +19,29 @@ class AttendanceSummaryModel extends CI_Model
      */
     public function getByStaffMonth(int $branchID, int $staffID, int $month, int $year): ?array
     {
-        $this->db->where('fk_branchID', $branchID);
+        $this->db->select("
+        attendance_summary.*, staff.employee_id,
+        CONCAT(staff.name, ' ', staff.surname) AS staff_name,
+        staff.designation as staff_designation_id,
+        staff_designation.designation,
+        staff.employee_id
+       ");
+        $this->db->from('attendance_summary');
+        $this->db->join(
+            'staff',
+            'staff.id = attendance_summary.staff_id',
+            'inner'
+        );
+        $this->db->join(
+            'staff_designation',
+            'staff_designation.id = staff.designation',
+            'inner'
+        );
         $this->db->where('staff_id', $staffID);
-        $this->db->where('attendance_month', $month);
-        $this->db->where('attendance_year', $year);
-
-        $row = $this->db->get('attendance_summary')->row_array();
-
+        $this->db->where('attendance_summary.fk_branchID', $branchID);
+        $this->db->where('attendance_summary.attendance_month', $month);
+        $this->db->where('attendance_summary.attendance_year', $year);
+        $row = $this->db->get()->row_array();
         return $row !== [] ? $row : null;
     }
 
@@ -34,11 +50,33 @@ class AttendanceSummaryModel extends CI_Model
      */
     public function getByBranchMonth(int $branchID, int $month, int $year): array
     {
-        $this->db->where('fk_branchID', $branchID);
-        $this->db->where('attendance_month', $month);
-        $this->db->where('attendance_year', $year);
+        $this->db->select("
+        attendance_summary.*, staff.employee_id,
+        CONCAT(staff.name, ' ', staff.surname) AS staff_name,
+        staff.designation as staff_designation_id,
+        staff_designation.designation,
+        staff.employee_id
+       ");
 
-        return $this->db->get('attendance_summary')->result_array();
+        $this->db->from('attendance_summary');
+
+        $this->db->join(
+            'staff',
+            'staff.id = attendance_summary.staff_id',
+            'inner'
+        );
+
+        $this->db->join(
+            'staff_designation',
+            'staff_designation.id = staff.designation',
+            'inner'
+        );
+
+        $this->db->where('attendance_summary.fk_branchID', $branchID);
+        $this->db->where('attendance_summary.attendance_month', $month);
+        $this->db->where('attendance_summary.attendance_year', $year);
+
+        return $this->db->get()->result_array();
     }
 
     /**

@@ -80,7 +80,7 @@ class LeaveTypes extends MY_Controller
             $this->LeaveTypeRuleModel->upsert($branchID, $leaveTypeId, $this->allowedRuleFields($params['rule']));
         }
 
-        $this->response(200, 'Leave type created successfully.', ['id' => $leaveTypeId], []);
+        $this->response(200, 'Leave type created successfully.',$params);
     }
 
     /**

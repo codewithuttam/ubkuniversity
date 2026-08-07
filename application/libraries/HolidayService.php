@@ -58,6 +58,7 @@ class HolidayService
             ->get('holidays')
             ->row_array();
 
+
         return $row !== [] && $row !== null ? $row : null;
     }
 
@@ -68,8 +69,8 @@ class HolidayService
     public function createHoliday(int $branchId, array $data): int
     {
         $this->db()->insert('holidays', [
-            'session'             => (int) $data['session'],
-            'holiday_title'       => (string) $data['holiday_title'],
+            'session'             => (int) $data['session_id'],
+            'holiday_title'       => (string) $data['title'],
             'holiday_description' => (string) ($data['holiday_description'] ?? ''),
             'start_date'          => $data['start_date'],
             'end_date'            => $data['end_date'],
@@ -85,7 +86,7 @@ class HolidayService
     public function updateHoliday(int $id, int $branchId, array $data): bool
     {
         $allowed = array_intersect_key($data, array_flip([
-            'session', 'holiday_title', 'holiday_description', 'start_date', 'end_date'
+            'session_id', 'title', 'holiday_description', 'start_date', 'end_date'
         ]));
 
         if ($allowed === []) {
