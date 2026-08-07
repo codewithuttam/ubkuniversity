@@ -1,6 +1,7 @@
 application/config/*
 .scannerwork/*
 uploads/*
+HDFC_pay/*
 reports/*
 coverage-html/*
 
