@@ -54,7 +54,6 @@ class Menu extends MY_Controller
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $id = $jwtData['ID'];
-                if ($jwtData['role'] == 'admin') {
                     $role = array(
                         'name' => $this->input->post('name'),
                         'is_system' => 0,
@@ -70,10 +69,7 @@ class Menu extends MY_Controller
                         http_response_code(400);
                         $arr = array('Status' => "failed", 'data' => [], 'msg' => 'This role is already exist');
                     }
-                } else {
-                    http_response_code(401);
-                    $arr = array('Status' => "failed", 'msg' => TRY_TO_UNAUTHORIZED_ACCESS);
-                }
+                
                 echo json_encode($arr);
                 return;
             } catch (Exception $e) {

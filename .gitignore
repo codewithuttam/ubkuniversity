@@ -4,7 +4,8 @@ uploads/*
 HDFC_pay/*
 reports/*
 coverage-html/*
-
-
+docs/*
+database/*
+tests/*
 
 

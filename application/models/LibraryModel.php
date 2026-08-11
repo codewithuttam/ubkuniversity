@@ -50,6 +50,7 @@ class LibraryModel extends CI_Model
 
     public function studentlistforlibrary($branchID, $keyword)
     {
+        $this->db->distinct();
         $this->db->select('students.admission_no, CONCAT(students.firstname, " ", students.lastname) as value,students.id as student_id,libarary_members.library_card_no,libarary_members.member_id,libarary_members.member_type,students.mobileno');
         $this->db->where('created_by', $branchID);
 
@@ -61,7 +62,7 @@ class LibraryModel extends CI_Model
             $this->db->group_end();
         }
         $this->db->from('libarary_members');
-        $this->db->join('students', 'students.id = libarary_members.member_id', 'left');
+        $this->db->join('students', 'students.id = libarary_members.member_id');
         $this->db->where('students.Profile_status', 'Completed');
         $query = $this->db->get();
         $result = $query->num_rows();

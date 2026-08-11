@@ -157,8 +157,8 @@ class LeaveRequests extends MY_Controller
 
         try {
             $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-            $result = $this->leaveservice->approveLeaveRequest((int) $id, $branchID, $params['admin_remark'] ?? null);
-            $this->response(200, 'Leave request approved successfully.', $result, []);
+            $this->leaveservice->approveLeaveRequest((int) $id, $branchID, $params['admin_remark'] ?? null);
+            $this->response(200, 'Leave request approved successfully.', $params);
         } catch (InvalidArgumentException $exception) {
             $this->response(404, 'Leave request not found.', null, [['field' => 'id', 'message' => $exception->getMessage()]]);
         } catch (RuntimeException $exception) {
@@ -180,8 +180,8 @@ class LeaveRequests extends MY_Controller
 
         try {
             $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-            $result = $this->leaveservice->rejectLeaveRequest((int) $id, $branchID, $params['admin_remark'] ?? null);
-            $this->response(200, 'Leave request rejected successfully.', $result, []);
+            $this->leaveservice->rejectLeaveRequest((int) $id, $branchID, $params['admin_remark'] ?? null);
+            $this->response(200, 'Leave request rejected successfully.',$params);
         } catch (InvalidArgumentException $exception) {
             $this->response(404, 'Leave request not found.', null, [['field' => 'id', 'message' => $exception->getMessage()]]);
         } catch (RuntimeException $exception) {
@@ -212,7 +212,7 @@ class LeaveRequests extends MY_Controller
 
         try {
             $result = $this->leaveservice->cancelLeaveRequest((int) $id, $branchID);
-            $this->response(200, 'Leave request cancelled successfully.', $result, []);
+            $this->response(200, 'Leave request cancelled successfully.', $result);
         } catch (InvalidArgumentException $exception) {
             $this->response(404, 'Leave request not found.', null, [['field' => 'id', 'message' => $exception->getMessage()]]);
         } catch (RuntimeException $exception) {

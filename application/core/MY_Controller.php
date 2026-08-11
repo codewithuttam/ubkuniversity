@@ -131,7 +131,7 @@ class MY_Controller extends CI_Controller
                 'msg'    => $message
             ]
             : [
-                'status'  => $code === 200 ? 'Success' : 'Failed',
+                'Status'  => $code === 200 ? 'Success' : 'Failed',
                 'message' => $message,
                 'data'    => $data,
                 'errors'  => $errors

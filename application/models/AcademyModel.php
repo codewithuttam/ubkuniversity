@@ -546,41 +546,54 @@ class AcademyModel extends CI_Model
 
     public function updateclassSectionSdk($params, $branchID)
     {
-        $id = $params['id'];
-        $classsData = array(
-            'id' => $id,
-            'fk_branchID' => $branchID,
-            'class' => $params['class_name'],
-            'is_active' => 'yes'
-        );
-        $this->db->select('id');
-        $this->db->from('class_sections');
-        $this->db->where('class_id', $id);
-        $query = $this->db->get();
-        $result = $query->num_rows();
-        if ($result > 0) {
-            $this->db->where('class_id', $id);
-            $this->db->delete('class_sections');
-            foreach ($params['section_ids'] as $val) {
+        $id = $params['id'] ?? null;
+        $className = $params['class_name'] ?? null;
+        $sectionIds = $params['section_ids'] ?? null;
 
-                $this->db->insert('class_sections', array(
-                    'class_id' => $id,
-                    'section_id' => $val,
-                    'is_active' => 'yes'
-                ));
-            }
-            return true;
-        } else {
-            $this->db->insert('classes', $classsData);
-            foreach ($params['section_ids'] as $val) {
-                $this->db->insert('class_sections', array(
-                    'class_id' => $id,
-                    'section_id' => $val,
-                    'is_active' => 'yes'
-                ));
-            }
-            return true;
+        if (empty($id) || empty($className) || empty($sectionIds) || !is_array($sectionIds)) {
+            return false;
         }
+
+        $this->db->trans_start();
+
+        $this->db->select('id');
+        $this->db->from('classes');
+        $this->db->where('id', $id);
+        $this->db->where('fk_branchID', $branchID);
+        $classExists = $this->db->get()->num_rows() > 0;
+
+        if ($classExists) {
+            $this->db->where('id', $id);
+            $this->db->where('fk_branchID', $branchID);
+            $this->db->update('classes', array(
+                'class' => $className,
+                'is_active' => 'yes'
+            ));
+        } else {
+            $this->db->insert('classes', array(
+                'id' => $id,
+                'fk_branchID' => $branchID,
+                'class' => $className,
+                'is_active' => 'yes'
+            ));
+        }
+
+        $this->db->where('class_id', $id);
+        $this->db->delete('class_sections');
+
+        $sectionRows = array();
+        foreach ($sectionIds as $sectionId) {
+            $sectionRows[] = array(
+                'class_id' => $id,
+                'section_id' => $sectionId,
+                'is_active' => 'yes'
+            );
+        }
+        $this->db->insert_batch('class_sections', $sectionRows);
+
+        $this->db->trans_complete();
+
+        return $this->db->trans_status();
     }
 
     public function fetchholidayList($branchID, $session)

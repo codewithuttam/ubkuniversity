@@ -324,6 +324,38 @@ class BranchModel extends CI_Model
             return false;
         }
     }
+    public function changeBranchPassword(int $branchID, array $newPasswordArray, string $oldPassword)
+    {
+        $this->masterdb->trans_start();
+
+        $this->masterdb->select('password');
+        $this->masterdb->from('schools');
+        $this->masterdb->where('id', $branchID);
+        $query = $this->masterdb->get();
+
+        if ($query->num_rows() !== 1) {
+            $this->masterdb->trans_rollback();
+            return false;
+        }
+
+        $hashPassword = $query->row()->password;
+        if (!password_verify($oldPassword, $hashPassword)) {
+            $this->masterdb->trans_rollback();
+            return false;
+        }
+
+        $this->masterdb->where('id', $branchID);
+        if($this->masterdb->update('schools', $newPasswordArray))
+        {
+            $this->db->update('branch', $newPasswordArray);
+        }
+
+        $this->masterdb->trans_complete();
+
+
+        return $this->masterdb->trans_status();
+    }
+
     public function getroletabelforBranch($BranchID)
     {
         $this->db->select('fk_admin_id');
@@ -336,7 +368,6 @@ class BranchModel extends CI_Model
             $adminID = $row->fk_admin_id;
             $this->db->select('roles.id as value, roles.name as label');
             $this->db->where('roles.is_active', 1);
-            $this->db->where('roles.is_system', 1);
             $this->db->or_where('roles.fk_admin_id', $adminID);
             $this->db->from('roles');
             $query = $this->db->get();
@@ -367,4 +398,5 @@ class BranchModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
+    
 }

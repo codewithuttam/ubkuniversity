@@ -21,6 +21,8 @@ class Library extends MY_Controller
         $this->load->model('FeesCollectionModel');
         $this->load->model('Account_model');
         $this->load->library('AccountingService');
+        $this->load->library('LibraryFineService');
+        $this->load->library('LibraryRenewalService');
         $this->load->helper('main_helper');
         $this->load->model('NotificationModel');
         $this->load->model('BranchModel');
@@ -619,197 +621,210 @@ class Library extends MY_Controller
     {
         $post_data = $this->validateRequest('POST');
         $params = (array) ($post_data['arg'] ?? []);
-        $books = json_decode((string) ($params['books'] ?? '[]'), true);
+        if (empty($params)) {
+            return;
+        }
+
+        $books = json_decode((string) ($params['books'] ?? ''), true);
         if (!is_array($books)) {
             $books = [];
         }
-        $total_books = count($books);
-        if (!empty($params)) {
-            try {
-                $jwtData = $this->getJwtData();
-                if ($jwtData['role'] == 'school') {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    $role_type = 'Branch_manager';
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                    $role_type = 'Employee';
-                }
-                $active_session = $jwtData['active_session'];
-                $studentID = $params['member_id'];
-                $fees_recipt_id = '';
-                if ($params['fine']) {
-                    $payment_reciept = array(
-                        'receipt_no' => receiptNumber($branchID),
-                        'Fees_info' => 'Libary Book late Fine',
-                        'fees_discount' => 0,
-                        'receipt_amount' => $params['amount'],
-                        'receipt_date' => date('Y-m-d'),
-                        'recived_by' => $staffID,
-                        'role_type' => $role_type,
-                        'fk_student_id' => $studentID,
-                        'academy_session_id' => $active_session,
-                        'fk_branchID' => $branchID,
-                        'receipt_type' => 'book_late_fine',
-                        'payment_status' => 'paid',
-                    );
-                    if ($fees_recipt_id = $this->FeesCollectionModel->add_receipt_transction($payment_reciept)) {
-                        $this->createLibraryLateFineAccountingVoucher(
-                            (int) $branchID,
-                            (int) $staffID,
-                            (string) $payment_reciept['receipt_date'],
-                            (array) $params,
-                            (array) $payment_reciept,
-                            (int) $fees_recipt_id
-                        );
 
-                        http_response_code('200');
-                    } else {
-                        http_response_code('400');
-                        $this->response(400, 'Failed');
-                    }
-                }
-                foreach ($books as $value) {
-                    $bookID = $value['id'];
-                    $book_issueID = $value['book_issues_id'];
-                    if ($params['fine'] && $value['totalfine'] > 0 && $fees_recipt_id != '') {
-                        $libary_fine = array(
-                            'fine_amount' => $value['totalfine'],
-                            'fk_receipt_id' => $fees_recipt_id,
-                            'fk_bookIssed_id' => $book_issueID,
-                            'fk_branch_id' => $branchID
-                        );
-                        $this->CommonModel->data_insert('libary_fine', $libary_fine);
-                    }
-                    $data = array(
-                        'is_returned' => '1',
-                        'is_active'  => 'no',
-                        'retured_by_user' => date('Y-m-d')
-                    );
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $roleType = $jwtData['role'] == 'school' ? 'Branch_manager' : 'Employee';
+            $activeSession = $jwtData['active_session'];
+            $studentID = $params['member_id'];
 
-                    if ($this->LibraryModel->bookreturn($data, $branchID, $book_issueID)) {
-                        if ($bookdata = $this->CommonModel->showalldata('books', $value['id'], $branchID)) {
-                            $availableBooks = $bookdata[0]['available_qty'];
-                            $currentQyt = $availableBooks + 1;
-                            $bookData = array(
-                                'available_qty' => $currentQyt,
-                            );
-                            if ($this->CommonModel->data_update('books', $bookData, array('id' => $bookID))) {
-                                $branchName = $this->BranchModel->getBranchDetails($branchID);
-                                $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $studentID);
-                                if (!empty($student_token) && count($student_token) > 0) {
-                                    $title = "Book Returned";
-                                    $studentName = $student_token[0]['full_name'];
-                                    $returnDate = date('Y-m-d');
-                                    $message = "Dear Parents,\n\n";
-                                    $message .= "This is to inform you that your student, $studentName, has returned $total_books books to the library on $returnDate. ";
-                                    if ($params['fine']) {
-                                        $fineAmount = $params['amount'];
-                                        $receiptNumber = $payment_reciept['receipt_no'];
-                                        $message .= "Additionally, a fine of $fineAmount has been imposed for late return. ";
-                                        $message .= "The receipt number for the fine payment is $receiptNumber.\n\n";
-                                    }
+            $result = $this->libraryfineservice->processBookReturn([
+                'member_id' => $studentID,
+                'branch_id' => $branchID,
+                'staff_id' => $staffID,
+                'session_id' => $activeSession,
+                'role_type' => $roleType,
+                'collection_type' => $this->resolveCollectionType($params),
+                'payment_type' => $params['payment_type'] ?? 'Cash',
+                'amount' => (float) ($params['amount'] ?? 0),
+                'books' => $books,
+            ]);
 
-                                    $message .= "Thank you.\n\nSincerely,\n";
-                                    $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
-                                    pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
-                                }
-                                $this->response(200,  "Book returned Successfully", []);
-                            }
-                        } else {
-
-                            $this->response(400,  PLEASE_TRY_AGAIN, []);
-                        }
-                    }
-                }
-            } catch (Exception $e) {
-                $this->response(401, $e->getMessage());
+            if (!$result['success']) {
+                $this->response(400, $result['message'], []);
+                return;
             }
+
+            $this->sendBookReturnNotification($branchID, $studentID, count($books), $result['data']);
+
+            $this->response(200, $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
         }
     }
 
-    private function createLibraryLateFineAccountingVoucher(
-        int $branchId,
-        int $staffId,
-        string $receiptDate,
-        array $params,
-        array $paymentReceipt,
-        int $receiptId
-    ): ?int {
-        $voucherId = null;
-
-        try {
-            $paymentType = isset($params['payment_type']) ? trim((string) $params['payment_type']) : 'Cash';
-            if ($paymentType === '') {
-                $paymentType = 'Cash';
-            }
-            $paymentModeId = $this->Account_model->get_payment_mode_id_by_name($paymentType);
-            $cashLedger = $this->Account_model->get_ledger_by_name('Main Cash Account', 'asset');
-            if (!$cashLedger) {
-                $cashLedger = $this->Account_model->get_ledger_by_name('Cash Account', 'asset');
-            }
-
-            $bankLedger = $this->Account_model->get_ledger_by_name('Main Bank Account', 'asset');
-            if (!$bankLedger) {
-                $bankLedger = $this->Account_model->get_ledger_by_name('State Bank of India', 'asset');
-            }
-
-            $fineLedger = $this->Account_model->get_ledger_by_name('Fine Collection', 'income');
-
-            $cashLedgerId = $cashLedger ? (int) $cashLedger['id'] : 1;
-            $bankLedgerId = $bankLedger ? (int) $bankLedger['id'] : 2;
-            $fineLedgerId = $fineLedger ? (int) $fineLedger['id'] : 12;
-
-            $isCash = strtolower($paymentType) === 'cash';
-            $paymentLedgerId = $isCash ? $cashLedgerId : $bankLedgerId;
-
-            $amount = isset($params['amount']) ? (float) $params['amount'] : 0.0;
-            $amount = round(max(0.0, $amount), 2);
-            if ($amount <= 0) {
-                return null;
-            }
-
-            $receiptNo = (string) ($paymentReceipt['receipt_no'] ?? '');
-            $studentId = isset($params['member_id']) ? (int) $params['member_id'] : 0;
-
-            $narration = 'Library late fine';
-            if ($receiptNo !== '') {
-                $narration .= ': ' . $receiptNo;
-            }
-            if ($studentId > 0) {
-                $narration .= ' - Student ID: ' . $studentId;
-            }
-
-            $voucherId = $this->accountingservice->createVoucher([
-                'voucher_type' => 'Receipt',
-                'date' => $receiptDate,
-                'branch_id' => $branchId,
-                'created_by' => $staffId,
-                'reference_module' => 'library_fine',
-                'reference_id' => $receiptId,
-                'narration' => $narration,
-                'payment_mode_id' => $paymentModeId,
-                'entries' => [
-                    [
-                        'ledger_id' => $paymentLedgerId,
-                        'amount' => $amount,
-                        'entry_type' => 'Dr',
-                        'line_narration' => 'Fine received'
-                    ],
-                    [
-                        'ledger_id' => $fineLedgerId,
-                        'amount' => $amount,
-                        'entry_type' => 'Cr',
-                        'line_narration' => 'Library fine income'
-                    ]
-                ]
-            ]);
-        } catch (Exception $e) {
-            log_message('error', 'Accounting Service Error (Library Fine): ' . $e->getMessage());
+    /**
+     * Settle (fully or partially) a previously deferred library fine.
+     */
+    public function payLibraryFine()
+    {
+        $post_data = $this->validateRequest('POST');
+        $params = (array) ($post_data['arg'] ?? []);
+        if (empty($params)) {
+            return;
         }
 
-        return $voucherId;
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $roleType = $jwtData['role'] == 'school' ? 'Branch_manager' : 'Employee';
+            $activeSession = $jwtData['active_session'];
+
+            $result = $this->libraryfineservice->payFine([
+                'fine_id' => (int) ($params['fine_id'] ?? 0),
+                'member_id' => (int) ($params['member_id'] ?? 0),
+                'branch_id' => $branchID,
+                'staff_id' => $staffID,
+                'session_id' => $activeSession,
+                'role_type' => $roleType,
+                'payment_type' => $params['payment_type'] ?? 'Cash',
+                'amount' => (float) ($params['amount'] ?? 0),
+            ]);
+
+            if (!$result['success']) {
+                $this->response(400, $result['message'], []);
+                return;
+            }
+
+            $this->response(200, $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    /**
+     * Read-only renewal eligibility check for a single book issue.
+     */
+    public function getRenewalInfo()
+    {
+        $post_data = $this->validateRequest('POST');
+        $params = (array) ($post_data['arg'] ?? []);
+        if (empty($params)) {
+            return;
+        }
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $bookIssueId = (int) ($params['book_issues_id']);
+            $memberId = (int) ($params['member_id']);
+            $result = $this->libraryrenewalservice->getRenewalInfo($bookIssueId, $memberId, $branchID);
+
+            if (!$result['success']) {
+                $this->response(400, $result['message'], []);
+                return;
+            }
+
+            $this->response(200, $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    /**
+     * Renew a single book issue's due date.
+     */
+    public function renewBook()
+    {
+        $post_data = $this->validateRequest('POST');
+        $params = (array) ($post_data['arg'] ?? []);
+        if (empty($params)) {
+            return;
+        }
+
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
+            $bookIssueId = (int) ($params['book_issues_id'] ?? 0);
+            $memberId = (int) ($params['member_id'] ?? 0);
+            $renewDate = $params['new_date'] ?? '';
+            $result = $this->libraryrenewalservice->renewBook($bookIssueId, $memberId, $branchID, $staffID, $renewDate);
+
+            if (!$result['success']) {
+                $this->response(400, $result['message'], []);
+                return;
+            }
+
+            $this->sendRenewalNotification($branchID, $memberId, $result['data']);
+
+            $this->response(200, $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    private function sendRenewalNotification(int $branchID, int $memberId, array $resultData): void
+    {
+        $branchName = $this->BranchModel->getBranchDetails($branchID);
+        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $memberId);
+        if (empty($student_token)) {
+            return;
+        }
+
+        $title = "Library Book Renewed";
+        $studentName = $student_token[0]['full_name'];
+        $newDueDate = $resultData['new_due_date'];
+        $message = "Dear Parents,\n\n";
+        $message .= "This is to inform you that your student, $studentName, has renewed a library book. ";
+        $message .= "The new due date is $newDueDate.\n\n";
+        $message .= "Thank you.\n\nSincerely,\n";
+        $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
+        pushnotification($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+    }
+
+    /**
+     * Map the request's fine selection onto a LibraryFineService collection
+     * type. Prefers the explicit `collection_type`; falls back to the
+     * legacy `fine` boolean so existing clients keep working unchanged.
+     */
+    private function resolveCollectionType(array $params): string
+    {
+        if (!empty($params['collection_type'])) {
+            return strtoupper((string) $params['collection_type']);
+        }
+
+        return !empty($params['fine'])
+            ? LibraryFineService::COLLECTION_FINE_PAID
+            : LibraryFineService::COLLECTION_NO_FINE;
+    }
+
+    private function sendBookReturnNotification(int $branchID, int $studentID, int $totalBooks, array $resultData): void
+    {
+        $branchName = $this->BranchModel->getBranchDetails($branchID);
+        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $studentID);
+        if (empty($student_token) || count($student_token) === 0) {
+            return;
+        }
+
+        $title = "Book Returned";
+        $studentName = $student_token[0]['full_name'];
+        $returnDate = date('Y-m-d');
+        $message = "Dear Parents,\n\n";
+        $message .= "This is to inform you that your student, $studentName, has returned $totalBooks books to the library on $returnDate. ";
+        if ($resultData['collection_type'] === LibraryFineService::COLLECTION_FINE_PAID) {
+            $fineAmount = $resultData['paid_amount'];
+            $receiptNumber = $resultData['receipt_no'];
+            $message .= "Additionally, a fine of $fineAmount has been imposed for late return. ";
+            $message .= "The receipt number for the fine payment is $receiptNumber.\n\n";
+        } elseif ($resultData['collection_type'] === LibraryFineService::COLLECTION_FINE_PAY_LATER) {
+            $dueAmount = $resultData['due_amount'];
+            $message .= "Additionally, a fine of $dueAmount has been imposed for late return and is due to be paid. ";
+        }
+
+        $message .= "Thank you.\n\nSincerely,\n";
+        $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
+        pushnotification($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
     }
 
     public function searchStudentandBook()
@@ -870,11 +885,12 @@ class Library extends MY_Controller
                     }
                 }
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
 
-        echo json_encode($arr);
+        
     }
 
     public function notissuedBooklistbyID()
