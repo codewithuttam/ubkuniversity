@@ -1890,4 +1890,40 @@ class AttendaceModel extends CI_Model
             'weekoffs' => $weekoff_count,
         ];
     }
+
+    /**
+     * Lightweight holiday-day count for one branch/session/month, without the
+     * full attendance/leave recomputation getAttendenceReporforPayroll() does.
+     * Used by payroll, which now sources presents/absents/leaves/penalties
+     * from the cached attendance_summary table instead.
+     */
+    public function getHolidayDaysCountForMonth($branchID, $sessionID, $month, $year)
+    {
+        $month = (int) $month;
+        $year = (int) $year;
+
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate = date('Y-m-t', strtotime($startDate));
+
+        $this->db->select('start_date,end_date');
+        $this->db->from('holidays');
+        $this->db->where('created_by', $branchID);
+        $this->db->where('session', $sessionID);
+        $this->db->where('start_date <=', $endDate);
+        $this->db->where('end_date >=', $startDate);
+        $holidayRows = $this->db->get()->result_array();
+
+        $holidayDates = [];
+        foreach ($holidayRows as $holiday) {
+            $hStart = new DateTime(max($holiday['start_date'], $startDate));
+            $hEnd = new DateTime(min($holiday['end_date'], $endDate));
+
+            while ($hStart <= $hEnd) {
+                $holidayDates[$hStart->format('Y-m-d')] = true;
+                $hStart->modify('+1 day');
+            }
+        }
+
+        return count($holidayDates);
+    }
 }

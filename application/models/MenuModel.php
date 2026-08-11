@@ -58,8 +58,6 @@ class MenuModel extends CI_Model
     public function getroleforAdmin()
     {
         $this->db->select('roles.id as value, roles.name as label');
-        $this->db->where('roles.is_active', 1);
-        $this->db->where('roles.is_system', 1);
         $this->db->from('roles');
         $query = $this->db->get();
         return $query->result_array();

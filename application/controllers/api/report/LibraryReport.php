@@ -45,12 +45,62 @@ class LibraryReport extends MY_Controller
 
             if ($libary_reports) {
                 foreach ($libary_reports as $key => $libary_reports_data) {
-                    $isreturn = $libary_reports_data['is_returned'];
-                    $date_now  = date('Y-m-d');
+
+                    $isreturn = (int) $libary_reports_data['is_returned'];
+                    $date_now = date('Y-m-d');
                     $return_date = $libary_reports_data['return_date'];
-                    if ($isreturn == 0 && $date_now > $return_date) {
-                        if ($fineAmount = $fees_helper->calculateLibaryFine($libary_reports_data['perday_fine'], $return_date)) {
+
+                    // Default values
+                    $libary_reports[$key]['fine_payment_status'] = 'no_fine';
+                    $libary_reports[$key]['fine_due'] = 0;
+
+                    /*
+     * CASE 1:
+     * Book is NOT returned and overdue
+     */
+                    if ($isreturn === 0 && $date_now > $return_date) {
+
+                        $fineAmount = $fees_helper->calculateLibaryFine(
+                            $libary_reports_data['perday_fine'],
+                            $return_date
+                        );
+
+                        if ($fineAmount > 0) {
+
                             $libary_reports[$key]['late_fine'] = $fineAmount;
+                            $libary_reports[$key]['fine_payment_status'] = 'unpaid';
+                            $libary_reports[$key]['fine_due'] = $fineAmount;
+                        }
+                    }
+
+                    /*
+                    * CASE 2:
+                    * Book is already returned
+                    */
+                    if ($isreturn === 1) {
+
+                        $lateFine = (float) ($libary_reports_data['late_fine'] ?? 0);
+                        $receiptId = $libary_reports_data['fine_receipt_id'] ?? null;
+
+                        // Fine exists
+                        if ($lateFine > 0) {
+
+                            // Fine has been paid
+                            if (!empty($receiptId)) {
+
+                                $libary_reports[$key]['fine_payment_status'] = 'paid';
+                                $libary_reports[$key]['fine_due'] = 0;
+                            } else {
+
+                                // Fine exists but not paid
+                                $libary_reports[$key]['fine_payment_status'] = 'unpaid';
+                                $libary_reports[$key]['fine_due'] = $lateFine;
+                            }
+                        } else {
+
+                            // No fine
+                            $libary_reports[$key]['fine_payment_status'] = 'no_fine';
+                            $libary_reports[$key]['fine_due'] = 0;
                         }
                     }
                 }

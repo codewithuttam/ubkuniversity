@@ -36,3 +36,50 @@ $route['api/accounting/vouchers/(:num)'] = 'api/accounts/VoucherEntry/voucher/$1
 $route['api/accounting/ledgers/search'] = 'api/accounts/VoucherEntry/ledgerSearch';
 $route['api/accounting/payment-modes'] = 'api/accounts/VoucherEntry/paymentModes';
 
+//=====Attendance + Leave + Holiday + Penalty API Routes---------->>
+// Controllers live at application/controllers/api/staff_attendance/. CI3
+// routes by literal URI segment (no hyphen-to-PascalCase translation and
+// no verb-based dispatch), so every kebab-case resource path below needs
+// an explicit route. Verb-ambiguous URIs (GET+PUT / GET+PUT+DELETE on the
+// same path) route to one dispatcher method that branches on
+// REQUEST_METHOD internally - see record()/rule()/type()/holiday()/
+// request() in the respective controllers.
+
+$route['api/staff_attendance/attendance'] = 'api/staff_attendance/Attendance/list';
+$route['api/staff_attendance/attendance/process'] = 'api/staff_attendance/Attendance/process';
+$route['api/staff_attendance/attendance/rebuild-summary'] = 'api/staff_attendance/Attendance/rebuildSummary';
+$route['api/staff_attendance/attendance/date/(:any)'] = 'api/staff_attendance/Attendance/byDate/$1';
+$route['api/staff_attendance/attendance/staff/(:num)'] = 'api/staff_attendance/Attendance/byStaff/$1';
+$route['api/staff_attendance/attendance/(:num)'] = 'api/staff_attendance/Attendance/record/$1';
+
+$route['api/staff_attendance/attendance/report/daily'] = 'api/staff_attendance/AttendanceReport/daily';
+$route['api/staff_attendance/attendance/report/monthly'] = 'api/staff_attendance/AttendanceReport/monthly';
+$route['api/staff_attendance/attendance/report/payroll'] = 'api/staff_attendance/AttendanceReport/payroll';
+$route['api/staff_attendance/attendance/report/staff/(:num)'] = 'api/staff_attendance/AttendanceReport/staff/$1';
+
+$route['api/staff_attendance/attendance-summary'] = 'api/staff_attendance/AttendanceSummary/list';
+$route['api/staff_attendance/attendance-summary/monthly'] = 'api/staff_attendance/AttendanceSummary/monthly';
+$route['api/staff_attendance/attendance-summary/staff/(:num)'] = 'api/staff_attendance/AttendanceSummary/byStaff/$1';
+
+$route['api/staff_attendance/attendance-penalties/rules'] = 'api/staff_attendance/AttendancePenalties/index';
+$route['api/staff_attendance/attendance-penalties/rules/(:num)'] = 'api/staff_attendance/AttendancePenalties/rule/$1';
+
+$route['api/staff_attendance/leave-types'] = 'api/staff_attendance/LeaveTypes/index';
+$route['api/staff_attendance/leave-types/(:num)'] = 'api/staff_attendance/LeaveTypes/type/$1';
+
+$route['api/staff_attendance/leave-requests'] = 'api/staff_attendance/LeaveRequests/index';
+$route['api/staff_attendance/leave-requests/(:num)/approve'] = 'api/staff_attendance/LeaveRequests/approve/$1';
+$route['api/staff_attendance/leave-requests/(:num)/reject'] = 'api/staff_attendance/LeaveRequests/reject/$1';
+$route['api/staff_attendance/leave-requests/(:num)/cancel'] = 'api/staff_attendance/LeaveRequests/cancel/$1';
+$route['api/staff_attendance/leave-requests/(:num)'] = 'api/staff_attendance/LeaveRequests/request/$1';
+
+$route['api/staff_attendance/leave-balances'] = 'api/staff_attendance/LeaveBalances/list';
+$route['api/staff_attendance/leave-balances/initialize'] = 'api/staff_attendance/LeaveBalances/initialize';
+$route['api/staff_attendance/leave-balances/adjust'] = 'api/staff_attendance/LeaveBalances/adjust';
+$route['api/staff_attendance/leave-balances/staff/(:num)'] = 'api/staff_attendance/LeaveBalances/byStaff/$1';
+
+$route['api/staff_attendance/holidays'] = 'api/staff_attendance/Holidays/index';
+$route['api/staff_attendance/holidays/(:num)/roles/(:num)'] = 'api/staff_attendance/Holidays/removeRole/$1/$2';
+$route['api/staff_attendance/holidays/(:num)/roles'] = 'api/staff_attendance/Holidays/roles/$1';
+$route['api/staff_attendance/holidays/(:num)'] = 'api/staff_attendance/Holidays/holiday/$1';
+

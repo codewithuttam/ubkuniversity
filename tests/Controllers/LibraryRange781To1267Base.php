@@ -85,6 +85,10 @@ abstract class LibraryRange781To1267TestCase extends TestCase
             require APPPATH . 'controllers/api/branchapi/Library.php';
         }
 
+        if (!class_exists(LibraryFineService::class, false)) {
+            require APPPATH . 'libraries/LibraryFineService.php';
+        }
+
         $controller = new class($options) extends Library {
             private array $options;
 
@@ -94,11 +98,17 @@ abstract class LibraryRange781To1267TestCase extends TestCase
                 parent::__construct();
             }
 
-            protected function getRawInput(): string
+            protected function getJwtData()
             {
-                return $this->options['rawInput'] ?? '';
+                if (!empty($this->options['jwtExceptionMessage'])) {
+                    throw new Exception((string) $this->options['jwtExceptionMessage']);
+                }
+
+                return $this->options['jwtData'] ?? [];
             }
         };
+
+        $controller->rawInput = $options['rawInput'] ?? '';
 
         $controller->input = new class($options) {
             private array $options;
@@ -118,12 +128,17 @@ abstract class LibraryRange781To1267TestCase extends TestCase
                 return $this->options['headers'] ?? [];
             }
 
-            public function get(string $key)
+            public function get(?string $key = null, bool $xssClean = false)
             {
-                return $this->options['get'][$key] ?? null;
+                $get = $this->options['get'] ?? [];
+                if ($key === null) {
+                    return $get;
+                }
+
+                return $get[$key] ?? null;
             }
 
-            public function post(?string $key = null)
+            public function post(?string $key = null, bool $xssClean = false)
             {
                 $post = $this->options['post'] ?? [];
                 if ($key === null) {
@@ -131,24 +146,6 @@ abstract class LibraryRange781To1267TestCase extends TestCase
                 }
 
                 return $post[$key] ?? null;
-            }
-        };
-
-        $controller->objOfJwt = new class($options) {
-            private array $options;
-
-            public function __construct(array $options)
-            {
-                $this->options = $options;
-            }
-
-            public function DecodeToken($token)
-            {
-                if (!empty($this->options['jwtExceptionMessage'])) {
-                    throw new Exception((string) $this->options['jwtExceptionMessage']);
-                }
-
-                return $this->options['jwtData'] ?? [];
             }
         };
 
@@ -344,6 +341,66 @@ abstract class LibraryRange781To1267TestCase extends TestCase
             public function createVoucher(array $payload)
             {
                 return 1;
+            }
+        };
+
+        $controller->libraryfineservice = new class($options) {
+            public array $calls = [];
+            private array $options;
+
+            public function __construct(array $options)
+            {
+                $this->options = $options;
+            }
+
+            public function processBookReturn(array $data)
+            {
+                $this->calls[] = ['processBookReturn', $data];
+
+                if (array_key_exists('processBookReturnResult', $this->options)) {
+                    return $this->options['processBookReturnResult'];
+                }
+
+                return [
+                    'success' => true,
+                    'message' => 'Book returned successfully',
+                    'data' => [
+                        'collection_type' => $data['collection_type'],
+                        'fine_amount' => 0,
+                        'paid_amount' => 0,
+                        'due_amount' => 0,
+                        'status' => null,
+                        'receipt_id' => null,
+                        'receipt_no' => null,
+                        'voucher_id' => null,
+                        'fine_ids' => [],
+                        'books_returned' => count($data['books']),
+                    ],
+                ];
+            }
+
+            public function payFine(array $data)
+            {
+                $this->calls[] = ['payFine', $data];
+
+                if (array_key_exists('payFineResult', $this->options)) {
+                    return $this->options['payFineResult'];
+                }
+
+                return [
+                    'success' => true,
+                    'message' => 'Fine payment recorded successfully',
+                    'data' => [
+                        'fine_id' => $data['fine_id'],
+                        'fine_amount' => 0,
+                        'paid_amount' => $data['amount'],
+                        'due_amount' => 0,
+                        'status' => 'paid',
+                        'receipt_id' => 1,
+                        'receipt_no' => 'RCPT-1',
+                        'voucher_id' => 1,
+                    ],
+                ];
             }
         };
 
@@ -544,7 +601,7 @@ abstract class BaseLibraryReturnedLibrarybookTest extends LibraryRange781To1267T
         $controller->returnedLibrarybook();
         $output = ob_get_clean();
 
-        $this->assertSame(['status' => 400, 'message' => BAD_REQUEST], json_decode($output, true));
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => BAD_REQUEST], json_decode($output, true));
     }
 
     public function testReturnsBookSuccessfullyWithoutFine(): void
@@ -561,9 +618,6 @@ abstract class BaseLibraryReturnedLibrarybookTest extends LibraryRange781To1267T
                 ],
             ]),
             'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
-            'bookReturnResult' => true,
-            'showData' => [['available_qty' => 2]],
-            'updateResult' => true,
             'studentTokens' => [],
         ]);
 
@@ -573,12 +627,89 @@ abstract class BaseLibraryReturnedLibrarybookTest extends LibraryRange781To1267T
 
         $decoded = json_decode($output, true);
         $this->assertSame('Success', $decoded['Status']);
-        $this->assertSame(12, $decoded['data']);
-        $this->assertSame('Book issued Successfully', $decoded['msg']);
-        $this->assertSame(['data_update', 'books', ['available_qty' => 3], ['id' => 12]], $controller->CommonModel->calls[1]);
+        $this->assertSame('NO_FINE', $decoded['data']['collection_type']);
+
+        [, $serviceData] = $controller->libraryfineservice->calls[0];
+        $this->assertSame('NO_FINE', $serviceData['collection_type']);
+        $this->assertSame(99, $serviceData['branch_id']);
+        $this->assertSame(8, $serviceData['member_id']);
     }
 
-    public function testReturnsFailedWhenBookReturnFails(): void
+    public function testMapsLegacyFineTrueToFinePaidCollectionType(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode([
+                'arg' => [
+                    'books' => json_encode([['id' => 12, 'book_issues_id' => 21, 'totalfine' => 100]]),
+                    'member_id' => 8,
+                    'fine' => true,
+                    'amount' => 100,
+                ],
+            ]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+            'studentTokens' => [],
+        ]);
+
+        ob_start();
+        $controller->returnedLibrarybook();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Success', $decoded['Status']);
+        [, $serviceData] = $controller->libraryfineservice->calls[0];
+        $this->assertSame('FINE_PAID', $serviceData['collection_type']);
+        $this->assertEquals(100.0, $serviceData['amount']);
+    }
+
+    public function testAcceptsExplicitFinePayLaterCollectionType(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode([
+                'arg' => [
+                    'books' => json_encode([['id' => 12, 'book_issues_id' => 21, 'totalfine' => 100]]),
+                    'member_id' => 8,
+                    'collection_type' => 'FINE_PAY_LATER',
+                    'amount' => 0,
+                ],
+            ]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+            'processBookReturnResult' => [
+                'success' => true,
+                'message' => 'Book returned successfully',
+                'data' => [
+                    'collection_type' => 'FINE_PAY_LATER',
+                    'fine_amount' => 100.0,
+                    'paid_amount' => 0.0,
+                    'due_amount' => 100.0,
+                    'status' => 'unpaid',
+                    'receipt_id' => null,
+                    'receipt_no' => null,
+                    'voucher_id' => null,
+                    'fine_ids' => [789],
+                    'books_returned' => 1,
+                ],
+            ],
+            'studentTokens' => [],
+        ]);
+
+        ob_start();
+        $controller->returnedLibrarybook();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Success', $decoded['Status']);
+        $this->assertSame('FINE_PAY_LATER', $decoded['data']['collection_type']);
+        $this->assertEquals(100.0, $decoded['data']['due_amount']);
+        $this->assertNull($decoded['data']['receipt_id']);
+        [, $serviceData] = $controller->libraryfineservice->calls[0];
+        $this->assertSame('FINE_PAY_LATER', $serviceData['collection_type']);
+    }
+
+    public function testReturnsFailedWhenServiceRejectsTheRequest(): void
     {
         $controller = $this->makeController([
             'server' => ['REQUEST_METHOD' => 'POST'],
@@ -592,7 +723,11 @@ abstract class BaseLibraryReturnedLibrarybookTest extends LibraryRange781To1267T
                 ],
             ]),
             'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
-            'bookReturnResult' => false,
+            'processBookReturnResult' => [
+                'success' => false,
+                'message' => 'Unable to return book id 12',
+                'data' => [],
+            ],
         ]);
 
         ob_start();
@@ -601,7 +736,7 @@ abstract class BaseLibraryReturnedLibrarybookTest extends LibraryRange781To1267T
 
         $decoded = json_decode($output, true);
         $this->assertSame('Failed', $decoded['Status']);
-        $this->assertSame(PLEASE_TRY_AGAIN, $decoded['msg']);
+        $this->assertSame('Unable to return book id 12', $decoded['msg']);
     }
 
     public function testReturns401WhenJwtDecodeThrowsException(): void
@@ -624,7 +759,116 @@ abstract class BaseLibraryReturnedLibrarybookTest extends LibraryRange781To1267T
         $controller->returnedLibrarybook();
         $output = ob_get_clean();
 
-        $this->assertSame(['status' => false, 'message' => 'Invalid token'], json_decode($output, true));
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => 'Invalid token'], json_decode($output, true));
+    }
+}
+
+abstract class BaseLibraryPayLibraryFineTest extends LibraryRange781To1267TestCase
+{
+    public function testReturnsBadRequestWhenNotPost(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'GET'],
+        ]);
+
+        ob_start();
+        $controller->payLibraryFine();
+        $output = ob_get_clean();
+
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => BAD_REQUEST], json_decode($output, true));
+    }
+
+    public function testPaysAnExistingFineSuccessfully(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode([
+                'arg' => [
+                    'fine_id' => 789,
+                    'member_id' => 8,
+                    'amount' => 100,
+                    'payment_type' => 'Cash',
+                ],
+            ]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+            'payFineResult' => [
+                'success' => true,
+                'message' => 'Fine payment recorded successfully',
+                'data' => [
+                    'fine_id' => 789,
+                    'fine_amount' => 100.0,
+                    'paid_amount' => 100.0,
+                    'due_amount' => 0.0,
+                    'status' => 'paid',
+                    'receipt_id' => 123,
+                    'receipt_no' => 'RCPT-1',
+                    'voucher_id' => 456,
+                ],
+            ],
+        ]);
+
+        ob_start();
+        $controller->payLibraryFine();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Success', $decoded['Status']);
+        $this->assertSame('paid', $decoded['data']['status']);
+        $this->assertEquals(0.0, $decoded['data']['due_amount']);
+
+        [, $serviceData] = $controller->libraryfineservice->calls[0];
+        $this->assertSame(789, $serviceData['fine_id']);
+        $this->assertEquals(100.0, $serviceData['amount']);
+        $this->assertSame(99, $serviceData['branch_id']);
+    }
+
+    public function testReturnsFailedForOverpayment(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode([
+                'arg' => [
+                    'fine_id' => 789,
+                    'member_id' => 8,
+                    'amount' => 500,
+                    'payment_type' => 'Cash',
+                ],
+            ]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+            'payFineResult' => [
+                'success' => false,
+                'message' => 'Payment exceeds due amount',
+                'data' => [],
+            ],
+        ]);
+
+        ob_start();
+        $controller->payLibraryFine();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Failed', $decoded['Status']);
+        $this->assertSame('Payment exceeds due amount', $decoded['msg']);
+    }
+
+    public function testReturns401WhenJwtDecodeThrowsException(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode([
+                'arg' => ['fine_id' => 789, 'amount' => 100],
+            ]),
+            'jwtExceptionMessage' => 'Invalid token',
+        ]);
+
+        ob_start();
+        $controller->payLibraryFine();
+        $output = ob_get_clean();
+
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => 'Invalid token'], json_decode($output, true));
     }
 }
 

@@ -1,0 +1,641 @@
+<?php
+defined('BASEPATH') || exit('No direct script access allowed');
+
+/**
+ * Attendance business logic: classification, penalty calculation, and
+ * summary recomputation. staff_attendance stays the single source of
+ * truth; attendance_summary/attendance_penalties are always fully
+ * derivable from it via rebuildAttendanceSummary().
+ *
+ * Mirrors the AccountingService.php pattern used elsewhere in this
+ * codebase (plain class pulled via get_instance(), not a CI_Model).
+ */
+class AttendanceService
+{
+    /** @var CI_Controller */
+    protected $ci;
+
+    private const TYPE_PRESENT = 'Present';
+    private const TYPE_LATE = 'Late';
+    private const TYPE_ABSENT = 'Absent';
+    private const TYPE_HOLIDAY = 'Holiday';
+    private const TYPE_HALF_DAY = 'Half Day';
+    private const TYPE_EARLY_LEAVE = 'Early Leave';
+
+    /** @var array<string,int|null> attendence_type.type => id, resolved lazily */
+    private array $typeIdCache = [];
+
+    public function __construct()
+    {
+        $this->ci = get_instance();
+        $this->ci->load->model('StaffModel');
+        $this->ci->load->model('AttendaceModel');
+        $this->ci->load->model('AttendanceRulePenaltyModel');
+        $this->ci->load->model('AttendanceSummaryModel');
+        $this->ci->load->model('AttendancePenaltyModel');
+        $this->ci->load->model('HolidayRoleModel');
+    }
+
+    /**
+     * Typed accessor for the CI query builder - CI_Controller doesn't
+     * declare $db with a type, so a plain (non-CI_Model) class has no
+     * other way to get IDE/static-analysis support for it.
+     *
+     * @return CI_DB_query_builder|CI_DB_driver|CI_DB_mysqli_driver
+     */
+    private function db()
+    {
+        return $this->ci->db;
+    }
+
+    /**
+     * Classify + persist one staff/date, then refresh that month's summary
+     * and penalties. Never creates or overwrites intime/outtime - those
+     * belong to whatever inserted the raw staff_attendance row (biometric
+     * device, manual entry endpoint, etc). Only the derived
+     * staff_attendance_type_id/status fields are touched.
+     *
+     * @return array<string,mixed>
+     */
+    public function processAttendance(int $staffId, int $branchId, string $date): array
+    {
+        $staff = $this->db()
+            ->select('id, fk_roleid')
+            ->from('staff')
+            ->where('id', $staffId)
+            ->where('fk_branchID', $branchId)
+            ->get()
+            ->row_array();
+
+        if (!$staff) {
+            throw new InvalidArgumentException('Staff not found for this branch.');
+        }
+
+        $classification = $this->calculateAttendanceStatus($staffId, $branchId, $date);
+
+        $existingAttendance = $this->findAttendanceRow($staffId, $branchId, $date);
+
+        if ($existingAttendance !== null && $classification['attendance_type_id'] !== null) {
+            $this->db()->where('id', $existingAttendance['id']);
+            $this->db()->update('staff_attendance', [
+                'staff_attendance_type_id' => $classification['attendance_type_id']
+            ]);
+        }
+
+        [$month, $year] = $this->monthYearFromDate($date);
+        $this->updateAttendanceSummary($staffId, $branchId, $date);
+        $penalties = $this->calculatePenalties($staffId, $branchId, $month, $year);
+
+        return [
+            'staff_id'   => $staffId,
+            'branch_id'  => $branchId,
+            'date'       => $date,
+            'source'     => $classification['source'],
+            'status'     => $classification['status_label'],
+            'punched'    => $classification['punched'],
+            'penalties'  => $penalties
+        ];
+    }
+
+    /**
+     * Pure classification for one staff/date. Priority: Approved Leave >
+     * Applicable Holiday > Weekly Off > Biometric Attendance > Absent.
+     * A punch on a holiday/weekoff day is never discarded - it's reported
+     * as "*_worked" but still resolves to the punch-based type for the
+     * summary, since attendance_summary has no holiday/weekoff bucket.
+     *
+     * @return array<string,mixed>
+     */
+    public function calculateAttendanceStatus(int $staffId, int $branchId, string $date): array
+    {
+        $attendanceRow = $this->findAttendanceRow($staffId, $branchId, $date);
+        $punched = $attendanceRow !== null && !empty($attendanceRow['intime']);
+
+        $leave = $this->ci->StaffModel->leave_date_check($branchId, $staffId, $date);
+        if ($leave && !$punched) {
+            return [
+                'source'              => 'leave',
+                'attendance_type_id'  => null,
+                'status_label'        => 'Leave',
+                'punched'             => false,
+                'leave_type_id'       => (int) $leave[0]['leave_type_id']
+            ];
+        }
+
+        $sessionId = $this->resolveActiveSessionId($branchId);
+        $holiday = $sessionId !== null
+            ? $this->ci->StaffModel->holiday_date_check($branchId, $date, $sessionId)
+            : false;
+
+        if ($holiday && !$this->isHolidayApplicableToStaff($holiday[0], $this->staffRole($staffId, $branchId))) {
+            $holiday = false;
+        }
+
+        if ($holiday && !$punched) {
+            return [
+                'source'             => 'holiday',
+                'attendance_type_id' => $this->resolveAttendanceTypeId(self::TYPE_HOLIDAY),
+                'status_label'       => 'Holiday',
+                'punched'            => false
+            ];
+        }
+
+        $isWeekOff = weekdaysoff($date, $branchId);
+
+        if ($isWeekOff && !$punched) {
+            return [
+                'source'             => 'weekoff',
+                'attendance_type_id' => null,
+                'status_label'       => 'Week Off',
+                'punched'            => false
+            ];
+        }
+
+        if ($punched) {
+            $rule = $this->resolveRule($staffId, $branchId);
+            $statusLabel = $this->classifyPunch($attendanceRow['intime'], $attendanceRow['outtime'], $rule);
+
+            $source = 'attendance';
+            if ($holiday) {
+                $source = 'holiday_worked';
+            } elseif ($isWeekOff) {
+                $source = 'weekoff_worked';
+            }
+
+            return [
+                'source'             => $source,
+                'attendance_type_id' => $this->resolveAttendanceTypeId($statusLabel),
+                'status_label'       => $statusLabel,
+                'punched'            => true
+            ];
+        }
+
+        if (strtotime($date) >= strtotime(date('Y-m-d'))) {
+            return [
+                'source'             => 'future',
+                'attendance_type_id' => null,
+                'status_label'       => 'No Record',
+                'punched'            => false
+            ];
+        }
+
+        return [
+            'source'             => 'absent',
+            'attendance_type_id' => $this->resolveAttendanceTypeId(self::TYPE_ABSENT),
+            'status_label'       => self::TYPE_ABSENT,
+            'punched'            => false
+        ];
+    }
+
+    /**
+     * Full recompute of one staff/month from staff_attendance +
+     * staff_leave_request + holidays + weekly-off config. Never touches
+     * other staff or other months.
+     */
+    public function rebuildAttendanceSummary(int $staffId, int $branchId, int $month, int $year): bool
+    {
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate = date('Y-m-t', strtotime($startDate));
+        $daysInMonth = (int) date('t', strtotime($startDate));
+        $today = date('Y-m-d');
+
+        $attendanceByDate = [];
+        $attendanceQuery = $this->db()
+            ->select('date, staff_attendance_type_id, intime, outtime')
+            ->from('staff_attendance')
+            ->where('fk_branchID', $branchId)
+            ->where('staff_id', $staffId)
+            ->where('date >=', $startDate)
+            ->where('date <=', $endDate)
+            ->order_by('id', 'ASC')
+            ->get();
+        foreach ($attendanceQuery->result_array() as $row) {
+            $attendanceByDate[$row['date']] = $row;
+        }
+
+        $leaveByDate = [];
+        $leaveQuery = $this->db()
+            ->select('leave_from, leave_to, leave_type_id')
+            ->from('staff_leave_request')
+            ->where('fk_branchID', $branchId)
+            ->where('staff_id', $staffId)
+            ->where('status', 'approved')
+            ->where('leave_from <=', $endDate)
+            ->where('leave_to >=', $startDate)
+            ->get();
+        foreach ($leaveQuery->result_array() as $leave) {
+            $this->expandDateRange($leave['leave_from'], $leave['leave_to'], $startDate, $endDate, function ($d) use (&$leaveByDate, $leave) {
+                $leaveByDate[$d] = $leave['leave_type_id'];
+            });
+        }
+
+        $sessionId = $this->resolveActiveSessionId($branchId);
+        $holidaysByDate = [];
+        if ($sessionId !== null) {
+            $holidayQuery = $this->db()
+                ->select('start_date, end_date')
+                ->from('holidays')
+                ->where('created_by', $branchId)
+                ->where('session', $sessionId)
+                ->where('start_date <=', $endDate)
+                ->where('end_date >=', $startDate)
+                ->get();
+            foreach ($holidayQuery->result_array() as $holiday) {
+                $this->expandDateRange($holiday['start_date'], $holiday['end_date'], $startDate, $endDate, function ($d) use (&$holidaysByDate) {
+                    $holidaysByDate[$d] = true;
+                });
+            }
+        }
+
+        $weekOffDays = $this->weekOffDayNames($branchId);
+
+        $counts = [
+            'present_days'      => 0.0,
+            'absent_days'       => 0.0,
+            'paid_leave_days'   => 0.0,
+            'unpaid_leave_days' => 0.0,
+            'late_count'        => 0,
+            'halfday_count'     => 0,
+            'early_leave_count' => 0
+        ];
+
+        $rule = $this->resolveRule($staffId, $branchId);
+
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            $currentDate = sprintf('%04d-%02d-%02d', $year, $month, $day);
+            $attendance = $attendanceByDate[$currentDate] ?? null;
+            $punched = $attendance !== null && !empty($attendance['intime']);
+
+            if (isset($leaveByDate[$currentDate]) && !$punched) {
+                $isPaid = $this->isLeaveTypePaid($branchId, (int) $leaveByDate[$currentDate]);
+                if ($isPaid) {
+                    $counts['paid_leave_days']++;
+                } else {
+                    $counts['unpaid_leave_days']++;
+                }
+                continue;
+            }
+
+            if (isset($holidaysByDate[$currentDate]) && !$punched) {
+                continue;
+            }
+
+            if ($punched) {
+                $label = $this->classifyPunch($attendance['intime'], $attendance['outtime'], $rule);
+                $counts['present_days']++;
+                if ($label === self::TYPE_LATE) {
+                    $counts['late_count']++;
+                } elseif ($label === self::TYPE_HALF_DAY) {
+                    $counts['halfday_count']++;
+                } elseif ($label === self::TYPE_EARLY_LEAVE) {
+                    $counts['early_leave_count']++;
+                }
+                continue;
+            }
+
+            if (in_array(date('l', strtotime($currentDate)), $weekOffDays, true)) {
+                continue;
+            }
+
+            if ($currentDate < $today) {
+                $counts['absent_days']++;
+            }
+        }
+
+        $this->ci->AttendanceSummaryModel->upsertSummary($branchId, $staffId, $month, $year, $counts);
+
+        return true;
+    }
+
+    private function updateAttendanceSummary(int $staffId, int $branchId, string $date): bool
+    {
+        [$month, $year] = $this->monthYearFromDate($date);
+
+        return $this->rebuildAttendanceSummary($staffId, $branchId, $month, $year);
+    }
+
+    /**
+     * Resolves the highest applicable threshold per rule_type (non
+     * additive - 3 late=0.5, 4 late=1 resolves to 1.0, never 1.5) and
+     * persists it. Stale rows (occurrence dropped below every threshold)
+     * are removed so a rebuild always converges to the current truth.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function calculatePenalties(int $staffId, int $branchId, int $month, int $year): array
+    {
+        $summary = $this->ci->AttendanceSummaryModel->getByStaffMonth($branchId, $staffId, $month, $year);
+
+        if ($summary === null) {
+            return [];
+        }
+
+        $occurrences = [
+            'late'        => (int) $summary['late_count'],
+            'half_day'    => (int) $summary['halfday_count'],
+            'early_leave' => (int) $summary['early_leave_count']
+        ];
+
+        $results = [];
+        $totalDeduction = 0.0;
+
+        foreach ($occurrences as $ruleType => $count) {
+            if ($count === 0) {
+                $this->ci->AttendancePenaltyModel->deletePenalty($branchId, $staffId, $month, $year, $ruleType);
+                continue;
+            }
+
+            $threshold = $this->ci->AttendanceRulePenaltyModel->findHighestThreshold($branchId, $ruleType, $count, 'monthly');
+
+            if ($threshold === null) {
+                $this->ci->AttendancePenaltyModel->deletePenalty($branchId, $staffId, $month, $year, $ruleType);
+                continue;
+            }
+
+            $deduction = (float) $threshold['deduction_days'];
+            $totalDeduction += $deduction;
+
+            $this->ci->AttendancePenaltyModel->upsertPenalty($branchId, $staffId, $month, $year, $ruleType, [
+                'occurrence_count' => $count,
+                'deduction_days'   => $deduction,
+                'remarks'          => sprintf('%d occurrence(s) of %s', $count, $ruleType)
+            ]);
+
+            $results[] = [
+                'rule_type'        => $ruleType,
+                'occurrence_count' => $count,
+                'deduction_days'   => $deduction
+            ];
+        }
+
+        $this->db()->where('fk_branchID', $branchId);
+        $this->db()->where('staff_id', $staffId);
+        $this->db()->where('attendance_month', $month);
+        $this->db()->where('attendance_year', $year);
+        $this->db()->update('attendance_summary', ['penalty_days' => $totalDeduction]);
+
+        return $results;
+    }
+
+    // ------------------------------------------------------------------
+    // Internal helpers
+    // ------------------------------------------------------------------
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private function findAttendanceRow(int $staffId, int $branchId, string $date): ?array
+    {
+        $row = $this->db()
+            ->select('id, intime, outtime, staff_attendance_type_id')
+            ->from('staff_attendance')
+            ->where('staff_id', $staffId)
+            ->where('fk_branchID', $branchId)
+            ->where('date', $date)
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get()
+            ->row_array();
+
+        return $row !== [] && $row !== null ? $row : null;
+    }
+
+    /**
+     * @param array<string,mixed> $rule
+     */
+    private function classifyPunch(string $intime, ?string $outtime, array $rule): string
+    {
+        $inSeconds = $this->toSecondsOfDay($intime);
+        $officeStart = $this->toSecondsOfDay($rule['office_start_time']);
+        $lateFrom = $this->toSecondsOfDay($rule['late_from_time']);
+        $lateTo = $this->toSecondsOfDay($rule['late_to_time']);
+        $halfDayFrom = $this->toSecondsOfDay($rule['half_day_from_time']);
+        $earlyLeaveBefore = $this->toSecondsOfDay($rule['early_leave_before_time']);
+
+        if ($inSeconds !== null && $halfDayFrom !== null && $inSeconds >= $halfDayFrom) {
+            return self::TYPE_HALF_DAY;
+        }
+
+        $isLate = $inSeconds !== null && $officeStart !== null && $inSeconds > $officeStart
+            && ($lateTo === null || $inSeconds <= $lateTo || ($halfDayFrom !== null && $inSeconds < $halfDayFrom));
+
+        if (!empty($outtime) && $earlyLeaveBefore !== null) {
+            $outSeconds = $this->toSecondsOfDay($outtime);
+            if ($outSeconds !== null && $outSeconds < $earlyLeaveBefore && !$isLate) {
+                return self::TYPE_EARLY_LEAVE;
+            }
+        }
+
+        if ($isLate && $lateFrom !== null && $inSeconds >= $lateFrom) {
+            return self::TYPE_LATE;
+        }
+
+        return self::TYPE_PRESENT;
+    }
+
+    private function toSecondsOfDay(?string $time): ?int
+    {
+        if (empty($time)) {
+            return null;
+        }
+
+        $timestamp = strtotime($time);
+
+        if ($timestamp === false) {
+            return null;
+        }
+
+        return ((int) date('H', $timestamp) * 3600) + ((int) date('i', $timestamp) * 60) + (int) date('s', $timestamp);
+    }
+
+    /**
+     * Builds the late/half-day/early-leave window for a staff's assigned
+     * shift (staff.shift_id -> office_shifts.office_shift_id). Falls back
+     * to defaultRule() when the staff has no shift assigned, and to
+     * offsets from the shift's own start_time for any window column the
+     * shift hasn't had configured yet (office_shifts.late_from_time etc,
+     * all nullable - most shifts won't have them set).
+     *
+     * @return array<string,mixed>
+     */
+    private function resolveRule(int $staffId, int $branchId): array
+    {
+        $shift = $this->getStaffShift($staffId, $branchId);
+
+        if ($shift === null || empty($shift['start_time'])) {
+            return $this->defaultRule();
+        }
+
+        $officeStart = $shift['start_time'];
+
+        return [
+            'office_start_time'       => $officeStart,
+            'late_from_time'          => $shift['late_from_time'] ?: $this->addMinutes($officeStart, 1),
+            'late_to_time'            => $shift['late_to_time'] ?: $this->addMinutes($officeStart, 30),
+            'half_day_from_time'      => $shift['half_day_from_time'] ?: $this->addMinutes($officeStart, 180),
+            'early_leave_before_time' => $shift['early_leave_before_time'] ?: $this->addMinutes($officeStart, 300)
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private function getStaffShift(int $staffId, int $branchId): ?array
+    {
+        $staff = $this->db()
+            ->select('shift_id')
+            ->from('staff')
+            ->where('id', $staffId)
+            ->where('fk_branchID', $branchId)
+            ->get()
+            ->row_array();
+
+        if (empty($staff['shift_id'])) {
+            return null;
+        }
+
+        $shift = $this->db()
+            ->select('start_time, end_time, late_from_time, late_to_time, half_day_from_time, early_leave_before_time')
+            ->from('office_shifts')
+            ->where('office_shift_id', (int) $staff['shift_id'])
+            ->where('fk_branchID', $branchId)
+            ->get()
+            ->row_array();
+
+        return $shift !== [] && $shift !== null ? $shift : null;
+    }
+
+    private function addMinutes(string $time, int $minutes): string
+    {
+        $timestamp = strtotime($time);
+
+        if ($timestamp === false) {
+            return $time;
+        }
+
+        return date('H:i:s', $timestamp + ($minutes * 60));
+    }
+
+    /**
+     * Branch/shift has no configured window at all (no shift assigned to
+     * the staff, or the shift has no start_time) - matches the original
+     * attendance_rules defaults.
+     *
+     * @return array<string,mixed>
+     */
+    private function defaultRule(): array
+    {
+        return [
+            'office_start_time'       => '10:00:00',
+            'late_from_time'          => '10:01:00',
+            'late_to_time'            => '10:30:00',
+            'half_day_from_time'      => '13:00:00',
+            'early_leave_before_time' => '15:00:00'
+        ];
+    }
+
+    private function resolveAttendanceTypeId(string $typeLabel): ?int
+    {
+        if (array_key_exists($typeLabel, $this->typeIdCache)) {
+            return $this->typeIdCache[$typeLabel];
+        }
+
+        $row = $this->db()
+            ->select('id')
+            ->from('attendence_type')
+            ->where('type', $typeLabel)
+            ->get()
+            ->row_array();
+
+        $this->typeIdCache[$typeLabel] = $row ? (int) $row['id'] : null;
+
+        return $this->typeIdCache[$typeLabel];
+    }
+
+    private function resolveActiveSessionId(int $branchId): ?int
+    {
+        $row = $this->db()
+            ->select('id')
+            ->from('academy_years')
+            ->where('fk_branchID', $branchId)
+            ->where('status', 'Active')
+            ->get()
+            ->row_array();
+
+        return $row ? (int) $row['id'] : null;
+    }
+
+    private function staffRole(int $staffId, int $branchId): int
+    {
+        $row = $this->db()
+            ->select('fk_roleid')
+            ->from('staff')
+            ->where('id', $staffId)
+            ->where('fk_branchID', $branchId)
+            ->get()
+            ->row_array();
+
+        return $row ? (int) $row['fk_roleid'] : 0;
+    }
+
+    /**
+     * @param array<string,mixed> $holiday
+     */
+    private function isHolidayApplicableToStaff(array $holiday, int $roleId): bool
+    {
+        if (empty($holiday['id'])) {
+            return true;
+        }
+
+        return $this->ci->HolidayRoleModel->isApplicableForRole((int) $holiday['id'], $roleId);
+    }
+
+    private function isLeaveTypePaid(int $branchId, int $leaveTypeId): bool
+    {
+        $rule = $this->db()
+            ->select('is_paid')
+            ->from('leave_type_rules')
+            ->where('fk_branchID', $branchId)
+            ->where('leave_type_id', $leaveTypeId)
+            ->get()
+            ->row_array();
+
+        return $rule === null || $rule['is_paid'] === 'yes';
+    }
+
+    /**
+     * @return array<int,string> day names, e.g. ["Sunday"]
+     */
+    private function weekOffDayNames(int $branchId): array
+    {
+        $row = $this->ci->AttendaceModel->weekly_off_days($branchId);
+
+        if (!$row || empty($row->weekly_off)) {
+            return [];
+        }
+
+        $decoded = json_decode($row->weekly_off, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * @return array{0:int,1:int} [month, year]
+     */
+    private function monthYearFromDate(string $date): array
+    {
+        $timestamp = strtotime($date);
+
+        return [(int) date('n', $timestamp), (int) date('Y', $timestamp)];
+    }
+
+    private function expandDateRange(string $from, string $to, string $clampStart, string $clampEnd, callable $callback): void
+    {
+        $start = max(strtotime($from), strtotime($clampStart));
+        $end = min(strtotime($to), strtotime($clampEnd));
+
+        for ($cursor = $start; $cursor <= $end; $cursor += 86400) {
+            $callback(date('Y-m-d', $cursor));
+        }
+    }
+}

@@ -233,19 +233,30 @@ class Branch extends MY_Controller
                 ));
                 die;
             }
+            if (strlen($new_password) > 128) {
+                echo json_encode(array(
+                    'Status' => "failed",
+                    'data' => [],
+                    "msg" => "Invalid password format"
+                ));
+                die;
+            }
             $new_password2 = password_hash($new_password, PASSWORD_DEFAULT);
             $newPasswordArray = array('password' => $new_password2);
-            if ($data = $this->BranchModel->changepasswordwithid($branchID, $newPasswordArray, $oldpassword)) {
+
+            if ($this->BranchModel->changeBranchPassword($branchID, $newPasswordArray, $oldpassword)) {
+                http_response_code('200');
                 $arr = array(
                     'Status' => "Success",
-                    'data' => $data,
-                    "msg" => "Password Reset Successfuly"
+                    'data' => [],
+                    "msg" => "Password Reset Successfully"
                 );
             } else {
+                http_response_code('400');
                 $arr = array(
                     'Status' => "failed",
                     'data' => [],
-                    "msg" => "you have entered a wrong password"
+                    "msg" => "You have entered a wrong password"
                 );
             }
             echo json_encode($arr);

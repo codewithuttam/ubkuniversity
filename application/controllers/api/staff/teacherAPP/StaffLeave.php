@@ -17,6 +17,7 @@ class StaffLeave extends MY_Controller
         $this->load->model('CommonModel');
         $this->load->model('HumanResourceModel');
         $this->load->model('StaffModel');
+        $this->load->library('LeaveService');
     }
 
     public function leavetypeDropdown()
@@ -73,38 +74,25 @@ class StaffLeave extends MY_Controller
             if (empty($params['leave_type']) || empty($params['to_date']) || empty($params['from_date'])) {
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
-                $datetime1 = new DateTime($params['from_date']);
-                $datetime2 = new DateTime($params['to_date']);
-                $interval = $datetime1->diff($datetime2);
-                $total_days = $interval->days + 1;
-
-                $insert_array = array(
-                    'staff_id' => $staffID,
-                    'leave_type_id' => $params['leave_type'],
-                    'leave_from' => $params['from_date'],
-                    'leave_to' => $params['to_date'],
-                    'leave_days' => $total_days,
-                    'date' => date('y-m-d'),
-                    'fk_branchID' => $branchID,
-                    'status' => 'pending',
-                    'employee_remark' => $params['reason'],
-                    'document_file' => $params['file']
+                $leaveData = array(
+                    'leave_type_id'   => $params['leave_type'],
+                    'leave_from'      => $params['from_date'],
+                    'leave_to'        => $params['to_date'],
+                    'employee_remark' => $params['reason'] ?? '',
+                    'document_file'   => $params['file'] ?? ''
                 );
-                if ($data = $this->CommonModel->data_insert('staff_leave_request', $insert_array)) {
-                    $leave = array(
-                        'staff_id' => $staffID,
-                        'leave_type_id' => $params['leave_type']
-                    );
-                    if ($this->CommonModel->data_insert('staff_leave_details', $leave)) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data, "msg" => "leave  added Successfully");
-                    } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                    }
-                } else {
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
-                }
+
+                $result = $this->leaveservice->createLeaveRequest((int) $staffID, (int) $branchID, $leaveData);
+
+                http_response_code('200');
+                $arr = array('Status' => "Success", 'data' => $result, "msg" => "leave added Successfully");
             }
+            echo json_encode($arr);
+        } catch (InvalidArgumentException $e) {
+            $arr = array('Status' => "Failed", 'data' => [], "msg" => $e->getMessage());
+            echo json_encode($arr);
+        } catch (RuntimeException $e) {
+            $arr = array('Status' => "Failed", 'data' => [], "msg" => $e->getMessage());
             echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());

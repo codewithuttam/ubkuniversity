@@ -55,21 +55,23 @@ class Db_switcher {
             $CI->load->database();
         }
 
+        if (!isset($CI->db) || !is_object($CI->db) || !$CI->db->conn_id) {
+            throw new RuntimeException('Unable to connect to database');
+        }
+
         if (isset($CI->db->database) && $CI->db->database === $schemaName) {
             $this->markTenantConnectionActive();
             return;
         }
 
-        if (isset($CI->db) && is_object($CI->db)) {
-            $CI->db->close();
-        }
-
-        include(APPPATH . 'config/database.php');
-        $config = $db['default'];
-        $config['database'] = $schemaName;
-        $CI->db = $CI->load->database($config, TRUE);
-
-        if (!isset($CI->db) || !is_object($CI->db)) {
+        // Switch the active schema on the existing connection (USE <schema>)
+        // instead of closing/replacing $CI->db. Anything constructed earlier
+        // in this request (models/libraries loaded during controller
+        // construction, which runs before this post_controller_constructor
+        // hook) already captured a reference to the current $CI->db object;
+        // closing it and assigning a brand new object here would leave those
+        // callers holding a dead connection with conn_id === FALSE.
+        if (!$CI->db->db_select($schemaName)) {
             throw new RuntimeException('Unable to connect to tenant database');
         }
 

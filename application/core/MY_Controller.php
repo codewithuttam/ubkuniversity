@@ -3,7 +3,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
  * @property CI_Form_validation $form_validation
- * @property CI_DB_query_builder|CI_DB_driver $db
+ * @property CI_DB_query_builder|CI_DB_driver|CI_DB_mysqli_driver $db
  */
 class MY_Controller extends CI_Controller
 {
@@ -110,24 +110,57 @@ class MY_Controller extends CI_Controller
 
     /**
      * Standard API response.
+     *
+     * Passing $errors (even an empty array) switches the payload to the
+     * {status, message, data, errors} envelope used by newer API modules
+     * (e.g. api/staff_attendance/*). Omitting it keeps the legacy
+     * {Status, data, msg} envelope every existing controller relies on.
      */
     protected function response(
         int $code,
         string $message,
-        mixed $data = []
+        mixed $data = [],
+        ?array $errors = null
     ): void {
         http_response_code($code);
 
-        echo json_encode([
-            'Status' => $code === 200 ? 'Success' : 'Failed',
-            'data'   => $data,
-            'msg'    => $message
-        ]);
+        $payload = $errors === null
+            ? [
+                'Status' => $code === 200 ? 'Success' : 'Failed',
+                'data'   => $data,
+                'msg'    => $message
+            ]
+            : [
+                'Status'  => $code === 200 ? 'Success' : 'Failed',
+                'message' => $message,
+                'data'    => $data,
+                'errors'  => $errors
+            ];
+
+        echo json_encode($payload);
 
         if (defined('ENVIRONMENT') && ENVIRONMENT === 'testing') {
             return;
         }
         exit;
+    }
+
+    /**
+     * Build a pagination metadata block for list endpoints.
+     *
+     * @return array<string,int>
+     */
+    protected function paginationMeta(int $total, int $page, int $limit): array
+    {
+        $page = max(1, $page);
+        $limit = max(1, $limit);
+
+        return [
+            'page'         => $page,
+            'limit'        => $limit,
+            'total'        => $total,
+            'total_pages'  => (int) ceil($total / $limit)
+        ];
     }
 
     /**

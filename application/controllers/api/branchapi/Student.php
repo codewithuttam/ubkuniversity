@@ -582,7 +582,7 @@ class Student extends MY_Controller
             $branchID = $jwtData['branchID'];
             $active_session = $jwtData['active_session'];
             $page = $this->input->get('page');
-            $perPage = $this->input->get('per_page');
+            $perPage = (int) $this->input->get('per_page') ?: 10;
             $key = $this->input->get('key');
             $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID = null, $sectionID = null, $key, $active_session);
             $totalPages = ceil($totalRows / $perPage);
