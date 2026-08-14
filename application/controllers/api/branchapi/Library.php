@@ -581,7 +581,7 @@ class Library extends MY_Controller
                             );
                             $this->CommonModel->data_update('books', $bookData, array('id' => $bookID));
                         } else {
-                            $this->response(400,  PLEASE_TRY_AGAIN, []);
+                            $this->response(400,  "Book Already Assigned", []);
                         }
                     }
                 }
@@ -598,19 +598,12 @@ class Library extends MY_Controller
                         $message .= "The return date for these books is $returnDate.\n\n";
                         $message .= "Thank you.\n\nSincerely,\n";
                         $message .= $branchName[0]['branch_name'] ? "library department of " . $branchName[0]['branch_name'] : "Library";
-                        pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                        pushnotification($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
                     }
-                    http_response_code('200');
-                    $arr = array(
-                        'Status' => "Success",
-                        "msg" => "Book issued Successfully"
-                    );
+                    $this->response(200, "Book issued Successfully", $params);
                 } else {
-                    $issue_status = false;
-                    $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
+                     $this->response(400, PLEASE_TRY_AGAIN, $params);
                 }
-                echo json_encode($arr);
-                return;
             } catch (Exception $e) {
                 $this->response(401, $e->getMessage());
             }
