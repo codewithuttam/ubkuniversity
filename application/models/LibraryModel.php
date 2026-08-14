@@ -749,7 +749,7 @@ class LibraryModel extends CI_Model
     public function getUnpaidFineDetailsForStudent($branchID, $studentID)
     {
         $this->db->select(
-            "libary_fine.id as fine_id, books.book_title, book_issues.issue_date, " .
+            "libary_fine.id as fine_id,book_issues.id as book_issue_id, books.book_title, book_issues.issue_date, " .
             "book_issues.return_date, libary_fine.fine_amount, libary_fine.paid_amount, " .
             "libary_fine.due_amount, libary_fine.payment_status",
             false

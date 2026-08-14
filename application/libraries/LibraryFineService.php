@@ -208,7 +208,7 @@ final class LibraryFineService
      */
     public function payFine(array $data): array
     {
-        $fineId = (int) ($data['fine_id'] ?? 0);
+        $bookIssueId = (int) ($data['book_issue_id'] ?? 0);
         $branchId = (int) ($data['branch_id'] ?? 0);
         $staffId = (int) ($data['staff_id'] ?? 0);
         $sessionId = (int) ($data['session_id'] ?? 0);
@@ -216,8 +216,7 @@ final class LibraryFineService
         $roleType = (string) ($data['role_type'] ?? 'Employee');
         $paymentType = (string) ($data['payment_type'] ?? 'Cash');
         $amount = round((float) ($data['amount'] ?? 0), 2);
-
-        if ($fineId <= 0) {
+        if ($bookIssueId <= 0) {
             return $this->failure('Invalid fine ID');
         }
 
@@ -228,7 +227,7 @@ final class LibraryFineService
         $this->db->trans_start();
 
         try {
-            $fine = $this->lockFineForUpdate($fineId, $branchId);
+            $fine = $this->lockFineForUpdate($bookIssueId, $branchId);
             if ($fine === null) {
                 throw new FineNotFoundException('Invalid fine ID');
             }
@@ -283,7 +282,7 @@ final class LibraryFineService
                 'due_amount' => $newDue,
                 'payment_status' => $newStatus,
                 'fk_receipt_id' => $receiptId,
-            ], ['id' => $fineId]);
+            ], ['fk_bookIssed_id' => $bookIssueId]);
 
             $this->db->trans_complete();
 
@@ -295,7 +294,7 @@ final class LibraryFineService
                 'success' => true,
                 'message' => 'Fine payment recorded successfully',
                 'data' => [
-                    'fine_id' => $fineId,
+                    'fk_bookIssed_id' => $bookIssueId,
                     'fine_amount' => $fineAmount,
                     'paid_amount' => $newPaid,
                     'due_amount' => $newDue,
@@ -399,6 +398,7 @@ final class LibraryFineService
     private function formatUnpaidFineDetailRow(array $row): array
     {
         return [
+            'book_issue_id' => (int) $row['book_issue_id'],
             'fine_id' => (int) $row['fine_id'],
             'book_title' => $row['book_title'],
             'issue_date' => $row['issue_date'],
@@ -525,10 +525,10 @@ final class LibraryFineService
         return $receiptId ? (int) $receiptId : null;
     }
 
-    private function lockFineForUpdate(int $fineId, int $branchId): ?array
+    private function lockFineForUpdate(int $bookIssueId, int $branchId): ?array
     {
         $row = $this->db
-            ->query('SELECT * FROM libary_fine WHERE id = ? AND fk_branch_id = ? FOR UPDATE', [$fineId, $branchId])
+            ->query('SELECT * FROM libary_fine WHERE fk_bookIssed_id = ? AND fk_branch_id = ? FOR UPDATE', [$bookIssueId, $branchId])
             ->row_array();
 
         return $row ?: null;

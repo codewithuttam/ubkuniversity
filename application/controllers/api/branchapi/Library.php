@@ -86,7 +86,7 @@ class Library extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID =  $jwtData['branchID'];
-            
+
             if (isset($_FILES["file"]) && !empty($_FILES['file']['name'])) {
                 $ext = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
                 if ($ext == 'csv') {
@@ -443,8 +443,6 @@ class Library extends MY_Controller
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-
-        
     }
     /*------------------------------------------TESTED OK START studentsearchByNameID---------------------------------------------**/
     public function studentsearchByNameID()
@@ -488,11 +486,10 @@ class Library extends MY_Controller
                 'is_active' => 'yes',
             );
             if ($data = $this->CommonModel->data_insert('libarary_members', $data)) {
-                 $this->response(200, "Library Number added Successfully", $data);
+                $this->response(200, "Library Number added Successfully", $data);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN);
             }
-           
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -571,8 +568,8 @@ class Library extends MY_Controller
                         'fk_branchId' => $branchID,
                     );
                     if ($availableBooks === 0) {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Sorry, this book is not available");
-                        $issue_status = false;
+                        $this->response(400,  "Sorry, this book is not available", []);
+                        return;
                     } else {
                         if ($this->LibraryModel->bookissue($data, $member_id, $branchID)) {
                             $currentQyt = $availableBooks - 1;
@@ -602,7 +599,7 @@ class Library extends MY_Controller
                     }
                     $this->response(200, "Book issued Successfully", $params);
                 } else {
-                     $this->response(400, PLEASE_TRY_AGAIN, $params);
+                    $this->response(400, PLEASE_TRY_AGAIN, $params);
                 }
             } catch (Exception $e) {
                 $this->response(401, $e->getMessage());
@@ -673,9 +670,8 @@ class Library extends MY_Controller
             $branchID = $jwtData['branchID'];
             $roleType = $jwtData['role'] == 'school' ? 'Branch_manager' : 'Employee';
             $activeSession = $jwtData['active_session'];
-
             $result = $this->libraryfineservice->payFine([
-                'fine_id' => (int) ($params['fine_id'] ?? 0),
+                'book_issue_id' => (int) ($params['book_issue_id'] ?? 0),
                 'member_id' => (int) ($params['member_id'] ?? 0),
                 'branch_id' => $branchID,
                 'staff_id' => $staffID,
@@ -974,8 +970,6 @@ class Library extends MY_Controller
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-
-        
     }
 
     public function notissuedBooklistbyID()
@@ -1068,11 +1062,10 @@ class Library extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
-
-        echo json_encode($arr);
     }
 
     public function monthdropdownforLibrary()
