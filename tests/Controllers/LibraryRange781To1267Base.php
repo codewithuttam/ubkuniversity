@@ -402,6 +402,41 @@ abstract class LibraryRange781To1267TestCase extends TestCase
                     ],
                 ];
             }
+
+            public function getUnpaidFines(array $filters)
+            {
+                $this->calls[] = ['getUnpaidFines', $filters];
+
+                if (array_key_exists('getUnpaidFinesResult', $this->options)) {
+                    return $this->options['getUnpaidFinesResult'];
+                }
+
+                return [
+                    'success' => true,
+                    'message' => 'Unpaid library fines fetched successfully.',
+                    'data' => [
+                        'total' => 0,
+                        'page' => (int) ($filters['page'] ?? 1),
+                        'limit' => (int) ($filters['limit'] ?? 20),
+                        'records' => [],
+                    ],
+                ];
+            }
+
+            public function getUnpaidFineDetails(int $studentId, int $branchId)
+            {
+                $this->calls[] = ['getUnpaidFineDetails', $studentId, $branchId];
+
+                if (array_key_exists('getUnpaidFineDetailsResult', $this->options)) {
+                    return $this->options['getUnpaidFineDetailsResult'];
+                }
+
+                return [
+                    'success' => true,
+                    'message' => 'Unpaid fine details fetched successfully.',
+                    'data' => [],
+                ];
+            }
         };
 
         return $controller;
@@ -866,6 +901,250 @@ abstract class BaseLibraryPayLibraryFineTest extends LibraryRange781To1267TestCa
 
         ob_start();
         $controller->payLibraryFine();
+        $output = ob_get_clean();
+
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => 'Invalid token'], json_decode($output, true));
+    }
+}
+
+abstract class BaseLibraryGetUnpaidLibraryFinesTest extends LibraryRange781To1267TestCase
+{
+    public function testReturnsBadRequestWhenNotPost(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'GET'],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFines();
+        $output = ob_get_clean();
+
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => BAD_REQUEST], json_decode($output, true));
+    }
+
+    public function testReturnsUnpaidFinesWithNoFilters(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => []]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+            'getUnpaidFinesResult' => [
+                'success' => true,
+                'message' => 'Unpaid library fines fetched successfully.',
+                'data' => [
+                    'total' => 1,
+                    'page' => 1,
+                    'limit' => 20,
+                    'records' => [[
+                        'student_id' => 101, 'admission_no' => 'ADM00101', 'student_name' => 'Rahul Sharma',
+                        'class_id' => 5, 'class_name' => 'Class 5', 'section_id' => 2, 'section_name' => 'A',
+                        'fine_count' => 2, 'total_fine_amount' => 700.0, 'total_paid_amount' => 400.0,
+                        'total_due_amount' => 300.0,
+                    ]],
+                ],
+            ],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFines();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Success', $decoded['Status']);
+        $this->assertSame(1, $decoded['data']['total']);
+        $this->assertSame('Rahul Sharma', $decoded['data']['records'][0]['student_name']);
+        $this->assertEquals(300.0, $decoded['data']['records'][0]['total_due_amount']);
+
+        [, $serviceFilters] = $controller->libraryfineservice->calls[0];
+        $this->assertSame(99, $serviceFilters['branch_id']);
+        $this->assertSame(2026, $serviceFilters['session_id']);
+    }
+
+    public function testForwardsClassSectionStudentAndNameFilters(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode([
+                'arg' => [
+                    'class_id' => 5, 'section_id' => 2, 'student_id' => 101,
+                    'student_name' => 'rah', 'fine_id' => 789, 'page' => 2, 'limit' => 10,
+                ],
+            ]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFines();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Success', $decoded['Status']);
+
+        [, $serviceFilters] = $controller->libraryfineservice->calls[0];
+        $this->assertSame(5, $serviceFilters['class_id']);
+        $this->assertSame(2, $serviceFilters['section_id']);
+        $this->assertSame(101, $serviceFilters['student_id']);
+        $this->assertSame('rah', $serviceFilters['student_name']);
+        $this->assertSame(789, $serviceFilters['fine_id']);
+        $this->assertSame(2, $serviceFilters['page']);
+        $this->assertSame(10, $serviceFilters['limit']);
+    }
+
+    public function testReturnsEmptyRecordsWhenNoUnpaidFinesFound(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => ['student_name' => 'Nobody']]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+            'getUnpaidFinesResult' => [
+                'success' => true,
+                'message' => 'No unpaid library fines found.',
+                'data' => ['total' => 0, 'page' => 1, 'limit' => 20, 'records' => []],
+            ],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFines();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Success', $decoded['Status']);
+        $this->assertSame(0, $decoded['data']['total']);
+        $this->assertSame([], $decoded['data']['records']);
+    }
+
+    public function testReturnsBadRequestForNonNumericClassId(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => ['class_id' => 'abc']]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFines();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Failed', $decoded['Status']);
+        $this->assertCount(0, $controller->libraryfineservice->calls);
+    }
+
+    public function testReturnsBadRequestForInvalidPage(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => ['page' => 0]]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99, 'active_session' => 2026],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFines();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Failed', $decoded['Status']);
+        $this->assertSame('Page must be a positive integer', $decoded['msg']);
+    }
+
+    public function testReturns401WhenJwtDecodeThrowsException(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => []]),
+            'jwtExceptionMessage' => 'Invalid token',
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFines();
+        $output = ob_get_clean();
+
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => 'Invalid token'], json_decode($output, true));
+    }
+}
+
+abstract class BaseLibraryGetUnpaidLibraryFineDetailsTest extends LibraryRange781To1267TestCase
+{
+    public function testReturnsBadRequestWhenNotPost(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'GET'],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFineDetails();
+        $output = ob_get_clean();
+
+        $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => BAD_REQUEST], json_decode($output, true));
+    }
+
+    public function testReturnsRequiredFieldWhenStudentIdMissing(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => []]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFineDetails();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Failed', $decoded['Status']);
+        $this->assertSame(REQUIRED_FIELD, $decoded['msg']);
+    }
+
+    public function testReturnsFineDetailsForStudent(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => ['student_id' => 101]]),
+            'jwtData' => ['role' => 'employee', 'ID' => 5, 'branchID' => 99],
+            'getUnpaidFineDetailsResult' => [
+                'success' => true,
+                'message' => 'Unpaid fine details fetched successfully.',
+                'data' => [[
+                    'fine_id' => 789, 'book_title' => 'Physics', 'issue_date' => '2026-06-01',
+                    'return_date' => '2026-06-15', 'fine_amount' => 500.0, 'paid_amount' => 200.0,
+                    'due_amount' => 300.0, 'status' => 'partial',
+                ]],
+            ],
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFineDetails();
+        $output = ob_get_clean();
+
+        $decoded = json_decode($output, true);
+        $this->assertSame('Success', $decoded['Status']);
+        $this->assertSame(789, $decoded['data'][0]['fine_id']);
+        $this->assertSame('partial', $decoded['data'][0]['status']);
+
+        [, $studentId, $branchId] = $controller->libraryfineservice->calls[0];
+        $this->assertSame(101, $studentId);
+        $this->assertSame(99, $branchId);
+    }
+
+    public function testReturns401WhenJwtDecodeThrowsException(): void
+    {
+        $controller = $this->makeController([
+            'server' => ['REQUEST_METHOD' => 'POST'],
+            'headers' => ['Authorization' => 'Bearer token'],
+            'rawInput' => json_encode(['arg' => ['student_id' => 101]]),
+            'jwtExceptionMessage' => 'Invalid token',
+        ]);
+
+        ob_start();
+        $controller->getUnpaidLibraryFineDetails();
         $output = ob_get_clean();
 
         $this->assertSame(['Status' => 'Failed', 'data' => [], 'msg' => 'Invalid token'], json_decode($output, true));

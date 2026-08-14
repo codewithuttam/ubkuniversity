@@ -51,48 +51,13 @@
         </style>
     </head>
     <body>
-        <h2>Library Fine Service</h2>
+        <h2>Library Add Book Category</h2>
         <ul>
-            <li class="success">Process book return skips duplicate fine for an already charged book</li>
-            <li class="success">Process book return with no fine</li>
-            <li class="success">Process book return with fine paid immediately</li>
-            <li class="success">Process book return with fine pay later</li>
-            <li class="success">Pay fine settles an unpaid fine in full</li>
-            <li class="success">Pay fine accepts partial payment</li>
-            <li class="success">Pay fine settles remaining balance</li>
-            <li class="success">Pay fine rejects overpayment</li>
-            <li class="success">Pay fine rejects a duplicate submit of an already settled fine</li>
-            <li class="success">Pay fine rejects an invalid fine id</li>
-            <li class="success">Pay fine rejects a fine that was already paid at return time</li>
-            <li class="success">Process book return handles multiple books in one call</li>
-            <li class="success">Process book return fails when stock update lookup fails</li>
-            <li class="success">Process book return fails when receipt creation fails</li>
-            <li class="success">Process book return rolls back when voucher creation fails</li>
-            <li class="success">Process book return rejects partial payment at return time</li>
-            <li class="success">Process book return rejects no fine with a positive amount</li>
-            <li class="success">Pay fine builds bank voucher using fallback ledgers and narration</li>
-        </ul>
-        <h2>Library Renewal Service</h2>
-        <ul>
-            <li class="success">Renew book succeeds for eligible issue</li>
-            <li class="success">Renew book fails when maximum renewal limit reached</li>
-            <li class="success">Renew book fails when unpaid fine exists and disallowed</li>
-            <li class="success">Renew book succeeds when unpaid fine exists but allowed</li>
-            <li class="success">Renew book fails when overdue and disallowed</li>
-            <li class="success">Renew book succeeds when overdue and allowed</li>
-            <li class="success">Renew book reservation stub always passes</li>
-            <li class="success">Renew book fails when issue already returned or not found</li>
-            <li class="success">Renew book fails when member does not own the issue</li>
-            <li class="success">Renew book creates renewal history row with correct fields</li>
-            <li class="success">Calculate new due date for normal not yet due book</li>
-            <li class="success">Calculate new due date for overdue book starts from today</li>
-            <li class="success">Renew book rolls back when model update fails</li>
-            <li class="success">Renew book rolls back when transaction status false</li>
-            <li class="success">Get renewal info returns eligible true with no reasons</li>
-            <li class="success">Get renewal info returns all blocking reasons at once</li>
-            <li class="success">Get renewal info fails for unknown issue</li>
-            <li class="success">Falls back to global settings when no branch settings row</li>
-            <li class="success">Falls back to hardcoded defaults when no settings rows exist</li>
+            <li class="defect">Requires title</li>
+            <li class="defect">Adds book category successfully</li>
+            <li class="defect">Returns failure when insert fails</li>
+            <li class="defect">Returns 401 when jwt decode throws exception</li>
+            <li class="defect">Returns bad request when not post</li>
         </ul>
     </body>
 </html>

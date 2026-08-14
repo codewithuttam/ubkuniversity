@@ -55,9 +55,9 @@ class LibraryReport extends MY_Controller
                     $libary_reports[$key]['fine_due'] = 0;
 
                     /*
-     * CASE 1:
-     * Book is NOT returned and overdue
-     */
+                * CASE 1:
+                * Book is NOT returned and overdue
+                */
                     if ($isreturn === 0 && $date_now > $return_date) {
 
                         $fineAmount = $fees_helper->calculateLibaryFine(

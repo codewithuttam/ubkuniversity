@@ -318,6 +318,98 @@ final class LibraryFineService
         }
     }
 
+    /**
+     * Student-wise, paginated list of outstanding (unpaid or partially paid)
+     * library fines. due_amount is read straight off libary_fine, which is
+     * the same column payFine() maintains, so this list always agrees with
+     * what payFine() would accept.
+     */
+    public function getUnpaidFines(array $filters): array
+    {
+        $branchId = (int) ($filters['branch_id'] ?? 0);
+        $activeSession = (int) ($filters['session_id'] ?? 0);
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $limit = (int) ($filters['limit'] ?? 20);
+        $limit = $limit > 0 ? $limit : 20;
+        $offset = ($page - 1) * $limit;
+
+        $queryFilters = [
+            'class_id' => (int) ($filters['class_id'] ?? 0),
+            'section_id' => (int) ($filters['section_id'] ?? 0),
+            'student_id' => (int) ($filters['student_id'] ?? 0),
+            'fine_id' => (int) ($filters['fine_id'] ?? 0),
+            'student_name' => trim((string) ($filters['student_name'] ?? '')),
+        ];
+
+        $total = $this->libraryModel->countUnpaidFineStudents($branchId, $activeSession, $queryFilters);
+        $records = $total > 0
+            ? $this->libraryModel->getUnpaidFineStudents($branchId, $activeSession, $queryFilters, $limit, $offset)
+            : [];
+
+        return [
+            'success' => true,
+            'message' => $total > 0 ? 'Unpaid library fines fetched successfully.' : 'No unpaid library fines found.',
+            'data' => [
+                'total' => $total,
+                'page' => $page,
+                'limit' => $limit,
+                'records' => array_map([$this, 'formatUnpaidFineStudentRow'], $records),
+            ],
+        ];
+    }
+
+    /**
+     * Per-fine breakdown for a single student, used to decide which fine(s)
+     * to settle via payFine().
+     */
+    public function getUnpaidFineDetails(int $studentId, int $branchId): array
+    {
+        if ($studentId <= 0) {
+            return $this->failure('Invalid student ID');
+        }
+
+        $rows = $this->libraryModel->getUnpaidFineDetailsForStudent($branchId, $studentId);
+
+        return [
+            'success' => true,
+            'message' => count($rows) > 0
+                ? 'Unpaid fine details fetched successfully.'
+                : 'No unpaid fines found for this student.',
+            'data' => array_map([$this, 'formatUnpaidFineDetailRow'], $rows),
+        ];
+    }
+
+    private function formatUnpaidFineStudentRow(array $row): array
+    {
+        return [
+            'student_id' => (int) $row['student_id'],
+            'admission_no' => $row['admission_no'],
+            'student_name' => $row['student_name'],
+            'class_id' => $row['class_id'] !== null ? (int) $row['class_id'] : null,
+            'class_name' => $row['class_name'],
+            'section_id' => $row['section_id'] !== null ? (int) $row['section_id'] : null,
+            'section_name' => $row['section_name'],
+            'fine_count' => (int) $row['fine_count'],
+            'total_fine_amount' => round((float) $row['total_fine_amount'], 2),
+            'total_paid_amount' => round((float) $row['total_paid_amount'], 2),
+            'total_due_amount' => round((float) $row['total_due_amount'], 2),
+        ];
+    }
+
+    private function formatUnpaidFineDetailRow(array $row): array
+    {
+        return [
+            'fine_id' => (int) $row['fine_id'],
+            'book_title' => $row['book_title'],
+            'issue_date' => $row['issue_date'],
+            'return_date' => $row['return_date'],
+            'fine_amount' => round((float) $row['fine_amount'], 2),
+            'paid_amount' => round((float) $row['paid_amount'], 2),
+            'due_amount' => round((float) $row['due_amount'], 2),
+            'status' => $row['payment_status'],
+        ];
+    }
+
     private function validateCollection(string $collectionType, float $totalFine, float $amount): ?string
     {
         if ($collectionType === self::COLLECTION_NO_FINE) {

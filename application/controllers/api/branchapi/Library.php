@@ -704,6 +704,98 @@ class Library extends MY_Controller
     }
 
     /**
+     * Student-wise, paginated list of outstanding (unpaid or partially paid)
+     * library fines, with optional class/section/student/fine filters.
+     */
+    public function getUnpaidLibraryFines()
+    {
+        $post_data = $this->validateRequest('POST');
+        $params = (array) ($post_data['arg'] ?? []);
+
+        $validationError = $this->validateUnpaidFineParams($params);
+        if ($validationError !== null) {
+            $this->response(400, $validationError, []);
+            return;
+        }
+
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $activeSession = $jwtData['active_session'];
+
+            $result = $this->libraryfineservice->getUnpaidFines([
+                'branch_id' => $branchID,
+                'session_id' => $activeSession,
+                'class_id' => $params['class_id'] ?? '',
+                'section_id' => $params['section_id'] ?? '',
+                'student_id' => $params['student_id'] ?? '',
+                'student_name' => $params['student_name'] ?? '',
+                'fine_id' => $params['fine_id'] ?? '',
+                'page' => $params['page'] ?? 1,
+                'limit' => $params['limit'] ?? 20,
+            ]);
+
+            $this->response(200, $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    /**
+     * Per-fine breakdown of a single student's outstanding library fines,
+     * used to select which fine(s) to settle via payLibraryFine.
+     */
+    public function getUnpaidLibraryFineDetails()
+    {
+        $post_data = $this->validateRequest('POST');
+        $params = (array) ($post_data['arg'] ?? []);
+        $studentId = (int) ($params['student_id'] ?? 0);
+
+        if ($studentId <= 0) {
+            $this->response(400, REQUIRED_FIELD, []);
+            return;
+        }
+
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            $result = $this->libraryfineservice->getUnpaidFineDetails($studentId, $branchID);
+
+            if (!$result['success']) {
+                $this->response(400, $result['message'], []);
+                return;
+            }
+
+            $this->response(200, $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    /**
+     * Numeric-filter and pagination validation for getUnpaidLibraryFines.
+     */
+    private function validateUnpaidFineParams(array $params): ?string
+    {
+        foreach (['class_id', 'section_id', 'student_id', 'fine_id'] as $field) {
+            if (isset($params[$field]) && $params[$field] !== '' && !is_numeric($params[$field])) {
+                return ucfirst(str_replace('_', ' ', $field)) . ' must be numeric';
+            }
+        }
+
+        if (isset($params['page']) && $params['page'] !== '' && (!is_numeric($params['page']) || (int) $params['page'] < 1)) {
+            return 'Page must be a positive integer';
+        }
+
+        if (isset($params['limit']) && $params['limit'] !== '' && (!is_numeric($params['limit']) || (int) $params['limit'] < 1)) {
+            return 'Limit must be a positive integer';
+        }
+
+        return null;
+    }
+
+    /**
      * Read-only renewal eligibility check for a single book issue.
      */
     public function getRenewalInfo()

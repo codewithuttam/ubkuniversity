@@ -83,3 +83,7 @@ $route['api/staff_attendance/holidays/(:num)/roles/(:num)'] = 'api/staff_attenda
 $route['api/staff_attendance/holidays/(:num)/roles'] = 'api/staff_attendance/Holidays/roles/$1';
 $route['api/staff_attendance/holidays/(:num)'] = 'api/staff_attendance/Holidays/holiday/$1';
 
+$route['api/staff_attendance/payroll/department-register'] = 'api/staff_attendance/DepartmentPayrollReport/register';
+$route['api/staff_attendance/payroll/department-register/print'] = 'api/staff_attendance/DepartmentPayrollReport/print';
+$route['api/staff_attendance/payroll/department-register/export'] = 'api/staff_attendance/DepartmentPayrollReport/exportExcel';
+

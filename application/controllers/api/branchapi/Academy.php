@@ -2135,12 +2135,15 @@ class Academy extends MY_Controller
                 'description' => $params['description'],
             );
             if ($result = $this->CommonModel->data_insert('syllabus', $data)) {
-                $title = 'New Syllabus Arrived!';
-                $message =  $params['title'];
-                $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
+
+                 $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
+                 echo json_encode($arr);
+                // $title = 'New Syllabus Arrived!';
+                // $message =  $params['title'];
+                // $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
+                // pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
+                // http_response_code('200');
+               
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
@@ -2195,7 +2198,7 @@ class Academy extends MY_Controller
                 $message =  $params['title'];
                 $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                 $this->response(200, "Syllabus updated Successfully", $result);
-                pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
+               // pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN, []);
             }

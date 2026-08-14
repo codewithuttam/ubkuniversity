@@ -1,46 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites>
-  <testsuite name="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries" tests="37" assertions="139" errors="0" warnings="0" failures="0" skipped="0" time="0.021644">
-    <testsuite name="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" tests="18" assertions="90" errors="0" warnings="0" failures="0" skipped="0" time="0.015674">
-      <testcase name="testProcessBookReturnSkipsDuplicateFineForAnAlreadyChargedBook" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="484" assertions="3" time="0.007992"/>
-      <testcase name="testProcessBookReturnWithNoFine" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="203" assertions="9" time="0.003750"/>
-      <testcase name="testProcessBookReturnWithFinePaidImmediately" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="226" assertions="19" time="0.000323"/>
-      <testcase name="testProcessBookReturnWithFinePayLater" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="265" assertions="12" time="0.000205"/>
-      <testcase name="testPayFineSettlesAnUnpaidFineInFull" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="293" assertions="5" time="0.000172"/>
-      <testcase name="testPayFineAcceptsPartialPayment" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="311" assertions="4" time="0.000161"/>
-      <testcase name="testPayFineSettlesRemainingBalance" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="328" assertions="4" time="0.000159"/>
-      <testcase name="testPayFineRejectsOverpayment" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="345" assertions="3" time="0.000511"/>
-      <testcase name="testPayFineRejectsADuplicateSubmitOfAnAlreadySettledFine" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="361" assertions="3" time="0.000208"/>
-      <testcase name="testPayFineRejectsAnInvalidFineId" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="377" assertions="2" time="0.000204"/>
-      <testcase name="testPayFineRejectsAFineThatWasAlreadyPaidAtReturnTime" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="392" assertions="2" time="0.000273"/>
-      <testcase name="testProcessBookReturnHandlesMultipleBooksInOneCall" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="407" assertions="6" time="0.000265"/>
-      <testcase name="testProcessBookReturnFailsWhenStockUpdateLookupFails" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="431" assertions="2" time="0.000159"/>
-      <testcase name="testProcessBookReturnFailsWhenReceiptCreationFails" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="448" assertions="4" time="0.000155"/>
-      <testcase name="testProcessBookReturnRollsBackWhenVoucherCreationFails" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="467" assertions="2" time="0.000174"/>
-      <testcase name="testProcessBookReturnRejectsPartialPaymentAtReturnTime" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="503" assertions="2" time="0.000124"/>
-      <testcase name="testProcessBookReturnRejectsNoFineWithAPositiveAmount" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="519" assertions="1" time="0.000114"/>
-      <testcase name="testPayFineBuildsBankVoucherUsingFallbackLedgersAndNarration" class="LibraryFineServiceTest" classname="LibraryFineServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryFineServiceTest.php" line="535" assertions="7" time="0.000727"/>
-    </testsuite>
-    <testsuite name="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" tests="19" assertions="49" errors="0" warnings="0" failures="0" skipped="0" time="0.005970">
-      <testcase name="testRenewBookSucceedsForEligibleIssue" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="152" assertions="6" time="0.000314"/>
-      <testcase name="testRenewBookFailsWhenMaximumRenewalLimitReached" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="170" assertions="3" time="0.000249"/>
-      <testcase name="testRenewBookFailsWhenUnpaidFineExistsAndDisallowed" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="184" assertions="2" time="0.000439"/>
-      <testcase name="testRenewBookSucceedsWhenUnpaidFineExistsButAllowed" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="196" assertions="1" time="0.000322"/>
-      <testcase name="testRenewBookFailsWhenOverdueAndDisallowed" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="208" assertions="2" time="0.000200"/>
-      <testcase name="testRenewBookSucceedsWhenOverdueAndAllowed" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="222" assertions="2" time="0.000755"/>
-      <testcase name="testRenewBookReservationStubAlwaysPasses" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="237" assertions="2" time="0.000255"/>
-      <testcase name="testRenewBookFailsWhenIssueAlreadyReturnedOrNotFound" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="249" assertions="2" time="0.000180"/>
-      <testcase name="testRenewBookFailsWhenMemberDoesNotOwnTheIssue" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="261" assertions="2" time="0.000143"/>
-      <testcase name="testRenewBookCreatesRenewalHistoryRowWithCorrectFields" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="273" assertions="7" time="0.000242"/>
-      <testcase name="testCalculateNewDueDateForNormalNotYetDueBook" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="295" assertions="1" time="0.000341"/>
-      <testcase name="testCalculateNewDueDateForOverdueBookStartsFromToday" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="308" assertions="1" time="0.000283"/>
-      <testcase name="testRenewBookRollsBackWhenModelUpdateFails" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="322" assertions="3" time="0.000320"/>
-      <testcase name="testRenewBookRollsBackWhenTransactionStatusFalse" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="336" assertions="2" time="0.000258"/>
-      <testcase name="testGetRenewalInfoReturnsEligibleTrueWithNoReasons" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="348" assertions="4" time="0.000184"/>
-      <testcase name="testGetRenewalInfoReturnsAllBlockingReasonsAtOnce" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="365" assertions="4" time="0.000991"/>
-      <testcase name="testGetRenewalInfoFailsForUnknownIssue" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="380" assertions="2" time="0.000178"/>
-      <testcase name="testFallsBackToGlobalSettingsWhenNoBranchSettingsRow" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="392" assertions="1" time="0.000165"/>
-      <testcase name="testFallsBackToHardcodedDefaultsWhenNoSettingsRowsExist" class="LibraryRenewalServiceTest" classname="LibraryRenewalServiceTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Libraries\LibraryRenewalServiceTest.php" line="404" assertions="2" time="0.000153"/>
-    </testsuite>
+  <testsuite name="LibraryAddBookCategoryTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryAddBookCategoryTest.php" tests="5" assertions="0" errors="5" warnings="0" failures="0" skipped="0" time="0.030823">
+    <testcase name="testRequiresTitle" class="LibraryAddBookCategoryTest" classname="LibraryAddBookCategoryTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryAddBookCategoryTest.php" line="900" assertions="0" time="0.028177">
+      <error type="TypeError">LibraryAddBookCategoryTest::testRequiresTitle
+TypeError: class@anonymous(): Argument #1 ($key) must be of type string, null given, called in E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php on line 291
+
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:131
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:291
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:227
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:34
+E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\branchapi\Library.php:289
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:908</error>
+    </testcase>
+    <testcase name="testAddsBookCategorySuccessfully" class="LibraryAddBookCategoryTest" classname="LibraryAddBookCategoryTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryAddBookCategoryTest.php" line="916" assertions="0" time="0.000901">
+      <error type="TypeError">LibraryAddBookCategoryTest::testAddsBookCategorySuccessfully
+TypeError: class@anonymous(): Argument #1 ($key) must be of type string, null given, called in E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php on line 291
+
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:131
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:291
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:227
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:34
+E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\branchapi\Library.php:289
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:927</error>
+    </testcase>
+    <testcase name="testReturnsFailureWhenInsertFails" class="LibraryAddBookCategoryTest" classname="LibraryAddBookCategoryTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryAddBookCategoryTest.php" line="937" assertions="0" time="0.000360">
+      <error type="TypeError">LibraryAddBookCategoryTest::testReturnsFailureWhenInsertFails
+TypeError: class@anonymous(): Argument #1 ($key) must be of type string, null given, called in E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php on line 291
+
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:131
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:291
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:227
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:34
+E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\branchapi\Library.php:289
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:948</error>
+    </testcase>
+    <testcase name="testReturns401WhenJwtDecodeThrowsException" class="LibraryAddBookCategoryTest" classname="LibraryAddBookCategoryTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryAddBookCategoryTest.php" line="956" assertions="0" time="0.000863">
+      <error type="TypeError">LibraryAddBookCategoryTest::testReturns401WhenJwtDecodeThrowsException
+TypeError: class@anonymous(): Argument #1 ($key) must be of type string, null given, called in E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php on line 291
+
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:131
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:291
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:227
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:34
+E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\branchapi\Library.php:289
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:966</error>
+    </testcase>
+    <testcase name="testReturnsBadRequestWhenNotPost" class="LibraryAddBookCategoryTest" classname="LibraryAddBookCategoryTest" file="E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryAddBookCategoryTest.php" line="887" assertions="0" time="0.000521">
+      <error type="TypeError">LibraryAddBookCategoryTest::testReturnsBadRequestWhenNotPost
+TypeError: class@anonymous(): Argument #1 ($key) must be of type string, null given, called in E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php on line 291
+
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:131
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:291
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:227
+E:\xampp\htdocs\easy_erp_multi_jwt\application\core\MY_Controller.php:34
+E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\branchapi\Library.php:289
+E:\xampp\htdocs\easy_erp_multi_jwt\tests\Controllers\LibraryFirstTenTest.php:894</error>
+    </testcase>
   </testsuite>
 </testsuites>

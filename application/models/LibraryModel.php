@@ -417,50 +417,6 @@ class LibraryModel extends CI_Model
             return false;
         }
     }
-
-    // public function totalbookReturnIsuee($branchID,$academy_session_id,$student_id,$duration,$class,$section)
-    // {
-
-    //     $start_date =$duration[0];
-    //     $end_date =$duration[1];
-    //     $this->db->select(
-    //         'COUNT(CASE WHEN book_issues.is_returned = 0 THEN book_issues.is_returned ELSE 0 END) as Issued_count', false
-    //     );
-    //     $this->db->select(
-    //         'COUNT(CASE WHEN book_issues.is_returned = 1 THEN book_issues.is_returned ELSE 0 END) as Return_count', false
-    //     );
-    //      $this->db->from('book_issues');
-    //     $this->db->join('students', 'students.id = book_issues.member_id');
-    //     $this->db->join('student_session', 'student_session.student_id = students.id');
-    //     $this->db->join('classes', 'classes.id = student_session.class_id');
-    //     $this->db->join('sections', 'sections.id = student_session.section_id');
-    //     $this->db->join('libarary_members', ' libarary_members.member_id = students.id');
-    //     $this->db->join('books', 'books.id = book_issues.book_id');
-    //     if($class!='')
-    //     {
-    //         $this->db->where('student_session.class_id', $class);
-    //     }
-    //     if($section!='')
-    //     {
-    //         $this->db->where('student_session.section_id', $section);
-    //     }
-
-    //     if($student_id!='')
-    //     {
-    //         $this->db->where('students.id', $student_id);
-    //     }
-    //      $this->db->where('book_issues.fk_branchID', $branchID);
-    //      $this->db->where("DATE(book_issues.issue_date) BETWEEN '$start_date' AND '$end_date'" );
-
-    //     $query = $this->db->get();
-    //     //echo $this->db->last_query(); exit;
-    //     if ($query->num_rows() > 0) {
-    //         return $query->result_array();
-    //     } else {
-    //         return false;
-    //     }
-    // }
-
     public function libraryReport($branchID, $academy_session_id, $student_id, $duration, $class, $section)
     {
         $start_date = $duration[0];
@@ -498,9 +454,14 @@ class LibraryModel extends CI_Model
             $this->db->where('students.id', $student_id);
         }
         $this->db->where('book_issues.fk_branchID', $branchID);
-        $this->db->where("DATE(book_issues.issue_date) BETWEEN '$start_date' AND '$end_date'");
+        $start_date_esc = $this->db->escape($start_date);
+        $end_date_esc = $this->db->escape($end_date);
+        $this->db->where("(
+            (book_issues.is_returned = 0 AND DATE(book_issues.issue_date) BETWEEN $start_date_esc AND $end_date_esc)
+            OR
+            (book_issues.is_returned = 1 AND DATE(book_issues.return_date) BETWEEN $start_date_esc AND $end_date_esc)
+        )");
         $query = $this->db->get();
-        //echo $this->db->last_query();exit;
         $num_row = $query->num_rows();
         if ($num_row > 0) {
             return $query->result_array();
@@ -711,14 +672,11 @@ class LibraryModel extends CI_Model
         $this->db->join('libarary_members', 'libarary_members.member_id = students.id');
         $this->db->where('student_session.class_id', $class_id);
         $this->db->where('students.Profile_status', 'Completed');
-        //$this->db->where('students.created_by ',$branchID);
         if ($section_id != '') {
             $this->db->where('student_session.section_id', $section_id);
         }
         $this->db->from('students');
-        // $this->db->group_by('students.id');
         $query = $this->db->get();
-        // echo $this->db->last_query(); exit;
         return $query->result_array();
     }
 
@@ -752,6 +710,93 @@ class LibraryModel extends CI_Model
             return $no_days_allow = $result['library_alert'];
         } else {
             return false;
+        }
+    }
+
+    public function countUnpaidFineStudents($branchID, $activeSession, array $filters)
+    {
+        $this->applyUnpaidFineFilters($branchID, $activeSession, $filters);
+        $this->db->select('COUNT(DISTINCT students.id) as total', false);
+        $row = $this->db->get()->row_array();
+
+        return (int) ($row['total'] ?? 0);
+    }
+
+    public function getUnpaidFineStudents($branchID, $activeSession, array $filters, $limit, $offset)
+    {
+        $this->applyUnpaidFineFilters($branchID, $activeSession, $filters);
+        $this->db->select(
+            "students.id as student_id, students.admission_no, " .
+            "CONCAT(students.firstname, ' ', students.lastname) as student_name, " .
+            "classes.id as class_id, classes.class as class_name, " .
+            "sections.id as section_id, sections.section as section_name, " .
+            "COUNT(libary_fine.id) as fine_count, " .
+            "SUM(libary_fine.fine_amount) as total_fine_amount, " .
+            "SUM(libary_fine.paid_amount) as total_paid_amount, " .
+            "SUM(libary_fine.due_amount) as total_due_amount",
+            false
+        );
+        $this->db->group_by([
+            'students.id', 'students.admission_no', 'students.firstname', 'students.lastname',
+            'classes.id', 'classes.class', 'sections.id', 'sections.section',
+        ]);
+        $this->db->order_by('students.id', 'asc');
+        $this->db->limit($limit, $offset);
+
+        return $this->db->get()->result_array();
+    }
+
+    public function getUnpaidFineDetailsForStudent($branchID, $studentID)
+    {
+        $this->db->select(
+            "libary_fine.id as fine_id, books.book_title, book_issues.issue_date, " .
+            "book_issues.return_date, libary_fine.fine_amount, libary_fine.paid_amount, " .
+            "libary_fine.due_amount, libary_fine.payment_status",
+            false
+        );
+        $this->db->from('libary_fine');
+        $this->db->join('book_issues', 'book_issues.id = libary_fine.fk_bookIssed_id');
+        $this->db->join('books', 'books.id = book_issues.book_id', 'left');
+        $this->db->where('libary_fine.fk_branch_id', $branchID);
+        $this->db->where('book_issues.member_id', $studentID);
+        $this->db->where('libary_fine.due_amount >', 0);
+        $this->db->order_by('libary_fine.id', 'asc');
+
+        return $this->db->get()->result_array();
+    }
+
+    private function applyUnpaidFineFilters($branchID, $activeSession, array $filters)
+    {
+        $this->db->from('libary_fine');
+        $this->db->join('book_issues', 'book_issues.id = libary_fine.fk_bookIssed_id');
+        $this->db->join('students', 'students.id = book_issues.member_id');
+        $this->db->join('student_session', 'student_session.student_id = students.id');
+        $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
+        $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
+
+        $this->db->where('libary_fine.fk_branch_id', $branchID);
+        $this->db->where('book_issues.fk_branchID', $branchID);
+        $this->db->where('student_session.session_id', $activeSession);
+        $this->db->where('libary_fine.due_amount >', 0);
+
+        if (!empty($filters['class_id'])) {
+            $this->db->where('student_session.class_id', (int) $filters['class_id']);
+        }
+        if (!empty($filters['section_id'])) {
+            $this->db->where('student_session.section_id', (int) $filters['section_id']);
+        }
+        if (!empty($filters['student_id'])) {
+            $this->db->where('students.id', (int) $filters['student_id']);
+        }
+        if (!empty($filters['fine_id'])) {
+            $this->db->where('libary_fine.id', (int) $filters['fine_id']);
+        }
+        if (!empty($filters['student_name'])) {
+            $name = $filters['student_name'];
+            $this->db->group_start();
+            $this->db->like('students.firstname', $name, 'both');
+            $this->db->or_like('students.lastname', $name, 'both');
+            $this->db->group_end();
         }
     }
 }
