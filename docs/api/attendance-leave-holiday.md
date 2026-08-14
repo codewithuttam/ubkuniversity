@@ -142,10 +142,32 @@ All read-only, `GET`.
 
 | Endpoint | Query params | Notes |
 |---|---|---|
-| `/report/daily` | `date` (default today) | Cross-staff snapshot for one day |
+| `/report/daily` | `date` (default today) | Every active staff member for the branch, one resolved status each — never dropped just because `staff_attendance` has no row |
 | `/report/monthly` | `month`, `year` | All staff's `attendance_summary` rows |
 | `/report/staff/{staffId}` | `month`, `year` | One staff's summary + penalty rows |
 | `/report/payroll` | `staff_id`, `session_id`, `month`, `year` | Wraps the existing, **untouched** `AttendaceModel::getAttendenceReporforPayroll()` and layers `attendance_penalties` + `staff_leave_balance` on top |
+
+### `GET /report/daily` resolution order
+
+Each staff member is resolved through exactly one of, in priority order:
+**Attendance → Leave → Week Off → Holiday → Absent** — reusing the same
+`AttendanceService::calculateAttendanceStatus()` resolver as `POST
+/attendance/process` and the date-filtered `GET /attendance`, so all three
+stay consistent. A staff member with a `staff_attendance` row for the date
+always wins, even if the date is also a holiday or week-off (a punch is
+never discarded). Only **approved** leave counts. `attendance_status` is
+always exactly one of `Present`, `Late`, `Half Day`, `Early Leave`, `Leave`,
+`Week Off`, `Holiday`, `Absent` — there is no "no record yet" state for
+today's still-in-progress date, since this is a read-only report, not the
+biometric-processing endpoint.
+
+```json
+// GET /attendance/report/daily?date=2026-08-14
+{"status":true,"message":"Daily attendance report fetched successfully.","data":{"date":"2026-08-14","items":[
+  {"staff_id":101,"staff_name":"John Doe","department":"Teaching","designation":"Teacher","date":"2026-08-14","attendance_id":null,"check_in":null,"check_out":null,"attendance_status":"Absent","leave_type":null,"holiday_name":null,"is_week_off":false},
+  {"staff_id":102,"staff_name":"Jane Roe","department":"Admin","designation":"Clerk","date":"2026-08-14","attendance_id":8842,"check_in":"10:05:00","check_out":"18:00:00","attendance_status":"Late","leave_type":null,"holiday_name":null,"is_week_off":false}
+]},"errors":[]}
+```
 
 ```json
 // GET /attendance/report/payroll?staff_id=704&session_id=2&month=8&year=2026

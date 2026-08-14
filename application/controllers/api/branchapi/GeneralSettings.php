@@ -899,8 +899,6 @@ class GeneralSettings extends MY_Controller
 					'early_leave_before_time' => $params['early_leave_before_time'] ?? null,
 					'fk_branchID' => $branchID,
 				);
-				// print_r($office_shifts);
-				// exit;
 				if ($data = $this->CommonModel->data_insert('office_shifts', $insert_array)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Shift added Successfully");

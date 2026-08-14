@@ -84,13 +84,99 @@ class Attendance extends MY_Controller
             }
 
             $classification = $this->attendanceservice->calculateAttendanceStatus((int) $item['staff_id'], $branchID, $date);
+
+            // "No Record" only distinguishes today/future in the shared
+            // resolver (used by POST /attendance/process to avoid writing a
+            // premature Absent) - this read-only list has no such concern,
+            // so it collapses to Absent here, same as
+            // AttendanceReport::daily() and Attendance::absent().
+            $statusLabel = $classification['status_label'] === 'No Record' ? 'Absent' : $classification['status_label'];
+
             $item['date'] = $date;
             $item['staff_attendance_type_id'] = $classification['attendance_type_id'];
-            $item['attendance_type_label'] = $classification['status_label'];
+            $item['attendance_type_label'] = $statusLabel;
         }
         unset($item);
 
         return $result;
+    }
+
+    /**
+     * Paginated Absent-only list for a date. Candidates are staff with no
+     * staff_attendance row at all (getStaffWithoutAttendanceForDate());
+     * each is run through the same AttendanceService::calculateAttendanceStatus()
+     * resolver as list()/process() so Leave/Holiday/Week Off staff are
+     * excluded and only genuinely unaccounted staff remain. Classification
+     * has to happen before the page can be sliced - see
+     * StaffAttendanceModel::getStaffWithoutAttendanceForDate() docblock.
+     */
+    public function absent()
+    {
+        $this->validateRequest('GET');
+        $jwtData = $this->requireJwtData();
+        $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+
+        $page = max(1, (int) $this->input->get('page'));
+        $limit = max(1, (int) ($this->input->get('limit') ?: 25));
+        $offset = ($page - 1) * $limit;
+
+        $date = $this->input->get('date') ?: date('Y-m-d');
+
+        if (strtotime($date) === false) {
+            $this->response(422, 'Validation failed.', null, [['field' => 'date', 'message' => 'Invalid date format, expected YYYY-MM-DD.']]);
+
+            return;
+        }
+
+        $filters = [
+            'staff_id' => $this->input->get('staff_id'),
+            'shift_id' => $this->input->get('shift_id')
+        ];
+
+        $result = $this->getAbsentStaffForDate($branchID, $date, $filters, $limit, $offset);
+
+        $this->response(200, 'Absent attendance fetched successfully.', [
+            'items'      => $result['items'],
+            'pagination' => $this->paginationMeta($result['total'], $page, $limit)
+        ], []);
+    }
+
+    /**
+     * @param array<string,mixed> $filters
+     * @return array{items: array<int,array<string,mixed>>, total: int}
+     */
+    private function getAbsentStaffForDate(int $branchID, string $date, array $filters, int $limit, int $offset): array
+    {
+        $candidates = $this->StaffAttendanceModel->getStaffWithoutAttendanceForDate($branchID, $date, $filters);
+
+        $absentees = [];
+        foreach ($candidates as $row) {
+            $classification = $this->attendanceservice->calculateAttendanceStatus((int) $row['staff_id'], $branchID, $date);
+
+            // "No Record" only distinguishes today/future in the shared
+            // resolver (used by POST /attendance/process to avoid writing a
+            // premature Absent) - this read-only list has no such concern,
+            // so it collapses to Absent here, same as AttendanceReport::daily().
+            $statusLabel = $classification['status_label'] === 'No Record' ? 'Absent' : $classification['status_label'];
+
+            if ($statusLabel !== 'Absent') {
+                continue;
+            }
+
+            $absentees[] = [
+                'staff_id'    => (int) $row['staff_id'],
+                'staff_name'  => trim($row['name'] . ' ' . $row['surname']),
+                'employee_id' => $row['employee_id'],
+                'designation' => $row['designation'],
+                'shift_id'    => $row['shift_id'] !== null ? (int) $row['shift_id'] : null,
+                'date'        => $date
+            ];
+        }
+
+        return [
+            'items' => array_slice($absentees, $offset, $limit),
+            'total' => count($absentees)
+        ];
     }
 
     public function byDate(string $date)

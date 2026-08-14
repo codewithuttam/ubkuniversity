@@ -13,6 +13,7 @@ class AttendanceReport extends MY_Controller
     public function __construct()
     {
         parent::__construct();
+        $this->load->library('AttendanceService');
         $this->load->model('AttendaceModel');
         $this->load->model('AttendanceSummaryModel');
         $this->load->model('AttendancePenaltyModel');
@@ -20,6 +21,14 @@ class AttendanceReport extends MY_Controller
         $this->load->model('StaffAttendanceModel');
     }
 
+    /**
+     * Every active staff member for the branch, one resolved status each -
+     * Attendance -> Leave -> Week Off -> Holiday -> Absent. Staff with no
+     * staff_attendance row are never silently dropped: the left-joined row
+     * is classified via AttendanceService::calculateAttendanceStatus(),
+     * the same resolver POST /attendance/process and the date-filtered
+     * GET /attendance use, so all three stay consistent.
+     */
     public function daily()
     {
         $this->validateRequest('GET');
@@ -33,9 +42,56 @@ class AttendanceReport extends MY_Controller
             return;
         }
 
-        $items = $this->StaffAttendanceModel->getDailyReport($branchID, $date);
+        $rows = $this->StaffAttendanceModel->getStaffForDailyReport($branchID, $date);
+        $items = array_map(fn (array $row) => $this->resolveDailyReportItem($row, $branchID, $date), $rows);
 
         $this->response(200, 'Daily attendance report fetched successfully.', ['date' => $date, 'items' => $items], []);
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @return array<string,mixed>
+     */
+    private function resolveDailyReportItem(array $row, int $branchID, string $date): array
+    {
+        $base = [
+            'staff_id'    => (int) $row['staff_id'],
+            'staff_name'  => trim($row['name'] . ' ' . $row['surname']),
+            'department'  => $row['department'],
+            'designation' => $row['designation'],
+            'date'        => $date
+        ];
+
+        if ($row['attendance_id'] !== null) {
+            return $base + [
+                'attendance_id'     => (int) $row['attendance_id'],
+                'check_in'          => $row['intime'],
+                'check_out'         => $row['outtime'],
+                'attendance_status' => $row['attendance_type_label'] ?? 'Present',
+                'leave_type'        => null,
+                'holiday_name'      => null,
+                'is_week_off'       => false
+            ];
+        }
+
+        $classification = $this->attendanceservice->calculateAttendanceStatus((int) $row['staff_id'], $branchID, $date);
+
+        // "No Record" only distinguishes today/future in the shared
+        // resolver (used by POST /attendance/process to avoid writing a
+        // premature Absent); this read-only report has no such concern and
+        // the endpoint's contract has exactly 5 statuses, so it collapses
+        // to Absent here.
+        $statusLabel = $classification['status_label'] === 'No Record' ? 'Absent' : $classification['status_label'];
+
+        return $base + [
+            'attendance_id'     => null,
+            'check_in'          => null,
+            'check_out'         => null,
+            'attendance_status' => $statusLabel,
+            'leave_type'        => $classification['leave_type_name'] ?? null,
+            'holiday_name'      => $classification['holiday_name'] ?? null,
+            'is_week_off'       => $classification['status_label'] === 'Week Off'
+        ];
     }
 
     public function monthly()

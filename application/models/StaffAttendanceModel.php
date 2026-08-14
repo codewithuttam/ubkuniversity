@@ -115,6 +115,42 @@ class StaffAttendanceModel extends CI_Model
     }
 
     /**
+     * Active staff for the branch with no staff_attendance row at all for
+     * the date - the candidate set for an Absent list. Whether each
+     * candidate is actually Absent (vs Leave/Holiday/Week Off) still has
+     * to be resolved by AttendanceService::calculateAttendanceStatus()
+     * per row in the caller, same as getPaginatedByStaffForDate() - see
+     * that method's docblock for why classification can't happen in SQL
+     * before LIMIT/OFFSET.
+     *
+     * @param array<string,mixed> $filters staff_id, shift_id
+     * @return array<int,array<string,mixed>>
+     */
+    public function getStaffWithoutAttendanceForDate(int $branchID, string $date, array $filters): array
+    {
+        $this->applyStaffFilters($branchID, $filters);
+        $this->db->where(
+            'NOT EXISTS (SELECT 1 FROM staff_attendance sa WHERE sa.staff_id = staff.id'
+                . ' AND sa.fk_branchID = staff.fk_branchID AND sa.date = ' . $this->db->escape($date) . ')',
+            null,
+            false
+        );
+        $this->db->select('
+            staff.id AS staff_id,
+            staff.name,
+            staff.surname,
+            staff.employee_id,
+            staff.shift_id,
+            staff_designation.designation
+        ', false);
+        $this->db->from('staff');
+        $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
+        $this->db->order_by('staff.name', 'ASC');
+
+        return $this->db->get()->result_array();
+    }
+
+    /**
      * @return array<int,array<string,mixed>>
      */
     public function getByDate(int $branchID, string $date): array
@@ -131,21 +167,47 @@ class StaffAttendanceModel extends CI_Model
     }
 
     /**
-     * Same as getByDate() plus staff.department, for the daily report view.
+     * Staff-anchored daily report: every active staff member for the
+     * branch appears for the date, left-joined to their
+     * staff_attendance row (columns come back null when no row exists),
+     * with department/designation names resolved. Caller classifies the
+     * null rows (leave/week-off/holiday/absent) - mirrors the same
+     * left-join + classify pattern as getPaginatedByStaffForDate().
      *
      * @return array<int,array<string,mixed>>
      */
-    public function getDailyReport(int $branchID, string $date): array
+    public function getStaffForDailyReport(int $branchID, string $date): array
     {
-        return $this->db
-            ->select('staff_attendance.*, attendence_type.type AS attendance_type_label, staff.name, staff.surname, staff.department')
-            ->from('staff_attendance')
-            ->join('attendence_type', self::JOIN_ATTENDANCE_TYPE, 'left')
-            ->join('staff', self::JOIN_STAFF, 'left')
-            ->where('staff_attendance.fk_branchID', $branchID)
-            ->where('staff_attendance.date', $date)
-            ->get()
-            ->result_array();
+        $this->db->select('
+            staff.id AS staff_id,
+            staff.name,
+            staff.surname,
+            department.department_name AS department,
+            staff_designation.designation AS designation,
+            staff_attendance.id AS attendance_id,
+            staff_attendance.intime,
+            staff_attendance.outtime,
+            staff_attendance.staff_attendance_type_id,
+            attendence_type.type AS attendance_type_label
+        ', false);
+        $this->db->from('staff');
+        $this->db->join('roles', 'roles.id = staff.fk_roleid', 'left');
+        $this->db->join('department', 'department.id = staff.department', 'left');
+        $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
+        $this->db->join(
+            'staff_attendance',
+            'staff_attendance.staff_id = staff.id'
+                . ' AND staff_attendance.fk_branchID = staff.fk_branchID'
+                . ' AND staff_attendance.date = ' . $this->db->escape($date),
+            'left'
+        );
+        $this->db->join('attendence_type', self::JOIN_ATTENDANCE_TYPE, 'left');
+        $this->db->where('staff.fk_branchID', $branchID);
+        $this->db->where('staff.status', 'active');
+        $this->db->where('roles.is_active', 1);
+        $this->db->order_by('staff.name', 'ASC');
+
+        return $this->db->get()->result_array();
     }
 
     /**

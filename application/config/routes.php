@@ -46,6 +46,7 @@ $route['api/accounting/payment-modes'] = 'api/accounts/VoucherEntry/paymentModes
 // request() in the respective controllers.
 
 $route['api/staff_attendance/attendance'] = 'api/staff_attendance/Attendance/list';
+$route['api/staff_attendance/attendance/absent'] = 'api/staff_attendance/Attendance/absent';
 $route['api/staff_attendance/attendance/process'] = 'api/staff_attendance/Attendance/process';
 $route['api/staff_attendance/attendance/rebuild-summary'] = 'api/staff_attendance/Attendance/rebuildSummary';
 $route['api/staff_attendance/attendance/date/(:any)'] = 'api/staff_attendance/Attendance/byDate/$1';

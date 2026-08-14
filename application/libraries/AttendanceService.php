@@ -113,12 +113,16 @@ class AttendanceService
 
         $leave = $this->ci->StaffModel->leave_date_check($branchId, $staffId, $date);
         if ($leave && !$punched) {
+            $leaveTypeId = (int) $leave[0]['leave_type_id'];
+            $leaveTypeData = $this->ci->StaffModel->leave_typedata($leaveTypeId);
+
             return [
                 'source'              => 'leave',
                 'attendance_type_id'  => null,
                 'status_label'        => 'Leave',
                 'punched'             => false,
-                'leave_type_id'       => (int) $leave[0]['leave_type_id']
+                'leave_type_id'       => $leaveTypeId,
+                'leave_type_name'     => $leaveTypeData ? $leaveTypeData[0]['type'] : null
             ];
         }
 
@@ -136,7 +140,8 @@ class AttendanceService
                 'source'             => 'holiday',
                 'attendance_type_id' => $this->resolveAttendanceTypeId(self::TYPE_HOLIDAY),
                 'status_label'       => 'Holiday',
-                'punched'            => false
+                'punched'            => false,
+                'holiday_name'       => $holiday[0]['holiday_title'] ?? null
             ];
         }
 
