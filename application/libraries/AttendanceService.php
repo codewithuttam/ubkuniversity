@@ -320,10 +320,14 @@ class AttendanceService
     }
 
     /**
-     * Resolves the highest applicable threshold per rule_type (non
-     * additive - 3 late=0.5, 4 late=1 resolves to 1.0, never 1.5) and
-     * persists it. Stale rows (occurrence dropped below every threshold)
-     * are removed so a rebuild always converges to the current truth.
+     * Sums every active rule's block deduction for each rule_type:
+     * FLOOR(staff_occurrence_count / rule.occurrence_count) * rule.deduction_days.
+     * E.g. a Half Day rule of "2 occurrences => 1 day" against 26 actual
+     * half days deducts FLOOR(26/2)*1 = 13 days, not a flat 1 day. If more
+     * than one active rule is configured for the same rule_type, each
+     * one's block deduction is added in (summed, not "highest wins").
+     * Stale rows (occurrence dropped to 0, or no active rule matches) are
+     * removed so a rebuild always converges to the current truth.
      *
      * @return array<int,array<string,mixed>>
      */
@@ -350,14 +354,28 @@ class AttendanceService
                 continue;
             }
 
-            $threshold = $this->ci->AttendanceRulePenaltyModel->findHighestThreshold($branchId, $ruleType, $count, 'monthly');
+            $rules = $this->ci->AttendanceRulePenaltyModel->getRulesByBranch($branchId, $ruleType);
+            $deduction = 0.0;
 
-            if ($threshold === null) {
+            foreach ($rules as $rule) {
+                if (($rule['period_type'] ?? 'monthly') !== 'monthly') {
+                    continue;
+                }
+
+                $occurrenceThreshold = (int) $rule['occurrence_count'];
+
+                if ($occurrenceThreshold < 1) {
+                    continue;
+                }
+
+                $deduction += floor($count / $occurrenceThreshold) * (float) $rule['deduction_days'];
+            }
+
+            if ($deduction <= 0.0) {
                 $this->ci->AttendancePenaltyModel->deletePenalty($branchId, $staffId, $month, $year, $ruleType);
                 continue;
             }
 
-            $deduction = (float) $threshold['deduction_days'];
             $totalDeduction += $deduction;
 
             $this->ci->AttendancePenaltyModel->upsertPenalty($branchId, $staffId, $month, $year, $ruleType, [

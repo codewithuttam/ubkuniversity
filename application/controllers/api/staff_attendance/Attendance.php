@@ -335,6 +335,6 @@ class Attendance extends MY_Controller
             'staff_id' => (int) $params['staff_id'],
             'month'    => (int) $params['month'],
             'year'     => (int) $params['year']
-        ], []);
+        ]);
     }
 }
