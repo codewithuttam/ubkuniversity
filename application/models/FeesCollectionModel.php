@@ -557,73 +557,92 @@ class FeesCollectionModel extends CI_Model
      {
           $this->db->trans_start();
           $this->db->trans_strict(false);
-          $this->db->select('receipt_amount,total_payable_amount');
-          $this->db->where('fee_receipt.id', $parent_recipt_id);
-          $this->db->where('fee_receipt.fk_branchID', $payment_reciept['fk_branchID']);
+
+          $this->db->select('id, total_payable_amount');
+          $this->db->where('id', $parent_recipt_id);
+          $this->db->where('fk_branchID', $payment_reciept['fk_branchID']);
           $this->db->from('fee_receipt');
-          $query = $this->db->get();
-          $parent_data = $query->result_array();
-          $previous_paid_amount = $parent_data[0]['receipt_amount'];
-          $total_payable_amount_main_payment = $parent_data[0]['total_payable_amount'];
-          $updated_recived_amount = $previous_paid_amount + $payment_reciept['receipt_amount'];
+          $parent_query = $this->db->get();
+          $parent_data = $parent_query->result_array();
+          if (empty($parent_data)) {
+               $this->db->trans_rollback();
+               return false;
+          }
+          $total_payable_amount_main_payment = (float) $parent_data[0]['total_payable_amount'];
+
+          $this->db->select_sum('receipt_amount');
+          $this->db->where('fk_branchID', $payment_reciept['fk_branchID']);
+          $this->db->group_start()
+               ->where('id', $parent_recipt_id)
+               ->or_where('parent_recipt_id', $parent_recipt_id)
+               ->group_end();
+          $this->db->from('fee_receipt');
+          $chain_query = $this->db->get();
+          $chain_data = $chain_query->row_array();
+          $previous_paid_amount = ($chain_data && $chain_data['receipt_amount'] !== null) ? (float) $chain_data['receipt_amount'] : 0.0;
+
+          $updated_recived_amount = $previous_paid_amount + (float) $payment_reciept['receipt_amount'];
           if ($total_payable_amount_main_payment < $updated_recived_amount) {
                $this->db->trans_rollback();
                return false;
           }
-          $receipt_update = array(
-               'due_amount' => $payment_reciept['due_amount'],
-               'payment_status' => $payment_reciept['payment_status'],
-          );
-          $this->db->update('fee_receipt', $receipt_update, array('id ' => $parent_recipt_id, 'fk_branchID' => $payment_reciept['fk_branchID']));
-          $recipt_update = $this->db->affected_rows();
-          if ($recipt_update) {
-               if ($this->db->insert('fee_receipt', $payment_reciept)) {
-                    $fees_recipt_id = $this->db->insert_id();
-                    if ($this->db->trans_status() === false) {
-                         $this->db->trans_rollback();
-                         return false;
-                    } else {
-                         $trans_data = array(
-                              'transaction_id' => transactionreceiptNumber($payment_reciept['fk_branchID']),
-                              'transaction_amount' => $payment_reciept['receipt_amount'],
-                              'transaction_date' => $payment_reciept['receipt_date'],
-                              'trans_type' => 'Credit',
-                              'type' => $payment_reciept['role_type'],
-                              'session_id' => $payment_reciept['academy_session_id'],
-                              'fk_branchID' => $payment_reciept['fk_branchID']
-                         );
 
+          $new_due_amount = round($total_payable_amount_main_payment - $updated_recived_amount, 2);
+          if ($new_due_amount < 0) {
+               $new_due_amount = 0.0;
+          }
+          $payment_reciept['due_amount'] = $new_due_amount;
+          $payment_reciept['payment_status'] = ($new_due_amount > 0) ? 'partially_paid' : 'paid';
 
-                         if ($this->db->insert('transactions', $trans_data)) {
-                              $fk_transaction_id = $this->db->insert_id();
-                              $fees_transction = array(
-                                   'fk_transaction_id' => $fk_transaction_id,
-                                   'receipt_id' => $fees_recipt_id,
-                                   'student_id' => $student_id,
-                                   'employee_id' => $payment_reciept['recived_by']
-                              );
-                              $this->db->insert('transaction_fee_collection', $fees_transction);
-
-                              if ($payment_reciept['payment_status'] == 'paid') {
-                                   $receipt_update_existing = [
-                                        'payment_status' => 'paid',
-                                   ];
-                                   $this->db->group_start()
-                                        ->where('id', $parent_recipt_id)
-                                        ->or_where('parent_recipt_id', $parent_recipt_id)
-                                        ->group_end();
-
-                                   $this->db->update('fee_receipt', $receipt_update_existing);
-                              }
-                              $this->db->trans_commit();
-                              return $fees_recipt_id;
-                         }
-                    }
-               }
-          } else {
+          if (!$this->db->insert('fee_receipt', $payment_reciept)) {
                $this->db->trans_rollback();
                return false;
           }
+          $fees_recipt_id = $this->db->insert_id();
+
+          $this->db->where('fk_branchID', $payment_reciept['fk_branchID']);
+          $this->db->where('id !=', $fees_recipt_id);
+          $this->db->group_start()
+               ->where('id', $parent_recipt_id)
+               ->or_where('parent_recipt_id', $parent_recipt_id)
+               ->group_end();
+          $this->db->update('fee_receipt', array(
+               'payment_status' => 'paid',
+               'due_amount' => 0.00,
+          ));
+
+          $trans_data = array(
+               'transaction_id' => transactionreceiptNumber($payment_reciept['fk_branchID']),
+               'transaction_amount' => $payment_reciept['receipt_amount'],
+               'transaction_date' => $payment_reciept['receipt_date'],
+               'trans_type' => 'Credit',
+               'type' => $payment_reciept['role_type'],
+               'session_id' => $payment_reciept['academy_session_id'],
+               'fk_branchID' => $payment_reciept['fk_branchID']
+          );
+          if (!$this->db->insert('transactions', $trans_data)) {
+               $this->db->trans_rollback();
+               return false;
+          }
+          $fk_transaction_id = $this->db->insert_id();
+
+          $fees_transction = array(
+               'fk_transaction_id' => $fk_transaction_id,
+               'receipt_id' => $fees_recipt_id,
+               'student_id' => $student_id,
+               'employee_id' => $payment_reciept['recived_by']
+          );
+          if (!$this->db->insert('transaction_fee_collection', $fees_transction)) {
+               $this->db->trans_rollback();
+               return false;
+          }
+
+          if ($this->db->trans_status() === false) {
+               $this->db->trans_rollback();
+               return false;
+          }
+          $this->db->trans_commit();
+          return $fees_recipt_id;
      }
      public function add_receipt_transction($payment_reciept)
      {
@@ -1217,17 +1236,56 @@ class FeesCollectionModel extends CI_Model
      }
      public function getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id)
      {
-          $this->db->select('fee_receipt.id as fees_receipt_id, fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.receipt_date as filiter_date,fee_receipt.fk_student_id,fee_receipt.total_payable_amount,fee_receipt.fees_discount,fee_receipt.payment_status,fee_receipt.due_amount,fee_receipt.next_due_date,fee_receipt.receipt_type,fee_receipt.Fees_info,fee_receipt.parent_recipt_id,fee_receipt.receipt_amount as total_paid_amount,"paid" AS type');
+          $bindings = [$academy_session_id, $branchID];
+          $studentFilterSql = '';
           if ($student_id != '') {
-               $this->db->where("fee_receipt.fk_student_id ", $student_id);
+               $studentFilterSql = ' AND chain_root.fk_student_id = ?';
+               $bindings[] = $student_id;
           }
-          $this->db->where("fee_receipt.academy_session_id", $academy_session_id);
-          $this->db->where("fee_receipt.receipt_type", "Fees_master");
-          $this->db->where("fee_receipt.addmission_id", "0");
-          $this->db->where("fee_receipt.fk_branchID", $branchID);
-          $this->db->from('fee_receipt');
-          $query = $this->db->get();
-          return $query->result_array();
+
+          // Each fee payment chain is rooted at a 'Fees_master' receipt; follow-up
+          // partial payments are inserted as 'partially_paid' receipts pointing back
+          // to the root via parent_recipt_id. The row identity (id, receipt_no, etc.)
+          // must stay the root's, since student_fees_master/transport/store lookups
+          // and follow-up payments are keyed off the root id - only the payment
+          // status and due amount should reflect the latest receipt in the chain.
+          $latestReceiptMapSql = "
+               SELECT chain_root.id AS root_id, MAX(chain.id) AS latest_id
+               FROM fee_receipt chain_root
+               INNER JOIN fee_receipt chain
+                    ON chain.id = chain_root.id OR chain.parent_recipt_id = chain_root.id
+               WHERE chain_root.receipt_type = 'Fees_master'
+                    AND chain_root.addmission_id = 0
+                    AND chain_root.academy_session_id = ?
+                    AND chain_root.fk_branchID = ?
+                    {$studentFilterSql}
+               GROUP BY chain_root.id
+          ";
+
+          $sql = "
+               SELECT
+                    fee_receipt.id AS fees_receipt_id,
+                    fee_receipt.receipt_no,
+                    fee_receipt.receipt_date,
+                    fee_receipt.receipt_date AS filiter_date,
+                    fee_receipt.fk_student_id,
+                    fee_receipt.total_payable_amount,
+                    fee_receipt.fees_discount,
+                    latest_receipt.payment_status AS payment_status,
+                    latest_receipt.due_amount AS due_amount,
+                    fee_receipt.next_due_date,
+                    fee_receipt.receipt_type,
+                    fee_receipt.Fees_info,
+                    fee_receipt.parent_recipt_id,
+                    fee_receipt.receipt_amount AS total_paid_amount,
+                    'paid' AS type
+               FROM fee_receipt
+               INNER JOIN ({$latestReceiptMapSql}) AS latest_map ON latest_map.root_id = fee_receipt.id
+               INNER JOIN fee_receipt AS latest_receipt ON latest_receipt.id = latest_map.latest_id
+          ";
+
+          $query = $this->db->query($sql, $bindings);
+          return $query ? $query->result_array() : [];
      }
 
      public function getPaidFessMasterReportData($branchID, $student_id, $academy_session_id, $session_start, $session_end)
