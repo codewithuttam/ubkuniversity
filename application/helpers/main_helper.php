@@ -503,8 +503,8 @@ if (!function_exists('receiptNumber')) {
 
 		$receipt_info = $CI->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 		//print_r($receipt_info);exit;
-		$prefix = $receipt_info[0]['receipt_prefix'];
-		$start_number = $receipt_info[0]['recipt_start_number'];
+		$prefix = $receipt_info[0]['receipt_prefix']??'RC';
+		$start_number = $receipt_info[0]['recipt_start_number']??'0001';
 		if ($prefix) {
 			if ($data = $CI->GeneralSettingModel->getlastreceiptNumber($branchID)) {
 				//echo $data;exit;

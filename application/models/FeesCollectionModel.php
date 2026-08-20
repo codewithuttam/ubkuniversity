@@ -308,10 +308,10 @@ class FeesCollectionModel extends CI_Model
                     return false;
                } else {
                     $all_collect = false;
-                    foreach ($fees_data as $key => $fees_masterData) {
+                    foreach ($fees_data as  $fees_masterData) {
                          if ($fees_masterData['fess_type'] == 'fess') {
                               $collect_fess = array(
-                                   'student_id ' => $student_id,
+                                   'student_id' => $student_id,
                                    'fee_session_group_id ' => $fees_masterData['id'],
                                    'academy_session_id ' => $fees_masterData['session_id'],
                                    'fee_collect_for ' => $fees_masterData['next_due_date'],

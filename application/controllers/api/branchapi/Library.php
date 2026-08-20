@@ -568,7 +568,7 @@ class Library extends MY_Controller
                         'fk_branchId' => $branchID,
                     );
                     if ($availableBooks === 0) {
-                        $this->response(400,  "Sorry, this book is not available", []);
+                        $this->response(200,  "Sorry, this book is not available", []);
                         return;
                     } else {
                         if ($this->LibraryModel->bookissue($data, $member_id, $branchID)) {
@@ -578,7 +578,7 @@ class Library extends MY_Controller
                             );
                             $this->CommonModel->data_update('books', $bookData, array('id' => $bookID));
                         } else {
-                            $this->response(400,  "Book Already Assigned", []);
+                            $this->response(200,  "Book Already Assigned");
                         }
                     }
                 }
