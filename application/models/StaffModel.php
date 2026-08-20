@@ -822,8 +822,32 @@ class StaffModel extends CI_Model
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
         return $query->result_array();
-        
+
     }
-    
-    
+
+    /**
+     * Active staff eligible for a bulk monthly attendance report job,
+     * optionally narrowed to one department. Used by
+     * AttendanceReportGenerate to fan out one background job message per
+     * staff member - id only, since AttendanceService re-derives
+     * everything else per staff/month.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function getActiveStaffIdsForReport(int $branchID, ?int $departmentID = null): array
+    {
+        $this->db->select('staff.id');
+        $this->db->from('staff');
+        $this->db->where('staff.fk_branchID', $branchID);
+        $this->db->where('staff.is_active', 1);
+        $this->db->where('staff.status', 'Active');
+
+        if ($departmentID !== null) {
+            $this->db->where('staff.department', $departmentID);
+        }
+
+        $this->db->order_by('staff.id', 'ASC');
+
+        return $this->db->get()->result_array();
+    }
 }

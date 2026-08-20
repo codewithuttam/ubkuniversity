@@ -398,5 +398,24 @@ class BranchModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    
+
+    /**
+     * fk_admin_id for a branch, resolved from the master "schools" table
+     * (the same table TenantDbSwitcher/CreatorJwt use to resolve
+     * schema_name) rather than the tenant DB's local branch/admin tables -
+     * those aren't guaranteed to have an "admin" table at all in every
+     * tenant schema, whereas master.schools is always authoritative.
+     */
+    public function getFkAdminIdFromMaster(int $branchID): ?int
+    {
+        $row = $this->masterdb->select('fk_admin_id')
+            ->from('schools')
+            ->where('id', $branchID)
+            ->limit(1)
+            ->get()
+            ->row_array();
+
+        return $row && (int) $row['fk_admin_id'] > 0 ? (int) $row['fk_admin_id'] : null;
+    }
+
 }

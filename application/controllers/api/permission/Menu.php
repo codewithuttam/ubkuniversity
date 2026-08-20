@@ -291,7 +291,7 @@ class Menu extends MY_Controller
                     $index = 1;
                     foreach ($menu as $key => $menus) {
                         $sub_menu_id = array();
-                        if ($submenu_data = $this->AdminModel->getSubmenubyMenuidExisting($menus['menu_id'], $roleID)) {
+                        if ($submenu_data = $this->AdminModel->getSubmenubyMenuidExisting($menus['menu_id'], $roleID)) { 
                             foreach ($submenu_data as $sub_data) {
                                 array_push($sub_menu_id, $sub_data['submenu_id']);
                             }

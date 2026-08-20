@@ -47,8 +47,8 @@ if (ENVIRONMENT === 'production') {
     $config['base_url'] = 'https://easy.ubkerp.com/webservice/';
 } else {
     // Dynamic base_url for development
-    $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https://" : "http://";
-    $domainName = $_SERVER['HTTP_HOST'];
+    $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || ($_SERVER['SERVER_PORT'] ?? null) == 443) ? "https://" : "http://";
+    $domainName = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $config['base_url'] = $protocol . $domainName . '/easy_erp/';
 }
 
@@ -568,3 +568,52 @@ if (!$jwtKey && is_string($jwtKeyFile) && $jwtKeyFile !== '' && is_readable($jwt
 
 $config['jwt_key'] = is_string($jwtKey) ? trim($jwtKey) : '';
 $config['jwt_token_ttl'] = 86400;
+
+/*
+|--------------------------------------------------------------------------
+| RabbitMQ Configuration
+|--------------------------------------------------------------------------
+|
+| Generic background job broker settings, consumed by RabbitMQLib. Shared
+| by every job queue (attendance.report, notification.*, report.*, ...) -
+| never hard-code these values in a controller/worker.
+|
+*/
+if (!function_exists('env_or_default')) {
+    function env_or_default($envKey, $default)
+    {
+        $value = getenv($envKey);
+        if ($value === false && isset($_ENV[$envKey])) {
+            $value = $_ENV[$envKey];
+        }
+        if ($value === false && isset($_SERVER[$envKey])) {
+            $value = $_SERVER[$envKey];
+        }
+
+        return ($value === false || $value === '') ? $default : $value;
+    }
+}
+
+if (ENVIRONMENT === 'production') {
+    $config['rabbitmq_host'] = env_or_default('RABBITMQ_HOST', 'erp-rabbitmq');
+} else {
+    $config['rabbitmq_host'] = env_or_default('RABBITMQ_HOST', '127.0.0.1');
+}
+$config['rabbitmq_port'] = (int) env_or_default('RABBITMQ_PORT', 5672);
+$config['rabbitmq_user'] = env_or_default('RABBITMQ_USER', 'guest');
+$config['rabbitmq_password'] = env_or_default('RABBITMQ_PASSWORD', 'guest');
+$config['rabbitmq_vhost'] = env_or_default('RABBITMQ_VHOST', '/');
+$config['rabbitmq_prefetch'] = (int) env_or_default('RABBITMQ_PREFETCH', 10);
+
+/*
+|--------------------------------------------------------------------------
+| Background Job Configuration
+|--------------------------------------------------------------------------
+|
+| Generic job-processing defaults shared by every job type. Redis holds
+| fast-moving progress only - MySQL (background_jobs / background_job_errors)
+| remains the permanent record.
+|
+*/
+$config['background_job_redis_ttl'] = (int) env_or_default('BACKGROUND_JOB_REDIS_TTL', 86400);
+$config['background_job_max_attempts'] = (int) env_or_default('BACKGROUND_JOB_MAX_ATTEMPTS', 3);

@@ -25,7 +25,7 @@ class AdminModel extends CI_Model
             return false;
         }
     }
-    public function getbranchDropdown($id)
+    public function getbranchDropdown(int $id)
     {
         $this->db->select('branch_id as value, branch_name as label');
         $this->db->from('branch');
@@ -42,9 +42,10 @@ class AdminModel extends CI_Model
 
     public function  getAdminPermissionMenu()
     {
+        $this->db->distinct();
         $this->db->select('menu_permission.menu_id,menus.name');
         $this->db->from('menu_permission');
-        $this->db->join('menus', 'menus.menu_id = menu_permission.menu_id', 'left');
+        $this->db->join('menus', 'menus.menu_id = menu_permission.menu_id');
         $query = $this->db->get();
         if ($query->num_rows() > 0) {
             return $query->result_array();

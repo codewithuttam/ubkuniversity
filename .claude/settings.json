@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php -r ' *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost/easy_erp_multi_jwt/index.php)",
+      "Read(//e/xampp/apache/conf/**)",
+      "Read(//e/xampp/apache/conf/extra/**)",
+      "Bash(tasklist //FI \"IMAGENAME eq httpd.exe\")",
+      "Read(//e/xampp/**)",
+      "Bash(\"E:\\\\xampp\\\\apache\\\\bin\\\\httpd.exe\" -k restart)",
+      "Bash(echo \"restart cmd result: $?\")",
+      "Bash(timeout 15 php index.php worker jobs attendance.report)"
+    ]
+  }
+}

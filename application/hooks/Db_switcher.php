@@ -27,7 +27,9 @@ class Db_switcher {
                 throw new UnexpectedValueException('Tenant schema missing from token');
             }
 
-            $this->activateTenantDatabase($CI, $schemaName);
+            $CI->load->library('TenantDbSwitcher');
+            $CI->tenantdbswitcher->activate($CI, $schemaName);
+            $this->markTenantConnectionActive();
         } catch (Exception $e) {
             log_message('error', 'Db_switcher error: ' . $e->getMessage());
             $this->respondUnauthorized($CI, $e->getMessage());
@@ -47,35 +49,6 @@ class Db_switcher {
     private function isValidSchemaName($schemaName)
     {
         return is_string($schemaName) && $schemaName !== '' && preg_match('/^[a-zA-Z0-9_\-]+$/', $schemaName);
-    }
-
-    private function activateTenantDatabase($CI, $schemaName)
-    {
-        if (!isset($CI->db) || !is_object($CI->db)) {
-            $CI->load->database();
-        }
-
-        if (!isset($CI->db) || !is_object($CI->db) || !$CI->db->conn_id) {
-            throw new RuntimeException('Unable to connect to database');
-        }
-
-        if (isset($CI->db->database) && $CI->db->database === $schemaName) {
-            $this->markTenantConnectionActive();
-            return;
-        }
-
-        // Switch the active schema on the existing connection (USE <schema>)
-        // instead of closing/replacing $CI->db. Anything constructed earlier
-        // in this request (models/libraries loaded during controller
-        // construction, which runs before this post_controller_constructor
-        // hook) already captured a reference to the current $CI->db object;
-        // closing it and assigning a brand new object here would leave those
-        // callers holding a dead connection with conn_id === FALSE.
-        if (!$CI->db->db_select($schemaName)) {
-            throw new RuntimeException('Unable to connect to tenant database');
-        }
-
-        $this->markTenantConnectionActive();
     }
 
     private function markTenantConnectionActive()

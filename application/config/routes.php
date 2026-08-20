@@ -49,6 +49,7 @@ $route['api/staff_attendance/attendance'] = 'api/staff_attendance/Attendance/lis
 $route['api/staff_attendance/attendance/absent'] = 'api/staff_attendance/Attendance/absent';
 $route['api/staff_attendance/attendance/process'] = 'api/staff_attendance/Attendance/process';
 $route['api/staff_attendance/attendance/rebuild-summary'] = 'api/staff_attendance/Attendance/rebuildSummary';
+$route['api/staff_attendance/attendance/report/monthly/generate'] = 'api/staff_attendance/AttendanceReportGenerate/generate';
 $route['api/staff_attendance/attendance/date/(:any)'] = 'api/staff_attendance/Attendance/byDate/$1';
 $route['api/staff_attendance/attendance/staff/(:num)'] = 'api/staff_attendance/Attendance/byStaff/$1';
 $route['api/staff_attendance/attendance/(:num)'] = 'api/staff_attendance/Attendance/record/$1';
@@ -87,4 +88,12 @@ $route['api/staff_attendance/holidays/(:num)'] = 'api/staff_attendance/Holidays/
 $route['api/staff_attendance/payroll/department-register'] = 'api/staff_attendance/DepartmentPayrollReport/register';
 $route['api/staff_attendance/payroll/department-register/print'] = 'api/staff_attendance/DepartmentPayrollReport/print';
 $route['api/staff_attendance/payroll/department-register/export'] = 'api/staff_attendance/DepartmentPayrollReport/exportExcel';
+
+//=====Generic Background Job API Routes---------->>
+// Generic across every job_type (attendance.report today; notification.*,
+// payroll.process, ... later) - never job-type-specific endpoints. The
+// "/errors" route must stay above the bare job_id route, since CI3 routes
+// match literal segments in declaration order and job_id is (:any).
+$route['api/background-jobs/(:any)/errors'] = 'api/BackgroundJobs/errors/$1';
+$route['api/background-jobs/(:any)'] = 'api/BackgroundJobs/status/$1';
 
