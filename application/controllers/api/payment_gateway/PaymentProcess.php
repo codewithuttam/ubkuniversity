@@ -43,7 +43,7 @@ class PaymentProcess extends My_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-             $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
     public function getPaymentGatewayList()
@@ -62,7 +62,7 @@ class PaymentProcess extends My_Controller
             }
             echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 
@@ -108,7 +108,6 @@ class PaymentProcess extends My_Controller
                     'payment_mode' => 'online',
                     'recived_by' => $staffID,
                     'role_type' => $role_type,
-                    'payment_status' => 'paid',
                     'academy_session_id' => $academy_session_id,
                     'fk_emi_id' => 0
                 );
@@ -166,17 +165,16 @@ class PaymentProcess extends My_Controller
                 }
             }
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
     public function storebeforepaymentGateway()
     {
-          $this->validateRequest('POST');
-      
+        $postData = $this->validateRequest('POST');
+
         try {
-           $jwtData = $this->getJwtData();
+            $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            $postData   = json_decode($this->getRawRequestBody(), true);
             $order_id = $postData['order_id'];
             $udf3 = $postData['udf3'];
             $udf5 = json_decode($postData['udf5'], true);
@@ -184,50 +182,54 @@ class PaymentProcess extends My_Controller
             $fine_details = $postData['udf7'];
             $student_id = $udf3;
 
-            if((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
+            if ((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
                 http_response_code('400');
                 $arr = array(
                     'Status' => "Failed",
                     "msg" => REQUIRED_FIELD
                 );
-                echo json_encode($arr);die;
-            }
-                $orderencpData = [];
-                foreach ($udf5 as $order_data) {
-                    try {
-                        $decpt_orderdata = $this->objOfJwt->DecodeToken($order_data);
-                        array_push($orderencpData, $decpt_orderdata);
-                    } catch (Exception $e) {
-                        http_response_code('403');
-                        echo json_encode(array("status" => "Failed", "message" => $e->getMessage()));
-                        return;
-                    }
-                }
-                $total_due = array_sum(array_column($orderencpData, 'due_amount'));
-                $payableAmount = $total_due + $total_fine;
-                if ($student_id == $postData['udf3'] &&  $payableAmount == $postData['amount']) {
-                    $arr = array(
-                        'order_id' => $postData['order_id'],
-                        'order_amount' => $payableAmount,
-                        'student_id' => $postData['udf3'],
-                        'session_id' => $postData['udf4'],
-                        'order_data' => json_encode($orderencpData),
-                        'total_fine' => $total_fine,
-                        'fine_details' => $fine_details,
-                        'branch_id' => $branchID,
-                    );
-                    if ($this->FeesCollectionModel->storeHdfcbeforepaymentGateway($arr)) {
-                        $arr = array('Status' => "Success");
-                    } else {
-                        $arr = array('Status' => "Failed1");
-                    }
-                } else {
-                    $arr = array('Status' => "Failed2");
-                }
                 echo json_encode($arr);
-            
+                die;
+            }
+            $orderencpData = [];
+            foreach ($udf5 as $order_data) {
+                try {
+                    $decpt_orderdata = $this->objOfJwt->DecodeToken($order_data);
+                    array_push($orderencpData, $decpt_orderdata);
+                } catch (Exception $e) {
+                    http_response_code('403');
+                    echo json_encode(array("status" => "Failed", "message" => $e->getMessage()));
+                    return;
+                }
+            }
+            $total_due = array_sum(array_column($orderencpData, 'due_amount'));
+            $payableAmount = ($total_due + $total_fine) - $postData['discount'];
+            $orderAmount = $postData['amount'];
+            $finalAmount = ($orderAmount + $postData['dueamount'] + $total_fine) - $postData['discount'];
+            if ($student_id == $postData['udf3'] &&  $payableAmount == $finalAmount) {
+                $arr = array(
+                    'order_id' => $postData['order_id'],
+                    'order_amount' => $orderAmount,
+                    'student_id' => $postData['udf3'],
+                    'session_id' => $postData['udf4'],
+                    'order_data' => json_encode($orderencpData),
+                    'total_fine' => $total_fine,
+                    'due_amount' => $postData['dueamount'],
+                    'discount_amount' => $postData['discount'],
+                    'fine_details' => $fine_details,
+                    'branch_id' => $branchID,
+                );
+                if ($this->FeesCollectionModel->storeHdfcbeforepaymentGateway($arr)) {
+                    $arr = array('Status' => "Success");
+                } else {
+                    $arr = array('Status' => "Failed", "msg" => "!ohh something went Wrong please try Again");
+                }
+            } else {
+                $arr = array('Status' => "Failed", "msg" => "Student ID or Amount is not match");
+            }
+            echo json_encode($arr);
         } catch (Exception $e) {
-           $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 }

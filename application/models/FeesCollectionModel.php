@@ -404,6 +404,17 @@ class FeesCollectionModel extends CI_Model
 
                $payment_reciept['total_fine'] = $before_paymentgateway[0]['total_fine'] ?? 0;
                $payment_reciept['fine_details'] = $before_paymentgateway[0]['fine_details'] ?? '';
+               if ($before_paymentgateway[0]['due_amount']==0) {
+                    $payment_reciept['payment_status'] = 'paid';
+               }else{
+                     $payment_reciept['payment_status'] = 'partially_paid';
+                     $payment_reciept['due_amount'] = $before_paymentgateway[0]['due_amount'] ?? 0;
+               }
+               if ($before_paymentgateway[0]['discount_amount']>0) {
+                    $payment_reciept['fees_discount'] = $before_paymentgateway[0]['discount_amount'] ?? 0;
+               }
+
+
                $fees_data = json_decode($before_paymentgateway[0]['order_data'] ?? '[]', true);
                if (!is_array($fees_data)) {
                     $fees_data = [];
