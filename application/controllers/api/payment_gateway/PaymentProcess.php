@@ -204,6 +204,7 @@ class PaymentProcess extends My_Controller
             }
             $total_due = array_sum(array_column($orderencpData, 'due_amount'));
             $payableAmount = ($total_due + $total_fine) - $postData['discount'];
+           
             $orderAmount = $postData['amount'];
             $finalAmount = ($orderAmount + $postData['dueamount'] + $total_fine) - $postData['discount'];
             if ($student_id == $postData['udf3'] &&  $payableAmount == $finalAmount) {

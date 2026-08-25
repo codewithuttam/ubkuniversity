@@ -24,6 +24,10 @@ $route['api/branchapi/academy/addcoscholastic_category'] = 'api/branchapi/Academ
 $route['api/branchapi/academy/getcoscholastic_category'] = 'api/branchapi/Academy/getCoscholasticCategory';
 $route['api/branchapi/academy/add_coscholastic_skill'] = 'api/branchapi/Academy/addCoscholasticSkill';
 $route['api/branchapi/library/BookCategorytable'] = 'api/branchapi/Library/bookCategoryTable';
+// Transport bulk-upload endpoints moved out of Transport (was 82 methods) into
+// TransportBulkUpload, keeping the public URLs under transport/ unchanged.
+$route['api/branchapi/transport/assignTransportRoutesStudentBulk'] = 'api/branchapi/TransportBulkUpload/assignTransportRoutesStudentBulk';
+$route['api/branchapi/transport/uploadroutebyCSV'] = 'api/branchapi/TransportBulkUpload/uploadroutebyCSV';
 // $route['404_override'] = '';
 // $route['translate_uri_dashes'] = FALSE;
 

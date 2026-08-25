@@ -782,5 +782,93 @@ class TransportModel extends CI_Model
             return false;
        }
     }
-    
+
+    /**
+     * @param int[] $studentIds
+     * @return int[]
+     */
+    public function getExistingStudentIdsForBranch($branchID, array $studentIds)
+    {
+        if (empty($studentIds)) {
+            return array();
+        }
+        $this->db->select('id');
+        $this->db->from('students');
+        $this->db->where('created_by', $branchID);
+        $this->db->where_in('id', $studentIds);
+        return array_column($this->db->get()->result_array(), 'id');
+    }
+
+    /**
+     * @param int[] $routeIds
+     * @return int[]
+     */
+    public function getExistingRouteIdsForBranch($branchID, array $routeIds)
+    {
+        if (empty($routeIds)) {
+            return array();
+        }
+        $this->db->select('id');
+        $this->db->from('transport_route');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where_in('id', $routeIds);
+        return array_column($this->db->get()->result_array(), 'id');
+    }
+
+    /**
+     * @param int[] $vehicleIds
+     * @return int[]
+     */
+    public function getExistingVehicleIdsForBranch($branchID, array $vehicleIds)
+    {
+        if (empty($vehicleIds)) {
+            return array();
+        }
+        $this->db->select('id');
+        $this->db->from('vehicles');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where_in('id', $vehicleIds);
+        return array_column($this->db->get()->result_array(), 'id');
+    }
+
+    /**
+     * Maps stop id => its owning route id, so callers can confirm a stop
+     * belongs to the route given for that row without a query per row.
+     *
+     * @param int[] $stopIds
+     * @return array<int,int>
+     */
+    public function getStopRouteMapByIds(array $stopIds)
+    {
+        if (empty($stopIds)) {
+            return array();
+        }
+        $this->db->select('id, fk_route_id');
+        $this->db->from('route_stoppage');
+        $this->db->where_in('id', $stopIds);
+        $rows = $this->db->get()->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[(int) $row['id']] = (int) $row['fk_route_id'];
+        }
+        return $map;
+    }
+
+    /**
+     * @param string[] $titles
+     * @return string[]
+     */
+    public function getExistingRouteTitlesForBranch($branchID, array $titles)
+    {
+        if (empty($titles)) {
+            return array();
+        }
+        $this->db->select('route_title');
+        $this->db->from('transport_route');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where_in('route_title', $titles);
+        return array_column($this->db->get()->result_array(), 'route_title');
+    }
+
 }
