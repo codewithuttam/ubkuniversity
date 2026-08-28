@@ -266,20 +266,14 @@ class TransportModel extends CI_Model
     }
     public function getvehicleListByRouteId($branchID,$route_id)
     {
+        $this->db->distinct();
         $this->db->select('vehicles.id as value,CONCAT(vehicles.vehicle_no, "-", vehicles.vehicle_model)  as label');
         $this->db->from ('vehicle_routes');
         $this->db->where('vehicle_routes.route_id',$route_id);
-        $this->db->where('vehicle_routes.fk_branchID',$branchID);
         $this->db->join('vehicles', 'vehicles.id = vehicle_routes.vehicle_id');
         $query = $this->db->get();
-        $result = $query->num_rows();
-        if($result>0)
-        {
-                return $query->result_array();
-        }
-        else{ 
-            return false ;
-        }
+        return $query->result_array();
+       
     }
 
     public function getvehicleListByRouteIdwithCount($branchID, $route_id)
@@ -796,7 +790,7 @@ class TransportModel extends CI_Model
         $this->db->from('students');
         $this->db->where('created_by', $branchID);
         $this->db->where_in('id', $studentIds);
-        return array_column($this->db->get()->result_array(), 'id');
+        return array_map('intval', array_column($this->db->get()->result_array(), 'id'));
     }
 
     /**
@@ -812,7 +806,7 @@ class TransportModel extends CI_Model
         $this->db->from('transport_route');
         $this->db->where('fk_branchID', $branchID);
         $this->db->where_in('id', $routeIds);
-        return array_column($this->db->get()->result_array(), 'id');
+        return array_map('intval', array_column($this->db->get()->result_array(), 'id'));
     }
 
     /**
@@ -828,7 +822,7 @@ class TransportModel extends CI_Model
         $this->db->from('vehicles');
         $this->db->where('fk_branchID', $branchID);
         $this->db->where_in('id', $vehicleIds);
-        return array_column($this->db->get()->result_array(), 'id');
+        return array_map('intval', array_column($this->db->get()->result_array(), 'id'));
     }
 
     /**
@@ -870,5 +864,164 @@ class TransportModel extends CI_Model
         $this->db->where_in('route_title', $titles);
         return array_column($this->db->get()->result_array(), 'route_title');
     }
+
+    /*-----------------------------------HUMAN-READABLE TRANSPORT BULK UPLOAD LOOKUPS START HERE---------------------------------------------------*/
+
+    /**
+     * @return array<int,array{id:int,route_title:string,fare:float}>
+     */
+    public function getRoutesForBranch($branchID): array
+    {
+        $this->db->select('id, route_title, fare');
+        $this->db->from('transport_route');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->order_by('route_title', 'ASC');
+        return $this->db->get()->result_array();
+    }
+
+    /**
+     * @return array<int,array{id:int,vehicle_no:string,vehicle_model:string}>
+     */
+    public function getVehiclesForBranch($branchID): array
+    {
+        $this->db->select('id, vehicle_no, vehicle_model');
+        $this->db->from('vehicles');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->order_by('vehicle_model', 'ASC');
+        return $this->db->get()->result_array();
+    }
+
+    /**
+     * Every stop for the branch, together with the route it belongs to -
+     * route_stoppage has no fk_branchID of its own, so scoping goes through
+     * transport_route.
+     *
+     * @return array<int,array{id:int,stop_name:string,fk_route_id:int,route_title:string}>
+     */
+    public function getStopsWithRouteForBranch($branchID): array
+    {
+        $this->db->select('route_stoppage.id, route_stoppage.stop_name, route_stoppage.fk_route_id, transport_route.route_title');
+        $this->db->from('route_stoppage');
+        $this->db->join('transport_route', 'transport_route.id = route_stoppage.fk_route_id');
+        $this->db->where('transport_route.fk_branchID', $branchID);
+        $this->db->order_by('transport_route.route_title', 'ASC');
+        $this->db->order_by('route_stoppage.stop_name', 'ASC');
+        return $this->db->get()->result_array();
+    }
+
+    /**
+     * Every vehicle<->route pairing for the branch, so the bulk-upload
+     * service can check "does this vehicle belong to this route" in memory
+     * instead of a query per row.
+     *
+     * @return array<int,array{route_id:int,vehicle_id:int}>
+     */
+    public function getVehicleRouteAssignmentsForBranch($branchID): array
+    {
+        $this->db->distinct();
+        $this->db->select('route_id, vehicle_id');
+        $this->db->from('vehicle_routes');
+        $this->db->where('fk_branchID', $branchID);
+        return $this->db->get()->result_array();
+    }
+
+    /**
+     * Bulk duplicate-detection for the preview step: every existing
+     * (regardless of status) student_transport_routes row for the given
+     * students, keyed by student id - mirrors the "one row per student"
+     * rule FeesCollectionModel::add_receipt_transctions() already enforces.
+     *
+     * @param int[] $studentIds
+     * @return array<int,array{id:int,fk_route_id:int,route_title:string,vehicle_id:int,stop_id:int,start_date:string,rootCost:float,status:string}>
+     */
+    public function getExistingTransportAssignmentsForStudents(array $studentIds): array
+    {
+        if (empty($studentIds)) {
+            return array();
+        }
+
+        $this->db->select('student_transport_routes.id, student_transport_routes.fk_student_id, student_transport_routes.fk_route_id, transport_route.route_title, student_transport_routes.vehicle_id, student_transport_routes.stop_id, student_transport_routes.start_date, student_transport_routes.rootCost, student_transport_routes.status');
+        $this->db->from('student_transport_routes');
+        $this->db->join('transport_route', 'transport_route.id = student_transport_routes.fk_route_id', 'left');
+        $this->db->where_in('student_transport_routes.fk_student_id', $studentIds);
+        $rows = $this->db->get()->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[(int) $row['fk_student_id']] = array(
+                'id' => (int) $row['id'],
+                'fk_route_id' => (int) $row['fk_route_id'],
+                'route_title' => $row['route_title'],
+                'vehicle_id' => (int) $row['vehicle_id'],
+                'stop_id' => (int) $row['stop_id'],
+                'start_date' => $row['start_date'],
+                'rootCost' => (float) $row['rootCost'],
+                'status' => $row['status'],
+            );
+        }
+        return $map;
+    }
+
+    /**
+     * Same "one row per student" existence check as
+     * FeesCollectionModel::add_receipt_transctions(), but does not manage
+     * its own transaction - TransportBulkAssignService::importRows() wraps
+     * a whole batch of these (plus upsertStudentTransportAssignment() calls)
+     * in a single caller-owned transaction so an unexpected failure on row
+     * 400 rolls back rows 1-399 too, which isn't possible if each row
+     * self-commits.
+     *
+     * @param array{fk_student_id:int,fk_route_id:int,vehicle_id:int,stop_id:int,start_date:string,rootCost:float,status:string} $data
+     * @return array{inserted:bool,id:int}
+     */
+    public function insertTransportAssignmentIfAbsent(array $data): array
+    {
+        $this->db->select('id');
+        $this->db->from('student_transport_routes');
+        $this->db->where('fk_student_id', $data['fk_student_id']);
+        $existing = $this->db->get()->row_array();
+
+        if ($existing) {
+            return array('inserted' => false, 'id' => (int) $existing['id']);
+        }
+
+        if (!$this->db->insert('student_transport_routes', $data)) {
+            return array('inserted' => false, 'id' => 0);
+        }
+
+        return array('inserted' => true, 'id' => (int) $this->db->insert_id());
+    }
+
+    /**
+     * Insert-or-update counterpart to insertTransportAssignmentIfAbsent(),
+     * used when the bulk upload's duplicate_action is "update" instead of
+     * "skip": overwrites the student's existing student_transport_routes
+     * row (whatever its current status) instead of refusing the write.
+     * Caller-managed transaction - see insertTransportAssignmentIfAbsent().
+     *
+     * @param array{fk_student_id:int,fk_route_id:int,vehicle_id:int,stop_id:int,start_date:string,rootCost:float,status:string} $data
+     * @return array{action:string,id:int}|false
+     */
+    public function upsertStudentTransportAssignment(array $data)
+    {
+        $this->db->select('id');
+        $this->db->from('student_transport_routes');
+        $this->db->where('fk_student_id', $data['fk_student_id']);
+        $existing = $this->db->get()->row_array();
+
+        if ($existing) {
+            if (!$this->db->where('id', $existing['id'])->update('student_transport_routes', $data)) {
+                return false;
+            }
+            return array('action' => 'updated', 'id' => (int) $existing['id']);
+        }
+
+        if (!$this->db->insert('student_transport_routes', $data)) {
+            return false;
+        }
+        return array('action' => 'inserted', 'id' => (int) $this->db->insert_id());
+    }
+
+    /*-----------------------------------HUMAN-READABLE TRANSPORT BULK UPLOAD LOOKUPS END HERE---------------------------------------------------*/
 
 }

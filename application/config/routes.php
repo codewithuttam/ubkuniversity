@@ -28,6 +28,13 @@ $route['api/branchapi/library/BookCategorytable'] = 'api/branchapi/Library/bookC
 // TransportBulkUpload, keeping the public URLs under transport/ unchanged.
 $route['api/branchapi/transport/assignTransportRoutesStudentBulk'] = 'api/branchapi/TransportBulkUpload/assignTransportRoutesStudentBulk';
 $route['api/branchapi/transport/uploadroutebyCSV'] = 'api/branchapi/TransportBulkUpload/uploadroutebyCSV';
+// Human-readable (no database ids) transport bulk assignment - see
+// TransportBulkAssignService for the shared resolution/import logic.
+$route['api/branchapi/transport/downloadBulkTemplate'] = 'api/branchapi/TransportBulkUpload/downloadBulkTemplate';
+$route['api/branchapi/transport/validateBulkUpload'] = 'api/branchapi/TransportBulkUpload/validateBulkUpload';
+$route['api/branchapi/transport/confirmBulkImport'] = 'api/branchapi/TransportBulkUpload/confirmBulkImport';
+$route['api/branchapi/transport/downloadBulkErrorReport'] = 'api/branchapi/TransportBulkUpload/downloadBulkErrorReport';
+$route['api/branchapi/transport/assignTransportRoutesManualBulk'] = 'api/branchapi/TransportBulkUpload/assignTransportRoutesManualBulk';
 // $route['404_override'] = '';
 // $route['translate_uri_dashes'] = FALSE;
 

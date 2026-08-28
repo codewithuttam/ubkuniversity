@@ -1,0 +1,237 @@
+<?php
+declare(strict_types=1);
+
+defined('BASEPATH') || exit('No direct script access allowed');
+
+/**
+ * Posts Hostel Management transactions (fee receipt, security deposit
+ * receipt/deduction/refund) into the existing double-entry accounting
+ * module via AccountingService::createVoucher(). Modeled directly on
+ * AssetAccountingService.php - same ledger-resolution and
+ * best-effort-with-logging pattern (a failed posting never blocks the
+ * hostel-side transaction; it's logged and the voucher_id stays null).
+ */
+final class HostelAccountingService
+{
+    private CI_Controller $ci;
+    private Account_model $accountModel;
+    private AccountingService $accountingService;
+
+    public function __construct(array $params = [])
+    {
+        $this->ci = get_instance();
+
+        $accountModel = $params['accountModel'] ?? null;
+        if ($accountModel instanceof Account_model) {
+            $this->accountModel = $accountModel;
+        } else {
+            $this->ci->load->model('Account_model');
+            $this->accountModel = $this->ci->Account_model;
+        }
+
+        $accountingService = $params['accountingService'] ?? null;
+        if ($accountingService instanceof AccountingService) {
+            $this->accountingService = $accountingService;
+        } else {
+            $this->ci->load->library('AccountingService');
+            $this->accountingService = $this->ci->accountingservice;
+        }
+    }
+
+    /**
+     * Dr Cash/Bank, Cr the fee-category income ledger.
+     */
+    public function createFeeReceiptVoucher(
+        int $branchId,
+        int $createdBy,
+        string $receiptDate,
+        float $amount,
+        string $feeCategory,
+        ?string $paymentMode,
+        int $feeTransactionId
+    ): ?int {
+        if ($amount <= 0) {
+            return null;
+        }
+
+        try {
+            $incomeCode = $this->incomeLedgerCodeForCategory($feeCategory);
+            $debitEntry = $this->buildCashOrBankEntry($paymentMode, $amount, 'Dr', 'Hostel fee receipt');
+            $creditEntry = $this->buildEntry($incomeCode, $amount, 'Cr', 'Hostel fee income');
+
+            return $this->accountingService->createVoucher([
+                'voucher_type' => 'Receipt',
+                'date' => $receiptDate,
+                'branch_id' => $branchId,
+                'created_by' => $createdBy,
+                'reference_module' => 'hostel_fee',
+                'reference_id' => $feeTransactionId,
+                'narration' => 'Hostel fee receipt #' . $feeTransactionId,
+                'entries' => [$debitEntry, $creditEntry],
+            ]);
+        } catch (Throwable $throwable) {
+            log_message('error', 'HostelAccountingService::createFeeReceiptVoucher Error: ' . $throwable->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Dr Cash/Bank, Cr Hostel Security Deposit Payable (liability).
+     */
+    public function createDepositReceiptVoucher(
+        int $branchId,
+        int $createdBy,
+        string $receiptDate,
+        float $amount,
+        ?string $paymentMode,
+        int $depositTransactionId
+    ): ?int {
+        if ($amount <= 0) {
+            return null;
+        }
+
+        try {
+            $debitEntry = $this->buildCashOrBankEntry($paymentMode, $amount, 'Dr', 'Hostel security deposit received');
+            $creditEntry = $this->buildEntry('HST-DEP', $amount, 'Cr', 'Hostel security deposit liability');
+
+            return $this->accountingService->createVoucher([
+                'voucher_type' => 'Receipt',
+                'date' => $receiptDate,
+                'branch_id' => $branchId,
+                'created_by' => $createdBy,
+                'reference_module' => 'hostel_deposit_receipt',
+                'reference_id' => $depositTransactionId,
+                'narration' => 'Hostel security deposit receipt #' . $depositTransactionId,
+                'entries' => [$debitEntry, $creditEntry],
+            ]);
+        } catch (Throwable $throwable) {
+            log_message('error', 'HostelAccountingService::createDepositReceiptVoucher Error: ' . $throwable->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Dr Hostel Security Deposit Payable (liability released),
+     * Cr Hostel Deposit Forfeiture Income (recognized as income).
+     */
+    public function createDepositDeductionVoucher(
+        int $branchId,
+        int $createdBy,
+        string $deductionDate,
+        float $amount,
+        int $depositTransactionId
+    ): ?int {
+        if ($amount <= 0) {
+            return null;
+        }
+
+        try {
+            $debitEntry = $this->buildEntry('HST-DEP', $amount, 'Dr', 'Hostel security deposit deduction');
+            $creditEntry = $this->buildEntry('HST-DEDN', $amount, 'Cr', 'Hostel deposit forfeiture income');
+
+            return $this->accountingService->createVoucher([
+                'voucher_type' => 'Journal',
+                'date' => $deductionDate,
+                'branch_id' => $branchId,
+                'created_by' => $createdBy,
+                'reference_module' => 'hostel_deposit_deduction',
+                'reference_id' => $depositTransactionId,
+                'narration' => 'Hostel security deposit deduction #' . $depositTransactionId,
+                'entries' => [$debitEntry, $creditEntry],
+            ]);
+        } catch (Throwable $throwable) {
+            log_message('error', 'HostelAccountingService::createDepositDeductionVoucher Error: ' . $throwable->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Dr Hostel Security Deposit Payable (liability released), Cr Cash/Bank.
+     */
+    public function createDepositRefundVoucher(
+        int $branchId,
+        int $createdBy,
+        string $refundDate,
+        float $amount,
+        ?string $paymentMode,
+        int $depositTransactionId
+    ): ?int {
+        if ($amount <= 0) {
+            return null;
+        }
+
+        try {
+            $debitEntry = $this->buildEntry('HST-DEP', $amount, 'Dr', 'Hostel security deposit refund');
+            $creditEntry = $this->buildCashOrBankEntry($paymentMode, $amount, 'Cr', 'Hostel security deposit refund payment');
+
+            return $this->accountingService->createVoucher([
+                'voucher_type' => 'Payment',
+                'date' => $refundDate,
+                'branch_id' => $branchId,
+                'created_by' => $createdBy,
+                'reference_module' => 'hostel_deposit_refund',
+                'reference_id' => $depositTransactionId,
+                'narration' => 'Hostel security deposit refund #' . $depositTransactionId,
+                'entries' => [$debitEntry, $creditEntry],
+            ]);
+        } catch (Throwable $throwable) {
+            log_message('error', 'HostelAccountingService::createDepositRefundVoucher Error: ' . $throwable->getMessage());
+            return null;
+        }
+    }
+
+    private function incomeLedgerCodeForCategory(string $feeCategory): string
+    {
+        return match ($feeCategory) {
+            'mess' => 'HST-MESS',
+            'admission' => 'HST-ADM',
+            default => 'HST-FEE',
+        };
+    }
+
+    private function buildEntry(string $code, float $amount, string $entryType, string $narration): array
+    {
+        $ledger = $this->findLedgerByCode($code);
+        $ledgerId = $ledger ? (int) $ledger['id'] : 0;
+
+        return [
+            'ledger_id' => $ledgerId,
+            'amount' => round($amount, 2),
+            'entry_type' => $entryType,
+            'line_narration' => $narration,
+        ];
+    }
+
+    private function findLedgerByCode(string $code): ?array
+    {
+        $ci = $this->ci;
+        $ci->db->select('*');
+        $ci->db->from('account_ledgers');
+        $ci->db->where('code', $code);
+        $row = $ci->db->get()->row_array();
+        return $row ?: null;
+    }
+
+    private function buildCashOrBankEntry(?string $paymentMode, float $amount, string $entryType, string $narration): array
+    {
+        $mode = strtolower(trim((string) $paymentMode));
+        $names = ($mode === 'bank' || $mode === 'cheque' || $mode === 'online' || $mode === 'upi')
+            ? ['Main Bank Account', 'State Bank of India', 'Bank Account']
+            : ['Main Cash Account', 'Cash Account'];
+
+        $ledger = null;
+        foreach ($names as $name) {
+            $ledger = $this->accountModel->get_ledger_by_name($name, 'hostel');
+            if (is_array($ledger) && !empty($ledger)) {
+                break;
+            }
+        }
+
+        return [
+            'ledger_id' => $ledger ? (int) $ledger['id'] : 1,
+            'amount' => round($amount, 2),
+            'entry_type' => $entryType,
+            'line_narration' => $narration,
+        ];
+    }
+}

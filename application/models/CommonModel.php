@@ -430,7 +430,9 @@ class CommonModel extends CI_Model
         }
 
         if (isset($ci->db) && is_object($ci->db)) {
-            $ci->db->close();
+            /** @var CI_DB_query_builder $tenantDbToClose */
+            $tenantDbToClose = $ci->db;
+            $tenantDbToClose->close();
         }
 
         $db = array();

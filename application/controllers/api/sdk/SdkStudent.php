@@ -115,4 +115,19 @@ class SdkStudent extends MY_Controller
             $this->response(401, $e->getMessage());
         }
     }
+    public function updateStudentProfilePic()
+    {
+       $params = $this->validateRequest('POST');
+        try {
+            $this->getJwtData();
+            if($this->CommonModel->data_update('students', ['image'=>$params['image']], ['id'=>$params['id']])){
+                $this->response(200, 'Success', "Student Profile Pic Updated", $params);
+            }else{
+                $this->response(400, "Student Profile Pic Update Failed",[]);
+            }
+            
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
 }

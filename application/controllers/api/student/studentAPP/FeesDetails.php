@@ -105,7 +105,7 @@ class FeesDetails extends MY_Controller
     public function payOnlineShortByMonths()
     {
         $fees_helper = new Feeshelper();
-        $this->validateRequest('POST');
+        //  $params   = $this->validateRequest('POST');
         $params   = json_decode(file_get_contents('php://input'), true);
         try {
             $jwtData = $this->getJwtData();
@@ -121,21 +121,24 @@ class FeesDetails extends MY_Controller
             $searchDate = $params['search_date'];
             $class = $params['class_id'];
             $academy_session_id = $jwtData['active_session'];
+           
             if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
                 $arr = array('Status' => "Success", "msg" => PLEASE_TRY_AGAIN);
             } else {
                 $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
-                $session_end = $session_details[0]['end_date'];
+                $session_end = $session_details[0]['end_date'] ?? null;
                 $upcoming_fees = $fees_helper->getStudentStudentPaidUpcomingFees($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id);
+
+
                 $upcoming_feescount = count($upcoming_fees);
                 if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id)) {
                     $trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
-                    foreach ($trasport_fees as $trasportFees) {
+                    foreach ((array) $trasport_fees as $trasportFees) {
                         array_push($upcoming_fees, $trasportFees);
                     }
                 }
                 /*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
-                $previois_fees = $receipt_settings[0]['previois_fees'];
+                $previois_fees = $receipt_settings[0]['previois_fees'] ?? 0;
                 if ($previois_fees == 1) {
                     $previousFeesArray = [];
                     if ($student_history = $this->FeesCollectionModel->student_history($student_id, $academy_session_id)) {
@@ -162,7 +165,7 @@ class FeesDetails extends MY_Controller
                     $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                     $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                     $payment_paid = $this->FeesCollectionModel->paymentHistoryFeesMasterSum($receipt['fees_receipt_id'], $branchID);
-                    $total_paid = $payment_paid->total_paid;
+                    $total_paid = $payment_paid->total_paid ?? 0;
                     $getPaidRecipt[$key]["total_paid_amount"] = $total_paid;
                     if (!empty($get_paid)) {
                         $getPaidRecipt[$key]["children"] = $get_paid;
@@ -208,7 +211,7 @@ class FeesDetails extends MY_Controller
                     $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
                     $monthlySummary_upcoming[$index]['count'] += 1;
                     $monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
-                    $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'], $branchID);
+                    $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'] ?? null, $fee['next_due_date'], $branchID);
                 }
                 $payementData = $this->CommonModel->fetch_all_table_new('payment_gateway', array('fk_branchID' => $branchID));
                 if (count($getStudentinformation) > 0 || count($getStudentFeesDetails) || count($upcoming_fees) || count($getPaidRecipt)) {
@@ -220,7 +223,7 @@ class FeesDetails extends MY_Controller
                 }
             }
             echo json_encode($arr);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             exit;

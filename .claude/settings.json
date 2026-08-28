@@ -9,7 +9,9 @@
       "Read(//e/xampp/**)",
       "Bash(\"E:\\\\xampp\\\\apache\\\\bin\\\\httpd.exe\" -k restart)",
       "Bash(echo \"restart cmd result: $?\")",
-      "Bash(timeout 15 php index.php worker jobs attendance.report)"
+      "Bash(timeout 15 php index.php worker jobs attendance.report)",
+      "Bash(curl -s -X POST -H 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJicmFuY2hJRCI6ODIsInNjaGVtYV9uYW1lIjoic2Nob29sXzIwMjYwNDE0MTk0MjQyIiwicm9sZSI6InNjaG9vbCIsInVuaXF1ZUlkIjoidGVzdEBicmFuY2guY29tIiwidGltZVN0YW1wIjoiMjAyNi0wOC0yNiAxMjowMToxNyIsImlhdCI6MTc4NzczODQ3NywibmJmIjoxNzg3NzM4NDc3LCJ0eXBlIjoiYWNjZXNzIn0.6DyQkpX2ifkVRQoYHxigNjEYRGhAfuURFaOihwdMJY0' -H 'Content-Type: application/json' --data-binary @C:/Users/Uttam/AppData/Local/Temp/claude/e--xampp-htdocs-easy-erp-multi-jwt/d9ff6b0e-2da6-43d2-92b1-6e5a9c26b315/scratchpad/confirm_skip_body.json http://localhost/easy_erp_multi_jwt/api/branchapi/TransportBulkUpload/downloadBulkErrorReport -o C:/Users/Uttam/AppData/Local/Temp/claude/e--xampp-htdocs-easy-erp-multi-jwt/d9ff6b0e-2da6-43d2-92b1-6e5a9c26b315/scratchpad/error_report.xlsx -w 'HTTP %{http_code}, size %{size_download}\\\\n')",
+      "Bash(\"/e/xampp/mysql/bin/mysql.exe\" -h localhost -u root -padmin@123 school_20260414194242 -e \"SELECT id, admission_no FROM students WHERE id NOT IN \\(SELECT fk_student_id FROM student_transport_routes\\) AND admission_no IS NOT NULL LIMIT 3;\")"
     ]
   }
 }

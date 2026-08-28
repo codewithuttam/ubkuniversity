@@ -23,6 +23,7 @@ class TransportBulkUpload extends MY_Controller
         $this->load->helper('notification_helper');
         $this->load->helper('Main_helper');
         $this->load->library('PHPExcel');
+        $this->load->library('TransportBulkAssignService');
     }
 
     /*-----------------------------------TRANSPORT BULK ROUTES ASSIGN OPTION START HERE---------------------------------------------------*/
@@ -487,40 +488,20 @@ class TransportBulkUpload extends MY_Controller
     }
 
     /**
-     * Same notification as assignTransportRoutesStudent(), isolated so a
-     * notification failure never turns a successful insert into a failed row.
+     * Same notification as assignTransportRoutesStudent(). The actual
+     * message-building lives in TransportBulkAssignService::notifyTransportAssignment()
+     * so the ID-based endpoint here and the human-readable bulk-upload
+     * endpoints send an identical notification from one place; this
+     * wrapper only preserves the errorId-tagged logging this file already
+     * used for a notification failure.
      *
      * @param array{student_id:int,rootCost:float,start_date:string} $normalizedRow
      */
     private function sendBulkTransportNotification($branchID, array $normalizedRow): void
     {
         try {
-            $studentToken = $this->NotificationModel->getpushNotificationStudentTransportAndNameById($branchID, $normalizedRow['student_id']);
-            if (count($studentToken) === 0) {
-                return;
-            }
-
-            $branchName = $this->BranchModel->getBranchDetails($branchID);
-            $title = "Transport Assiged";
-            $stopName = $studentToken[0]['stop_name'];
-            $routeTitle = $studentToken[0]['route_title'];
-            $studentName = $studentToken[0]['full_name'];
-            $routeCost = $normalizedRow['rootCost'];
-            $startDate = $normalizedRow['start_date'];
-
-            $message = "Dear Parents,\n\nThis is to inform you that your ward, $studentName, has been assigned to the route vehicle \"$routeTitle\" for our school transportation. The assigned stop is \"$stopName\". The route cost for this assignment is $routeCost. Your student will start using this transportation service from $startDate.\n\nThank you.\n\nSincerely,\n";
-            $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
-
-            pushnotificationCommunicationNew($title, $message, $studentToken[0]['device_token'], 'NoticeBoard', $branchID);
-
-            $notificationData = array(
-                "student_id" => $normalizedRow['student_id'],
-                "fk_branchID" => $branchID,
-                "type" => 'student',
-                "message" => $message,
-                "title" => $title,
-            );
-            $this->CommonModel->data_insert('notification_table', $notificationData);
+            $this->load->library('TransportBulkAssignService');
+            $this->transportbulkassignservice->notifyTransportAssignment($branchID, $normalizedRow);
         } catch (Throwable $throwable) {
             $this->logApiError('TransportBulkUploadNotification', uniqid('ttb_notify_', true), $throwable);
         }
@@ -811,5 +792,271 @@ class TransportBulkUpload extends MY_Controller
     }
 
     /*-----------------------------------TRANSPORT ROUTE BULK UPLOAD OPTION END HERE---------------------------------------------------*/
+
+    /*-----------------------------------HUMAN-READABLE TRANSPORT BULK ASSIGNMENT OPTION START HERE---------------------------------------------------*/
+
+    /**
+     * Streams a dynamically generated .xlsx template (Transport Assignment,
+     * Students, Routes, Vehicles, Stops, Instructions sheets) built from
+     * this branch's own data, so admins never have to know a database id.
+     */
+    public function downloadBulkTemplate()
+    {
+        $this->validateRequest('GET');
+
+        try {
+            $jwtData = $this->getJwtData();
+            $this->load->library('TransportBulkTemplateWriter');
+            $this->transportbulktemplatewriter->stream($jwtData['branchID']);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        }
+    }
+
+    /**
+     * Validates a human-readable transport assignment Excel file (Admission
+     * No / Route / Vehicle / Stop instead of raw ids) and returns a preview
+     * - nothing is written to the database here. The client is expected to
+     * hold onto the returned rows and POST them back to confirmBulkImport().
+     */
+    public function validateBulkUpload()
+    {
+        $this->validateRequest('POST');
+        $response = null;
+
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            if (!$this->hasUploadedTransportBulkFile()) {
+                $response = array('Status' => "Failed", 'data' => [], "msg" => "Please choose a file to upload");
+            } elseif (!$this->isUploadedTransportBulkXlsx()) {
+                $response = array('Status' => "Failed", 'data' => [], "msg" => "Please upload a valid .xlsx file");
+            } else {
+                $parsedExcel = $this->parseUploadedBulkXlsx($_FILES['file']['tmp_name'], 'TransportBulkAssignValidate', 'ttba_parse_');
+                if ($parsedExcel === null) {
+                    $response = array('Status' => "Failed", 'data' => [], "msg" => "The uploaded Excel file could not be read. Please upload a valid .xlsx file");
+                } else {
+                    $missingHeaders = $this->findMissingBulkHeaders($parsedExcel['headers'], array('Admission No', 'Route', 'Vehicle', 'Stop', 'Start Date', 'Transport Fee'));
+                    if (!empty($missingHeaders)) {
+                        $response = array('Status' => "Failed", 'data' => [], "msg" => "Missing required column(s): " . implode(', ', $missingHeaders));
+                    } else {
+                        $response = $this->buildBulkAssignPreview($parsedExcel['rows'], $branchID);
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            $response = array("status" => false, "message" => $e->getMessage());
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $excelRows header-keyed rows from parseUploadedBulkXlsx()
+     */
+    private function buildBulkAssignPreview(array $excelRows, $branchID): array
+    {
+        $rawRows = array();
+        $rowNumber = 1;
+        foreach ($excelRows as $excelRow) {
+            $rowNumber++;
+            if ($this->isBulkTransportRowEmpty($excelRow)) {
+                continue;
+            }
+            $rawRows[] = $this->mapExcelRowToBulkAssignFields($excelRow, $rowNumber);
+        }
+
+        if (empty($rawRows)) {
+            return array('Status' => "Failed", 'data' => [], "msg" => "No data rows found in the uploaded Excel file");
+        }
+
+        $resolvedRows = $this->transportbulkassignservice->validateRows($branchID, $rawRows);
+
+        return array(
+            'Status' => "Success",
+            'msg' => "Transport bulk upload validated.",
+            'data' => array_merge(array('summary' => $this->summarizeBulkAssignRows($resolvedRows)), array('rows' => $resolvedRows)),
+        );
+    }
+
+    /**
+     * @param array<string,mixed> $excelRow
+     */
+    private function mapExcelRowToBulkAssignFields(array $excelRow, int $rowNumber): array
+    {
+        return array(
+            'row' => $rowNumber,
+            'admission_no' => $excelRow['Admission No'] ?? '',
+            'student_name' => $excelRow['Student Name'] ?? '',
+            'route' => $excelRow['Route'] ?? '',
+            'vehicle' => $excelRow['Vehicle'] ?? '',
+            'stop' => $excelRow['Stop'] ?? '',
+            'start_date' => $excelRow['Start Date'] ?? '',
+            'transport_fee' => $excelRow['Transport Fee'] ?? '',
+        );
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $resolvedRows
+     * @return array{total:int,valid:int,invalid:int,duplicate:int}
+     */
+    private function summarizeBulkAssignRows(array $resolvedRows): array
+    {
+        $summary = array('total' => count($resolvedRows), 'valid' => 0, 'invalid' => 0, 'duplicate' => 0);
+        foreach ($resolvedRows as $row) {
+            switch ($row['status']) {
+                case 'Valid':
+                    $summary['valid']++;
+                    break;
+                case 'Duplicate':
+                    $summary['duplicate']++;
+                    break;
+                default:
+                    $summary['invalid']++;
+                    break;
+            }
+        }
+        return $summary;
+    }
+
+    /**
+     * Re-validates the rows the client is holding (from validateBulkUpload()
+     * or the manual-assign flow) against the current database state - never
+     * trusts any id the client may have echoed back - and imports the ones
+     * that pass, inside one transaction for the whole batch.
+     */
+    public function confirmBulkImport()
+    {
+        $response = null;
+
+        try {
+            $requestBody = $this->validateRequest('POST');
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            $rows = array_values(array_filter((array) ($requestBody['rows'] ?? []), 'is_array'));
+            $duplicateAction = $this->normalizeDuplicateAction($requestBody['duplicate_action'] ?? 'skip');
+
+            if (empty($rows)) {
+                $response = array('Status' => "Failed", 'data' => [], "msg" => "No rows provided to import");
+            } elseif ($duplicateAction === null) {
+                $response = array('Status' => "Failed", 'data' => [], "msg" => "duplicate_action must be 'skip' or 'update'");
+            } else {
+                $result = $this->transportbulkassignservice->importRows($branchID, $rows, $duplicateAction);
+                $response = array('Status' => "Success", 'msg' => "Transport bulk import completed.", 'data' => $result);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            $response = array("status" => false, "message" => $e->getMessage());
+        }
+
+        echo json_encode($response);
+    }
+
+    private function normalizeDuplicateAction($value): ?string
+    {
+        $normalized = strtolower(trim((string) $value));
+        return in_array($normalized, array('skip', 'update'), true) ? $normalized : null;
+    }
+
+    /**
+     * Streams an .xlsx of the non-Valid rows from a previous validate/
+     * confirm response so the admin can correct and re-upload them. Purely
+     * a formatting step - the rows are taken as given, not re-validated.
+     */
+    public function downloadBulkErrorReport()
+    {
+        try {
+            $requestBody = $this->validateRequest('POST');
+            $this->getJwtData();
+
+            $rows = array_values(array_filter((array) ($requestBody['rows'] ?? []), 'is_array'));
+            if (empty($rows)) {
+                echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => "No rows provided"));
+                return;
+            }
+
+            $this->load->library('TransportBulkErrorReportWriter');
+            $this->transportbulkerrorreportwriter->stream($rows);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        }
+    }
+
+    /**
+     * Non-Excel bulk assignment (req. #17): the same admission-no/route/
+     * vehicle/stop resolution and import logic as the Excel path, applied
+     * to a manually chosen list of students sharing one route/vehicle/stop/
+     * date/fee. Builds one synthetic row per student and runs it through
+     * the exact same TransportBulkAssignService::importRows() the Excel
+     * confirm step uses, so both paths share identical business logic.
+     */
+    public function assignTransportRoutesManualBulk()
+    {
+        $response = null;
+
+        try {
+            $requestBody = $this->validateRequest('POST');
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+
+            $admissionNos = array_values(array_filter(array_map('strval', (array) ($requestBody['admission_nos'] ?? [])), static function (string $value): bool {
+                return trim($value) !== '';
+            }));
+            $duplicateAction = $this->normalizeDuplicateAction($requestBody['duplicate_action'] ?? 'skip');
+
+            $missingField = $this->findMissingManualBulkField($requestBody, $admissionNos);
+            if ($missingField !== null) {
+                $response = array('Status' => "Failed", 'data' => [], "msg" => $missingField);
+            } elseif ($duplicateAction === null) {
+                $response = array('Status' => "Failed", 'data' => [], "msg" => "duplicate_action must be 'skip' or 'update'");
+            } else {
+                $rows = array();
+                foreach ($admissionNos as $index => $admissionNo) {
+                    $rows[] = array(
+                        'row' => $index + 1,
+                        'admission_no' => $admissionNo,
+                        'student_name' => '',
+                        'route' => (string) $requestBody['route'],
+                        'vehicle' => (string) $requestBody['vehicle'],
+                        'stop' => (string) $requestBody['stop'],
+                        'start_date' => $requestBody['start_date'],
+                        'transport_fee' => $requestBody['transport_fee'],
+                    );
+                }
+
+                $result = $this->transportbulkassignservice->importRows($branchID, $rows, $duplicateAction);
+                $response = array('Status' => "Success", 'msg' => "Manual transport assignment completed.", 'data' => $result);
+            }
+        } catch (Exception $e) {
+            http_response_code('401');
+            $response = array("status" => false, "message" => $e->getMessage());
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * @param array<string,mixed> $requestBody
+     * @param string[] $admissionNos
+     */
+    private function findMissingManualBulkField(array $requestBody, array $admissionNos): ?string
+    {
+        if (empty($admissionNos)) {
+            return 'admission_nos must be a non-empty array';
+        }
+        foreach (array('route', 'vehicle', 'stop', 'start_date', 'transport_fee') as $field) {
+            if (!isset($requestBody[$field]) || trim((string) $requestBody[$field]) === '') {
+                return 'Missing required field: ' . $field;
+            }
+        }
+        return null;
+    }
+
+    /*-----------------------------------HUMAN-READABLE TRANSPORT BULK ASSIGNMENT OPTION END HERE---------------------------------------------------*/
 }
 

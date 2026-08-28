@@ -1,0 +1,89 @@
+<?php
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+
+class HostelFeeTransactionModel extends CI_Model
+{
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->database();
+    }
+
+    public function periodExists(int $allocationID, int $feeTypeID, string $billingPeriodStart): bool
+    {
+        $this->db->select('id');
+        $this->db->from('hostel_fee_transactions');
+        $this->db->where('allocation_id', $allocationID);
+        $this->db->where('fee_type_id', $feeTypeID);
+        $this->db->where('billing_period_start', $billingPeriodStart);
+        return $this->db->get()->num_rows() > 0;
+    }
+
+    public function insertTransaction(array $data): int
+    {
+        $this->db->insert('hostel_fee_transactions', $data);
+        return (int) $this->db->insert_id();
+    }
+
+    public function updatePayment(int $id, float $paidAmount, string $status): void
+    {
+        $this->db->where('id', $id);
+        $this->db->update('hostel_fee_transactions', ['paid_amount' => $paidAmount, 'status' => $status]);
+    }
+
+    /**
+     * Sums outstanding (amount - paid_amount) for an allocation, grouped by
+     * fee category ('recurring'/'mess'/'admission'/'other'), for
+     * settlement computation.
+     */
+    public function outstandingByCategoryForAllocation(int $branchID, int $allocationID): array
+    {
+        $this->db->select('hostel_fee_types.category, SUM(hostel_fee_transactions.amount - hostel_fee_transactions.paid_amount) as outstanding', false);
+        $this->db->from('hostel_fee_transactions');
+        $this->db->join('hostel_fee_types', 'hostel_fee_types.id = hostel_fee_transactions.fee_type_id', 'left');
+        $this->db->where('hostel_fee_transactions.fk_branchID', $branchID);
+        $this->db->where('hostel_fee_transactions.allocation_id', $allocationID);
+        $this->db->where_in('hostel_fee_transactions.status', ['pending', 'partial']);
+        $this->db->group_by('hostel_fee_types.category');
+        $rows = $this->db->get()->result_array();
+
+        $totals = ['admission' => 0.0, 'recurring' => 0.0, 'mess' => 0.0, 'other' => 0.0];
+        foreach ($rows as $row) {
+            $totals[$row['category']] = (float) $row['outstanding'];
+        }
+        return $totals;
+    }
+
+    public function search(int $branchID, array $filters, int $offset, int $perPage): array
+    {
+        $this->applyFilters($branchID, $filters);
+        $this->db->order_by('hostel_fee_transactions.due_date', 'desc');
+        $this->db->limit($perPage, $offset);
+        return $this->db->get()->result_array();
+    }
+
+    public function countSearch(int $branchID, array $filters): int
+    {
+        $this->applyFilters($branchID, $filters);
+        return $this->db->get()->num_rows();
+    }
+
+    private function applyFilters(int $branchID, array $filters): void
+    {
+        $this->db->select('hostel_fee_transactions.*, hostel_fee_types.name as fee_type_name, hostel_fee_types.category');
+        $this->db->from('hostel_fee_transactions');
+        $this->db->join('hostel_fee_types', 'hostel_fee_types.id = hostel_fee_transactions.fee_type_id', 'left');
+        $this->db->where('hostel_fee_transactions.fk_branchID', $branchID);
+        if (!empty($filters['student_id'])) {
+            $this->db->where('hostel_fee_transactions.student_id', (int) $filters['student_id']);
+        }
+        if (!empty($filters['allocation_id'])) {
+            $this->db->where('hostel_fee_transactions.allocation_id', (int) $filters['allocation_id']);
+        }
+        if (!empty($filters['status'])) {
+            $this->db->where('hostel_fee_transactions.status', $filters['status']);
+        }
+    }
+}

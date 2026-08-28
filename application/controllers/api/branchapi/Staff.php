@@ -15,7 +15,9 @@ class Staff extends MY_Controller
         parent::__construct();
         $this->load->model('StaffModel');
         $this->load->model('CommonModel');
+        $this->load->model('StaffShiftHistoryModel');
         $this->load->helper('main_helper');
+        $this->load->helper('shift_helper');
     }
 
     public function addstaffbasicdetails()
@@ -59,15 +61,25 @@ class Staff extends MY_Controller
                 'steps' => '1'
             );
             if ($staffID = $this->StaffModel->add_staff($data_insert, $branchID)) {
+                $primaryShiftId = primary_shift_id($data_insert['shift_id']);
+                if ($primaryShiftId !== null) {
+                    $this->StaffShiftHistoryModel->createAssignment([
+                        'fk_branchID'    => $branchID,
+                        'staff_id'       => $staffID,
+                        'shift_id'       => $primaryShiftId,
+                        'effective_from' => $data_insert['date_of_joining'],
+                        'effective_to'   => null,
+                        'created_by'     => $jwtData['ID'] ?? null
+                    ]);
+                }
                 $data_insert['ID'] = $staffID;
                 $data_insert['Password'] = $user_password;
                 $arr = array('Status' => "Success", 'data' => $data_insert, "msg" => "staff added successfully");
             } else {
-            
-                 $arr = array('Status' => "Failed",  "msg" => "staff already exist");
+
+                $arr = array('Status' => "Failed",  "msg" => "staff already exist");
             }
             echo json_encode($arr);
-
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -330,6 +342,31 @@ class Staff extends MY_Controller
                     echo json_encode(array('status' => 'failed', 'msg' => 'This Email ID Already Exist'));
                     return;
                 } else {
+                    $newShiftIdRaw = is_array($params['shift_id']) ? implode(',', $params['shift_id']) : $params['shift_id'];
+                    $newPrimaryShiftId = primary_shift_id($newShiftIdRaw);
+                    $oldStaffRow = $this->StaffModel->getstaffData_byid($id);
+                    $oldPrimaryShiftId = primary_shift_id($oldStaffRow ? $oldStaffRow[0]['shift_id'] : null);
+                    $shiftEffectiveFrom = null;
+
+                    if ($newPrimaryShiftId !== null && $newPrimaryShiftId !== $oldPrimaryShiftId) {
+                        if (!empty($params['shift_effective_from'])) {
+                            $shiftEffectiveFromTs = strtotime($params['shift_effective_from']);
+                            if ($shiftEffectiveFromTs === false) {
+                                echo json_encode(array('status' => 'failed', 'msg' => 'shift_effective_from must be a valid date.'));
+                                return;
+                            }
+                            $shiftEffectiveFrom = date('Y-m-d', $shiftEffectiveFromTs);
+                        } else {
+                            $shiftEffectiveFrom = date('Y-m-d');
+                        }
+
+                        $currentAssignment = $this->StaffShiftHistoryModel->getCurrentOpen($branchID, (int) $id);
+                        if ($currentAssignment !== null && $shiftEffectiveFrom < $currentAssignment['effective_from']) {
+                            echo json_encode(array('status' => 'failed', 'msg' => 'shift_effective_from cannot be earlier than the current assignment\'s effective_from (' . $currentAssignment['effective_from'] . ').'));
+                            return;
+                        }
+                    }
+
                     $data_insert = array(
                         'fk_roleid'     => $params["role"],
                         'qualification'     => $params["education"],
@@ -337,7 +374,7 @@ class Staff extends MY_Controller
                         'department'     => $params["department"],
                         'designation'     => $params["designation"],
                         'name'             => $params["f_name"],
-                        'shift_id' => is_array($params['shift_id']) ? implode(',', $params['shift_id']) : $params['shift_id'],
+                        'shift_id' => $newShiftIdRaw,
                         'contact_no'     => $params["contact_no"],
                         'email'         => $email,
                         'dob'             => date("Y-m-d", strtotime($params["dob"])),
@@ -364,6 +401,21 @@ class Staff extends MY_Controller
                     $checkUpdate = false;
                     if ($this->CommonModel->data_update('staff', $data_insert, array('id' => $id))) {
                         $checkUpdate = true;
+                    }
+
+                    if ($shiftEffectiveFrom !== null) {
+                        $historyResult = $this->StaffShiftHistoryModel->changeAssignment(
+                            $branchID,
+                            (int) $id,
+                            $newPrimaryShiftId,
+                            $shiftEffectiveFrom,
+                            $jwtData['ID'] ?? null
+                        );
+
+                        if (!empty($historyResult['error'])) {
+                            echo json_encode(array('status' => 'failed', 'msg' => $historyResult['error']));
+                            return;
+                        }
                     }
 
                     if ($checkUpdate) {
@@ -476,7 +528,20 @@ class Staff extends MY_Controller
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
-
+    public function staffDropdown()
+    {
+        $this->validateRequest('GET');
+        try {
+             $this->getJwtData();
+            if ($data = $this->CommonModel->getdropdownaAll('staff','staff.id','CONCAT(staff.name, " ", staff.surname)')) {
+               echo json_encode($data);
+            } 
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+            return;
+        }
+    }
     public function teacherdropdown()
     {
         $this->validateRequest('GET');

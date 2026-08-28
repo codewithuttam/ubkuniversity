@@ -1422,6 +1422,7 @@ class FeesCollectionModel extends CI_Model
           $this->db->join('student_trasport_fees_master as stfm', 'stfm.fk_receipt_id = fee_receipt.id');
           $this->db->join('student_trasport_fees_master as stfm_parent', 'stfm_parent.fk_receipt_id = fee_receipt.parent_recipt_id', 'left');
           $this->db->where("DATE(fee_receipt.receipt_date) BETWEEN '$start_date' AND '$end_date'");
+          $this->db->where("student_session.current_status", "Active");
           $this->db->from('fee_receipt');
           $this->db->group_by(array(
                'fee_receipt.id',

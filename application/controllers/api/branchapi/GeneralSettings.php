@@ -17,6 +17,7 @@ class GeneralSettings extends MY_Controller
 		$this->load->model('GeneralSettingModel');
 		$this->load->model('BranchModel');
 		$this->load->model('CommonModel');
+		$this->load->model('ShiftVersionModel');
 		$this->load->library('ImageUploadService');
 	}
 
@@ -900,6 +901,19 @@ class GeneralSettings extends MY_Controller
 					'fk_branchID' => $branchID,
 				);
 				if ($data = $this->CommonModel->data_insert('office_shifts', $insert_array)) {
+					$this->ShiftVersionModel->createVersion(array(
+						'fk_branchID'             => $branchID,
+						'office_shift_id'         => $data,
+						'start_time'              => $insert_array['start_time'],
+						'end_time'                => $insert_array['end_time'],
+						'late_from_time'          => $insert_array['late_from_time'],
+						'late_to_time'            => $insert_array['late_to_time'],
+						'half_day_from_time'      => $insert_array['half_day_from_time'],
+						'early_leave_before_time' => $insert_array['early_leave_before_time'],
+						'effective_from'          => !empty($params['effective_from']) ? date('Y-m-d', strtotime($params['effective_from'])) : date('Y-m-d'),
+						'effective_to'            => null,
+						'created_by'              => $staffID !== '' ? $staffID : null
+					));
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Shift added Successfully");
 				} else {
@@ -945,7 +959,45 @@ class GeneralSettings extends MY_Controller
 					'half_day_from_time' => $params['half_day_from_time'] ?? null,
 					'early_leave_before_time' => $params['early_leave_before_time'] ?? null,
 				);
+
+				$currentVersion = $this->ShiftVersionModel->getCurrentOpen($branchID, (int) $id);
+				$isRuleChanged = $currentVersion === null || !$this->ShiftVersionModel->isSameRule($currentVersion, $insert_array);
+
+				if ($isRuleChanged) {
+					$effectiveFrom = !empty($params['effective_from']) && strtotime($params['effective_from']) !== false
+						? date('Y-m-d', strtotime($params['effective_from']))
+						: date('Y-m-d');
+
+					if ($currentVersion !== null && $effectiveFrom < $currentVersion['effective_from']) {
+						http_response_code('422');
+						echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => 'effective_from cannot be earlier than the current version\'s effective_from (' . $currentVersion['effective_from'] . ').'));
+						return;
+					}
+				}
+
 				if ($data = $this->CommonModel->data_update('office_shifts', $insert_array, array('office_shift_id' => $id))) {
+					if ($isRuleChanged) {
+						if ($currentVersion !== null) {
+							$closeOn = date('Y-m-d', strtotime($effectiveFrom . ' -1 day'));
+							if ($closeOn < $currentVersion['effective_from']) {
+								$closeOn = $currentVersion['effective_from'];
+							}
+							$this->ShiftVersionModel->closeVersion((int) $currentVersion['id'], $closeOn);
+						}
+						$this->ShiftVersionModel->createVersion(array(
+							'fk_branchID'             => $branchID,
+							'office_shift_id'         => (int) $id,
+							'start_time'              => $insert_array['start_time'],
+							'end_time'                => $insert_array['end_time'],
+							'late_from_time'          => $insert_array['late_from_time'],
+							'late_to_time'            => $insert_array['late_to_time'],
+							'half_day_from_time'      => $insert_array['half_day_from_time'],
+							'early_leave_before_time' => $insert_array['early_leave_before_time'],
+							'effective_from'          => $effectiveFrom,
+							'effective_to'            => null,
+							'created_by'              => $staffID !== '' ? $staffID : null
+						));
+					}
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Shift updated Successfully");
 				} else {

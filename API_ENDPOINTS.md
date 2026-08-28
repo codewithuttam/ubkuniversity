@@ -203,6 +203,128 @@ Accounts Reports (new):
 - ANY /api/admin/IncomeExpenseReport (index)
 - ANY /api/admin/IncomeExpenseReport/incomeexpensebybranchID
 
+## /api/asset/Asset
+
+- File: `application/controllers/api/asset/Asset.php`
+- Class: `Asset`
+
+- POST /api/asset/Asset/add
+- POST /api/asset/Asset/edit
+- GET /api/asset/Asset/detail
+- GET /api/asset/Asset/list
+- GET /api/asset/Asset/history
+- POST /api/asset/Asset/uploadDocument
+- GET /api/asset/Asset/documents
+
+## /api/asset/AssetAllocation
+
+- File: `application/controllers/api/asset/AssetAllocation.php`
+- Class: `AssetAllocation`
+
+- POST /api/asset/AssetAllocation/allocate
+- POST /api/asset/AssetAllocation/reallocate
+- POST /api/asset/AssetAllocation/returnAsset
+- POST /api/asset/AssetAllocation/transfer
+- GET /api/asset/AssetAllocation/history
+- GET /api/asset/AssetAllocation/transferHistory
+
+## /api/asset/AssetAudit
+
+- File: `application/controllers/api/asset/AssetAudit.php`
+- Class: `AssetAudit`
+
+- POST /api/asset/AssetAudit/start
+- POST /api/asset/AssetAudit/recordItem
+- POST /api/asset/AssetAudit/complete
+- GET /api/asset/AssetAudit/items
+- GET /api/asset/AssetAudit/list
+
+## /api/asset/AssetCategory
+
+- File: `application/controllers/api/asset/AssetCategory.php`
+- Class: `AssetCategory`
+
+- POST /api/asset/AssetCategory/add
+- POST /api/asset/AssetCategory/edit
+- POST /api/asset/AssetCategory/status
+- DELETE /api/asset/AssetCategory/delete/{id}
+- GET /api/asset/AssetCategory/list
+- GET /api/asset/AssetCategory/dropdown
+
+## /api/asset/AssetDepreciation
+
+- File: `application/controllers/api/asset/AssetDepreciation.php`
+- Class: `AssetDepreciation`
+
+- POST /api/asset/AssetDepreciation/run
+- GET /api/asset/AssetDepreciation/list
+
+## /api/asset/AssetDisposal
+
+- File: `application/controllers/api/asset/AssetDisposal.php`
+- Class: `AssetDisposal`
+
+- POST /api/asset/AssetDisposal/dispose
+- GET /api/asset/AssetDisposal/list
+
+## /api/asset/AssetLocation
+
+- File: `application/controllers/api/asset/AssetLocation.php`
+- Class: `AssetLocation`
+
+- POST /api/asset/AssetLocation/add
+- POST /api/asset/AssetLocation/edit
+- POST /api/asset/AssetLocation/status
+- DELETE /api/asset/AssetLocation/delete/{id}
+- GET /api/asset/AssetLocation/list
+- GET /api/asset/AssetLocation/dropdown
+
+## /api/asset/AssetMaintenance
+
+- File: `application/controllers/api/asset/AssetMaintenance.php`
+- Class: `AssetMaintenance`
+
+- POST /api/asset/AssetMaintenance/add
+- POST /api/asset/AssetMaintenance/complete
+- GET /api/asset/AssetMaintenance/list
+
+## /api/asset/AssetPurchase
+
+- File: `application/controllers/api/asset/AssetPurchase.php`
+- Class: `AssetPurchase`
+
+- POST /api/asset/AssetPurchase/add
+- POST /api/asset/AssetPurchase/registerAssets
+- GET /api/asset/AssetPurchase/items
+- GET /api/asset/AssetPurchase/list
+
+## /api/asset/AssetReport
+
+- File: `application/controllers/api/asset/AssetReport.php`
+- Class: `AssetReport`
+
+- GET /api/asset/AssetReport/dashboard
+- GET /api/asset/AssetReport/register
+- GET /api/asset/AssetReport/allocation
+- GET /api/asset/AssetReport/maintenance
+- GET /api/asset/AssetReport/depreciation
+- GET /api/asset/AssetReport/audit
+- GET /api/asset/AssetReport/disposal
+
+## /api/asset/AssetType
+
+- File: `application/controllers/api/asset/AssetType.php`
+- Class: `AssetType`
+
+- POST /api/asset/AssetType/add
+- POST /api/asset/AssetType/edit
+- POST /api/asset/AssetType/status
+- DELETE /api/asset/AssetType/delete/{id}
+- GET /api/asset/AssetType/list
+- GET /api/asset/AssetType/dropdown
+
+Full request/response documentation: `docs/api/asset-management.md`.
+
 ## /api/AttendenceReport
 
 - File: `application/controllers/api/AttendenceReport.php`
@@ -1688,4 +1810,18 @@ Accounts Reports (new):
 - GET /api/Timetable/classTimetable
 - GET /api/Timetable/teacherTimetable
 - DELETE /api/Timetable/deleteTimetable
+
+## /api/branchapi/transport (human-readable bulk assignment)
+
+- File: `application/controllers/api/branchapi/TransportBulkUpload.php`
+- Class: `TransportBulkUpload`
+- Business logic: `application/libraries/TransportBulkAssignService.php`
+
+Admission No / Route / Vehicle / Stop by name instead of database ids - see the class docblock for the validate -> preview -> confirm workflow. Existing id-based endpoints (`assignTransportRoutesStudentBulk`, `uploadroutebyCSV`) are unchanged.
+
+- GET /api/branchapi/transport/downloadBulkTemplate - dynamic .xlsx template (Transport Assignment/Students/Routes/Vehicles/Stops/Instructions sheets) for this branch
+- POST /api/branchapi/transport/validateBulkUpload - upload the filled .xlsx (`file`), get back a per-row preview (no writes)
+- POST /api/branchapi/transport/confirmBulkImport - body `{rows, duplicate_action}` (rows = the array validateBulkUpload returned; duplicate_action = `skip`|`update`); re-validates and imports inside one transaction
+- POST /api/branchapi/transport/downloadBulkErrorReport - body `{rows}`; streams an .xlsx of the non-valid rows for correction
+- POST /api/branchapi/transport/assignTransportRoutesManualBulk - body `{admission_nos, route, vehicle, stop, start_date, transport_fee, duplicate_action}`; same import logic as the Excel path, without a file
 

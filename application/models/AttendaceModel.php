@@ -1125,6 +1125,21 @@ class AttendaceModel extends CI_Model
         $presents = 0;
         $absents = 0;
         $holidays_count = 0;
+        $weekoff_count = 0;
+
+        // Weekly Off (Fetch Once)
+        $this->load->model('GeneralSettingModel');
+        $weekOffDays = [];
+
+        $getweekoff = $this->GeneralSettingModel->getweekoff($branchID);
+
+        if (!empty($getweekoff) && !empty($getweekoff[0]['weekly_off'])) {
+            $weekOffDays = json_decode($getweekoff[0]['weekly_off'], true);
+
+            if (!is_array($weekOffDays)) {
+                $weekOffDays = [];
+            }
+        }
 
         for ($day = 1; $day <= $days_in_month; $day++) {
             $date = sprintf("%04d-%02d-%02d", $year, $month, $day);
@@ -1171,6 +1186,19 @@ class AttendaceModel extends CI_Model
                     ];
                 }
             } else {
+                $dayName = date('l', strtotime($date));
+
+                if (in_array($dayName, $weekOffDays)) {
+                    $weekoff_count++;
+                    $formatted_report[$date] = [
+                        'selected' => true,
+                        'marked' => true,
+                        'selectedColor' => "#808080",
+                        'description' => 'Weekly Off'
+                    ];
+                    continue;
+                }
+
                 $date_attendance = new DateTime($date);
                 $now = new DateTime();
                 if ($date_attendance < $now) {
@@ -1192,7 +1220,8 @@ class AttendaceModel extends CI_Model
             'presents' => $presents,
             'absents' => $absents,
             'holidays' => $holidays_count,
-        ));;
+            'weekoffs' => $weekoff_count,
+        ));
     }
     public function getStudentAttendanceStatus($student_session_ID, $branchID, $attendanceDate)
     {

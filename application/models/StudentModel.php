@@ -215,7 +215,7 @@ class StudentModel extends CI_Model
     public function fetchstudenttableforList($branchID, $offset, $perPage, $classID = null, $sectionID = null, $keyword = null, $active_session = null)
     {
 
-        $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,student_session.current_status');
+        $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.image,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,student_session.current_status');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
@@ -1398,5 +1398,54 @@ class StudentModel extends CI_Model
         } else {
             return $student_login;
         }
+    }
+
+    /**
+     * Branch-scoped admission-no lookup for the human-readable transport
+     * bulk upload, so a row's "Admission No" resolves to a student_id
+     * without trusting a client-supplied id.
+     *
+     * @param string[] $admissionNos
+     * @return array<string,array{id:int,full_name:string}>
+     */
+    public function getStudentsByAdmissionNosForBranch($branchID, array $admissionNos): array
+    {
+        if (empty($admissionNos)) {
+            return array();
+        }
+
+        $this->db->select("students.id, students.admission_no, CONCAT(students.firstname, ' ', students.lastname) as full_name");
+        $this->db->from('students');
+        $this->db->where('students.created_by', $branchID);
+        $this->db->where_in('students.admission_no', $admissionNos);
+        $rows = $this->db->get()->result_array();
+
+        $map = array();
+        foreach ($rows as $row) {
+            $map[$row['admission_no']] = array(
+                'id' => (int) $row['id'],
+                'full_name' => $row['full_name'],
+            );
+        }
+        return $map;
+    }
+
+    /**
+     * Active (Profile_status = Completed) students for the transport bulk
+     * upload template's "Students" reference sheet.
+     *
+     * @return array<int,array{admission_no:string,full_name:string,class:string,section:string}>
+     */
+    public function getActiveStudentsForBranch($branchID): array
+    {
+        $this->db->select("students.admission_no, CONCAT(students.firstname, ' ', students.lastname) as full_name, classes.class, sections.section");
+        $this->db->from('students');
+        $this->db->where('students.created_by', $branchID);
+        $this->db->where('students.Profile_status', 'Completed');
+        $this->db->join('student_session', 'student_session.student_id = students.id');
+        $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
+        $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
+        $this->db->order_by('students.admission_no', 'ASC');
+        return $this->db->get()->result_array();
     }
 }

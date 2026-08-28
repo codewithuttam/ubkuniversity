@@ -34,6 +34,9 @@ class AttendanceService
         $this->ci->load->model('AttendanceSummaryModel');
         $this->ci->load->model('AttendancePenaltyModel');
         $this->ci->load->model('HolidayRoleModel');
+        $this->ci->load->model('ShiftVersionModel');
+        $this->ci->load->model('StaffShiftHistoryModel');
+        $this->ci->load->helper('shift_helper');
     }
 
     /**
@@ -78,7 +81,8 @@ class AttendanceService
         if ($existingAttendance !== null && $classification['attendance_type_id'] !== null) {
             $this->db()->where('id', $existingAttendance['id']);
             $this->db()->update('staff_attendance', [
-                'staff_attendance_type_id' => $classification['attendance_type_id']
+                'staff_attendance_type_id' => $classification['attendance_type_id'],
+                'shift_version_id'         => $classification['shift_version_id'] ?? null
             ]);
         }
 
@@ -157,7 +161,7 @@ class AttendanceService
         }
 
         if ($punched) {
-            $rule = $this->resolveRule($staffId, $branchId);
+            $rule = $this->resolveRule($staffId, $branchId, $date);
             $statusLabel = $this->classifyPunch($attendanceRow['intime'], $attendanceRow['outtime'], $rule);
 
             $source = 'attendance';
@@ -171,7 +175,8 @@ class AttendanceService
                 'source'             => $source,
                 'attendance_type_id' => $this->resolveAttendanceTypeId($statusLabel),
                 'status_label'       => $statusLabel,
-                'punched'            => true
+                'punched'            => true,
+                'shift_version_id'   => $rule['shift_version_id'] ?? null
             ];
         }
 
@@ -264,8 +269,6 @@ class AttendanceService
             'early_leave_count' => 0
         ];
 
-        $rule = $this->resolveRule($staffId, $branchId);
-
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $currentDate = sprintf('%04d-%02d-%02d', $year, $month, $day);
             $attendance = $attendanceByDate[$currentDate] ?? null;
@@ -286,6 +289,7 @@ class AttendanceService
             }
 
             if ($punched) {
+                $rule = $this->resolveRule($staffId, $branchId, $currentDate);
                 $label = $this->classifyPunch($attendance['intime'], $attendance['outtime'], $rule);
                 $counts['present_days']++;
                 if ($label === self::TYPE_LATE) {
@@ -472,18 +476,19 @@ class AttendanceService
     }
 
     /**
-     * Builds the late/half-day/early-leave window for a staff's assigned
-     * shift (staff.shift_id -> office_shifts.office_shift_id). Falls back
-     * to defaultRule() when the staff has no shift assigned, and to
-     * offsets from the shift's own start_time for any window column the
-     * shift hasn't had configured yet (office_shifts.late_from_time etc,
-     * all nullable - most shifts won't have them set).
+     * Builds the late/half-day/early-leave window that was actually in
+     * force for this staff member on $attendanceDate - never "whatever
+     * staff.shift_id/office_shifts say right now". Falls back to
+     * defaultRule() when no shift can be resolved for that date at all,
+     * and to offsets from the shift's own start_time for any window
+     * column that version hasn't had configured (nullable - most shifts
+     * won't have them set explicitly).
      *
      * @return array<string,mixed>
      */
-    private function resolveRule(int $staffId, int $branchId): array
+    private function resolveRule(int $staffId, int $branchId, string $attendanceDate): array
     {
-        $shift = $this->getStaffShift($staffId, $branchId);
+        $shift = $this->getStaffShift($staffId, $branchId, $attendanceDate);
 
         if ($shift === null || empty($shift['start_time'])) {
             return $this->defaultRule();
@@ -496,36 +501,100 @@ class AttendanceService
             'late_from_time'          => $shift['late_from_time'] ?: $this->addMinutes($officeStart, 1),
             'late_to_time'            => $shift['late_to_time'] ?: $this->addMinutes($officeStart, 30),
             'half_day_from_time'      => $shift['half_day_from_time'] ?: $this->addMinutes($officeStart, 180),
-            'early_leave_before_time' => $shift['early_leave_before_time'] ?: $this->addMinutes($officeStart, 300)
+            'early_leave_before_time' => $shift['early_leave_before_time'] ?: $this->addMinutes($officeStart, 300),
+            'shift_version_id'        => $shift['shift_version_id'] ?? null
         ];
+    }
+
+    /**
+     * Resolves the shift that applied to this staff member on
+     * $attendanceDate, then the rule-version of that shift that applied
+     * on the same date. Resolution order:
+     *
+     *  1. staff_shift_history row covering $attendanceDate (the
+     *     historically correct assignment).
+     *  2. If the staff has history but none covers this date because it
+     *     predates every recorded row, the earliest recorded assignment
+     *     (best-effort - still more accurate than "whatever shift they
+     *     are on today").
+     *  3. staff.shift_id - only reached when the staff has no history at
+     *     all (pre-migration/legacy data), matching the original
+     *     behaviour exactly.
+     *
+     * Once a shift id is known, its rule is resolved the same way via
+     * shift_versions, falling back to the live office_shifts row when no
+     * version has been recorded for it yet.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function getStaffShift(int $staffId, int $branchId, string $attendanceDate): ?array
+    {
+        $shiftId = null;
+
+        $assignment = $this->ci->StaffShiftHistoryModel->resolveApplicable($branchId, $staffId, $attendanceDate);
+        if ($assignment !== null) {
+            $shiftId = (int) $assignment['shift_id'];
+        } else {
+            $earliest = $this->ci->StaffShiftHistoryModel->getEarliest($branchId, $staffId);
+            if ($earliest !== null) {
+                $shiftId = (int) $earliest['shift_id'];
+            }
+        }
+
+        if ($shiftId === null) {
+            $staff = $this->db()
+                ->select('shift_id')
+                ->from('staff')
+                ->where('id', $staffId)
+                ->where('fk_branchID', $branchId)
+                ->get()
+                ->row_array();
+
+            $shiftId = primary_shift_id($staff['shift_id'] ?? null);
+        }
+
+        if ($shiftId === null) {
+            return null;
+        }
+
+        return $this->resolveShiftRuleColumns($branchId, $shiftId, $attendanceDate);
     }
 
     /**
      * @return array<string,mixed>|null
      */
-    private function getStaffShift(int $staffId, int $branchId): ?array
+    private function resolveShiftRuleColumns(int $branchId, int $shiftId, string $attendanceDate): ?array
     {
-        $staff = $this->db()
-            ->select('shift_id')
-            ->from('staff')
-            ->where('id', $staffId)
-            ->where('fk_branchID', $branchId)
-            ->get()
-            ->row_array();
+        $version = $this->ci->ShiftVersionModel->resolveApplicable($branchId, $shiftId, $attendanceDate)
+            ?? $this->ci->ShiftVersionModel->getEarliest($branchId, $shiftId);
 
-        if (empty($staff['shift_id'])) {
-            return null;
+        if ($version !== null) {
+            return [
+                'start_time'              => $version['start_time'],
+                'end_time'                => $version['end_time'],
+                'late_from_time'          => $version['late_from_time'],
+                'late_to_time'            => $version['late_to_time'],
+                'half_day_from_time'      => $version['half_day_from_time'],
+                'early_leave_before_time' => $version['early_leave_before_time'],
+                'shift_version_id'        => (int) $version['id']
+            ];
         }
 
         $shift = $this->db()
             ->select('start_time, end_time, late_from_time, late_to_time, half_day_from_time, early_leave_before_time')
             ->from('office_shifts')
-            ->where('office_shift_id', (int) $staff['shift_id'])
+            ->where('office_shift_id', $shiftId)
             ->where('fk_branchID', $branchId)
             ->get()
             ->row_array();
 
-        return $shift !== [] && $shift !== null ? $shift : null;
+        if ($shift === [] || $shift === null) {
+            return null;
+        }
+
+        $shift['shift_version_id'] = null;
+
+        return $shift;
     }
 
     private function addMinutes(string $time, int $minutes): string
