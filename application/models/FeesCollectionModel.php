@@ -1220,8 +1220,6 @@ class FeesCollectionModel extends CI_Model
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
           $this->db->where("fee_receipt.id ", $fk_receipt_id);
-          $this->db->where("fee_receipt.academy_session_id", $active_session);
-          $this->db->where("student_session.session_id", $active_session);
           $this->db->where("fee_receipt.fk_branchID", $branchID);
           $this->db->from('student_trasport_fees_master');
           $query = $this->db->get();
@@ -1247,6 +1245,7 @@ class FeesCollectionModel extends CI_Model
      }
      public function getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id)
      {
+          
           $bindings = [$academy_session_id, $branchID];
           $studentFilterSql = '';
           if ($student_id != '') {
@@ -1537,8 +1536,6 @@ class FeesCollectionModel extends CI_Model
           $this->db->join('fee_receipt', 'fee_receipt.id = student_fees_master.fk_receipt_id');
           $this->db->join('fee_groups_feetype', 'fee_groups_feetype.id = student_fees_master.fee_session_group_id');
           $this->db->join('feetype', 'feetype.id = fee_groups_feetype.feetype_id');
-          $this->db->where("fee_receipt.academy_session_id", $active_session);
-          $this->db->where("student_session.session_id", $active_session);
           $this->db->where("fee_receipt.id", $receipt_id);
           $this->db->where("students.created_by", $branchID);
           $this->db->from('students');

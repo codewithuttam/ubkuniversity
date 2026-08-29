@@ -43,6 +43,7 @@ class FeesDetails extends MY_Controller
 
                 if ($this->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id)) {
                     $trasport_fees = $fees_helper->getTransportFeesDue($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount);
+                   
                     foreach ($trasport_fees as $trasportFees) {
                         array_push($upcoming_fees, $trasportFees);
                     }

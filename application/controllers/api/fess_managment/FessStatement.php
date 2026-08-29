@@ -231,7 +231,7 @@ class FessStatement extends MY_Controller
                         }
                     }
                     /*-----------------------CALCULATION FOR PREVIOUS DUES START HERE-------------------------------------------------*/
-
+                     $getpreviousPaidRecipt=[];
                     if ($previois_fees == 1) {
                         $previousFeesArray = array();
                         if ($student_history = $this->FeesCollectionModel->student_history($student_id, $academy_session_id)) {
@@ -241,8 +241,10 @@ class FessStatement extends MY_Controller
                                     foreach ($previous_due as $pre_val) {
                                         array_push($previousFeesArray, $pre_val);
                                     }
+                                    
                                 }
                             }
+                             $getpreviousPaidRecipt = $this->getPaidReceiptWithChildren($branchID, $class, $student_id, $previous_session['session_id']);
                         }
                         foreach ($previousFeesArray as $key => $previous_fees_due) {
                             array_push($upcoming_fees, $previous_fees_due);
@@ -255,29 +257,8 @@ class FessStatement extends MY_Controller
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
 
                     $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
-                    $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
-                    foreach ($getPaidRecipt as $key => $receipt) {
-                        $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-                        $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
-                        $payment_paid = $this->FeesCollectionModel->paymentHistoryFeesMasterSum($receipt['fees_receipt_id'], $branchID);
-                        $total_paid = $payment_paid->total_paid;
-                        $total_discount = $payment_paid->total_discount;
-                        $getPaidRecipt[$key]["total_paid_amount"] = $total_paid;
-                        $getPaidRecipt[$key]["fees_discount"] = $total_discount;
-                        if (count($get_paid) > 0) {
-                            $getPaidRecipt[$key]["children"] = $get_paid;
-                        }
-                        if (count($getFeesTrasportPaid) > 0 && count($get_paid) > 0) {
-                            foreach ($getFeesTrasportPaid as $transportfess) {
-                                array_push($getPaidRecipt[$key]["children"], $transportfess);
-                            }
-                        }
-                        if (count($getFeesTrasportPaid) > 0) {
-                            foreach ($getFeesTrasportPaid as $transportfess) {
-                                array_push($getPaidRecipt[$key], $transportfess);
-                            }
-                        }
-                    }
+                    $getPaidRecipt = $this->getPaidReceiptWithChildren($branchID, $class, $student_id, $academy_session_id);
+                   $getPaidRecipt = array_merge($getPaidRecipt, $getpreviousPaidRecipt);
                     usort($upcoming_fees, function ($a, $b) {
                         return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
                     });
@@ -307,7 +288,7 @@ class FessStatement extends MY_Controller
                         $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
                         $monthlySummary_upcoming[$index]['count'] += 1;
                         $monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
-                        if (!empty($latedata)) {
+                        if (!empty($latedata)&& $fee['due_amount']>0) {
                             $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'], $fee['next_due_date'], $branchID);
                         }
                     }
@@ -328,7 +309,33 @@ class FessStatement extends MY_Controller
         }
     }
 
-
+    private function getPaidReceiptWithChildren($branchID, $class, $student_id, $academy_session_id)
+    {
+        $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
+        foreach ($getPaidRecipt as $key => $receipt) {
+            $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+            $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
+            $payment_paid = $this->FeesCollectionModel->paymentHistoryFeesMasterSum($receipt['fees_receipt_id'], $branchID);
+            $total_paid = $payment_paid->total_paid;
+            $total_discount = $payment_paid->total_discount;
+            $getPaidRecipt[$key]["total_paid_amount"] = $total_paid;
+            $getPaidRecipt[$key]["fees_discount"] = $total_discount;
+            if (count($get_paid) > 0) {
+                $getPaidRecipt[$key]["children"] = $get_paid;
+            }
+            if (count($getFeesTrasportPaid) > 0 && count($get_paid) > 0) {
+                foreach ($getFeesTrasportPaid as $transportfess) {
+                    array_push($getPaidRecipt[$key]["children"], $transportfess);
+                }
+            }
+            if (count($getFeesTrasportPaid) > 0) {
+                foreach ($getFeesTrasportPaid as $transportfess) {
+                    array_push($getPaidRecipt[$key], $transportfess);
+                }
+            }
+        }
+        return $getPaidRecipt;
+    }
 
     public function collect_payment()
     {

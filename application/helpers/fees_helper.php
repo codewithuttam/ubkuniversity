@@ -339,32 +339,7 @@ class Feeshelper
                         if (@$fees_master['duration'] == 'monthly') {
                                 foreach ($period_month as  $dt) {
                                         if ($ci->FeesCollectionModel->searchByfeesMaster($fees_master, $branchID, $dt->format("Y-m-d"), $student_id)) {
-                                                $fees_due_date = $dt->format("Y-m-d");
-                                                if (Date("Y-m-d") > $dt->format("Y-m-d")) {
-                                                        $datetime1 = new DateTime($todayDate);
-                                                        $datetime2 = new DateTime($fees_due_date);
-                                                        $difference = $datetime1->diff($datetime2);
-                                                        $nodays = $difference->days;
-                                                        /*------No Of Months Diffrence-------*/
-                                                        $Months = $datetime2->diff($datetime1);
-                                                        $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
-                                                        if ($latedata > 0) {
-                                                                $fine_type = $latedata[0]['fine_type'];
-                                                                $fine_amount = $latedata[0]['fine_amount'];
-                                                                if ($fine_type == "one_time") {
-                                                                        $fees_master['late_fine'] =  $fine_amount;
-                                                                }
-                                                                if ($fine_type == "per_day") {
-                                                                        $fees_master['late_fine'] = $nodays * $fine_amount;
-                                                                }
-                                                                if ($fine_type == "per_month") {
-                                                                        $fees_master['late_fine'] = $howeverManyMonths * $fine_amount;
-                                                                }
-                                                        }
-                                                } else {
-
-                                                        $fees_master['late_fine'] = 0;
-                                                }
+                                                $fees_due_date = $dt->format("Y-m-d"); 
                                                 $fees_master['fess_type'] = 'fess';
                                                 $fees_master['next_due_date'] = $dt->format("Y-m-d");
                                                 $fees_master['fees_index_id'] = $fees_index_id;
@@ -472,6 +447,7 @@ class Feeshelper
                 $ci->load->model('FeesCollectionModel');
                 $next_upcomingDueDate = array();
                 $studentTrasportAssignData = $ci->FeesCollectionModel->searchStudentTransportfees($branchID, $student_id);
+               // print_r($studentTrasportAssignData);exit;
                 if (count($studentTrasportAssignData) > 0) {
                         if ($studentTrasportAssignData[0]['service_push'] != "" || $studentTrasportAssignData[0]['service_push'] != null) {
                                 $service_push = json_decode($studentTrasportAssignData[0]['service_push'], true);
@@ -482,6 +458,7 @@ class Feeshelper
                 } else {
                         $service_push = array();
                 }
+                //print_r($service_push);exit;
                 $latedata = $ci->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $trasport_Assign_date = $studentTrasportAssignData[0]['fees_start_date'];
                 $fees_due_date = strtotime($trasport_Assign_date);
@@ -509,42 +486,14 @@ class Feeshelper
                 foreach ($period_month as $monthkey => $dt) {
                         $fees_due_date = $dt->format("Y-m-d");
                         if ($ci->FeesCollectionModel->searchTrasportFess($branchID, $dt->format("Y-m-d"), $student_id)) {
-                                //  print_r($trasport_fees_master);exit;
-                                $nextdate = $dt->format("Y-m-d");
-                                if (Date("Y-m-d") > $nextdate) {
-                                        $datetime1 = new DateTime($todayDate);
-                                        $datetime2 = new DateTime($nextdate);
-                                        $difference = $datetime1->diff($datetime2);
-                                        $nodays = $difference->days;
-                                        /*------No Of Months Diffrence-------*/
-                                        $Months = $datetime2->diff($datetime1);
-                                        $howeverManyMonths = (($Months->y) * 12) + ($Months->m);
-                                        if ($latedata > 0) {
-                                                $late_fine = $latedata[0]['fine_type'];
-                                                $fine_amount = $latedata[0]['fine_amount'];
-                                                $fine_type = $latedata[0]['fine_type'];
-                                                if ($fine_type == "one_time") {
-                                                        $next_upcomingDueDate[$monthkey]['late_fine'] =  $fine_amount;
-                                                }
-                                                if ($fine_type == "per_day") {
-                                                        $next_upcomingDueDate[$monthkey]['late_fine'] = $nodays * $fine_amount;
-                                                }
-                                                if ($fine_type == "per_month") {
-                                                        $next_upcomingDueDate[$monthkey]['late_fine'] = $howeverManyMonths * $fine_amount;
-                                                }
-                                        }
-                                } else {
-
-                                        $next_upcomingDueDate[$monthkey]['late_fine'] = 0;
-                                }
-
-                                $due_amount = $studentTrasportAssignData[0]['due_amount'];
+                               
                                 $months =  $dt->format("Y-m");
-                                if (is_array($service_push)) {
-                                        if (in_array($months, $service_push, true)) {
-                                                $due_amount = 0;
-                                        }
+                                if (is_array($service_push) && in_array($months, $service_push, true)) {
+                                        $due_amount = 0;
+                                }else{
+                                        $due_amount = $studentTrasportAssignData[0]['due_amount'];
                                 }
+                               // echo $due_amount;exit;
 
                                 $next_upcomingDueDate[$monthkey]['next_due_date'] = $dt->format("Y-m-d");
                                 $next_upcomingDueDate[$monthkey]['duration'] = 'monthly';
@@ -556,6 +505,7 @@ class Feeshelper
                                 $next_upcomingDueDate[$monthkey]['routes_assign_id'] = $studentTrasportAssignData[0]['routes_assign_id'];
                         }
                 }
+               
                 return $next_upcomingDueDate;
         }
         public function getTransportFeesstudentLedger($student_id, $class, $branchID, $searchDate, $session_end, $academy_session_id, $upcoming_feescount)
@@ -628,10 +578,10 @@ class Feeshelper
                                         $next_upcomingDueDate[$monthkey]['late_fine'] = 0;
                                 }
                                 $due_amount = $studentTrasportAssignData[0]['due_amount'];
-                                // $months =  $dt->format("Y-m");
-                                // if (in_array($months, $service_push, true)) {
-                                //         $due_amount = 0;
-                                // }
+                                $months =  $dt->format("Y-m");
+                                if (is_array($service_push) && in_array($months, $service_push, true)) {
+                                        $due_amount = 0;
+                                }
                                 $next_upcomingDueDate[$monthkey]['next_due_date'] = $dt->format("Y-m-d");
                                 $next_upcomingDueDate[$monthkey]['duration'] = 'monthly';
                                 $next_upcomingDueDate[$monthkey]['fess_type'] = 'transport_fess';
