@@ -3,10 +3,15 @@ defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
  * Builds and streams the dynamic, branch-specific Excel template for the
- * human-readable transport bulk upload: a fillable "Transport Assignment"
- * sheet (with Route/Vehicle/Stop dropdowns) plus reference sheets for
- * Students/Routes/Vehicles/Stops and an Instructions sheet, generated fresh
- * from the branch's own data every time - never hardcoded, per req. #2/#3.
+ * transport bulk upload: a fillable "Transport Assignment" sheet (one row
+ * per existing student, with Route/Vehicle/Stop dropdowns) plus reference
+ * sheets for Routes/Vehicles/Stops and an Instructions sheet, generated
+ * fresh from the branch's own data every time - never hardcoded.
+ *
+ * The "Transport Assignment" sheet's columns come from
+ * TransportBulkExcelColumns, the single source of truth shared with the
+ * import side (TransportBulkUpload/TransportBulkAssignService) so export
+ * and import can never disagree on column names or order.
  *
  * Follows the same Service-builds-data / Writer-streams-xlsx split as
  * DepartmentPayrollExcelWriter (application/libraries/DepartmentPayrollExcelWriter.php).
@@ -24,36 +29,33 @@ class TransportBulkTemplateWriter
     /** @var object holder exposing TransportModel's public methods */
     private $transportModel;
 
-    /** @var object holder exposing StudentModel's public methods */
-    private $studentModel;
-
-    public function __construct($transportModel = null, $studentModel = null)
+    public function __construct($transportModel = null)
     {
         $ci = &get_instance();
         $ci->load->library('PHPExcel');
         $ci->load->library('PhpExcelOutputGuard');
+        $ci->load->library('TransportBulkExcelColumns');
 
         if ($transportModel === null) {
             $ci->load->model('TransportModel');
             $transportModel = $ci->TransportModel;
         }
-        if ($studentModel === null) {
-            $ci->load->model('StudentModel');
-            $studentModel = $ci->StudentModel;
-        }
 
         $this->transportModel = $transportModel;
-        $this->studentModel = $studentModel;
     }
 
-    public function stream($branchID): void
+    /**
+     * @param int|null $classID restricts the exported roster to this class when given
+     * @param int|null $sectionID restricts the exported roster to this section when given (ignored without $classID)
+     */
+    public function stream($branchID, ?int $classID = null, ?int $sectionID = null): void
     {
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment;filename="transport-bulk-assignment-template.xlsx"');
         header('Cache-Control: max-age=0');
 
-        PhpExcelOutputGuard::run(function () use ($branchID) {
-            $workbook = $this->buildWorkbook($branchID);
+        PhpExcelOutputGuard::run(function () use ($branchID, $classID, $sectionID) {
+            $workbook = $this->buildWorkbook($branchID, $classID, $sectionID);
             $writer = PHPExcel_IOFactory::createWriter($workbook, 'Excel2007');
             $writer->save('php://output');
         });
@@ -61,19 +63,17 @@ class TransportBulkTemplateWriter
         exit;
     }
 
-    private function buildWorkbook($branchID): PHPExcel
+    private function buildWorkbook($branchID, ?int $classID, ?int $sectionID): PHPExcel
     {
         $routes = $this->transportModel->getRoutesForBranch($branchID);
         $vehicles = $this->transportModel->getVehiclesForBranch($branchID);
         $stops = $this->transportModel->getStopsWithRouteForBranch($branchID);
-        $vehicleRoutePairs = $this->transportModel->getVehicleRouteAssignmentsForBranch($branchID);
-        $students = $this->studentModel->getActiveStudentsForBranch($branchID);
+        $students = $this->transportModel->getStudentsForTransportBulkExport($branchID, $classID, $sectionID);
 
         $workbook = new PHPExcel();
         $workbook->removeSheetByIndex(0);
 
-        $this->writeAssignmentSheet($workbook, $routes, $vehicles, $stops, $vehicleRoutePairs);
-        $this->writeStudentsSheet($workbook, $students);
+        $this->writeAssignmentSheet($workbook, $students);
         $routeRowCount = $this->writeRoutesSheet($workbook, $routes);
         $vehicleRowCount = $this->writeVehiclesSheet($workbook, $vehicles);
         $stopRowCount = $this->writeStopsSheet($workbook, $stops);
@@ -87,129 +87,43 @@ class TransportBulkTemplateWriter
     }
 
     /**
-     * @param array<int,array<string,mixed>> $routes
-     * @param array<int,array<string,mixed>> $vehicles
-     * @param array<int,array<string,mixed>> $stops
-     * @param array<int,array{route_id:int,vehicle_id:int}> $vehicleRoutePairs
+     * Writes one row per existing student, columns and order defined once
+     * by TransportBulkExcelColumns (shared with the import side). Identity
+     * columns (student_id/first_name/last_name/Class/Section) are always
+     * populated from the database; a student who already has a transport
+     * assignment gets their current Route/Vehicle/Stop/Start Date/Transport
+     * Fee pre-filled too, so this sheet doubles as an update form.
+     *
+     * @param array<int,array{id:int,first_name:string,last_name:string,class:?string,section:?string,route_title:?string,vehicle_no:?string,stop_name:?string,start_date:?string,transport_fee:?float}> $students
      */
-    private function writeAssignmentSheet(PHPExcel $workbook, array $routes, array $vehicles, array $stops, array $vehicleRoutePairs): void
+    private function writeAssignmentSheet(PHPExcel $workbook, array $students): void
     {
         $sheet = $workbook->createSheet(0);
         $sheet->setTitle('Transport Assignment');
 
-        $headers = array('Admission No', 'Student Name', 'Route', 'Vehicle', 'Stop', 'Start Date', 'Transport Fee');
+        $headers = TransportBulkExcelColumns::headers();
         foreach ($headers as $index => $label) {
             $sheet->setCellValueByColumnAndRow($index, 1, $label);
         }
-        $sheet->getStyle('A1:G1')->getFont()->setBold(true);
-        foreach (range('A', 'G') as $colLetter) {
+        $lastColumn = PHPExcel_Cell::stringFromColumnIndex(count($headers) - 1);
+        $sheet->getStyle('A1:' . $lastColumn . '1')->getFont()->setBold(true);
+        foreach (range('A', $lastColumn) as $colLetter) {
             $sheet->getColumnDimension($colLetter)->setAutoSize(true);
         }
 
-        $sample = $this->buildSampleRows($routes, $vehicles, $stops, $vehicleRoutePairs);
-        foreach ($sample as $rowIndex => $row) {
+        foreach ($students as $rowIndex => $student) {
             $excelRow = $rowIndex + 2;
-            $sheet->setCellValueByColumnAndRow(0, $excelRow, $row['admission_no']);
-            $sheet->setCellValueByColumnAndRow(1, $excelRow, $row['student_name']);
-            $sheet->setCellValueByColumnAndRow(2, $excelRow, $row['route']);
-            $sheet->setCellValueByColumnAndRow(3, $excelRow, $row['vehicle']);
-            $sheet->setCellValueByColumnAndRow(4, $excelRow, $row['stop']);
-            $sheet->setCellValueByColumnAndRow(5, $excelRow, $row['start_date']);
-            $sheet->setCellValueByColumnAndRow(6, $excelRow, $row['transport_fee']);
+            $sheet->setCellValueByColumnAndRow(0, $excelRow, (int) $student['id']);
+            $sheet->setCellValueByColumnAndRow(1, $excelRow, $student['first_name']);
+            $sheet->setCellValueByColumnAndRow(2, $excelRow, $student['last_name']);
+            $sheet->setCellValueByColumnAndRow(3, $excelRow, $student['route_title'] ?? '');
+            $sheet->setCellValueByColumnAndRow(4, $excelRow, $student['vehicle_no'] ?? '');
+            $sheet->setCellValueByColumnAndRow(5, $excelRow, $student['stop_name'] ?? '');
+            $sheet->setCellValueByColumnAndRow(6, $excelRow, $student['start_date'] ?? '');
+            $sheet->setCellValueByColumnAndRow(7, $excelRow, $student['transport_fee'] ?? '');
+            $sheet->setCellValueByColumnAndRow(8, $excelRow, $student['class'] ?? '');
+            $sheet->setCellValueByColumnAndRow(9, $excelRow, $student['section'] ?? '');
         }
-    }
-
-    /**
-     * Picks real branch data for the sample rows whenever a valid
-     * route+vehicle+stop combination already exists, so the shipped sample
-     * is guaranteed importable; falls back to clearly-marked placeholder
-     * rows for a brand-new branch with no transport data yet.
-     *
-     * @param array<int,array<string,mixed>> $routes
-     * @param array<int,array<string,mixed>> $vehicles
-     * @param array<int,array<string,mixed>> $stops
-     * @param array<int,array{route_id:int,vehicle_id:int}> $vehicleRoutePairs
-     * @return array<int,array{admission_no:string,student_name:string,route:string,vehicle:string,stop:string,start_date:string,transport_fee:string}>
-     */
-    private function buildSampleRows(array $routes, array $vehicles, array $stops, array $vehicleRoutePairs): array
-    {
-        $routesById = array();
-        foreach ($routes as $route) {
-            $routesById[(int) $route['id']] = $route['route_title'];
-        }
-        $vehiclesById = array();
-        foreach ($vehicles as $vehicle) {
-            $vehiclesById[(int) $vehicle['id']] = $vehicle['vehicle_model'];
-        }
-        $stopsByRoute = array();
-        foreach ($stops as $stop) {
-            $stopsByRoute[(int) $stop['fk_route_id']][] = $stop['stop_name'];
-        }
-
-        $today = date('d-m-Y');
-        $rows = array();
-        $sampleCount = 0;
-
-        foreach ($vehicleRoutePairs as $pair) {
-            if ($sampleCount >= 2) {
-                break;
-            }
-            $routeId = (int) $pair['route_id'];
-            $vehicleId = (int) $pair['vehicle_id'];
-            $routeTitle = $routesById[$routeId] ?? null;
-            $vehicleName = $vehiclesById[$vehicleId] ?? null;
-            $routeStops = $stopsByRoute[$routeId] ?? array();
-
-            if ($routeTitle === null || $vehicleName === null || empty($routeStops)) {
-                continue;
-            }
-
-            $sampleCount++;
-            $rows[] = array(
-                'admission_no' => 'STU00' . $sampleCount,
-                'student_name' => '(replace with real student name)',
-                'route' => $routeTitle,
-                'vehicle' => $vehicleName,
-                'stop' => $routeStops[0],
-                'start_date' => $today,
-                'transport_fee' => '1200',
-            );
-        }
-
-        if (empty($rows)) {
-            $rows[] = array(
-                'admission_no' => 'STU001-SAMPLE',
-                'student_name' => 'Rahul Kumar',
-                'route' => 'Route A',
-                'vehicle' => 'Bus 01',
-                'stop' => 'City Centre',
-                'start_date' => $today,
-                'transport_fee' => '1200',
-            );
-            $rows[] = array(
-                'admission_no' => 'STU002-SAMPLE',
-                'student_name' => 'Amit Kumar',
-                'route' => 'Route A',
-                'vehicle' => 'Bus 01',
-                'stop' => 'School Gate',
-                'start_date' => $today,
-                'transport_fee' => '1200',
-            );
-        }
-
-        return $rows;
-    }
-
-    /**
-     * @param array<int,array<string,mixed>> $students
-     */
-    private function writeStudentsSheet(PHPExcel $workbook, array $students): void
-    {
-        $sheet = $workbook->createSheet(1);
-        $sheet->setTitle('Students');
-        $this->writeSimpleTable($sheet, array('Admission No', 'Student Name', 'Class', 'Section'), array_map(static function (array $student): array {
-            return array($student['admission_no'], $student['full_name'], $student['class'] ?? '', $student['section'] ?? '');
-        }, $students));
     }
 
     /**
@@ -217,7 +131,7 @@ class TransportBulkTemplateWriter
      */
     private function writeRoutesSheet(PHPExcel $workbook, array $routes): int
     {
-        $sheet = $workbook->createSheet(2);
+        $sheet = $workbook->createSheet(1);
         $sheet->setTitle('Routes');
         $rows = array();
         foreach ($routes as $index => $route) {
@@ -232,7 +146,7 @@ class TransportBulkTemplateWriter
      */
     private function writeVehiclesSheet(PHPExcel $workbook, array $vehicles): int
     {
-        $sheet = $workbook->createSheet(3);
+        $sheet = $workbook->createSheet(2);
         $sheet->setTitle('Vehicles');
         $rows = array_map(static function (array $vehicle): array {
             return array($vehicle['vehicle_no'], $vehicle['vehicle_model']);
@@ -246,7 +160,7 @@ class TransportBulkTemplateWriter
      */
     private function writeStopsSheet(PHPExcel $workbook, array $stops): int
     {
-        $sheet = $workbook->createSheet(4);
+        $sheet = $workbook->createSheet(3);
         $sheet->setTitle('Stops');
         $rows = array();
         foreach ($stops as $index => $stop) {
@@ -258,20 +172,21 @@ class TransportBulkTemplateWriter
 
     private function writeInstructionsSheet(PHPExcel $workbook): void
     {
-        $sheet = $workbook->createSheet(5);
+        $sheet = $workbook->createSheet(4);
         $sheet->setTitle('Instructions');
 
         $lines = array(
             'How to fill this template',
-            '1. Select the student using Admission No (from the Students sheet). Student Name is for your own verification only and is not used for matching.',
+            '1. Each row is one existing student, exported for you. student_id, first_name, last_name, Class and Section are filled in automatically - do not change student_id, it is the only field used to identify the student on import. Class and Section are for your reference only.',
             '2. Enter the Route using its exact name from the Routes sheet, or pick it from the dropdown.',
             '3. Select the Vehicle (by Vehicle No or Vehicle Name) from the Vehicles sheet, or pick it from the dropdown.',
             '4. Select the Stop from the Stops sheet, or pick it from the dropdown. The Stop must belong to the Route you entered - check the "Route" column on the Stops sheet.',
             '5. Enter the Start Date as DD-MM-YYYY (e.g. 01-08-2026).',
             '6. Enter the Transport Fee for this assignment.',
-            '7. Do not enter database IDs anywhere - every value here is matched by name automatically.',
-            '8. Upload the completed file using the bulk upload option, then review the validation preview before confirming the import.',
-            '9. Rows marked invalid will not be imported; download the error report, fix those rows, and re-upload if needed.',
+            '7. A student who already has a transport assignment has their current Route/Vehicle/Stop/Start Date/Transport Fee pre-filled - edit those fields to update the assignment.',
+            '8. Do not add, remove or reorder rows for a different student.',
+            '9. Upload the completed file using the bulk upload option, then review the validation preview before confirming the import.',
+            '10. Rows marked invalid will not be imported; download the error report, fix those rows, and re-upload if needed.',
             'Note: the Route/Vehicle/Stop dropdowns on the Transport Assignment sheet only cover the first ' . self::MAX_DROPDOWN_ROWS . ' data rows and list every stop for the branch (not filtered by route) - the Route/Stop combination is still checked when you upload the file.',
         );
 
@@ -315,9 +230,9 @@ class TransportBulkTemplateWriter
     {
         $sheet = $workbook->getSheetByName('Transport Assignment');
 
-        $this->applyListValidation($sheet, 'C', "'Routes'!\$B\$2:\$B\$" . max(2, $routeRowCount + 1), 'Pick a Route', 'Choose a route from the Routes sheet.');
-        $this->applyListValidation($sheet, 'D', "'Vehicles'!\$B\$2:\$B\$" . max(2, $vehicleRowCount + 1), 'Pick a Vehicle', 'Choose a vehicle from the Vehicles sheet.');
-        $this->applyListValidation($sheet, 'E', "'Stops'!\$B\$2:\$B\$" . max(2, $stopRowCount + 1), 'Pick a Stop', 'Choose a stop from the Stops sheet. It must belong to the Route you entered.');
+        $this->applyListValidation($sheet, 'D', "'Routes'!\$B\$2:\$B\$" . max(2, $routeRowCount + 1), 'Pick a Route', 'Choose a route from the Routes sheet.');
+        $this->applyListValidation($sheet, 'E', "'Vehicles'!\$B\$2:\$B\$" . max(2, $vehicleRowCount + 1), 'Pick a Vehicle', 'Choose a vehicle from the Vehicles sheet.');
+        $this->applyListValidation($sheet, 'F', "'Stops'!\$B\$2:\$B\$" . max(2, $stopRowCount + 1), 'Pick a Stop', 'Choose a stop from the Stops sheet. It must belong to the Route you entered.');
     }
 
     private function applyListValidation(PHPExcel_Worksheet $sheet, string $column, string $formula, string $promptTitle, string $prompt): void

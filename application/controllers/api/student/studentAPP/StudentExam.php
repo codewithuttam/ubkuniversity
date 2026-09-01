@@ -116,21 +116,6 @@ class StudentExam extends MY_Controller
                     if ($this->ExamModel->getExamDetails($branchID, $exam)) {
                         if ($schedule = $this->ExamModel->getexamSceduleDetailsdetailsNew($branchID, $exam, $studentID, $student_data[0]['class_id'], $student_data[0]['section_id'])) {
                             $grade = $this->ExamModel->getgrade($branchID);
-                            foreach ($schedule as $key => &$item) {
-                                if (!empty($schedule[$key + 1])) {
-                                    if ($schedule[$key]['subjects_id'] == $schedule[$key + 1]['subjects_id']) {
-                                        if ((empty($schedule[$key]['practical_full_marks']) || $schedule[$key]['practical_full_marks'] == 0) && (empty($schedule[$key]['practical_pass_marks']) || $schedule[$key]['practical_pass_marks'] == 0)) {
-                                            $schedule[$key]['practical_full_marks'] = $schedule[$key + 1]['practical_full_marks'];
-                                            $schedule[$key]['practical_pass_marks'] = $schedule[$key + 1]['practical_pass_marks'];
-                                            $schedule[$key]['practical_start_to'] = $schedule[$key + 1]['start_to'];
-                                            $schedule[$key]['practical_end_from'] = $schedule[$key + 1]['end_from'];
-                                            $schedule[$key]['practical_date_of_exam'] = $schedule[$key + 1]['date_of_exam'];
-                                            $schedule[$key]['practical_room_no'] = $schedule[$key + 1]['room_no'];
-                                            unset($schedule[$key + 1]);
-                                        }
-                                    }
-                                }
-                            }
                             $filtered_assessment_marks = [];
                             foreach ($schedule as $key => $examSchedule) {
                                 if ($attendance_data = $this->AttendaceModel->student_attendances_check($examSchedule['date_of_exam'], $student_data[0]['student_session_id'], $branchID)) {

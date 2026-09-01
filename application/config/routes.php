@@ -105,6 +105,11 @@ $route['api/staff_attendance/payroll/department-register/export'] = 'api/staff_a
 // payroll.process, ... later) - never job-type-specific endpoints. The
 // "/errors" route must stay above the bare job_id route, since CI3 routes
 // match literal segments in declaration order and job_id is (:any).
+
+
+$route['api/staff_attendance/report/generate'] = 'api/staff_attendance/AttendanceReportGenerate/generate';
+
+
 $route['api/background-jobs/(:any)/errors'] = 'api/BackgroundJobs/errors/$1';
 $route['api/background-jobs/(:any)'] = 'api/BackgroundJobs/status/$1';
 

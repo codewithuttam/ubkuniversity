@@ -877,7 +877,33 @@ class Academy extends MY_Controller
                         array_push($data[$key]['class_subject'], $subject_data);
                     }
                 }
-                $arr = array('Status' => "Success", 'data' => $data);
+                $arr = array('Status' => "Success", 'data' => $data,);
+                echo json_encode($arr);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getClassSubjectWithmarksheetTemplete()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->AcademyModel->getClass($branchID)) {
+                foreach ($data as $key => $val) {
+                    $data[$key]['class_subject'] = [];
+                    $data[$key]['marksheet_template'] = [];
+                    if ($subject_data = $this->AcademyModel->getClassSubject($val['id'])) {
+                        $marksheet_template = $this->AcademyModel->marksheet_template($val['id']);
+                        array_push($data[$key]['class_subject'], $subject_data);
+                        array_push($data[$key]['marksheet_template'], $marksheet_template);
+                    }
+                }
+                $arr = array('Status' => "Success", 'data' => $data,);
                 echo json_encode($arr);
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);

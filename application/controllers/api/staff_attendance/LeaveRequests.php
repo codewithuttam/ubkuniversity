@@ -229,16 +229,15 @@ class LeaveRequests extends MY_Controller
             ->where('fk_branchID', (string) $branchID)
             ->from('staff_leave_request')
             ->count_all_results();
-
         $offset = ($page - 1) * $limit;
-
-        $items = $this->db
-            ->where('fk_branchID', (string) $branchID)
-            ->order_by('id', 'DESC')
-            ->limit($limit, $offset)
-            ->get('staff_leave_request')
-            ->result_array();
-
+        $this->db->select('staff_leave_request.*,leave_types.id as leavetype_id,leave_types.type as leavetype,staff.employee_id, CONCAT(staff.name, " ", staff.surname) as full_name');
+        $this->db->from('staff_leave_request');
+        $this->db->where('staff_leave_request.fk_branchID', $branchID);
+        $this->db->join('leave_types', 'leave_types.id = staff_leave_request.leave_type_id');
+        $this->db->join('staff', 'staff.id = staff_leave_request.staff_id');
+        $this->db->limit($limit, $offset);
+        $query = $this->db->get();
+        $items = $query->result_array();
         return ['items' => $items, 'total' => $total];
     }
 }

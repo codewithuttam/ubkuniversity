@@ -1022,6 +1022,46 @@ class TransportModel extends CI_Model
         return array('action' => 'inserted', 'id' => (int) $this->db->insert_id());
     }
 
+    /**
+     * One row per active (Profile_status = Completed, student_session
+     * current_status = Active) student for the Export/Import Transport
+     * Excel template - columns and order defined
+     * once by TransportBulkExcelColumns. Carries student identity
+     * (id/first_name/last_name), Class/Section for display only, and this
+     * student's current transport assignment (if any, via a left join) so
+     * the exported sheet doubles as an update form for students who already
+     * have one.
+     *
+     * @return array<int,array{id:int,first_name:string,last_name:string,class:?string,section:?string,route_title:?string,vehicle_no:?string,stop_name:?string,start_date:?string,transport_fee:?float}>
+     */
+    /**
+     * @param int|null $classID restricts the roster to this class when given
+     * @param int|null $sectionID restricts the roster to this section when given (ignored without $classID)
+     */
+    public function getStudentsForTransportBulkExport($branchID, ?int $classID = null, ?int $sectionID = null): array
+    {
+        $this->db->select('students.id, students.firstname as first_name, students.lastname as last_name, classes.class, sections.section, transport_route.route_title, vehicles.vehicle_no, route_stoppage.stop_name, student_transport_routes.start_date, student_transport_routes.rootCost as transport_fee');
+        $this->db->from('students');
+        $this->db->where('students.created_by', $branchID);
+        $this->db->where('students.Profile_status', 'Completed');
+        $this->db->where('student_session.current_status', 'Active');
+        $this->db->join('student_session', 'student_session.student_id = students.id');
+        $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
+        $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
+        $this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id', 'left');
+        $this->db->join('transport_route', 'transport_route.id = student_transport_routes.fk_route_id', 'left');
+        $this->db->join('vehicles', 'vehicles.id = student_transport_routes.vehicle_id', 'left');
+        $this->db->join('route_stoppage', 'route_stoppage.id = student_transport_routes.stop_id', 'left');
+        if ($classID !== null) {
+            $this->db->where('student_session.class_id', $classID);
+            if ($sectionID !== null) {
+                $this->db->where('student_session.section_id', $sectionID);
+            }
+        }
+        $this->db->order_by('students.id', 'ASC');
+        return $this->db->get()->result_array();
+    }
+
     /*-----------------------------------HUMAN-READABLE TRANSPORT BULK UPLOAD LOOKUPS END HERE---------------------------------------------------*/
 
 }

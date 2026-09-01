@@ -49,6 +49,7 @@ class ExamModel extends CI_Model
                         'room_no' => $val['theory']['room_no'],
                         'full_marks' => $val['theory']['full_marks'],
                         'passing_marks' => $val['theory']['passing_marks'],
+                        'paper_type' => 'Theory',
                         'is_active' => 'yes',
                     );
                     $this->db->insert('exam_schedules', $exam_schedules);
@@ -66,6 +67,7 @@ class ExamModel extends CI_Model
                         'room_no' => $val['practical']['room_no'],
                         'practical_full_marks' => $val['practical']['full_marks'],
                         'practical_pass_marks' => $val['practical']['passing_marks'],
+                        'paper_type' => 'Practical',
                         'is_active' => 'yes',
                     );
                     $this->db->insert('exam_schedules', $exam_schedules);
@@ -261,6 +263,7 @@ class ExamModel extends CI_Model
                         'room_no' => $val['theory']['room_no'],
                         'full_marks' => $val['theory']['full_marks'],
                         'passing_marks' => $val['theory']['passing_marks'],
+                        'paper_type' => 'Theory',
                         'is_active' => 'yes',
                     );
                     $this->db->insert('exam_schedules', $exam_schedules);
@@ -278,6 +281,7 @@ class ExamModel extends CI_Model
                         'room_no' => $val['practical']['room_no'],
                         'practical_full_marks' => $val['practical']['full_marks'],
                         'practical_pass_marks' => $val['practical']['passing_marks'],
+                        'paper_type' => 'Practical',
                         'is_active' => 'yes',
                     );
                     $this->db->insert('exam_schedules', $exam_schedules);
@@ -353,7 +357,7 @@ class ExamModel extends CI_Model
         $this->db->select('exam_schedules.*,classes.class,subjects.name as subject,subjects.is_practical,subjects.is_theory,exam_name.name as exam,exam_name.instruction');
         $this->db->from('exam_schedules');
         $this->db->where('exam_schedules.exam_id', $examID);
-        $this->db->where('exam_schedules.practical_full_marks', 0);
+        $this->db->where('exam_schedules.paper_type', 'Theory');
         $this->db->join('subjects', 'exam_schedules.subjects_id = subjects.id', 'left');
         $this->db->join('classes', 'exam_schedules.classes_id = classes.id', 'left');
         $this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id', 'left');
@@ -442,7 +446,7 @@ class ExamModel extends CI_Model
             $this->db->select('exam_schedules.*,classes.class,subjects.name as subject,subjects.is_practical,subjects.is_theory,exam_name.name as exam,exam_name.instruction');
             $this->db->from('exam_schedules');
             $this->db->where('exam_schedules.exam_id', $exam_id);
-            $this->db->where('exam_schedules.practical_full_marks', 0);
+            $this->db->where('exam_schedules.paper_type', 'Theory');
             $this->db->join('subjects', 'exam_schedules.subjects_id = subjects.id');
             $this->db->join('classes', 'exam_schedules.classes_id = classes.id');
             $this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id');
@@ -1088,40 +1092,52 @@ class ExamModel extends CI_Model
         $query = $this->db->get();
         $result = $query->result_array();
         if (!empty($result)) {
-            $schedule =  $result;
-            if ($number == null) {
-                foreach ($schedule as $key => &$dt) {
-                    if (
-                        isset($schedule[$key + 1])
-                        && $schedule[$key]['subjects_id'] == $schedule[$key + 1]['subjects_id']
-                        && (empty($schedule[$key]['practical_full_marks']) || $schedule[$key]['practical_full_marks'] == 0)
-                        && (empty($schedule[$key]['practical_pass_marks']) || $schedule[$key]['practical_pass_marks'] == 0)
-                    ) {
-                        $schedule[$key]['full_marks'] += $schedule[$key + 1]['practical_full_marks'];
-                        $schedule[$key]['passing_marks'] += $schedule[$key + 1]['practical_pass_marks'];
-                        unset($schedule[$key + 1]);
-                    }
-                    if ((empty($schedule[$key]['full_marks']) || $schedule[$key]['full_marks'] == 0) && (empty($schedule[$key]['passing_marks']) || $schedule[$key]['passing_marks'] == 0)) {
-                        $schedule[$key]['full_marks'] = $schedule[$key]['practical_full_marks'];
-                        $schedule[$key]['passing_marks'] = $schedule[$key]['practical_pass_marks'];
+            $bySubject = [];
+            foreach ($result as $row) {
+                $bySubject[$row['subjects_id']][] = $row;
+            }
+
+            $schedule = [];
+            foreach ($bySubject as $rows) {
+                $theoryRow = null;
+                $practicalRow = null;
+                foreach ($rows as $row) {
+                    if ($row['paper_type'] === 'Practical') {
+                        $practicalRow = $row;
+                    } else {
+                        $theoryRow = $row;
                     }
                 }
-                unset($dt);
-            } elseif ($number == 1) {
-                foreach ($schedule as $key => &$dt) {
-                    if (isset($schedule[$key + 1]) && $schedule[$key]['subjects_id'] == $schedule[$key + 1]['subjects_id'] && $dt['is_practical'] == 'yes' && $dt['is_theory'] == 'yes') {
-                        $schedule[$key]['practical'] = [
-                            'practical_full_marks' => $schedule[$key + 1]['practical_full_marks'],
-                            'practical_pass_marks' => $schedule[$key + 1]['practical_pass_marks'],
-                            'practical_exam_date' => $schedule[$key + 1]['date_of_exam'],
-                            'practical_room_no' => $schedule[$key + 1]['room_no'],
-                            'practical_start_time' => $schedule[$key + 1]['start_to'],
-                            'practical_end_time' => $schedule[$key + 1]['end_from'],
+
+                if ($number == null) {
+                    if ($theoryRow !== null && $practicalRow !== null) {
+                        $theoryRow['full_marks'] += $practicalRow['practical_full_marks'];
+                        $theoryRow['passing_marks'] += $practicalRow['practical_pass_marks'];
+                        $schedule[] = $theoryRow;
+                    } elseif ($theoryRow !== null) {
+                        $schedule[] = $theoryRow;
+                    } else {
+                        $practicalRow['full_marks'] = $practicalRow['practical_full_marks'];
+                        $practicalRow['passing_marks'] = $practicalRow['practical_pass_marks'];
+                        $schedule[] = $practicalRow;
+                    }
+                } elseif ($number == 1) {
+                    if ($theoryRow !== null && $practicalRow !== null && $theoryRow['is_practical'] == 'yes' && $theoryRow['is_theory'] == 'yes') {
+                        $theoryRow['practical'] = [
+                            'practical_full_marks' => $practicalRow['practical_full_marks'],
+                            'practical_pass_marks' => $practicalRow['practical_pass_marks'],
+                            'practical_exam_date' => $practicalRow['date_of_exam'],
+                            'practical_room_no' => $practicalRow['room_no'],
+                            'practical_start_time' => $practicalRow['start_to'],
+                            'practical_end_time' => $practicalRow['end_from'],
                         ];
-                        unset($schedule[$key + 1]);
+                        $schedule[] = $theoryRow;
+                    } elseif ($theoryRow !== null) {
+                        $schedule[] = $theoryRow;
+                    } else {
+                        $schedule[] = $practicalRow;
                     }
                 }
-                unset($dt);
             }
             return $schedule;
         } else {
@@ -1325,29 +1341,41 @@ class ExamModel extends CI_Model
         $this->db->where('exam_schedules.exam_id', $exam);
         $this->db->where('exam_schedules.classes_id', $class);
 
-        // Remove practical records
-        $this->db->where('exam_schedules.full_marks >', 0);
-
         $this->db->order_by('exam_schedules.sl_no', 'ASC');
 
         $query = $this->db->get();
-        return $query->result_array();
-    }
-    public function getPractical_full_marks($examSchedule)
-    {
-        $this->db->select("exam_schedules.practical_full_marks");
-        $this->db->from('exam_schedules');
-        $this->db->where('exam_schedules.exam_id', $examSchedule['exam_id']);
-        $this->db->where('exam_schedules.classes_id',  $examSchedule['classes_id']);
-        $this->db->where('exam_schedules.subjects_id', $examSchedule['subjects_id']);
-        $this->db->where('exam_schedules.practical_full_marks!=', 0);
-        $query = $this->db->get();
-        $row = $query->num_rows();
-        if ($row > 0) {
-            return  $query->row_array();
-        } else {
-            return false;
+        $rows = $query->result_array();
+
+        // Merge each subject's Theory + Practical rows into one, keyed by
+        // paper_type rather than assuming row order, so a practical-only
+        // subject (no Theory row) still comes back instead of being dropped.
+        $bySubject = [];
+        $order = [];
+        foreach ($rows as $row) {
+            $sid = $row['subjects_id'];
+            if (!isset($bySubject[$sid])) {
+                $order[] = $sid;
+            }
+            $bySubject[$sid][$row['paper_type']] = $row;
         }
+
+        $schedule = [];
+        foreach ($order as $sid) {
+            $theoryRow = $bySubject[$sid]['Theory'] ?? null;
+            $practicalRow = $bySubject[$sid]['Practical'] ?? null;
+            $merged = $theoryRow ?? $practicalRow;
+            if ($practicalRow !== null) {
+                $merged['practical_full_marks'] = $practicalRow['practical_full_marks'];
+                $merged['practical_pass_marks'] = $practicalRow['practical_pass_marks'];
+                $merged['practical_start_to'] = $practicalRow['start_to'];
+                $merged['practical_end_from'] = $practicalRow['end_from'];
+                $merged['practical_date_of_exam'] = $practicalRow['date_of_exam'];
+                $merged['practical_room_no'] = $practicalRow['room_no'];
+            }
+            $schedule[] = $merged;
+        }
+
+        return $schedule;
     }
     public function getAssesmentlist($branchID, $sessionID)
     {
@@ -2998,7 +3026,7 @@ class ExamModel extends CI_Model
 
     public function getExamlist(int $id)
     {
-        $this->db->select("classes.class,exam_name.name,exam_name.start_date,exam_name.end_date,exam_name.exam_type_id,exam_name.Isassessment,,exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory,exam_schedules.practical_full_marks, CASE WHEN COALESCE(exam_schedules.practical_full_marks, 0) > 0 THEN 'Practical' ELSE 'Theory' END AS paper_type");
+        $this->db->select("classes.class,exam_name.name,exam_name.start_date,exam_name.end_date,exam_name.exam_type_id,exam_name.Isassessment,,exam_schedules.*,subjects.name as subject, subjects.subject_type,subjects.is_practical,subjects.is_theory");
         $this->db->from('exam_schedules');
         $this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
         $this->db->join('exam_name', 'exam_name.id = exam_schedules.exam_id');
@@ -3075,12 +3103,13 @@ class ExamModel extends CI_Model
                 $arr['passing_marks'] = $value['passing_marks'];
                 $arr['practical_full_marks'] = 0;
                 $arr['practical_pass_marks'] = 0;
+                $arr['paper_type'] = 'Theory';
 
                 $this->db->select('id');
                 $this->db->from('exam_schedules');
                 $this->db->where('exam_id', $exam_id);
                 $this->db->where('subjects_id', $value['subjects_id']);
-                $this->db->where("(full_marks != 0 AND full_marks IS NOT null)", null, false);
+                $this->db->where('paper_type', 'Theory');
                 $query = $this->db->get();
                 $therory_row = $query->num_rows();
                 if ($therory_row == 0) {
@@ -3095,11 +3124,12 @@ class ExamModel extends CI_Model
                 $arr['practical_pass_marks'] = $value['passing_marks'];
                 $arr['full_marks'] = 0;
                 $arr['passing_marks'] = 0;
+                $arr['paper_type'] = 'Practical';
                 $this->db->select('id');
                 $this->db->from('exam_schedules');
                 $this->db->where('exam_id', $exam_id);
                 $this->db->where('subjects_id', $value['subjects_id']);
-                $this->db->where("(practical_full_marks != 0 AND practical_full_marks IS NOT null)", null, false);
+                $this->db->where('paper_type', 'Practical');
                 $query = $this->db->get();
                 $practical_row = $query->num_rows();
                 if ($practical_row == 0) {

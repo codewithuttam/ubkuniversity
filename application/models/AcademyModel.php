@@ -182,7 +182,7 @@ class AcademyModel extends CI_Model
             return false;
         }
     }
-    public function getClassSubject($class_id)
+    public function getClassSubject(int $class_id)
     {
         $this->db->select('subjects.id as subject_id,subjects.name as subject_name,subjects.is_practical,subjects.is_theory');
         $this->db->from('class_subjects');
@@ -195,6 +195,17 @@ class AcademyModel extends CI_Model
         } else {
             return false;
         }
+    }
+    public function marksheet_template(int $class_id)
+    {
+       $this->db->select('marksheet_template.*');
+        $this->db->from ('assign_templete');
+        $this->db->join('classes', 'classes.id = assign_templete.class_id');
+        $this->db->join('marksheet_template', 'marksheet_template.id = assign_templete.fk_template_id');
+        $this->db->where('classes.id', $class_id);
+        $query = $this->db->get();
+        return $query->result_array();
+        
     }
     public function classSubjectdropdown($class_id)
     {

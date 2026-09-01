@@ -666,11 +666,6 @@ class Mark extends MY_Controller
                         $grade = [];
                     }
                     foreach ($schedule as $key => $examSchedule) {
-                       
-                        // ***********Check the Student Attendance*********
-                        if ($exam_practical = $this->ExamModel->getPractical_full_marks($examSchedule)) {
-                            $schedule[$key]['practical_full_marks'] = $exam_practical['practical_full_marks'];
-                        }
                         $schedule[$key]['theory_subject_marks'] = 0;
                         $schedule[$key]['practical_subject_marks'] = 0;
                         $schedule[$key]['grade'] = '';
