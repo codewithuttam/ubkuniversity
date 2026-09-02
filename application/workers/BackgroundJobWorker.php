@@ -1,104 +1,112 @@
 <?php
 defined('BASEPATH') || exit('No direct script access allowed');
 
-class BackgroundJobService
+use PhpAmqpLib\Message\AMQPMessage;
+
+/**
+ * Generic consumer loop shared by every queue (attendance.report today;
+ * notification.*, report.*, payroll.process, library.report later). Knows
+ * nothing about any single job_type's business rules - it only decodes the
+ * standard job envelope, hands it to JobRouter, and turns the result into
+ * ack/nack + retry + permanent-failure bookkeeping via BackgroundJobService.
+ */
+class BackgroundJobWorker
 {
     /** @var CI_Controller */
     private $ci;
+    private JobRouter $router;
 
     public function __construct()
     {
         $this->ci = get_instance();
-        $this->ci->load->model('BackgroundJobModel');
-        $this->ci->load->model('BackgroundJobErrorModel');
-        $this->ci->load->library('JobStatusService');
         $this->ci->load->library('RabbitMQLib');
+        $this->ci->load->library('BackgroundJobService');
+        $this->router = new JobRouter();
     }
 
-    public function generateJobId(): string
+    public function run(string $queueName, string $routingKey): void
     {
-        return sprintf('JOB-%s-%s', date('Ymd'), strtoupper(bin2hex(random_bytes(3))));
+        $this->ci->rabbitmqlib->declareQueue($queueName, $routingKey);
+
+        $this->ci->rabbitmqlib->consume($queueName, function (AMQPMessage $message): void {
+            $this->handleMessage($message);
+        });
     }
 
-    public function buildDedupeKey(array $context): string
+    private function handleMessage(AMQPMessage $message): void
     {
-        ksort($context);
+        $envelope = json_decode($message->getBody(), true);
 
-        return md5((string) json_encode($context));
-    }
+        if (!is_array($envelope) || !$this->isValidEnvelope($envelope)) {
+            log_message('error', 'BackgroundJobWorker: malformed job message - ' . $message->getBody());
+            $this->ci->rabbitmqlib->nack($message, false);
 
-    public function createJob(
-        string $jobType,
-        string $queueName,
-        int $fkAdminId,
-        int $branchId,
-        string $dedupeKey,
-        array $dedupeContext,
-        int $totalItems,
-        ?int $createdBy = null,
-        int $maxAttempts = 3
-    ): array {
-        return $this->ci->BackgroundJobModel->createJob(
-            $this->generateJobId(),
-            $jobType,
-            $queueName,
-            $fkAdminId,
-            $branchId,
-            $dedupeKey,
-            $dedupeContext,
-            $totalItems,
-            $createdBy,
-            $maxAttempts
-        );
-    }
-
-    public function getJob(string $jobId): ?array
-    {
-        $cached = $this->ci->jobstatusservice->getJob($jobId);
-        if ($cached !== null) {
-            return $cached;
+            return;
         }
 
-        return $this->ci->BackgroundJobModel->findByJobId($jobId);
+        $jobId = (string) $envelope['job_id'];
+        $tenant = (array) $envelope['tenant'];
+        $payload = (array) $envelope['payload'];
+        $attempt = (int) $envelope['attempt'];
+
+        try {
+            $handler = $this->router->resolve((string) $envelope['job_type']);
+            $handler->handle($tenant, $payload, $attempt);
+
+            $this->ci->backgroundjobservice->recordSuccess($jobId);
+            $this->ci->rabbitmqlib->ack($message);
+        } catch (NonRetryableJobException $exception) {
+            $this->recordPermanentFailure($envelope, 'invalid_data', $exception->getMessage());
+            $this->ci->rabbitmqlib->ack($message);
+        } catch (Throwable $throwable) {
+            $this->handleRetryableFailure($message, $envelope, $throwable);
+        }
     }
 
-    public function publishItems(array $job, string $routingKey, array $items): void
+    private function handleRetryableFailure(AMQPMessage $message, array $envelope, Throwable $throwable): void
     {
-        $jobId = (string) $job['job_id'];
-        $fkAdminId = (int) $job['fk_admin_id'];
-        $branchId = (int) $job['branch_id'];
+        $attempt = (int) $envelope['attempt'];
+        $maxAttempts = (int) $envelope['max_attempts'];
 
-        log_message(
-            'info',
-            'BackgroundJobService: publishItems START job=' . $jobId .
-            ' queue=' . $job['queue_name'] .
-            ' routing=' . $routingKey .
-            ' items=' . count($items)
-        );
+        if ($attempt < $maxAttempts) {
+            $retryEnvelope = $envelope;
+            $retryEnvelope['attempt'] = $attempt + 1;
 
-        $this->ci->rabbitmqlib->declareQueue(
-            (string) $job['queue_name'],
-            $routingKey
-        );
+            $this->ci->rabbitmqlib->publish((string) $envelope['queue'], $retryEnvelope);
+            $this->ci->rabbitmqlib->ack($message);
 
-        foreach ($items as $item) {
-            $this->ci->rabbitmqlib->publish($routingKey, [
-                'job_id'       => $jobId,
-                'job_type'     => $job['job_type'],
-                'queue'        => $job['queue_name'],
-                'tenant'       => [
-                    'fk_admin_id' => $fkAdminId,
-                    'branch_id'   => $branchId
-                ],
-                'item_type'    => $item['item_type'],
-                'item_id'      => $item['item_id'],
-                'payload'      => $item['payload'],
-                'attempt'      => 1,
-                'max_attempts' => (int) $job['max_attempts'],
-                'created_at'   => date('Y-m-d H:i:s')
-            ]);
+            return;
         }
 
-        log_message('info', 'BackgroundJobService: publishItems DONE job=' . $jobId);
+        $this->recordPermanentFailure($envelope, 'max_attempts_exceeded', $throwable->getMessage());
+        $this->ci->rabbitmqlib->ack($message);
+    }
+
+    private function recordPermanentFailure(array $envelope, string $errorCode, string $errorMessage): void
+    {
+        $this->ci->backgroundjobservice->recordFailure(
+            (string) $envelope['job_id'],
+            (string) $envelope['item_type'],
+            (string) $envelope['item_id'],
+            (int) $envelope['attempt'],
+            $errorCode,
+            $errorMessage
+        );
+    }
+
+    /**
+     * @param array<string,mixed> $envelope
+     */
+    private function isValidEnvelope(array $envelope): bool
+    {
+        foreach (['job_id', 'job_type', 'queue', 'tenant', 'item_type', 'item_id', 'payload', 'attempt', 'max_attempts'] as $field) {
+            if (!array_key_exists($field, $envelope)) {
+                return false;
+            }
+        }
+
+        return is_array($envelope['tenant'])
+            && isset($envelope['tenant']['fk_admin_id'], $envelope['tenant']['branch_id'])
+            && is_array($envelope['payload']);
     }
 }
