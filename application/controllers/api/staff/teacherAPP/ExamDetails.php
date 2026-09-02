@@ -92,21 +92,13 @@ class ExamDetails extends MY_Controller
                 $data[0]["template_details"] = $template_details;
 
                 if (count($data) > 1) {
-                    $theoryKey = null;
-                    $practicalKey = null;
                     foreach ($data as $key => $dt) {
-                        if (($dt['paper_type'] ?? '') === 'Practical') {
-                            $practicalKey = $key;
-                        } else {
-                            $theoryKey = $key;
+                        if (!empty($dt['practical_full_marks'])) {
+                            $data[0]['practical_full_marks'] = $dt['practical_full_marks'];
                         }
-                    }
-                    if ($theoryKey !== null && $practicalKey !== null) {
-                        $data[$theoryKey]['practical_full_marks'] = $data[$practicalKey]['practical_full_marks'];
-                        $data[$theoryKey]['practical_pass_marks'] = $data[$practicalKey]['practical_pass_marks'];
-                    }
-                    if ($theoryKey !== null && $theoryKey !== 0) {
-                        [$data[0], $data[$theoryKey]] = [$data[$theoryKey], $data[0]];
+                        if (!empty($dt['practical_pass_marks'])) {
+                            $data[0]['practical_pass_marks'] = $dt['practical_pass_marks'];
+                        }
                     }
                 }
                 if ($studentdata = $this->ExamModel->getstudentlist($branchID, $section_id, $class_id, $subjectID, $examID, $staffID, $session_id)) {
@@ -187,29 +179,21 @@ class ExamDetails extends MY_Controller
                 } else {
                     $data[0]["assesment"] = null;
                 }
-                $theoryKey = null;
-                $practicalKey = null;
-                foreach ($data as $key => $dt) {
-                    if (($dt['paper_type'] ?? '') === 'Practical') {
-                        $practicalKey = $key;
-                    } else {
-                        $theoryKey = $key;
+                foreach ($data as $key => &$dt) {
+                    if (isset($data[$key + 1])) {
+                        if ($data[$key]['subjects_id'] == $data[$key + 1]['subjects_id']) {
+                            if (empty($data[$key]['practical_full_marks']) && empty($data[$key]['practical_pass_marks'])) {
+                                $data[$key]['practical_full_marks'] = $data[$key + 1]['practical_full_marks'];
+                                $data[$key]['practical_pass_marks'] = $data[$key + 1]['practical_pass_marks'];
+                                unset($data[$key + 1]);
+                            }
+                        }
+                    }
+                    if (empty($data[$key]['full_marks']) && empty($data[$key]['passing_marks'])) {
+                        $data[$key]['full_marks'] = $data[$key]['practical_full_marks'];
+                        $data[$key]['passing_marks'] = $data[$key]['practical_pass_marks'];
                     }
                 }
-                if ($theoryKey !== null && $practicalKey !== null) {
-                    $data[$theoryKey]['practical_full_marks'] = $data[$practicalKey]['practical_full_marks'];
-                    $data[$theoryKey]['practical_pass_marks'] = $data[$practicalKey]['practical_pass_marks'];
-                    unset($data[$practicalKey]);
-                }
-                $primaryKey = $theoryKey ?? $practicalKey;
-                if ($primaryKey !== null && empty($data[$primaryKey]['full_marks']) && empty($data[$primaryKey]['passing_marks'])) {
-                    $data[$primaryKey]['full_marks'] = $data[$primaryKey]['practical_full_marks'];
-                    $data[$primaryKey]['passing_marks'] = $data[$primaryKey]['practical_pass_marks'];
-                }
-                if ($primaryKey !== null && $primaryKey !== 0) {
-                    [$data[0], $data[$primaryKey]] = [$data[$primaryKey], $data[0]];
-                }
-                $data = array_values($data);
 
                 if ($studentdata = $this->ExamModel->getstudentlistV2($branchID, $class_id, $subjectID, $examID, $staffID, $session_id)) {
                     foreach ($studentdata as $key => $val) {

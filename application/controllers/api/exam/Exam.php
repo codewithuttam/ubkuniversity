@@ -42,14 +42,14 @@ class Exam extends MY_Controller
                     $validationPassedPractical = true;
                     foreach ($schedule as $val) {
                         if (isset($val['practical'])) {
-                            if ((empty($val['practical']['subject_id']) || $val['practical']['subject_id'] == 0) || (empty($val['practical']['date']) || $val['practical']['date'] == 0) || (empty($val['practical']['start_time']) || $val['practical']['start_time'] == 0) || (empty($val['practical']['end_time']) || $val['practical']['end_time'] == 0) || (empty($val['practical']['full_marks']) || $val['practical']['full_marks'] == 0) ) {
+                            if ((empty($val['practical']['subject_id']) || $val['practical']['subject_id'] == 0) || (empty($val['practical']['date']) || $val['practical']['date'] == 0) || (empty($val['practical']['start_time']) || $val['practical']['start_time'] == 0) || (empty($val['practical']['end_time']) || $val['practical']['end_time'] == 0) || (empty($val['practical']['full_marks']) || $val['practical']['full_marks'] == 0) || (empty($val['practical']['passing_marks']) || $val['practical']['passing_marks'] == 0)) {
                                 $validationPassed = false;
                                 break;
                             }
                         }
 
                         if (isset($val['theory'])) {
-                            if ((empty($val['theory']['subject_id']) || $val['theory']['subject_id'] == 0) || (empty($val['theory']['date']) || $val['theory']['date'] == 0) || (empty($val['theory']['start_time']) || $val['theory']['start_time'] == 0) || (empty($val['theory']['end_time']) || $val['theory']['end_time'] == 0) || (empty($val['theory']['full_marks']) || $val['theory']['full_marks'] == 0) ) {
+                            if ((empty($val['theory']['subject_id']) || $val['theory']['subject_id'] == 0) || (empty($val['theory']['date']) || $val['theory']['date'] == 0) || (empty($val['theory']['start_time']) || $val['theory']['start_time'] == 0) || (empty($val['theory']['end_time']) || $val['theory']['end_time'] == 0) || (empty($val['theory']['full_marks']) || $val['theory']['full_marks'] == 0) || (empty($val['theory']['passing_marks']) || $val['theory']['passing_marks'] == 0)) {
                                 $validationPassedPractical = false;
                                 break;
                             }
