@@ -433,7 +433,7 @@ class PayOnline extends MY_Controller
                     'branch_id' => $branchID,
                 );
                 if ($this->FeesCollectionModel->storeHdfcbeforepaymentGateway($arr)) {
-                    $arr = array('Status' => "Success");
+                    $arr = array('Status' => "Success","data" => ['order_id' => $order_id]);
                 } else {
                     $arr = array('Status' => "Failed1");
                 }

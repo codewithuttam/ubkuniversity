@@ -630,7 +630,7 @@ class GeneralSettingModel extends CI_Model
     }
     public function getmarkssheetTemplate()
     {
-        $this->db->select('marksheet_template.id as value , marksheet_template.name as label');
+        $this->db->select('marksheet_template.id as value , marksheet_template.name as label,marksheet_template.temp_json,marksheet_template.description');
         $this->db->from('marksheet_template');
         $this->db->where('Status', 'Active');
         $query = $this->db->get();
@@ -639,14 +639,14 @@ class GeneralSettingModel extends CI_Model
     public function assign_templete($class_ids,$temp_id,$ui_id)
     {
         $this->db->trans_start();
-        $this->db->trans_strict(FALSE);
+        $this->db->trans_strict(false);
         foreach($class_ids as $class_id )
         {
                 $data =array(
                 'fk_template_id'=>$temp_id,
                 'class_id'=>$class_id,
                 'ui_id'=>$ui_id
-                );    
+                );
                 $this->db->select('id');
                 $this->db->from('assign_templete');
                 $this->db->where('assign_templete.class_id', $class_id);
@@ -657,9 +657,9 @@ class GeneralSettingModel extends CI_Model
                 }else{
                     $this->db->where('assign_templete.class_id', $class_id);
                     $this->db->update('assign_templete',$data);
-                }    
+                }
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         } else {
@@ -722,7 +722,7 @@ class GeneralSettingModel extends CI_Model
             $this->db->trans_rollback();
             return false;
         }
-        if ($this->db->trans_status() === FALSE) {
+        if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
         }

@@ -1,0 +1,183 @@
+<?php
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+/*
+    Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
+    © CODE COPY RIGHT: UBK INFOTCH PVT LTD
+    ® ALL RIGHT RESERVED
+*/
+require_once APPPATH . 'services/PaymentService.php';
+
+/**
+ * JWT-authenticated payment endpoints (create checkout session, verify after
+ * browser return, poll status). Gateway-agnostic at this layer - all
+ * HDFC/Juspay specifics live behind PaymentService/HdfcSmartGateway.
+ *
+ * Order staging (validating the fee/discount/fine math against the signed
+ * order-data tokens and inserting the before_paymentgateway row) is NOT
+ * duplicated here - it's already implemented and working in
+ * PaymentProcess::storebeforepaymentGateway() /
+ * PayOnline::storeHdfcbeforepaymentGateway(). The frontend stages the order
+ * there first, then calls create() here with the resulting order_id to turn
+ * it into an actual HDFC checkout session.
+ */
+class Payment extends My_Controller
+{
+    private PaymentService $paymentService;
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->paymentService = new PaymentService();
+    }
+
+    public function create()
+    {
+        $postData = $this->validateRequest('POST');
+
+        try {
+            [$branchID] = $this->resolveActor();
+
+            $orderId = (string) ($postData['order_id'] ?? '');
+            $customerId = (string) ($postData['customer_id'] ?? '');
+            $returnUrl = (string) ($postData['return_url'] ?? '');
+            $gatewayKey = (string) ($postData['gateway'] ?? 'hdfc_smartgateway');
+
+            if ($orderId === '' || $customerId === '' || $returnUrl === '') {
+                $this->respondFailure(400, 'order_id, customer_id and return_url are required.', 'INVALID_REQUEST');
+                return;
+            }
+
+            $before = $this->db->select('*')
+                ->from('before_paymentgateway')
+                ->where('order_id', $orderId)
+                ->where('branch_id', $branchID)
+                ->limit(1)
+                ->get()
+                ->row_array();
+
+            if (!$before) {
+                $this->respondFailure(404, 'No staged order found for this order_id.', 'ORDER_NOT_STAGED');
+                return;
+            }
+
+            if (($before['recipt_genrated'] ?? 'NO') === 'YES') {
+                $this->respondFailure(409, 'This order has already been paid.', 'ORDER_ALREADY_PAID');
+                return;
+            }
+
+            $result = $this->paymentService->createPayment($branchID, $gatewayKey, [
+                'order_id' => $orderId,
+                'amount' => $before['order_amount'],
+                'customer_id' => $customerId,
+                'return_url' => $returnUrl,
+                'udf3' => $before['student_id'],
+            ]);
+
+            $this->response(200, 'Payment session created successfully.', $result);
+        } catch (Throwable $throwable) {
+            $this->handleFailure($throwable, 'PaymentProcess::create');
+        }
+    }
+
+    public function verify()
+    {
+        $postData = $this->validateRequest('POST');
+
+        try {
+            [$branchID, $staffID, $roleType] = $this->resolveActor();
+
+            $orderId = (string) ($postData['order_id'] ?? '');
+            $gatewayKey = (string) ($postData['gateway'] ?? 'hdfc_smartgateway');
+
+            if ($orderId === '') {
+                $this->respondFailure(400, 'order_id is required.', 'INVALID_REQUEST');
+                return;
+            }
+
+            $result = $this->paymentService->verifyAndFinalize($branchID, $staffID, $roleType, $gatewayKey, $orderId);
+
+            if (($result['status'] ?? null) !== 'SUCCESS') {
+                $this->respondFailure(400, 'Payment could not be verified as successful.', 'PAYMENT_NOT_SUCCESSFUL', $result);
+                return;
+            }
+
+            $this->response(200, 'Payment verified successfully.', $result);
+        } catch (Throwable $throwable) {
+            $this->handleFailure($throwable, 'PaymentProcess::verify');
+        }
+    }
+
+    public function status($orderId = null)
+    {
+        $this->validateRequest('GET');
+
+        try {
+            [$branchID] = $this->resolveActor();
+
+            $orderId = (string) $orderId;
+            if ($orderId === '') {
+                $this->respondFailure(400, 'order_id is required.', 'INVALID_REQUEST');
+                return;
+            }
+
+            $gatewayKey = (string) ($this->input->get('gateway') ?: 'hdfc_smartgateway');
+
+            $result = $this->paymentService->getStatus($branchID, $gatewayKey, $orderId);
+
+            $this->response(200, 'Payment status fetched successfully.', $result);
+        } catch (Throwable $throwable) {
+            $this->handleFailure($throwable, 'PaymentProcess::status');
+        }
+    }
+
+    /**
+     * @return array{0:int,1:int,2:string} [branchID, staffID, roleType]
+     */
+    private function resolveActor(): array
+    {
+        $jwtData = $this->getJwtData();
+
+        if (($jwtData['role'] ?? null) === 'school') {
+            return [(int) $jwtData['ID'], (int) $jwtData['ID'], 'Admin'];
+        }
+
+        return [(int) $jwtData['branchID'], (int) $jwtData['ID'], 'Staff'];
+    }
+
+    private function respondFailure(int $code, string $message, string $errorCode, array $data = []): void
+    {
+        $this->response($code, $message, $data, [['code' => $errorCode]]);
+    }
+
+    /**
+     * Every action-facing error funnels through here so nothing but a
+     * generic message + error code ever reaches the response body (Step 20:
+     * no SDK exception detail, file paths or credentials to the frontend).
+     * The real message is always logged server-side.
+     */
+    private function handleFailure(Throwable $throwable, string $context): void
+    {
+        error_log('[' . $context . '] ' . $throwable->getMessage());
+
+        if ($throwable instanceof UnexpectedValueException) {
+            // Thrown by CreatorJwt::DecodeToken()/ensureKeyConfigured() for a
+            // missing/invalid/expired token.
+            $this->respondFailure(401, 'Unauthorized', 'UNAUTHORIZED');
+            return;
+        }
+
+        if ($throwable instanceof PaymentGatewayException) {
+            $this->respondFailure(400, 'Unable to process payment.', $throwable->getErrorCode());
+            return;
+        }
+
+        if ($throwable instanceof InvalidArgumentException) {
+            $this->respondFailure(400, 'Unable to process payment.', 'INVALID_REQUEST');
+            return;
+        }
+
+        $this->respondFailure(500, 'Unable to process payment.', 'PAYMENT_GATEWAY_ERROR');
+    }
+}

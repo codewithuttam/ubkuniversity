@@ -208,7 +208,14 @@ class Expense extends MY_Controller
                 $this->response(400, REQUIRED_FIELD);
             }
             $voucher = voucherNumber($branchID);
-            $invoice = voucherNumber($branchID);
+            if(empty($params['invoice_no']))
+            {
+                $invoice = voucherNumber($branchID);
+            }
+            else
+            {
+                $invoice = $params['invoice_no'];
+            }
             $expense_data = array(
                 'exp_head_id' => $params['expense_head'],
                 'name' => $params['name'],

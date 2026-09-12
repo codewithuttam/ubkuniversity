@@ -8,9 +8,20 @@ if (!defined('BASEPATH')) {
     ® ALL RIGHT RESERVED
 */
 require_once APPPATH . '/libraries/CreatorJwt.php';
+require_once APPPATH . 'services/PaymentService.php';
+require_once APPPATH . 'services/PaymentGatewayConfigService.php';
 class PaymentProcess extends My_Controller
 {
-
+    /**
+     * Fields always encrypted at rest for a given gateway key, regardless of
+     * what the caller passes in "sensitive_fields" - so credential fields
+     * don't end up stored in plaintext just because a client forgot to list
+     * them. Merged with any client-supplied sensitive_fields in
+     * saveGatewayConfig().
+     */
+    private const DEFAULT_SENSITIVE_FIELDS = [
+        'hdfc_smartgateway' => ['merchant_id', 'key_uuid', 'payment_page_client_id'],
+    ];
 
     public function __construct()
     {
@@ -54,6 +65,38 @@ class PaymentProcess extends My_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->fetch_all_table_new('payment_gateway', array('fk_branchID' => $branchID))) {
+                // // print_r($data[0]['data']);exit;
+                // $data = json_decode($data[0]['data'], true);
+                // print_r($data);exit;
+
+                
+                // foreach ($data as $key => $value) {
+
+                //     switch ($key) {
+
+                //         case 'paytm':
+                //             // Paytm configuration
+                //             //$value = trim($value);
+                //             //break;
+
+                //         case 'SabPaisa':
+                //             //$value = trim($value);
+                //             //break;
+
+                //         case 'PhonePe':
+                //             // HDFC configuration
+                //           //  $value = trim($value);
+                //             break;
+
+                //         default:
+                //             // Ignore unsupported gateways
+                //             continue 2;
+                //     }
+
+                //     // Common processing here
+                // }
+                
+
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data);
             } else {
@@ -151,8 +194,40 @@ class PaymentProcess extends My_Controller
                         }
                         echo json_encode($arr);
                         break;
-                    case 'Razorpay':
                     case 'HDFC':
+                        $order_id = $postData['order_id'] ?? $postData['clientTxnId'] ?? '';
+                        if (empty($order_id)) {
+                            http_response_code('400');
+                            echo json_encode(array('Status' => "Failed", 'msg' => REQUIRED_FIELD));
+                            break;
+                        }
+                        try {
+                            $paymentService = new PaymentService();
+                            $result = $paymentService->verifyAndFinalize(
+                                (int) $branchID,
+                                (int) $staffID,
+                                (string) $role_type,
+                                'hdfc_smartgateway',
+                                (string) $order_id
+                            );
+                            if (($result['status'] ?? null) === 'SUCCESS') {
+                                $arr = array(
+                                    'Status' => "Success",
+                                    "msg" => "Fees Recipt Generated Successfully",
+                                    "fees_recipt_id" => $result['fees_recipt_id'] ?? null,
+                                );
+                            } else {
+                                http_response_code('400');
+                                $arr = array('Status' => "Failed", "msg" => "!ohh something went Wrong please try Again");
+                            }
+                        } catch (PaymentGatewayException $e) {
+                            error_log('[PaymentProcess::switchPaymentGateway:HDFC] ' . $e->getMessage());
+                            http_response_code('400');
+                            $arr = array('Status' => "Failed", "msg" => "Unable to process payment.");
+                        }
+                        echo json_encode($arr);
+                        break;
+                    case 'Razorpay':
                     case 'Pinelab':
                         http_response_code('400');
                         echo json_encode(array('Status' => "Failed", 'msg' => 'Unsupported payment gateway'));
@@ -204,7 +279,7 @@ class PaymentProcess extends My_Controller
             }
             $total_due = array_sum(array_column($orderencpData, 'due_amount'));
             $payableAmount = ($total_due + $total_fine) - $postData['discount'];
-           
+
             $orderAmount = $postData['amount'];
             $finalAmount = ($orderAmount + $postData['dueamount'] + $total_fine) - $postData['discount'];
             if ($student_id == $postData['udf3'] &&  $payableAmount == $finalAmount) {
@@ -234,5 +309,48 @@ class PaymentProcess extends My_Controller
         }
     }
 
+    /**
+     * Generic create/update for any payment gateway's credentials - not
+     * HDFC-specific. Delegates to PaymentGatewayConfigService, which writes
+     * any *_key_pem field to application/secure/payment/<gateway>/branch_<ID>/
+     * and AES-256-GCM encrypts sensitive_fields before persisting the rest
+     * of the JSON under payment_gateway.data[<gateway>] for this branch.
+     *
+     * Body: {"gateway": "hdfc_smartgateway", ...gateway-specific fields...,
+     * "sensitive_fields": ["field1", ...]}. "gateway" is required and must be
+     * lowercase alnum/underscore (e.g. "hdfc_smartgateway", "sabpaisa").
+     * Known gateways also get a hardcoded set of fields encrypted regardless
+     * of what "sensitive_fields" is passed - see DEFAULT_SENSITIVE_FIELDS.
+     */
+    public function saveGatewayConfig()
+    {
+        $postData = $this->validateRequest('POST');
 
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID =  $jwtData['branchID'];
+
+            $gateway = trim((string) ($postData['gateway'] ?? ''));
+            if ($gateway === '' || !preg_match('/^[a-z0-9_]+$/', $gateway)) {
+                $this->response(400, 'A valid "gateway" key is required, e.g. "hdfc_smartgateway".');
+            }
+            unset($postData['gateway']);
+
+            $defaultSensitive = self::DEFAULT_SENSITIVE_FIELDS[$gateway] ?? [];
+            $requestedSensitive = array_map('strval', (array) ($postData['sensitive_fields'] ?? []));
+            $postData['sensitive_fields'] = array_values(array_unique(array_merge($defaultSensitive, $requestedSensitive)));
+
+            $service = new PaymentGatewayConfigService();
+            $service->saveConfig((int) $branchID, $gateway, $postData);
+
+            $this->response(200, 'Payment gateway configuration saved successfully.');
+        } catch (InvalidArgumentException $e) {
+            $this->response(400, $e->getMessage());
+        } catch (RuntimeException $e) {
+            error_log('[PaymentProcess::saveGatewayConfig] ' . $e->getMessage());
+            $this->response(500, 'Unable to save payment gateway configuration.');
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
 }

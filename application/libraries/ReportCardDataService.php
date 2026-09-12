@@ -1,0 +1,428 @@
+<?php
+defined('BASEPATH') || exit('No direct script access allowed');
+
+/**
+ * Assembles the normalized report-data object the renderer consumes:
+ * student/school tokens plus, for every tableConfigs entry declared by
+ * the template, one computed row per real class subject. tableConfig's
+ * own subjects[] is a designer-preview placeholder only (the same
+ * template is reused across many classes with different subject lists)
+ * and is never used to decide which rows to render - the row list
+ * always comes from the class's actual exam_schedules subjects.
+ *
+ * ONE master template JSON is shared across every exam_type
+ * (periodic_test/half_yearly/annual) - tableConfigs.*.columns carries
+ * all three groups' columns plus group-agnostic ones (groupId ""). The
+ * caller-supplied $examType selects which group's columns are relevant
+ * for THIS exam; buildTable() filters columns (via ReportCardGroupFilter)
+ * before mark-column resolution, source lookup, and calculation, so a
+ * periodic_test report never sees half_yearly/annual columns and never
+ * calculates them - filtering happens before the render step, not as a
+ * display-time hide.
+ */
+class ReportCardDataService
+{
+    private const VALID_EXAM_TYPES = ['periodic_test', 'half_yearly', 'annual'];
+
+    /** @var CI_Controller */
+    private $ci;
+
+    /** @var CI_DB_query_builder|CI_DB_driver|CI_DB_mysqli_driver */
+    private $db;
+
+    /** @var array<int,string> non-fatal warnings collected while building */
+    private array $warnings = [];
+
+    public function __construct()
+    {
+        // ReportCardCalculationService is instantiated directly (with a
+        // constructor-injected grade-resolver closure) rather than via
+        // $this->load->library(), which is what would normally pull its
+        // file in - CI never autoloads application/libraries/*.php by
+        // class name outside that mechanism.
+        require_once APPPATH . 'libraries/ReportCardCalculationService.php';
+
+        $this->ci = get_instance();
+        $this->ci->load->database();
+        $this->db = $this->ci->db;
+        $this->ci->load->model('StudentModel');
+        $this->ci->load->model('ExamModel');
+        $this->ci->load->helper('exam_helper');
+        $this->ci->load->library('ReportCardColumnSourceResolver');
+        $this->ci->load->library('ReportCardGroupFilter');
+        $this->ci->load->library('ReportCardGroupSourceResolver');
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    public function getWarnings(): array
+    {
+        return $this->warnings;
+    }
+
+    /**
+     * @param array{template_id:int,name:string,temp_json:array<string,mixed>} $template
+     * @throws InvalidArgumentException when the student/exam/subjects/group cannot be resolved
+     */
+    public function buildForStudent(
+        int $branchId,
+        int $examId,
+        int $classId,
+        int $studentId,
+        array $template,
+        string $examType
+    ): array {
+        $this->warnings = [];
+
+        if (!in_array($examType, self::VALID_EXAM_TYPES, true)) {
+            throw new InvalidArgumentException(sprintf(
+                'Unknown exam_type "%s"; expected one of: %s.',
+                $examType,
+                implode(', ', self::VALID_EXAM_TYPES)
+            ));
+        }
+
+        $student = $this->resolveStudent($studentId);
+        $exam = $this->resolveExam($examId);
+        $school = $this->resolveSchool($branchId, (int) $exam['session_id']);
+        $realSubjects = $this->resolveClassSubjects($examId, $classId);
+        $reportCardExamId = $this->resolveReportCardExamId($branchId, $examId);
+
+        if ($realSubjects === []) {
+            throw new InvalidArgumentException(sprintf(
+                'No subjects are configured for exam %d / class %d; cannot generate report card from template demo subjects.',
+                $examId,
+                $classId
+            ));
+        }
+
+        $calculationService = new ReportCardCalculationService(
+            fn (float $percentage): string => (string) (calculateGrade($branchId, $percentage) ?? '')
+        );
+
+        $tableConfigs = (array) ($template['temp_json']['tableConfigs'] ?? []);
+        $tables = [];
+        $primaryOverall = null;
+
+        foreach ($tableConfigs as $tableConfigKey => $tableConfig) {
+            $tableConfigKey = (string) $tableConfigKey;
+            $result = $this->buildTable(
+                $template['template_id'],
+                $tableConfigKey,
+                (array) $tableConfig,
+                $realSubjects,
+                $studentId,
+                $calculationService,
+                $examType,
+                $examId,
+                $classId,
+                $branchId,
+                $reportCardExamId
+            );
+
+            $tables[$tableConfigKey] = $result;
+            $primaryOverall ??= $result['overall'];
+        }
+
+        return [
+            'student' => $student,
+            'school' => $school,
+            'exam' => ['name' => $exam['name'], 'examType' => $examType],
+            'tables' => $tables,
+            'overall' => $primaryOverall ?? ['obtained' => 0.0, 'fullMarks' => 0.0, 'percentage' => 0.0, 'grade' => '', 'result' => '']
+        ];
+    }
+
+    /**
+     * @return array{name:string,admissionNo:string,rollNo:string,motherName:string,fatherName:string,dob:string,class:string,section:string}
+     */
+    private function resolveStudent(int $studentId): array
+    {
+        $rows = $this->ci->StudentModel->studentDetailsMarksheet($studentId);
+        $row = $rows[0] ?? null;
+
+        if ($row === null) {
+            throw new InvalidArgumentException(sprintf('Student %d not found.', $studentId));
+        }
+
+        return [
+            'name' => trim(($row['firstname'] ?? '') . ' ' . ($row['lastname'] ?? '')),
+            'admissionNo' => (string) ($row['admission_no'] ?? ''),
+            'rollNo' => (string) ($row['roll_no'] ?? ''),
+            'motherName' => (string) ($row['mother_name'] ?? ''),
+            'fatherName' => (string) ($row['father_name'] ?? ''),
+            'dob' => !empty($row['dob']) ? date('d-m-Y', strtotime((string) $row['dob'])) : '',
+            'class' => (string) ($row['Class_name'] ?? ''),
+            'section' => (string) ($row['section'] ?? '')
+        ];
+    }
+
+    /**
+     * @return array{name:string,session_id:int}
+     */
+    private function resolveExam(int $examId): array
+    {
+        $row = $this->db
+            ->select('id, name, session_id')
+            ->from('exam_name')
+            ->where('id', $examId)
+            ->limit(1)
+            ->get()
+            ->row_array();
+
+        if ($row === null) {
+            throw new InvalidArgumentException(sprintf('Exam %d not found.', $examId));
+        }
+
+        return [
+            'name' => (string) $row['name'],
+            'session_id' => (int) $row['session_id']
+        ];
+    }
+
+    /**
+     * @return array{name:string,address:string,affiliationDescription:string,academicYear:string,signaturePrincipal:string,principalName:string,classTeacher:string,signatureTeacher:string,examController:string,signatureController:string}
+     */
+    private function resolveSchool(int $branchId, int $sessionId): array
+    {
+        $rows = $this->ci->ExamModel->getbranchData($branchId, $sessionId);
+        $row = $rows[0] ?? [];
+
+        // principalName / classTeacher / examController and the teacher/
+        // controller signature paths have no source column anywhere in
+        // the schema (confirmed during planning) - they render blank
+        // rather than inventing a new staff-designation lookup.
+        return [
+            'name' => (string) ($row['name'] ?? ''),
+            'address' => (string) ($row['address'] ?? ''),
+            'affiliationDescription' => (string) ($row['affliated_description'] ?? ''),
+            'academicYear' => (string) ($row['session'] ?? ''),
+            'logo' => (string) ($row['fees_receipt_logo'] ?? $row['branch_logo'] ?? ''),
+            'signaturePrincipal' => (string) ($row['principal_signature'] ?? ''),
+            'principalName' => '',
+            'classTeacher' => '',
+            'signatureTeacher' => '',
+            'examController' => '',
+            'signatureController' => ''
+        ];
+    }
+
+    /**
+     * @return array<int,array{id:int,name:string}>
+     */
+    private function resolveClassSubjects(int $examId, int $classId): array
+    {
+        $rows = $this->db
+            ->distinct()
+            ->select('subjects.id, subjects.name')
+            ->from('exam_schedules')
+            ->join('subjects', 'subjects.id = exam_schedules.subjects_id')
+            ->where('exam_schedules.exam_id', $examId)
+            ->where('exam_schedules.classes_id', $classId)
+            ->get()
+            ->result_array();
+
+        $subjects = [];
+        foreach ($rows as $row) {
+            $subjects[] = ['id' => (int) $row['id'], 'name' => (string) $row['name']];
+        }
+
+        return $subjects;
+    }
+
+    /**
+     * Reverse-lookup from the legacy exam_name.id this frozen engine has
+     * always been called with, to the report_card_exams.id the Report
+     * Card Exam Management module and its group mapping
+     * (report_card_exam_group_mapping) are keyed by. Every legacy exam
+     * created through that module is linked 1:1 by
+     * LegacyExamRepository::createLinkedExam(), so this normally
+     * resolves; a miss (an exam predating/outside that module) just means
+     * no group mapping is possible - buildTable() falls back to today's
+     * single-exam behavior, not an error.
+     */
+    private function resolveReportCardExamId(int $branchId, int $legacyExamId): ?int
+    {
+        $row = $this->db
+            ->select('id')
+            ->from('report_card_exams')
+            ->where('fk_branch_id', $branchId)
+            ->where('fk_exam_id', $legacyExamId)
+            ->limit(1)
+            ->get()
+            ->row_array();
+
+        return $row !== null ? (int) $row['id'] : null;
+    }
+
+    /**
+     * Two paths, chosen by whether $reportCardExamId has any
+     * report_card_exam_group_mapping rows (ReportCardGroupSourceResolver):
+     *
+     * - No mapping rows (every exam before this feature existed, or one
+     *   that never configured it): behaves EXACTLY as before - filters
+     *   tableConfig's columns down to the current exam_type's group (plus
+     *   group-agnostic columns) via ReportCardGroupFilter, resolves each
+     *   marks column's source via report_card_column_sources
+     *   (ReportCardColumnSourceResolver), one exam for the whole table.
+     *
+     * - One or more mapping rows: report_card_exam_group_mapping is the
+     *   sole source of truth for which groups render (NOT $examType - a
+     *   group with no mapping row is dropped even if it equals $examType).
+     *   Each mapped group's static "marks" columns are replaced in place
+     *   by one synthesized column per selected source exam
+     *   (ReportCardGroupSourceResolver::syntheticColumnsFor()); the
+     *   group's own computed_group_full/computed_group_grade columns are
+     *   left untouched, since ReportCardCalculationService already
+     *   aggregates those from groupTotals[$groupId] regardless of how
+     *   many marks columns feed that group.
+     *
+     * Either way the resulting column list is handed to
+     * ReportCardCalculationService::computeSubjectRow() unchanged - that
+     * class and ReportCardRenderer have no awareness of where a column's
+     * marks came from.
+     *
+     * @param array<int,array{id:int,name:string}> $realSubjects
+     * @return array{columns:array<int,array<string,mixed>>,rows:array<int,array<string,mixed>>,overall:array<string,mixed>}
+     * @throws InvalidArgumentException when the template has no group matching $examType (no-mapping path only)
+     */
+    private function buildTable(
+        int $templateId,
+        string $tableConfigKey,
+        array $tableConfig,
+        array $realSubjects,
+        int $studentId,
+        ReportCardCalculationService $calculationService,
+        string $examType,
+        int $examId,
+        int $classId,
+        int $branchId,
+        ?int $reportCardExamId
+    ): array {
+        $allColumns = (array) ($tableConfig['columns'] ?? []);
+        $groups = (array) ($tableConfig['groups'] ?? []);
+
+        $mappedGroupIds = $reportCardExamId !== null
+            ? $this->ci->reportcardgroupsourceresolver->mappedGroupIds($reportCardExamId)
+            : [];
+
+        if ($mappedGroupIds === []) {
+            if (!$this->ci->reportcardgroupfilter->groupExists($groups, $examType)) {
+                throw new InvalidArgumentException(sprintf(
+                    'Template table "%s" has no group "%s" configured; cannot generate a %s report card.',
+                    $tableConfigKey,
+                    $examType,
+                    $examType
+                ));
+            }
+
+            $runtimeColumns = $this->ci->reportcardgroupfilter->filterColumnsByExamType($allColumns, $examType);
+        } else {
+            $runtimeColumns = [];
+            $splicedGroups = [];
+
+            foreach ($allColumns as $column) {
+                $groupId = (string) ($column['groupId'] ?? '');
+
+                if ($groupId === '') {
+                    $runtimeColumns[] = $column;
+                    continue;
+                }
+
+                if (!in_array($groupId, $mappedGroupIds, true)) {
+                    continue;
+                }
+
+                if (($column['type'] ?? '') !== 'marks') {
+                    $runtimeColumns[] = $column;
+                    continue;
+                }
+
+                if (isset($splicedGroups[$groupId])) {
+                    continue;
+                }
+                $splicedGroups[$groupId] = true;
+
+                foreach ($this->ci->reportcardgroupsourceresolver->syntheticColumnsFor($reportCardExamId, $groupId) as $synthetic) {
+                    $runtimeColumns[] = $synthetic;
+                }
+            }
+        }
+
+        // No-mapping path: every "marks" column still needs the old
+        // report_card_column_sources lookup, same as before this feature
+        // existed - a grouped column's own groupId (e.g. "periodic_test")
+        // is not "global", but it was never spliced out here either.
+        // Grouped path: mapped groups' marks columns were already replaced
+        // by synthetic ones above (non-empty groupId, no
+        // report_card_column_sources entry) - only a genuinely
+        // group-agnostic marks column (groupId === '') would still need
+        // this lookup, and the current master template has none.
+        $staticMarkColumnIds = [];
+        foreach ($runtimeColumns as $column) {
+            if (($column['type'] ?? '') !== 'marks') {
+                continue;
+            }
+
+            $groupId = (string) ($column['groupId'] ?? '');
+            if ($mappedGroupIds === [] || $groupId === '') {
+                $staticMarkColumnIds[] = (string) $column['id'];
+            }
+        }
+        $sources = $staticMarkColumnIds !== []
+            ? $this->ci->reportcardcolumnsourceresolver->resolveSources($templateId, $tableConfigKey, $staticMarkColumnIds)
+            : [];
+
+        $runtimeTableConfig = ['columns' => $runtimeColumns, 'passThreshold' => $tableConfig['passThreshold'] ?? 0];
+
+        $rows = [];
+        $computedRows = [];
+
+        foreach ($realSubjects as $subject) {
+            $rawMarks = $sources !== []
+                ? $this->ci->reportcardcolumnsourceresolver->fetchRawMarks($studentId, $subject['id'], $sources)
+                : [];
+
+            foreach ($mappedGroupIds as $groupId) {
+                $rawMarks += $this->ci->reportcardgroupsourceresolver->rawMarksFor(
+                    $reportCardExamId,
+                    $groupId,
+                    $branchId,
+                    $classId,
+                    $subject['id'],
+                    $studentId
+                );
+            }
+
+            $computed = $calculationService->computeSubjectRow($runtimeTableConfig, $rawMarks);
+
+            $rows[] = ['subject' => $subject['name'], 'columns' => $computed['columns']];
+            $computedRows[] = $computed;
+        }
+
+        $overall = $calculationService->computeOverall($computedRows, (float) ($tableConfig['passThreshold'] ?? 0));
+
+        log_message('debug', sprintf(
+            "ReportCard table \"%s\": examId=%d classId=%d examType=%s reportCardExamId=%s mappedGroups=[%s]\n"
+            . "templateDemoSubjects=%d actualSubjects=%d actualSubjectNames=[%s]\n"
+            . "renderedColumns=[%s]\nexcludedColumns=[%s]",
+            $tableConfigKey,
+            $examId,
+            $classId,
+            $examType,
+            $reportCardExamId !== null ? (string) $reportCardExamId : 'null',
+            implode(', ', $mappedGroupIds),
+            count((array) ($tableConfig['subjects'] ?? [])),
+            count($realSubjects),
+            implode(', ', array_map(static fn (array $s): string => $s['name'], $realSubjects)),
+            implode(', ', array_map(static fn (array $c): string => (string) ($c['id'] ?? ''), $runtimeColumns)),
+            implode(', ', array_diff(
+                array_map(static fn (array $c): string => (string) ($c['id'] ?? ''), $allColumns),
+                array_map(static fn (array $c): string => (string) ($c['id'] ?? ''), $runtimeColumns)
+            ))
+        ));
+
+        return ['columns' => $runtimeColumns, 'rows' => $rows, 'overall' => $overall];
+    }
+}

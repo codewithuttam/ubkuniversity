@@ -113,3 +113,14 @@ $route['api/staff_attendance/report/generate'] = 'api/staff_attendance/Attendanc
 $route['api/background-jobs/(:any)/errors'] = 'api/BackgroundJobs/errors/$1';
 $route['api/background-jobs/(:any)'] = 'api/BackgroundJobs/status/$1';
 
+//=====Payment Gateway API Routes (HDFC SmartGateway/Juspay)---------->>
+// JWT-authenticated (Payment) vs server-to-server (PaymentWebhook) - see
+// application/controllers/api/payment/ for details.
+$route['api/payment/create'] = 'api/payment/Payment/create';
+$route['api/payment/verify'] = 'api/payment/Payment/verify';
+$route['api/payment/status/(:any)'] = 'api/payment/Payment/status/$1';
+$route['api/payment/webhook/hdfc'] = 'api/payment/PaymentWebhook/hdfc';
+// Browser-return landing target HDFC redirects to after hosted checkout -
+// see HdfcSmartGateway::buildGatewayReturnUrl() / PaymentWebhook::hdfcReturn().
+$route['api/payment/return/hdfc'] = 'api/payment/PaymentWebhook/hdfcReturn';
+
