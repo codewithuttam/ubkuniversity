@@ -46,10 +46,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 if (ENVIRONMENT === 'production') {
     $config['base_url'] = 'https://easy.ubkerp.com/webservice/';
 } else {
-    // Dynamic base_url for development
+    // Dynamic base_url for development - derived from the actual script
+    // path rather than a hardcoded folder name, so it still works when this
+    // codebase is checked out under a different htdocs folder name (e.g.
+    // easy_erp_multi_jwt instead of easy_erp).
     $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || ($_SERVER['SERVER_PORT'] ?? null) == 443) ? "https://" : "http://";
     $domainName = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $config['base_url'] = $protocol . $domainName . '/easy_erp/';
+    $scriptPath = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/easy_erp/index.php'));
+    $config['base_url'] = $protocol . $domainName . rtrim($scriptPath, '/') . '/';
 }
 
 $config['image_base_url'] = 'https://image.ubkerp.com/';

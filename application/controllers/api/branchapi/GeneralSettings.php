@@ -1544,13 +1544,14 @@ class GeneralSettings extends MY_Controller
 	public function assign_templete()
 	{
 
-		$this->validateRequest('POST');
+	$prams=	$this->validateRequest('POST');
 		try {
 			$this->getJwtData();
-			$class_ids = $this->input->post('class_id');
-			$temp_id = $this->input->post('temp_id');
-			$ui_id = $this->input->post('ui_id');
-			if ($this->GeneralSettingModel->assign_templete($class_ids, $temp_id, $ui_id)) {
+			$class_ids =$prams['class_id'];
+			$temp_id =  $prams['temp_id'];
+			$templete_type = $prams['templete_type'];
+
+			if ($this->GeneralSettingModel->assign_templete($class_ids, $temp_id,$templete_type)) {
 				$arr = array('Status' => "Success");
 			} else {
 				$arr = array('Status' => "failed");

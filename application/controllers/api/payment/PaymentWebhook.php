@@ -30,6 +30,12 @@ require_once APPPATH . 'services/PaymentService.php';
  */
 class PaymentWebhook extends My_Controller
 {
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->helper('logs_helper');
+    }
     public function hdfc()
     {
         $payload = json_decode($this->getRawRequestBody(), true);
@@ -60,7 +66,7 @@ class PaymentWebhook extends My_Controller
             $paymentService->handleWebhook($branchID, 'hdfc_smartgateway', $payload);
 
             $this->ackWebhook();
-        } catch (PaymentGatewayException|InvalidArgumentException|UnexpectedValueException $exception) {
+        } catch (PaymentGatewayException | InvalidArgumentException | UnexpectedValueException $exception) {
             // Structurally/business invalid - retrying won't help, so still
             // acknowledge (200) to stop the gateway from resending.
             error_log('[PaymentWebhook::hdfc] ' . get_class($exception) . ': ' . $exception->getMessage());
@@ -86,11 +92,28 @@ class PaymentWebhook extends My_Controller
      * the frontend's own confirmation page. The RN app's HyperSdkReact flow
      * calls Payment::verify() itself and won't normally reach this at all;
      * this exists for webview/ACS/3DS-style redirect fallbacks.
+     *
+     * branch_id/order_id are read from the URI path segments
+     * HdfcSmartGateway::buildGatewayReturnUrl() now embeds them as - HDFC's
+     * bank/ACS redirect back here drops the query string entirely (confirmed
+     * via the webserver access log). The $_GET fallback only covers an order
+     * created before this change, whose return_url still points at the old
+     * query-string-only route.
      */
-    public function hdfcReturn()
+    public function hdfcReturn($branchIDParam = null, $orderIdParam = null)
     {
-        $branchID = (int) ($this->input->get('branch_id') ?: 0);
-        $orderId = (string) ($this->input->get('order_id') ?: '');
+        if ($branchIDParam !== null) {
+            $branchID = (int) $branchIDParam;
+        } else {
+            $branchID = (int) ($this->input->get('branch_id') ?: 0);
+        }
+
+        if ($orderIdParam !== null) {
+            $orderId = (string) $orderIdParam;
+        } else {
+            $orderId = (string) ($this->input->get('order_id') ?: '');
+        }
+
         $redirect = (string) ($this->input->get('redirect') ?: '');
 
         if ($branchID <= 0 || $orderId === '') {
@@ -196,5 +219,15 @@ class PaymentWebhook extends My_Controller
     {
         http_response_code(200);
         echo json_encode(['status' => 'ok']);
+    }
+    public function sabReturn()
+    {
+        $params =  $this->validateRequest('GET');
+        try {
+            writeLogFile('sabReturn', $params);
+        } catch (Exception $e) {
+            http_response_code('401');
+            echo json_encode(array("status" => false, "message" => $e->getMessage()));
+        }
     }
 }

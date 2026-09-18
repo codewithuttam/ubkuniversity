@@ -33,6 +33,7 @@ class PaymentProcess extends My_Controller
         $this->load->helper('main_helper');
         $this->load->helper('alert_helper');
         $this->load->helper('notification_helper');
+        $this->load->model('PaymentGatewayConfigModel');
     }
     public function index()
     {
@@ -64,39 +65,7 @@ class PaymentProcess extends My_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            if ($data = $this->CommonModel->fetch_all_table_new('payment_gateway', array('fk_branchID' => $branchID))) {
-                // // print_r($data[0]['data']);exit;
-                // $data = json_decode($data[0]['data'], true);
-                // print_r($data);exit;
-
-                
-                // foreach ($data as $key => $value) {
-
-                //     switch ($key) {
-
-                //         case 'paytm':
-                //             // Paytm configuration
-                //             //$value = trim($value);
-                //             //break;
-
-                //         case 'SabPaisa':
-                //             //$value = trim($value);
-                //             //break;
-
-                //         case 'PhonePe':
-                //             // HDFC configuration
-                //           //  $value = trim($value);
-                //             break;
-
-                //         default:
-                //             // Ignore unsupported gateways
-                //             continue 2;
-                //     }
-
-                //     // Common processing here
-                // }
-                
-
+            if ($data = $this->PaymentGatewayConfigModel->getPaymentGatewayList( $branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data);
             } else {
@@ -314,11 +283,14 @@ class PaymentProcess extends My_Controller
      * HDFC-specific. Delegates to PaymentGatewayConfigService, which writes
      * any *_key_pem field to application/secure/payment/<gateway>/branch_<ID>/
      * and AES-256-GCM encrypts sensitive_fields before persisting the rest
-     * of the JSON under payment_gateway.data[<gateway>] for this branch.
+     * into a payment_gateway row keyed by (branch, gateway).
      *
-     * Body: {"gateway": "hdfc_smartgateway", ...gateway-specific fields...,
-     * "sensitive_fields": ["field1", ...]}. "gateway" is required and must be
-     * lowercase alnum/underscore (e.g. "hdfc_smartgateway", "sabpaisa").
+     * Body: {"gateway": "hdfc_smartgateway", "data": {...gateway-specific
+     * fields..., "sensitive_fields": ["field1", ...]}, "status": "Active"}.
+     * "gateway" is required and must be one of the ALLOWED_GATEWAYS keys
+     * (lowercase alnum/underscore, e.g. "hdfc_smartgateway", "sabpaisa").
+     * "status" is optional (defaults to "Active"; must be "Active" or
+     * "Decative" - matches the payment_gateway.status ENUM as created).
      * Known gateways also get a hardcoded set of fields encrypted regardless
      * of what "sensitive_fields" is passed - see DEFAULT_SENSITIVE_FIELDS.
      */
@@ -334,14 +306,17 @@ class PaymentProcess extends My_Controller
             if ($gateway === '' || !preg_match('/^[a-z0-9_]+$/', $gateway)) {
                 $this->response(400, 'A valid "gateway" key is required, e.g. "hdfc_smartgateway".');
             }
-            unset($postData['gateway']);
+
+            $data = (array) ($postData['data'] ?? []);
 
             $defaultSensitive = self::DEFAULT_SENSITIVE_FIELDS[$gateway] ?? [];
-            $requestedSensitive = array_map('strval', (array) ($postData['sensitive_fields'] ?? []));
-            $postData['sensitive_fields'] = array_values(array_unique(array_merge($defaultSensitive, $requestedSensitive)));
+            $requestedSensitive = array_map('strval', (array) ($data['sensitive_fields'] ?? []));
+            $data['sensitive_fields'] = array_values(array_unique(array_merge($defaultSensitive, $requestedSensitive)));
+
+            $status = trim((string) ($postData['status'] ?? 'Active'));
 
             $service = new PaymentGatewayConfigService();
-            $service->saveConfig((int) $branchID, $gateway, $postData);
+            $service->saveConfig((int) $branchID, $gateway, $data, $status);
 
             $this->response(200, 'Payment gateway configuration saved successfully.');
         } catch (InvalidArgumentException $e) {

@@ -120,7 +120,14 @@ $route['api/payment/create'] = 'api/payment/Payment/create';
 $route['api/payment/verify'] = 'api/payment/Payment/verify';
 $route['api/payment/status/(:any)'] = 'api/payment/Payment/status/$1';
 $route['api/payment/webhook/hdfc'] = 'api/payment/PaymentWebhook/hdfc';
+$route['api/payment/sabReturn'] = 'api/payment/PaymentWebhook/sabReturn';
 // Browser-return landing target HDFC redirects to after hosted checkout -
 // see HdfcSmartGateway::buildGatewayReturnUrl() / PaymentWebhook::hdfcReturn().
+// branch_id/order_id travel as path segments, not query params - HDFC's
+// bank/ACS redirect back to return_url drops the query string (confirmed via
+// Apache access log: the actual callback hits this path with no "?" at all),
+// so anything that needs to survive the round trip has to live in the path.
+$route['api/payment/return/hdfc/(:any)/(:any)'] = 'api/payment/PaymentWebhook/hdfcReturn/$1/$2';
+// Legacy/fallback route for any in-flight order created before this change.
 $route['api/payment/return/hdfc'] = 'api/payment/PaymentWebhook/hdfcReturn';
 

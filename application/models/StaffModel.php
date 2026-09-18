@@ -292,6 +292,7 @@ class StaffModel extends CI_Model
         if ($roleID !== null) {
             $this->db->where('staff.fk_roleid', $roleID);
         }
+        $this->db->where('staff.status', 'Active');
         $this->db->where('staff.fk_branchID', $branchID);
         $this->db->where('roles.is_active', 1);
         $this->db->join('staff_payroll', 'staff_payroll.fk_staffID = staff.id');
@@ -395,6 +396,7 @@ class StaffModel extends CI_Model
     {
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('fk_roleid', $roleID);
+        $this->db->where('status', 'Active');
         $this->db->from('staff');
         $query = $this->db->get();
         return $query->num_rows();

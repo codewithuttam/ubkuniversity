@@ -386,6 +386,7 @@ class Staff extends MY_Controller
                         'gender'                 => $params["gender"],
                         'image'                 => $params["file"],
                         'blood_group'            => $params["bloodGroup"],
+                        'signature' => $params["signature"],
                     );
 
                     if ($image = $this->CommonModel->getimagebyID('image', 'staff', array('id' => $id))) {

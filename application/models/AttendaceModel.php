@@ -271,10 +271,10 @@ class AttendaceModel extends CI_Model
             AND
                 staff.is_active = 1
             AND
-                staff.fk_branchID = '" . $branchID . "'
-        ");
-        $result = $query->result_array();
-        return $result;
+                staff.fk_branchID = '" . $branchID . "' AND
+                staff.status = 'Active'");
+        return $query->result_array();
+        
     }
     public function searchStaffAttendencebyRoleForMultiShift($branchID, $date, $role, $shift)
     {

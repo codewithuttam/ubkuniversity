@@ -1,0 +1,28 @@
+----------------------------------------
+[2026-09-16 14:59:06] [INFO]
+Array
+(
+    [transaction_id] => SP17895509313467033
+    [merchant_txn_id] => FEE471789550879039MZK63V
+    [status] => FAILED
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789550941388
+    [signature] => 42d2e55a412d3505689329761facc92c85295d338aead40d9e34c746a3f233b9
+)
+
+----------------------------------------
+[2026-09-16 15:21:24] [INFO]
+Array
+(
+    [transaction_id] => SP17895522637802393
+    [merchant_txn_id] => FEE471789552155989RHAGZG
+    [status] => FAILED
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789552278348
+    [signature] => f4d2b827ba74037cf2791025d4bd738a4af8e71674e559369b67e375dc168156
+)
+

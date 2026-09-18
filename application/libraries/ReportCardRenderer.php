@@ -91,6 +91,7 @@ class ReportCardRenderer
             'dynamicField' => $this->renderDynamicField($element, $reportData, $dpi),
             'schoolLogo' => $this->renderSchoolLogo($element, $reportData, $dpi),
             'dynamicTable' => $this->renderDynamicTable($element, $tempJson, $reportData, $dpi),
+            'gradeTable', 'gradingScaleTable', 'gradeSubjectTable' => $this->renderGradingTable($element, $tempJson, $reportData, $dpi),
             default => ''
         };
     }
@@ -190,9 +191,10 @@ class ReportCardRenderer
     private function renderDynamicTable(array $element, array $tempJson, array $reportData, float $dpi): string
     {
         $tableConfigKey = (string) ($element['tableConfigKey'] ?? '');
+        $schema = $this->resolveTableSchema($tempJson, $element);
 
         if ($tableConfigKey !== '') {
-            return $this->renderDataDrivenTable($element, $tempJson, $reportData, $dpi, $tableConfigKey);
+            return $this->renderDataDrivenTable($element, $tempJson, $reportData, $dpi, $tableConfigKey, $schema);
         }
 
         // No tableConfigKey means this element isn't backed by real
@@ -203,17 +205,107 @@ class ReportCardRenderer
         // tableConfigKey on a real marks table, so this can never divert
         // one of those (which would otherwise still correctly render '').
         if (isset($element['rows']) && is_array($element['rows'])) {
-            return $this->renderStaticTable($element, $dpi);
+            return $this->renderStaticTable($element, $dpi, $schema);
         }
 
         return '';
     }
 
     /**
+     * A tableSchemas entry is a pure visual preset (header/row colors,
+     * borders, font size, padding) keyed by name - independent of
+     * tableConfigs, which describes a table's actual columns/groups/data.
+     * An element can reference one by either "tableConfigKey" (the same
+     * key its data comes from, e.g. "subjectMarksTable") or "tableKey" (a
+     * designer-assigned name with no other meaning, e.g. "attendanceTable"
+     * for a static table that has no tableConfigKey at all) - tried in
+     * that order since tableConfigKey is the more reliable, backend-
+     * meaningful key when both are present. No match (a template that
+     * predates tableSchemas, or whose key doesn't line up with either
+     * property) falls back to [] so the caller keeps today's global
+     * theme-colored look - this is additive, not a breaking change.
+     *
+     * @param array<string,mixed> $tempJson
+     * @param array<string,mixed> $element
+     * @return array<string,mixed>
+     */
+    private function resolveTableSchema(array $tempJson, array $element): array
+    {
+        $schemas = (array) ($tempJson['tableSchemas'] ?? []);
+        $tableConfigKey = (string) ($element['tableConfigKey'] ?? '');
+        $tableKey = (string) ($element['tableKey'] ?? '');
+
+        if ($tableConfigKey !== '' && isset($schemas[$tableConfigKey])) {
+            return (array) $schemas[$tableConfigKey];
+        }
+
+        if ($tableKey !== '' && isset($schemas[$tableKey])) {
+            return (array) $schemas[$tableKey];
+        }
+
+        return [];
+    }
+
+    /**
+     * A static, designer-drawn element.height can never be correct for a
+     * table whose row count depends on real data (how many Co-Scholastic
+     * areas a class has, how many students, how many grade bands a scale
+     * has, ...) - this recomputes the box's actual content height from
+     * tableSchemas' headerHeight/rowHeight and the real row count, instead
+     * of trusting the canvas number. Only overrides height when the
+     * schema defines both dimensions - a table with no matching schema (or
+     * from before this existed) keeps its own element.height untouched,
+     * so this is additive, not a breaking change.
+     *
+     * A two-row grouped header (a dynamicTable whose columns carry a
+     * groupId, e.g. subjectMarksTable's "Half-Yearly" column group) adds
+     * the element's own groupHeaderHeight (falling back to headerHeight
+     * when unset) on top of the base headerHeight - gradeTable and a
+     * plain ungrouped dynamicTable never have a second header row.
+     *
+     * $extraHeaderRows generalizes that same idea for a grading table's
+     * optional title caption row (e.g. gradingScaleTable's "title"),
+     * which also consumes one headerHeight-tall row above the real
+     * header but isn't a column grouping - keeping it a separate,
+     * additive parameter (default 0) rather than folding it into
+     * $hasGroupedHeader means no existing caller's math changes.
+     *
+     * @param array<string,mixed> $element
+     * @param array<string,mixed> $schema
+     * @param array<int,array<string,mixed>> $columns
+     * @return array<string,mixed> $element with height replaced, or unchanged
+     */
+    private function autoSizeHeight(array $element, array $schema, int $rowCount, array $columns = [], int $extraHeaderRows = 0): array
+    {
+        if (!isset($schema['headerHeight'], $schema['rowHeight'])) {
+            return $element;
+        }
+
+        $headerHeight = (float) $schema['headerHeight'];
+        $hasGroupedHeader = false;
+        foreach ($columns as $column) {
+            if ((string) ($column['groupId'] ?? '') !== '') {
+                $hasGroupedHeader = true;
+                break;
+            }
+        }
+
+        $headerRowsHeight = $hasGroupedHeader
+            ? (float) ($element['groupHeaderHeight'] ?? $headerHeight) + $headerHeight
+            : $headerHeight;
+        $headerRowsHeight += $extraHeaderRows * $headerHeight;
+
+        $element['height'] = $headerRowsHeight + $rowCount * (float) $schema['rowHeight'];
+
+        return $element;
+    }
+
+    /**
      * @param array<string,mixed> $tempJson
      * @param array<string,mixed> $reportData
+     * @param array<string,mixed> $schema
      */
-    private function renderDataDrivenTable(array $element, array $tempJson, array $reportData, float $dpi, string $tableConfigKey): string
+    private function renderDataDrivenTable(array $element, array $tempJson, array $reportData, float $dpi, string $tableConfigKey, array $schema): string
     {
         $tableConfig = (array) ($tempJson['tableConfigs'][$tableConfigKey] ?? []);
         $tableData = (array) ($reportData['tables'][$tableConfigKey] ?? ['rows' => []]);
@@ -231,17 +323,23 @@ class ReportCardRenderer
         $columns = (array) ($tableData['columns'] ?? $tableConfig['columns'] ?? []);
         // A column can carry fullMarks/weightage purely to feed a
         // computed_* column (e.g. an overall grade) without being printed
-        // itself - "hidden" filters it out of the printed table only,
-        // calculation already ran on the unfiltered list upstream.
+        // itself - tableConfigs marks that with "visible": false (never
+        // "hidden" - every column in every template here sets "visible",
+        // so defaulting true only covers a column that omits it entirely).
+        // Calculation already ran on the unfiltered list upstream, so
+        // this filter only affects what's printed, never what's computed.
         $visibleColumns = array_values(array_filter(
             $columns,
-            static fn (array $column): bool => ($column['hidden'] ?? false) !== true
+            static fn (array $column): bool => ($column['visible'] ?? true) !== false
         ));
         $groups = (array) ($tableConfig['groups'] ?? []);
         $groupTitleById = [];
         foreach ($groups as $group) {
             $groupTitleById[(string) ($group['id'] ?? '')] = (string) ($group['title'] ?? '');
         }
+
+        $rows = (array) ($tableData['rows'] ?? []);
+        $element = $this->autoSizeHeight($element, $schema, count($rows), $visibleColumns);
 
         $style = (array) ($element['style'] ?? []);
         $position = $this->positionStyle($element, $dpi);
@@ -254,9 +352,298 @@ class ReportCardRenderer
 
         return '<div class="rc-el" style="' . $containerStyle . '">'
             . '<table class="rc-table">'
-            . $this->renderTableHeader($visibleColumns, $groupTitleById)
-            . $this->renderTableBody($visibleColumns, (array) ($tableData['rows'] ?? []))
+            . $this->renderTableHeader($visibleColumns, $groupTitleById, $schema, $dpi)
+            . $this->renderTableBody($visibleColumns, $rows, $schema, $dpi)
             . '</table></div>';
+    }
+
+    /**
+     * Shared renderer for both grading-table element types - "gradeTable"
+     * and "gradingScaleTable" are two template authoring shapes for the
+     * same concept (a grade/range legend, or a Co-Scholastic area/grade
+     * list) and are normalized here into one common {columns, rows,
+     * title} shape before rendering, rather than duplicating the
+     * layout/sizing/HTML logic per type. Picked apart by type:
+     *
+     *  - type "gradeTable" + tableKey "gradeSubjectTable" (the same
+     *    tableKey lookup resolveTableSchema() already uses for styling,
+     *    so a template author sets one property and gets both the right
+     *    data and the right look): reportData['coScholastic'], one row
+     *    per Co-Scholastic Area (ReportCardDataService::resolveCoScholastic()).
+     *
+     *  - type "gradeTable" with any other/no tableKey (every gradeTable
+     *    element authored before Co-Scholastic existed): the grade+
+     *    min-max legend. A template author can still bake a static list
+     *    into tempJson['gradingScale'] (pre-existing behavior, takes
+     *    priority when non-empty).
+     *
+     *  - type "gradingScaleTable": the grade+range legend, authored
+     *    per-element as element['columns'] (its own JSON shape -
+     *    [{grade,range}], not [{grade,min,max}]) plus an optional
+     *    element['title'] caption rendered as an extra header row. Its UI
+     *    is transposed from gradeTable's: one COLUMN per grade band
+     *    (header cell = grade, the single body row's cell below it =
+     *    range) rather than one row per band under fixed Grade/Range
+     *    columns - gradeTable's own shape is untouched by this.
+     *
+     *  - type "gradeSubjectTable": the current template-editor's own
+     *    top-level type for the Co-Scholastic list (NOT "gradeTable" with
+     *    tableKey "gradeSubjectTable" above - that older convention is
+     *    kept only for templates that still use it; every template the
+     *    editor produces today emits this type directly instead). Its
+     *    element['columns'] is [{key,label}] - author-chosen column
+     *    ids/titles (e.g. "subject" naming what the API calls "area") -
+     *    and its element['rows'] is designer-preview placeholder data
+     *    (the same "identical literal every row" pattern documented on
+     *    renderDynamicTable()'s tableConfigKey case), never a real
+     *    per-student source, so it's never read here: real rows always
+     *    come from reportData['coScholastic'], mapped onto the authored
+     *    columns POSITIONALLY (resolveCoScholastic() always returns
+     *    ['area'=>...,'grade'=>...] in that fixed order) rather than by
+     *    key, since the author is free to rename the column id/title.
+     *
+     *  Both "gradingScaleTable" and "gradeSubjectTable" style themselves
+     *  inline (element.style) rather than via a tableSchemas entry, so
+     *  (when the element has no tableSchemas entry - the common case)
+     *  that style block is read as a schema so headerFontSize/
+     *  headerFontWeight/cellPadding actually take effect - previously
+     *  dead JSON, since neither type had a renderer case at all and both
+     *  rendered nothing.
+     *
+     * The grade/range legend branch falls back to reportData['gradingScale'],
+     * the branch's live exam_grade rows (ReportCardDataService::
+     * resolveGradingScale()), when it has no authored rows of its own -
+     * so a template with no manually-authored legend still shows the
+     * school's actual grade bands instead of an empty table, and a
+     * branch-wide scale change is reflected without touching any
+     * template.
+     *
+     * @param array<string,mixed> $tempJson
+     * @param array<string,mixed> $reportData
+     */
+    private function renderGradingTable(array $element, array $tempJson, array $reportData, float $dpi): string
+    {
+        $type = (string) ($element['type'] ?? '');
+        $tableKey = (string) ($element['tableKey'] ?? '');
+        $schema = $this->resolveTableSchema($tempJson, $element);
+        $title = '';
+        $isInlineStyledType = $type === 'gradingScaleTable' || $type === 'gradeSubjectTable';
+
+        if ($type === 'gradeTable' && $tableKey === 'gradeSubjectTable') {
+            $columns = [
+                ['id' => 'area', 'title' => 'Area'],
+                ['id' => 'grade', 'title' => 'Grade']
+            ];
+            $rows = (array) ($reportData['coScholastic'] ?? []);
+        } elseif ($type === 'gradeSubjectTable') {
+            $authoredColumns = (array) ($element['columns'] ?? []);
+            $columns = $authoredColumns !== []
+                ? array_values(array_map(
+                    static fn (array $c): array => [
+                        'id' => (string) ($c['key'] ?? $c['id'] ?? ''),
+                        'title' => (string) ($c['label'] ?? $c['title'] ?? '')
+                    ],
+                    $authoredColumns
+                ))
+                : [['id' => 'area', 'title' => 'Area'], ['id' => 'grade', 'title' => 'Grade']];
+
+            $rows = array_map(static function (array $band) use ($columns): array {
+                $values = array_values($band);
+                $row = [];
+                foreach ($columns as $index => $column) {
+                    $row[$column['id']] = (string) ($values[$index] ?? '');
+                }
+                return $row;
+            }, (array) ($reportData['coScholastic'] ?? []));
+        } elseif ($type === 'gradingScaleTable') {
+            // Unlike legacy gradeTable's vertical (Grade, Range) row-per-
+            // band list below, this type's own UI is transposed: one
+            // COLUMN per grade band (header cell = grade, the single body
+            // row's cell under it = range) - see the "9 POINTS GRADING
+            // SCALE" screenshot this shape was specified from. Column
+            // count is never fixed at 9: it's however many bands
+            // normalizeGradeBands() returns, so a 5/7/10/12-band scale (or
+            // an API-driven scale swapped in without touching the
+            // template) reflows into that many columns automatically -
+            // table-layout:fixed + width:100% (see renderHtml()) divides
+            // the element's own configured width evenly across whatever
+            // column count results.
+            $authoredBands = (array) ($element['columns'] ?? []);
+            $bands = $this->normalizeGradeBands($authoredBands);
+            if ($bands === []) {
+                $bands = $this->normalizeGradeBands((array) ($reportData['gradingScale'] ?? []));
+            }
+
+            $columns = [];
+            $rowValues = [];
+            foreach ($bands as $index => $band) {
+                $columnId = 'grade' . $index;
+                $columns[] = ['id' => $columnId, 'title' => $band['grade']];
+                $rowValues[$columnId] = $band['range'];
+            }
+            $rows = $bands !== [] ? [$rowValues] : [];
+        } else {
+            // Legacy gradeTable's own vertical (Grade, Range) list -
+            // unchanged from before gradingScaleTable/gradeSubjectTable
+            // existed: one row per band under two fixed columns, never
+            // transposed like gradingScaleTable above.
+            $columns = [
+                ['id' => 'grade', 'title' => 'Grade'],
+                ['id' => 'range', 'title' => 'Marks Range']
+            ];
+
+            $authoredBands = (array) ($tempJson['gradingScale'] ?? []);
+            $rows = $this->normalizeGradeBands($authoredBands);
+            if ($rows === []) {
+                $rows = $this->normalizeGradeBands((array) ($reportData['gradingScale'] ?? []));
+            }
+        }
+
+        if ($isInlineStyledType) {
+            $title = trim((string) ($element['title'] ?? ''));
+            if ($schema === []) {
+                $schema = $this->styleAsSchema((array) ($element['style'] ?? []));
+            }
+        }
+
+        // A grading table's row count is only known at render time
+        // (however many grade bands/Co-Scholastic areas the branch
+        // actually has), yet this element almost never has a matching
+        // tableSchemas entry (a designer styles the canvas-drawn
+        // rectangle, not a schema key for a table with no fixed row
+        // count) - so autoSizeHeight's schema-gated resize never fired
+        // here, leaving the designer's static element.height in place and
+        // letting real rows overflow past that fixed box into whatever's
+        // drawn below it. Falls back to the same 7pt font + 1mm
+        // top/bottom padding table.rc-table's global CSS renders every
+        // cell at when $schema is empty (see renderHtml()), so the
+        // synthesized height actually matches the real row height instead
+        // of guessing; a schema that DOES define its own headerHeight/
+        // rowHeight is left untouched. gradingScaleTable/gradeSubjectTable
+        // author their own headerHeight/rowHeight directly on the element
+        // (their JSON shape), so that's preferred over the 5.5mm guess
+        // when present - gradeTable has no such fields and is unaffected.
+        $sizingSchema = $schema;
+        if (!isset($sizingSchema['headerHeight'])) {
+            $sizingSchema['headerHeight'] = isset($element['headerHeight'])
+                ? (float) $element['headerHeight']
+                : $this->mmToPx(5.5, $dpi);
+        }
+        if (!isset($sizingSchema['rowHeight'])) {
+            $sizingSchema['rowHeight'] = isset($element['rowHeight'])
+                ? (float) $element['rowHeight']
+                : $this->mmToPx(5.5, $dpi);
+        }
+        $originalHeight = (float) ($element['height'] ?? 0);
+        $element = $this->autoSizeHeight($element, $sizingSchema, count($rows), $columns, $title !== '' ? 1 : 0);
+
+        // Unlike subjectMarksTable (a real, unpredictable-at-design-time
+        // roster size, where autoSizeHeight() overriding the canvas height
+        // in EITHER direction is correct), gradingScaleTable/
+        // gradeSubjectTable's row/column count is effectively known to
+        // the template author when they size the box (a school's grading
+        // scale or a class's Co-Scholastic areas rarely change), and the
+        // pixel headerHeight/rowHeight they authored reflects THEIR OWN
+        // canvas editor's line-height/padding convention, not this
+        // backend's (global .rc-table td/th padding:1mm on top of the
+        // authored row height). Recomputing from those same pixel values
+        // here therefore tends to come out SMALLER than the box the
+        // author actually sized and previewed - shrinking it, not fixing
+        // an undersized one, and clipping real rows against .rc-el's
+        // overflow:hidden. Clamping to whichever is taller keeps
+        // autoSizeHeight's original purpose (grow to fit a future 10/12-
+        // band scale that would genuinely overflow the authored box)
+        // while never shrinking below what the author already verified.
+        if ($isInlineStyledType) {
+            $element['height'] = max($originalHeight, (float) $element['height']);
+        }
+
+        $style = (array) ($element['style'] ?? []);
+        $position = $this->positionStyle($element, $dpi);
+        $border = $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi);
+
+        $containerStyle = $position
+            . 'border:' . $border . 'mm solid ' . $this->cssColor($style['stroke'] ?? '#000000') . ';'
+            . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';'
+            . 'border-radius:' . (float) ($style['radius'] ?? 0) . 'px;';
+
+        $captionRow = '';
+        if ($title !== '') {
+            $captionRow = '<tr><th colspan="' . max(count($columns), 1) . '"' . $this->headerCellStyleAttr($schema, $dpi) . '>'
+                . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</th></tr>';
+        }
+
+        return '<div class="rc-el" style="' . $containerStyle . '">'
+            . '<table class="rc-table">'
+            . $this->renderTableHeader($columns, [], $schema, $dpi, $captionRow)
+            . $this->renderStaticTableBody($columns, $rows, $schema, $dpi)
+            . '</table></div>';
+    }
+
+    /**
+     * Normalizes a grade-band list into the common {grade,range} row
+     * shape regardless of which JSON shape authored it: a legacy
+     * gradeTable/API row ({grade,min,max}, built into a "min-max" string)
+     * or a gradingScaleTable row ({grade,range}, already a display
+     * string). array_filter is not a plain emptiness check: a
+     * designer-scaffolded template can carry a non-empty list that is
+     * really just N blank placeholder rows (grade unset) - that would
+     * satisfy `!== []` yet still render an empty table, so rows with no
+     * grade value are discarded before the caller decides whether to
+     * fall back to the DB.
+     *
+     * @param array<int,mixed> $bands
+     * @return array<int,array{grade:string,range:string}>
+     */
+    private function normalizeGradeBands(array $bands): array
+    {
+        $rows = [];
+        foreach ($bands as $band) {
+            if (!is_array($band)) {
+                continue;
+            }
+            $grade = trim((string) ($band['grade'] ?? ''));
+            if ($grade === '') {
+                continue;
+            }
+            $range = isset($band['range'])
+                ? (string) $band['range']
+                : ((string) ($band['min'] ?? '')) . '-' . ((string) ($band['max'] ?? ''));
+
+            $rows[] = ['grade' => $grade, 'range' => $range];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * gradingScaleTable styles itself inline (element.style) rather than
+     * via a tableSchemas entry, so header/cell rendering would otherwise
+     * see an empty $schema and fall all the way back to the document-wide
+     * default look. Maps the subset of its style keys that have a
+     * schema-key equivalent already understood by headerCellStyleAttr()/
+     * bodyCellStyleAttr() - anything not mapped here (stroke/fill/
+     * lineWidth/radius) is already applied at the container level via
+     * $style directly, same as every other element type, so isn't
+     * duplicated onto every cell.
+     *
+     * @param array<string,mixed> $style
+     * @return array<string,mixed>
+     */
+    private function styleAsSchema(array $style): array
+    {
+        $schema = [];
+
+        foreach (['fontSize', 'headerFontSize', 'fontWeight', 'headerFontWeight', 'align'] as $key) {
+            if (isset($style[$key])) {
+                $schema[$key] = $style[$key];
+            }
+        }
+        if (isset($style['cellPadding'])) {
+            $schema['textPaddingX'] = $style['cellPadding'];
+        }
+
+        return $schema;
     }
 
     /**
@@ -268,11 +655,13 @@ class ReportCardRenderer
      * designer-authored element (which uses "key") needs no edits.
      *
      * @param array<string,mixed> $element
+     * @param array<string,mixed> $schema
      */
-    private function renderStaticTable(array $element, float $dpi): string
+    private function renderStaticTable(array $element, float $dpi, array $schema = []): string
     {
         $columns = (array) ($element['columns'] ?? []);
         $rows = (array) ($element['rows'] ?? []);
+        $element = $this->autoSizeHeight($element, $schema, count($rows), $columns);
 
         $style = (array) ($element['style'] ?? []);
         $position = $this->positionStyle($element, $dpi);
@@ -285,38 +674,69 @@ class ReportCardRenderer
 
         return '<div class="rc-el" style="' . $containerStyle . '">'
             . '<table class="rc-table">'
-            . $this->renderTableHeader($columns, [])
-            . $this->renderStaticTableBody($columns, $rows)
+            . $this->renderTableHeader($columns, [], $schema, $dpi)
+            . $this->renderStaticTableBody($columns, $rows, $schema, $dpi)
             . '</table></div>';
     }
 
     /**
      * @param array<int,array<string,mixed>> $columns
      * @param array<int,array<string,mixed>> $rows
+     * @param array<string,mixed> $schema
      */
-    private function renderStaticTableBody(array $columns, array $rows): string
+    private function renderStaticTableBody(array $columns, array $rows, array $schema = [], float $dpi = 300): string
     {
         $body = '';
+        $rowIndex = 0;
 
         foreach ($rows as $row) {
+            $cellStyle = $this->bodyCellStyleAttr($schema, $dpi, $rowIndex);
             $body .= '<tr>';
             foreach ($columns as $column) {
                 $columnId = (string) ($column['id'] ?? $column['key'] ?? '');
                 $value = (string) ($row[$columnId] ?? '');
-                $body .= '<td>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td>';
+                $body .= '<td' . $cellStyle . '>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td>';
             }
             $body .= '</tr>';
+            $rowIndex++;
         }
 
         return '<tbody>' . $body . '</tbody>';
     }
 
     /**
+     * $captionRow is a pre-built "<tr>...</tr>" (a grading table's
+     * optional title, see renderGradingTable()) inserted as the thead's
+     * first row - kept as one <thead> rather than two, since Dompdf's
+     * rowspan/height redistribution (see the rowspan="2" note below) has
+     * already shown it doesn't handle a table's structure being split
+     * across sibling theads reliably.
+     *
      * @param array<int,array<string,mixed>> $columns
      * @param array<string,string> $groupTitleById
+     * @param array<string,mixed> $schema
      */
-    private function renderTableHeader(array $columns, array $groupTitleById): string
+    private function renderTableHeader(array $columns, array $groupTitleById, array $schema = [], float $dpi = 300, string $captionRow = ''): string
     {
+        $thStyle = $this->headerCellStyleAttr($schema, $dpi);
+        // rowspan="2" is only valid when a second header <tr> actually
+        // exists (i.e. at least one column carries a groupId, so row2
+        // gets populated below) - a gradeTable's columns are always flat/
+        // ungrouped, so without this check every header cell got
+        // rowspan="2" pointing at a row that was never emitted. Dompdf
+        // resolves that by borrowing height from the first <tbody> row to
+        // satisfy the span, crushing it to near-zero and wrapping its
+        // text character-by-character - the "first row squeezed into a
+        // vertical sliver" bug, unrelated to the row-height/auto-sizing
+        // work despite looking similar.
+        $hasGroupedColumn = false;
+        foreach ($columns as $column) {
+            if ((string) ($column['groupId'] ?? '') !== '') {
+                $hasGroupedColumn = true;
+                break;
+            }
+        }
+
         $row1 = '';
         $row2 = '';
         $i = 0;
@@ -327,7 +747,8 @@ class ReportCardRenderer
             $groupId = (string) ($column['groupId'] ?? '');
 
             if ($groupId === '') {
-                $row1 .= '<th rowspan="2">' . htmlspecialchars((string) ($column['title'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
+                $rowspan = $hasGroupedColumn ? ' rowspan="2"' : '';
+                $row1 .= '<th' . $rowspan . $thStyle . '>' . htmlspecialchars((string) ($column['title'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
                 $i++;
                 continue;
             }
@@ -337,27 +758,30 @@ class ReportCardRenderer
                 $span++;
             }
 
-            $row1 .= '<th colspan="' . $span . '">' . htmlspecialchars($groupTitleById[$groupId] ?? '', ENT_QUOTES, 'UTF-8') . '</th>';
+            $row1 .= '<th colspan="' . $span . '"' . $thStyle . '>' . htmlspecialchars($groupTitleById[$groupId] ?? '', ENT_QUOTES, 'UTF-8') . '</th>';
 
             for ($j = 0; $j < $span; $j++) {
-                $row2 .= '<th>' . htmlspecialchars((string) ($columns[$i + $j]['title'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
+                $row2 .= '<th' . $thStyle . '>' . htmlspecialchars((string) ($columns[$i + $j]['title'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
             }
 
             $i += $span;
         }
 
-        return '<thead><tr>' . $row1 . '</tr>' . ($row2 !== '' ? '<tr>' . $row2 . '</tr>' : '') . '</thead>';
+        return '<thead>' . $captionRow . '<tr>' . $row1 . '</tr>' . ($row2 !== '' ? '<tr>' . $row2 . '</tr>' : '') . '</thead>';
     }
 
     /**
      * @param array<int,array<string,mixed>> $columns
      * @param array<int,array{subject:string,columns:array<string,mixed>}> $rows
+     * @param array<string,mixed> $schema
      */
-    private function renderTableBody(array $columns, array $rows): string
+    private function renderTableBody(array $columns, array $rows, array $schema = [], float $dpi = 300): string
     {
         $body = '';
+        $rowIndex = 0;
 
         foreach ($rows as $row) {
+            $cellStyle = $this->bodyCellStyleAttr($schema, $dpi, $rowIndex);
             $body .= '<tr>';
             foreach ($columns as $column) {
                 $columnId = (string) ($column['id'] ?? '');
@@ -365,12 +789,121 @@ class ReportCardRenderer
                     ? (string) ($row['subject'] ?? '')
                     : (string) ($row['columns'][$columnId] ?? '');
 
-                $body .= '<td>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td>';
+                $body .= '<td' . $cellStyle . '>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td>';
             }
             $body .= '</tr>';
+            $rowIndex++;
         }
 
         return '<tbody>' . $body . '</tbody>';
+    }
+
+    /**
+     * Builds a "th"'s inline style from tableSchemas' header* properties -
+     * empty when the table has no matching schema, so it falls back to
+     * the document-wide default header look (theme.primaryColor/
+     * accentColor in the <style> block) exactly as before this existed.
+     *
+     * Sets an explicit height (not just relying on table.rc-table's global
+     * height:100%): Dompdf's table-layout:fixed + percentage-height table
+     * distributes any gap between the table's declared height and rows'
+     * natural content height unpredictably - observed as the row right
+     * after <thead> being squeezed to near-zero and its text wrapping
+     * character-by-character into a vertical sliver, while every other
+     * row renders fine. Giving every row (header and body) its own
+     * explicit height equal to what autoSizeHeight() summed the
+     * container's height FROM makes the table's natural content height
+     * already equal 100%, so Dompdf has nothing left to redistribute.
+     *
+     * @param array<string,mixed> $schema
+     */
+    private function headerCellStyleAttr(array $schema, float $dpi): string
+    {
+        if ($schema === []) {
+            return '';
+        }
+
+        $declarations = [];
+
+        if (isset($schema['headerFill'])) {
+            $declarations[] = 'background:' . $this->cssColor($schema['headerFill']);
+        }
+        if (isset($schema['headerTextColor'])) {
+            $declarations[] = 'color:' . $this->cssColor($schema['headerTextColor']);
+        }
+        if (isset($schema['headerStroke']) || isset($schema['headerLineWidth'])) {
+            $width = $this->pxToMm((float) ($schema['headerLineWidth'] ?? 1), $dpi);
+            $declarations[] = 'border:' . max($width, 0.1) . 'mm solid ' . $this->cssColor($schema['headerStroke'] ?? '#000000');
+        }
+        // headerFontSize/headerFontWeight let a grading table's header row
+        // (or title caption) look distinct from its body without every
+        // existing tableSchemas entry (none of which define these keys
+        // today) changing - falls back to the plain fontSize/fontWeight
+        // keys the body cells already share when unset.
+        if (isset($schema['headerFontSize']) || isset($schema['fontSize'])) {
+            $fontSize = (float) ($schema['headerFontSize'] ?? $schema['fontSize']);
+            $declarations[] = 'font-size:' . $this->pxToPt($fontSize, $dpi) . 'pt';
+        }
+        if (isset($schema['headerFontWeight']) || isset($schema['fontWeight'])) {
+            $declarations[] = 'font-weight:' . (string) ($schema['headerFontWeight'] ?? $schema['fontWeight']);
+        }
+        if (isset($schema['align'])) {
+            $declarations[] = 'text-align:' . (string) $schema['align'];
+        }
+        if (isset($schema['headerHeight'])) {
+            $declarations[] = 'height:' . $this->pxToMm((float) $schema['headerHeight'], $dpi) . 'mm';
+        }
+
+        return $declarations === [] ? '' : ' style="' . implode(';', $declarations) . ';"';
+    }
+
+    /**
+     * Builds a "td"'s inline style from tableSchemas' row/cell properties.
+     * stripeRows picks rowFillOdd/rowFillEven by row index; without it,
+     * every row uses rowFillEven (matching every current template, where
+     * both are set to the same color anyway).
+     *
+     * @param array<string,mixed> $schema
+     */
+    private function bodyCellStyleAttr(array $schema, float $dpi, int $rowIndex): string
+    {
+        if ($schema === []) {
+            return '';
+        }
+
+        $declarations = [];
+
+        $stripe = (bool) ($schema['stripeRows'] ?? false);
+        $fillKey = $stripe && $rowIndex % 2 === 1 ? 'rowFillOdd' : 'rowFillEven';
+        if (isset($schema[$fillKey])) {
+            $declarations[] = 'background:' . $this->cssColor($schema[$fillKey]);
+        }
+        if (isset($schema['rowTextColor'])) {
+            $declarations[] = 'color:' . $this->cssColor($schema['rowTextColor']);
+        }
+        if (isset($schema['cellStroke']) || isset($schema['cellLineWidth'])) {
+            $width = $this->pxToMm((float) ($schema['cellLineWidth'] ?? 1), $dpi);
+            $declarations[] = 'border:' . max($width, 0.1) . 'mm solid ' . $this->cssColor($schema['cellStroke'] ?? '#000000');
+        }
+        if (isset($schema['fontSize'])) {
+            $declarations[] = 'font-size:' . $this->pxToPt((float) $schema['fontSize'], $dpi) . 'pt';
+        }
+        if (isset($schema['fontWeight'])) {
+            $declarations[] = 'font-weight:' . (string) $schema['fontWeight'];
+        }
+        if (isset($schema['align'])) {
+            $declarations[] = 'text-align:' . (string) $schema['align'];
+        }
+        if (isset($schema['textPaddingX'])) {
+            $paddingX = $this->pxToMm((float) $schema['textPaddingX'], $dpi);
+            $declarations[] = 'padding-left:' . $paddingX . 'mm';
+            $declarations[] = 'padding-right:' . $paddingX . 'mm';
+        }
+        if (isset($schema['rowHeight'])) {
+            $declarations[] = 'height:' . $this->pxToMm((float) $schema['rowHeight'], $dpi) . 'mm';
+        }
+
+        return $declarations === [] ? '' : ' style="' . implode(';', $declarations) . ';"';
     }
 
     /**
@@ -420,6 +953,11 @@ class ReportCardRenderer
         return round($px * self::MM_PER_INCH / $dpi, 3);
     }
 
+    private function mmToPx(float $mm, float $dpi): float
+    {
+        return round($mm * $dpi / self::MM_PER_INCH, 3);
+    }
+
     private function pxToPt(float $px, float $dpi): float
     {
         return round($px * self::PT_PER_INCH / $dpi, 2);
@@ -432,12 +970,19 @@ class ReportCardRenderer
         return $color === '' ? 'transparent' : $color;
     }
 
-    private function imageToDataUri(string $relativePath): ?string
+    private function imageToDataUri(string $path): ?string
     {
-        if ($relativePath === '') {
+        if ($path === '') {
             return null;
         }
 
+        return preg_match('#^https?://#i', $path) === 1
+            ? $this->remoteImageToDataUri($path)
+            : $this->localImageToDataUri($path);
+    }
+
+    private function localImageToDataUri(string $relativePath): ?string
+    {
         $fullPath = FCPATH . ltrim($relativePath, '/');
 
         if (!is_file($fullPath)) {
@@ -449,6 +994,51 @@ class ReportCardRenderer
 
         if ($contents === false) {
             return null;
+        }
+
+        return 'data:' . $mimeType . ';base64,' . base64_encode($contents);
+    }
+
+    /**
+     * fee_receipt_info.fees_receipt_logo (school.logo) is never stored on
+     * local disk - every upload goes straight to the remote image server
+     * (see ImageUploadService) - so ReportCardDataService hands this
+     * renderer a full https:// URL and this fetches the bytes directly, the
+     * same way it already does for a local file, rather than emitting a
+     * plain <img src> and hoping Dompdf's remote fetch succeeds mid-render.
+     */
+    private function remoteImageToDataUri(string $url): ?string
+    {
+        $ch = curl_init($url);
+        if ($ch === false) {
+            return null;
+        }
+
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_SSL_VERIFYPEER => true
+        ]);
+
+        $contents = curl_exec($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if (!is_string($contents) || $contents === '' || $httpCode !== 200) {
+            return null;
+        }
+
+        $mimeType = 'image/png';
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            if ($finfo !== false) {
+                $detected = finfo_buffer($finfo, $contents);
+                if (is_string($detected) && $detected !== '') {
+                    $mimeType = $detected;
+                }
+                finfo_close($finfo);
+            }
         }
 
         return 'data:' . $mimeType . ';base64,' . base64_encode($contents);

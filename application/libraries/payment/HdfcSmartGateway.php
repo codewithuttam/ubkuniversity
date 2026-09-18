@@ -240,16 +240,27 @@ class HdfcSmartGateway implements PaymentGatewayInterface
      * travel in the URL itself since this lands with no JWT/session to
      * resolve the tenant from otherwise - the same constraint the webhook
      * already has for udf1.
+     *
+     * branch_id/order_id are placed as URL path segments, not query params -
+     * HDFC's bank/ACS redirect back to return_url drops the query string
+     * (confirmed via the webserver access log: the real callback hits this
+     * endpoint with no "?" at all), so anything required to resolve the
+     * tenant and finalize the order has to survive in the path instead.
+     * $frontendReturnUrl is comparatively best-effort (only used for the
+     * final bounce-to-app UX), so it stays a query param - see
+     * redirectToFrontend()'s plain-HTML fallback for when it doesn't
+     * survive.
      */
     private function buildGatewayReturnUrl(string $orderId, string $branchId, string $frontendReturnUrl): string
     {
-        $query = http_build_query([
-            'branch_id' => $branchId,
-            'order_id' => $orderId,
-            'redirect' => $frontendReturnUrl,
-        ]);
+        $path = rtrim(base_url(), '/') . '/api/payment/return/hdfc/'
+            . rawurlencode($branchId) . '/' . rawurlencode($orderId);
 
-        return rtrim(base_url(), '/') . '/api/payment/return/hdfc?' . $query;
+        if ($frontendReturnUrl !== '') {
+            $path .= '?' . http_build_query(['redirect' => $frontendReturnUrl]);
+        }
+
+        return $path;
     }
 
     /**

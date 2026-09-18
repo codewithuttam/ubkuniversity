@@ -4,8 +4,9 @@ defined('BASEPATH') || exit('No direct script access allowed');
 require_once APPPATH . 'libraries/PaymentCredentialEncryption.php';
 
 /**
- * Reads/writes per-tenant payment gateway configuration. Gateway-agnostic:
- * config is stored under `payment_gateway.data[<gatewayKey>]` (no new table),
+ * Reads/writes per-tenant payment gateway configuration. One `payment_gateway`
+ * row per (branch, gateway) pair: `gateway` and `status` are their own ENUM
+ * columns, `data` holds the rest of that gateway's config as a JSON blob.
  * PEM key material (any field named *_key_pem in the input) is written to
  * application/secure/payment/<gatewayKey>/branch_<ID>/*.pem and only a
  * relative reference is persisted in the DB, and any field named in
@@ -20,6 +21,16 @@ require_once APPPATH . 'libraries/PaymentCredentialEncryption.php';
  */
 class PaymentGatewayConfigService
 {
+    /**
+     * Must match the `payment_gateway.gateway` ENUM exactly (MySQL matches
+     * ENUM inserts case-insensitively under the default _ci collation, so
+     * the lowercase keys used throughout this API still resolve correctly).
+     */
+    private const ALLOWED_GATEWAYS = ['paytm', 'razorpay', 'sabpaisa', 'pinelabs', 'hdfc_smartgateway'];
+
+    /** Must match the `payment_gateway.status` ENUM exactly. */
+    private const ALLOWED_STATUSES = ['Active', 'Decative'];
+
     /** @var CI_Controller */
     private $ci;
     private PaymentGatewayConfigModel $configModel;
@@ -43,13 +54,8 @@ class PaymentGatewayConfigService
     {
         $this->assertGatewayKey($gatewayKey);
 
-        $static = $this->loadStaticTestConfig($branchID, $gatewayKey);
-        if ($static !== null) {
-            return $static;
-        }
-
-        $stored = $this->loadRawGatewayData($branchID);
-        $entry = $stored[$gatewayKey] ?? null;
+        $row = $this->configModel->getRaw($branchID, $gatewayKey);
+        $entry = ($row !== null && !empty($row['data'])) ? json_decode((string) $row['data'], true) : null;
 
         if (!is_array($entry)) {
             throw new RuntimeException("Payment gateway '{$gatewayKey}' is not configured for this branch.");
@@ -71,6 +77,8 @@ class PaymentGatewayConfigService
             $config['public_key'] = file_get_contents($this->resolveKeyPath((string) $config['public_key_reference']));
         }
 
+        $config['status'] = $row['status'] ?? null;
+
         return $config;
     }
 
@@ -79,10 +87,13 @@ class PaymentGatewayConfigService
      *   control fields: private_key_pem, public_key_pem (written to secure
      *   storage, replaced by a *_reference), sensitive_fields (list of other
      *   field names in $input to encrypt at rest, e.g. ['api_key']).
+     * @param string $status Must be 'Active' or 'Decative' (matches the
+     *   `payment_gateway.status` ENUM as created).
      */
-    public function saveConfig(int $branchID, string $gatewayKey, array $input): void
+    public function saveConfig(int $branchID, string $gatewayKey, array $input, string $status = 'Active'): void
     {
         $this->assertGatewayKey($gatewayKey);
+        $this->assertStatus($status);
 
         $entry = [];
 
@@ -115,73 +126,14 @@ class PaymentGatewayConfigService
             $entry['_encrypted_fields'] = $encryptedFields;
         }
 
-        $stored = $this->loadRawGatewayData($branchID);
-        $stored[$gatewayKey] = $entry;
+        $saved = $this->configModel->save($branchID, $gatewayKey, [
+            'data' => json_encode($entry),
+            'status' => $status,
+        ]);
 
-        if (!$this->configModel->save($branchID, ['data' => json_encode($stored)])) {
+        if (!$saved) {
             throw new RuntimeException('Unable to save payment gateway configuration.');
         }
-    }
-
-    /**
-     * TEMPORARY testing hook: application/secure/payment/branch_<ID>/config.json
-     * (the same MERCHANT_ID/KEY_UUID/PAYMENT_PAGE_CLIENT_ID/PRIVATE_KEY_PATH/
-     * PUBLIC_KEY_PATH shape as the HDFC_pay reference project, PEM paths
-     * relative to that same directory) is used as-is when present, bypassing
-     * the DB and PaymentCredentialEncryption entirely - so a branch can be
-     * pointed at real HDFC test credentials without provisioning the
-     * PAYMENT_CREDENTIAL_ENCRYPTION_KEY env var or calling saveGatewayConfig()
-     * first. Only wired for hdfc_smartgateway (branch_49 today, for testing).
-     * Remove once real per-branch config is provisioned through the normal
-     * saveGatewayConfig() flow.
-     *
-     * @return array<string,mixed>|null
-     */
-    private function loadStaticTestConfig(int $branchID, string $gatewayKey): ?array
-    {
-        if ($gatewayKey !== 'hdfc_smartgateway') {
-            return null;
-        }
-
-        $dir = APPPATH . 'secure' . DIRECTORY_SEPARATOR . 'payment' . DIRECTORY_SEPARATOR . 'branch_' . $branchID;
-        $configPath = $dir . DIRECTORY_SEPARATOR . 'config.json';
-
-        if (!is_file($configPath)) {
-            return null;
-        }
-
-        $raw = json_decode((string) file_get_contents($configPath), true);
-        if (!is_array($raw)) {
-            return null;
-        }
-
-        $privateKeyPath = $dir . DIRECTORY_SEPARATOR . (string) ($raw['PRIVATE_KEY_PATH'] ?? '');
-        $publicKeyPath = $dir . DIRECTORY_SEPARATOR . (string) ($raw['PUBLIC_KEY_PATH'] ?? '');
-
-        return [
-            'merchant_id' => (string) ($raw['MERCHANT_ID'] ?? ''),
-            'key_uuid' => (string) ($raw['KEY_UUID'] ?? ''),
-            'payment_page_client_id' => (string) ($raw['PAYMENT_PAGE_CLIENT_ID'] ?? ''),
-            'environment' => (string) ($raw['ENVIRONMENT'] ?? 'production'),
-            'base_url' => isset($raw['BASE_URL']) ? (string) $raw['BASE_URL'] : null,
-            'private_key' => is_file($privateKeyPath) ? file_get_contents($privateKeyPath) : null,
-            'public_key' => is_file($publicKeyPath) ? file_get_contents($publicKeyPath) : null,
-        ];
-    }
-
-    /**
-     * @return array<string,mixed>
-     */
-    private function loadRawGatewayData(int $branchID): array
-    {
-        $row = $this->configModel->getRaw($branchID);
-        if (!$row || empty($row['data'])) {
-            return [];
-        }
-
-        $decoded = json_decode((string) $row['data'], true);
-
-        return is_array($decoded) ? $decoded : [];
     }
 
     private function storeKeyFile(int $branchID, string $gatewayKey, string $filename, string $pem): string
@@ -239,8 +191,15 @@ class PaymentGatewayConfigService
 
     private function assertGatewayKey(string $gatewayKey): void
     {
-        if (!preg_match('/^[a-z0-9_]+$/', $gatewayKey)) {
+        if (!preg_match('/^[a-z0-9_]+$/', $gatewayKey) || !in_array($gatewayKey, self::ALLOWED_GATEWAYS, true)) {
             throw new InvalidArgumentException('Invalid payment gateway key.');
+        }
+    }
+
+    private function assertStatus(string $status): void
+    {
+        if (!in_array($status, self::ALLOWED_STATUSES, true)) {
+            throw new InvalidArgumentException('Invalid payment gateway status: must be "Active" or "Decative".');
         }
     }
 }

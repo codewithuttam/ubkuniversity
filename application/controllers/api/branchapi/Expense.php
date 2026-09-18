@@ -262,6 +262,7 @@ class Expense extends MY_Controller
                 'exp_head_id' => $params['expense_head'],
                 'name' => $params['name'],
                 'fk_vendor_id' => $params['vendor'],
+                'invoice_no' =>$params['invoice_no'],
                 'payment_mode' => $params['payment_mode'],
                 'date' => $params['date'],
                 'note' => $params['note'],

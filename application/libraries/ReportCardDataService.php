@@ -130,6 +130,8 @@ class ReportCardDataService
             'school' => $school,
             'exam' => ['name' => $exam['name'], 'examType' => $examType],
             'tables' => $tables,
+            'coScholastic' => $this->resolveCoScholastic($branchId, $examId, $studentId),
+            'gradingScale' => $this->resolveGradingScale($branchId),
             'overall' => $primaryOverall ?? ['obtained' => 0.0, 'fullMarks' => 0.0, 'percentage' => 0.0, 'grade' => '', 'result' => '']
         ];
     }
@@ -198,7 +200,7 @@ class ReportCardDataService
             'address' => (string) ($row['address'] ?? ''),
             'affiliationDescription' => (string) ($row['affliated_description'] ?? ''),
             'academicYear' => (string) ($row['session'] ?? ''),
-            'logo' => (string) ($row['fees_receipt_logo'] ?? $row['branch_logo'] ?? ''),
+            'logo' => $this->resolveImageUrl($branchId, (string) ($row['fees_receipt_logo'] ?? ''), (string) ($row['branch_logo'] ?? '')),
             'signaturePrincipal' => (string) ($row['principal_signature'] ?? ''),
             'principalName' => '',
             'classTeacher' => '',
@@ -206,6 +208,33 @@ class ReportCardDataService
             'examController' => '',
             'signatureController' => ''
         ];
+    }
+
+    /**
+     * fee_receipt_info.fees_receipt_logo only ever stores a bare filename
+     * (e.g. "1789375997_LOGO.webp") - the file itself is never written to
+     * local disk (ImageUploadService uploads every image straight to the
+     * remote image server), it lives at
+     * {image_base_url}/uploads/school_{branchId}/schoolFile/{filename}.
+     * branch_logo (the fallback when no fee-receipt logo is set) has no
+     * confirmed convention of its own, so it's passed through as-is if
+     * already absolute, otherwise prefixed with image_base_url.
+     */
+    private function resolveImageUrl(int $branchId, string $feesReceiptLogo, string $branchLogo): string
+    {
+        $imageBaseUrl = rtrim((string) $this->ci->config->item('image_base_url'), '/');
+
+        if ($feesReceiptLogo !== '') {
+            return $imageBaseUrl . '/uploads/school_' . $branchId . '/schoolFile/' . $feesReceiptLogo;
+        }
+
+        if ($branchLogo === '') {
+            return '';
+        }
+
+        return preg_match('#^https?://#i', $branchLogo) === 1
+            ? $branchLogo
+            : $imageBaseUrl . '/' . ltrim($branchLogo, '/');
     }
 
     /**
@@ -229,6 +258,69 @@ class ReportCardDataService
         }
 
         return $subjects;
+    }
+
+    /**
+     * Co-Scholastic Area marks (SUPW, Moral Science, Conduct, ...) live in
+     * the older, pre-exammgmt schema fed by api/exam/exam/
+     * assignCoscholasticMarks: coscholastic_marks.fk_co_scholasticarea_id
+     * -> co_scholasticarea.skill (the area name) and
+     * coscholastic_marks.marks_grade_id -> gradecoscholastic.grade_title
+     * (the assigned grade, e.g. "A") - a school-configured grade lookup
+     * entirely separate from the 9-point scholastic grading scale.
+     * Deliberately independent of tableConfigs/tableSchemas (unlike
+     * subjectMarksTable) since Co-Scholastic areas have no per-column
+     * marks to resolve - each area is a flat (name, grade) pair - see the
+     * "Co-Scholastic Area Grading" rule: a separate grading system from
+     * scholastic subjects, with its own areas/scale, never mixed with
+     * marks-based calculation.
+     *
+     * @return array<int,array{area:string,grade:string}>
+     */
+    private function resolveCoScholastic(int $branchId, int $examId, int $studentId): array
+    {
+        $rows = $this->db
+            ->select('area.skill AS area, grade.grade_title AS grade')
+            ->from('coscholastic_marks AS marks')
+            ->join('co_scholasticarea AS area', 'area.id = marks.fk_co_scholasticarea_id')
+            ->join('gradecoscholastic AS grade', 'grade.id = marks.marks_grade_id')
+            ->where('marks.fk_branchID', $branchId)
+            ->where('marks.fk_exam_id', $examId)
+            ->where('marks.fk_student_id', $studentId)
+            ->order_by('area.id', 'ASC')
+            ->get()
+            ->result_array();
+
+        return array_map(
+            static fn (array $row): array => ['area' => (string) $row['area'], 'grade' => (string) $row['grade']],
+            $rows
+        );
+    }
+
+    /**
+     * The school's live 9-point grade legend (exam_grade: grade_title,
+     * mark_from, mark_to) - used by ReportCardRenderer::renderGradeTable()
+     * as the fallback source for a "gradeTable" element when the template
+     * has no manually-authored tempJson['gradingScale']. Same rows the
+     * api/exam/exam/getgradeTable endpoint and calculateGrade() read via
+     * ExamModel::getgrade(), ordered highest band first for display.
+     *
+     * @return array<int,array{grade:string,min:string,max:string}>
+     */
+    private function resolveGradingScale(int $branchId): array
+    {
+        $rows = (array) ($this->ci->ExamModel->getgrade($branchId) ?: []);
+
+        usort($rows, static fn (array $a, array $b): int => ((float) $b['mark_from']) <=> ((float) $a['mark_from']));
+
+        return array_map(
+            static fn (array $row): array => [
+                'grade' => (string) ($row['grade_title'] ?? ''),
+                'min' => (string) ($row['mark_from'] ?? ''),
+                'max' => (string) ($row['mark_to'] ?? '')
+            ],
+            $rows
+        );
     }
 
     /**

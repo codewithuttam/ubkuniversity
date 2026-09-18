@@ -613,10 +613,10 @@ class ExamModel extends CI_Model
         if ($session_id != '') {
             $this->db->where('student_session.session_id', $session_id);
         }
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->where('students.Profile_status', 'Completed');
-        $this->db->order_by('students.firstname', 'ASC');;
+        $this->db->order_by('students.firstname', 'ASC');
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         return $query->result_array();
     }
 
