@@ -330,6 +330,7 @@ class ComposerStaticInit8eb17581354e950e33d6e6c73ae5c316
         'BackgroundJobWorker' => __DIR__ . '/../..' . '/application/workers/BackgroundJobWorker.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
         'Dompdf\\Cpdf' => __DIR__ . '/..' . '/dompdf/dompdf/lib/Cpdf.php',
+        'ExamReportGenerationHandler' => __DIR__ . '/../..' . '/application/jobs/handlers/ExamReportGenerationHandler.php',
         'JobHandlerInterface' => __DIR__ . '/../..' . '/application/jobs/JobHandlerInterface.php',
         'JobRouter' => __DIR__ . '/../..' . '/application/jobs/JobRouter.php',
         'NonRetryableJobException' => __DIR__ . '/../..' . '/application/jobs/NonRetryableJobException.php',

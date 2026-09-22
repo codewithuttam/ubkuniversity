@@ -209,6 +209,7 @@ class FessStatement extends MY_Controller
                 $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $fee_receipt_setting = $this->FeesCollectionModel->receipt_settings($branchID);
                 $previois_fees = $fee_receipt_setting[0]['previois_fees'];
+                $groupByMonth = $fee_receipt_setting[0]['monthly_sort'];
                 $student_id = $params['student_id'];
                 $searchDate = $params['search_date'];
                 $class = $params['class_id'];
@@ -264,15 +265,23 @@ class FessStatement extends MY_Controller
                     });
                     $monthlySummary_upcoming = [];
                     $monthMap = [];
-                    foreach ($upcoming_fees as $fee) {
+                    // Month-wise grouping switch: request param `group_by_month` wins, else the branch
+                    // receipt setting `group_fees_by_month`, else default ON (1 = group, 0 = one row per fee).
+                    if (isset($groupByMonth)) {
+                        $groupByMonth = (int) $groupByMonth === 1;
+                    } else {
+                        $groupByMonth = ($fee_receipt_setting[0]['group_fees_by_month'] ?? 1) != 0;
+                    }
+                    foreach ($upcoming_fees as $feeIndex => $fee) {
                         $monthKey = date('Y-m', strtotime($fee['next_due_date']));
+                        $groupKey = $groupByMonth ? $monthKey : $monthKey . '#' . $feeIndex;
 
-                        if (!isset($monthMap[$monthKey])) {
-                            $monthMap[$monthKey] = count($monthlySummary_upcoming);
+                        if (!isset($monthMap[$groupKey])) {
+                            $monthMap[$groupKey] = count($monthlySummary_upcoming);
                             $monthlySummary_upcoming[] = [
                                 'titel' => '',
                                 'group_name' => '',
-                                'id' => strtotime($monthKey),
+                                'id' => strtotime($monthKey) + ($groupByMonth ? 0 : count($monthlySummary_upcoming)),
                                 'next_due_date' => $monthKey,
                                 'count' => 0,
                                 'total_due_amount' => 0.0,
@@ -282,8 +291,12 @@ class FessStatement extends MY_Controller
                                 'children' => []
                             ];
                         }
-                        $index = $monthMap[$monthKey];
-                        @$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
+                        $index = $monthMap[$groupKey];
+                        if ($groupByMonth) {
+                            @$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
+                        } else {
+                            $monthlySummary_upcoming[$index]['group_name'] = $fee['fees_name'];
+                        }
                         $monthlySummary_upcoming[$index]['children'][] = $fee;
                         $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
                         $monthlySummary_upcoming[$index]['count'] += 1;

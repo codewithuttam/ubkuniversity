@@ -37,7 +37,6 @@ class Academy extends MY_Controller
             $data = array(
                 'name' => $params['name'],
                 'code' => $params['code'],
-                'type' => $params['type'],
                 'subject_type' => $params['subject_type'],
                 'fk_branchID' => $branchID,
                 'is_active' => 'yes',
@@ -106,7 +105,7 @@ class Academy extends MY_Controller
 
     public function editsubject()
     {
-        $this->validateRequest('POST');
+       $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $userID = $jwtData['ID'];
@@ -115,17 +114,18 @@ class Academy extends MY_Controller
             } else {
                 $userType = 'staff';
             }
-            $params = $this->getJsonBody();
             $id      = $params['id'];
             if (empty($params['name'])) {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
-                $is_practical = (in_array('Practical', $params['subject_types'])) ? "yes" : "no";
-                $is_theory = (in_array('Theory', $params['subject_types'])) ? "yes" : "no";
+                
+                    $is_practical = $params['is_practical'];
+                    $is_theory = $params['is_theory'];
+                
+
                 $insert_array = array(
                     'name' => $params['name'],
                     'code' => $params['code'],
-                    'type' => $params['type'],
                     'subject_type' => $params['subject_type'],
                     'is_practical' => $is_practical,
                     'is_theory' => $is_theory,

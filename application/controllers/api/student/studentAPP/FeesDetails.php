@@ -119,6 +119,7 @@ class FeesDetails extends MY_Controller
             $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
             $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);
             $student_id = $jwtData['ID'];
+            
             $searchDate = $params['search_date'];
             $class = $params['class_id'];
             $academy_session_id = $jwtData['active_session'];

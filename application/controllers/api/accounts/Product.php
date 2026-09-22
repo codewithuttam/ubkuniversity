@@ -74,7 +74,7 @@ class Product extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $params   = $this->getJsonBody();
-            if (empty($params['name']) || empty($params['fk_vendor_id']) || empty($params['fk_categoryID']) || empty($params['price']) || empty($params['hsn_code'])) {
+            if (empty($params['name']) || empty($params['fk_vendor_id']) || empty($params['fk_categoryID']) || empty($params['price'])) {
                 echo json_encode(array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD));
                 die;
             }

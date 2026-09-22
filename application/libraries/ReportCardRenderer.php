@@ -332,7 +332,11 @@ class ReportCardRenderer
             $columns,
             static fn (array $column): bool => ($column['visible'] ?? true) !== false
         ));
-        $groups = (array) ($tableConfig['groups'] ?? []);
+        // A table whose columns are generated from live data (exam-tree
+        // reports: a column per exam/component) can't know its group
+        // headers when the template is authored, so reportData may carry
+        // its own - otherwise the template's static groups apply as before.
+        $groups = (array) ($tableData['groups'] ?? $tableConfig['groups'] ?? []);
         $groupTitleById = [];
         foreach ($groups as $group) {
             $groupTitleById[(string) ($group['id'] ?? '')] = (string) ($group['title'] ?? '');
@@ -748,6 +752,9 @@ class ReportCardRenderer
 
             if ($groupId === '') {
                 $rowspan = $hasGroupedColumn ? ' rowspan="2"' : '';
+                // A cell spanning both header rows must not carry a single-row
+                // height: Dompdf applies it to each spanned row and inflates the
+                // header past the box autoSizeHeight() computed.
                 $row1 .= '<th' . $rowspan . $thStyle . '>' . htmlspecialchars((string) ($column['title'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
                 $i++;
                 continue;

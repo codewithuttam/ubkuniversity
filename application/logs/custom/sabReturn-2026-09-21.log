@@ -1,0 +1,168 @@
+----------------------------------------
+[2026-09-21 14:46:22] [INFO]
+Array
+(
+    [transaction_id] => SP17899821769402870
+    [merchant_txn_id] => FEE471789981996696OF6IWM
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789982180023
+    [signature] => 2c93d8a331a1af68a0f009419d789849b3149ae2f739f9532f608ea76ad8966f
+)
+
+----------------------------------------
+[2026-09-21 15:00:05] [INFO]
+Array
+(
+    [transaction_id] => SP17899830012023354
+    [merchant_txn_id] => FEE471789982963892NITAHI
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789983004275
+    [signature] => 41d12d8f23a5e675bb51a4a976ca9defb3d4f810d9313d02e74833d9bb958ea8
+)
+
+----------------------------------------
+[2026-09-21 15:04:16] [INFO]
+Array
+(
+    [transaction_id] => SP17899832536788212
+    [merchant_txn_id] => FEE471789983197690VCF2IQ
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789983256762
+    [signature] => 4151a4dea69bb22d10cb5a0e460de0dc2d53d3e79a3c7d2301e074e4ab18d017
+)
+
+----------------------------------------
+[2026-09-21 15:06:27] [INFO]
+Array
+(
+    [transaction_id] => SP17899833846567072
+    [merchant_txn_id] => FEE471789983352784B6PYJ4
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789983387725
+    [signature] => dfede5fdd8531dd85d1dd9447a2944b2caab2ecfce495ac1fbedae4f0fde8a3d
+)
+
+----------------------------------------
+[2026-09-21 15:12:50] [INFO]
+Array
+(
+    [transaction_id] => SP17899837696922093
+    [merchant_txn_id] => FEE471789983723480YMLHOT
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789983772747
+    [signature] => e6aa73fcccd702bf4fb9476b451b1a904d7dc73c1943b56e6558e09a98364c97
+)
+
+----------------------------------------
+[2026-09-21 15:19:28] [INFO]
+Array
+(
+    [transaction_id] => SP17899841666429479
+    [merchant_txn_id] => FEE4717899841282111WXQID
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789984169717
+    [signature] => 968f55670295412d8f132329c32577d2978da49359b94e3ab9e216042cc12306
+)
+
+----------------------------------------
+[2026-09-21 15:36:44] [INFO]
+Array
+(
+    [transaction_id] => SP17899852031361540
+    [merchant_txn_id] => FEE4717899851549206A8BEC
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789985206245
+    [signature] => b604cca4d4bf125f642d94961c18af34b1be142f946cf589b3fe23cf3e5592a9
+)
+
+----------------------------------------
+[2026-09-21 15:43:44] [INFO]
+Array
+(
+    [transaction_id] => SP17899856250321843
+    [merchant_txn_id] => FEE471789985587192BC5MNI
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789985628145
+    [signature] => ccf13e3494e088ae069ad07271d3c66fb2b82519fceb59f76769c09ef5e397e9
+)
+
+----------------------------------------
+[2026-09-21 15:45:05] [INFO]
+Array
+(
+    [transaction_id] => SP17899857057041285
+    [merchant_txn_id] => FEE4717899856716833R42U1
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789985708776
+    [signature] => 9d86fbfce84ace881f506f7280a5cf9b9c90d2dc8870b70a398f229452e7e241
+)
+
+----------------------------------------
+[2026-09-21 15:46:32] [INFO]
+Array
+(
+    [transaction_id] => SP17899857930890303
+    [merchant_txn_id] => FEE471789985757714OIHIVX
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => CARD
+    [timestamp] => 1789985796155
+    [signature] => 34629e315138921bd688f6cae16bdf1bb05e74cb13b740941dff04117ba0602b
+)
+
+----------------------------------------
+[2026-09-21 19:32:43] [INFO=>82]
+Array
+(
+    [transaction_id] => SP17899993633568820
+    [merchant_txn_id] => FEE1311789999322525WLDYZN
+    [status] => SUCCESS
+    [amount] => 3335.00
+    [paid_amount] => 3335.00
+    [payment_mode] => CARD
+    [timestamp] => 1789999366408
+    [signature] => 23f350ebdd57aefa821e0537df2761cdb48c944a667fbfe4e9cca67cb8d261f9
+)
+
+----------------------------------------
+[2026-09-21 19:44:25] [INFO=>82]
+Array
+(
+    [transaction_id] => SP17900000659998034
+    [merchant_txn_id] => FEE1311789999965801IAM05Z
+    [status] => SUCCESS
+    [amount] => 3335.00
+    [paid_amount] => 3335.00
+    [payment_mode] => CARD
+    [timestamp] => 1790000069065
+    [signature] => 37ce8ab21cdd018752fd35b99167877117611a262e5f880f537047b3cf98008b
+)
+

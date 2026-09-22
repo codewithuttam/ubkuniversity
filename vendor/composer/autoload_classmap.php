@@ -11,6 +11,7 @@ return array(
     'BackgroundJobWorker' => $baseDir . '/application/workers/BackgroundJobWorker.php',
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
     'Dompdf\\Cpdf' => $vendorDir . '/dompdf/dompdf/lib/Cpdf.php',
+    'ExamReportGenerationHandler' => $baseDir . '/application/jobs/handlers/ExamReportGenerationHandler.php',
     'JobHandlerInterface' => $baseDir . '/application/jobs/JobHandlerInterface.php',
     'JobRouter' => $baseDir . '/application/jobs/JobRouter.php',
     'NonRetryableJobException' => $baseDir . '/application/jobs/NonRetryableJobException.php',

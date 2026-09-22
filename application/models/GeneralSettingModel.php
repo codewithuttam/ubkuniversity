@@ -20,14 +20,13 @@ class GeneralSettingModel extends CI_Model
         $result = $query->num_rows();
         if($result>0)
         {
-            //echo 111;exit;
                 $this->db->set($insert_array);
                 $this->db->where('fk_branchId',$branchID);
                 $this->db->update($table);
-                return TRUE;
+                return true;
         }
         else{
-            $insert = $this->db->insert($table,$insert_array);
+           $this->db->insert($table,$insert_array);
             return $this->db->insert_id();
         }
     }

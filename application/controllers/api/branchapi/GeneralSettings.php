@@ -652,7 +652,7 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-				$branchID = $jwtData['ID'];
+			     $branchID = $jwtData['branchID'];
 				$insert_array = array(
 					'title' => $params['title'],
 					'fk_branchID' => $branchID,
@@ -682,35 +682,19 @@ class GeneralSettings extends MY_Controller
 	public function addsmsdetails()
 	{
 		$params = $this->validateRequest('POST');
-		if (empty($params['title'])) {
+		if (empty($params['api_key'])) {
 			$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-				$branchID = $jwtData['ID'];
-				if ($params['type'] == 'whatsapp') {
+			$branchID = $jwtData['branchID'];
+				
 					$insert_array = array(
-						'title' => '',
-						'fk_branchID' => $branchID,
-						'instance_id' => $params['instance_id'],
-						'api_key' => '',
-						'url' => '',
-						'sender_name' => '',
-						'token' => $params['token'],
-						'automatic' => $params['automatic'],
-						'settiing_type' => $params['type'],
-					);
-				} else {
-					$insert_array = array(
-						'title' => $params['title'],
-						'fk_branchID' => $branchID,
 						'api_key' => $params['api_key'],
 						'url' => $params['url'],
-						'sender_name' => $params['sender_name'],
-						'token' => $params['token'],
-						'automatic' => $params['automatic'],
+						'header_key' => $params['header_key'],
 					);
-				}
+				
 				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
@@ -814,10 +798,11 @@ class GeneralSettings extends MY_Controller
 			} else {
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
 			}
+			echo json_encode($arr);
 		} catch (Exception $e) {
 			$this->response(401, $e->getMessage());
 		}
-		echo json_encode($arr);
+		
 	}
 	public function feesReceiptSetting()
 	{
@@ -839,6 +824,10 @@ class GeneralSettings extends MY_Controller
 				//'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
 
 			);
+			// only written when sent, so it is safe before the column exists
+			if (isset($params['group_fees_by_month'])) {
+				$insert_array['group_fees_by_month'] = (int) $params['group_fees_by_month'] === 1 ? 1 : 0;
+			}
 			if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_setting', $insert_array, $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Setting updated successfully.");

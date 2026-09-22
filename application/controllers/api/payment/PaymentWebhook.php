@@ -220,11 +220,35 @@ class PaymentWebhook extends My_Controller
         http_response_code(200);
         echo json_encode(['status' => 'ok']);
     }
-    public function sabReturn()
+    public function sabReturn(int $branchID)
     {
         $params =  $this->validateRequest('GET');
         try {
-            writeLogFile('sabReturn', $params);
+            writeLogFile('sabReturn', $params, 'INFO=>' . $branchID);
+
+            $receivedSignature = $params['signature'];
+            unset($params['signature']);
+
+            // Sort keys alphabetically
+            ksort($params);
+
+            // Build data string
+            $dataString = implode('|', array_map(
+                fn($k, $v) => "$k=$v",
+                array_keys($params),
+                array_values($params)
+            ));
+
+            // Compute HMAC-SHA256
+            $expectedSignature = hash_hmac('sha256', $dataString, $secretKey);
+
+            if ($expectedSignature !== $receivedSignature) {
+                http_response_code(400);
+                die('Invalid signature');
+            }
+
+            // Signature valid — verify status via API and show result
+            echo "Payment " . strtolower($params['status']);
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));

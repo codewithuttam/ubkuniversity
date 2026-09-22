@@ -495,35 +495,48 @@ if (!function_exists('whatsapp_notify')) {
 	}
 }
 if (!function_exists('receiptNumber')) {
-	function receiptNumber($branchID)
-	{
-		$CI = get_instance();
-		$CI->load->model('CommonModel');
-		$CI->load->model('GeneralSettingModel');
+    function receiptNumber($branchID)
+    {
+        $CI = get_instance();
 
-		$receipt_info = $CI->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
-		//print_r($receipt_info);exit;
-		$prefix = $receipt_info[0]['receipt_prefix']??'RC';
-		$start_number = $receipt_info[0]['recipt_start_number']??'0001';
-		if ($prefix) {
-			if ($data = $CI->GeneralSettingModel->getlastreceiptNumber($branchID)) {
-				//echo $data;exit;
-				preg_match('/([A-Za-z]+)([0-9]+)/', $data, $matches);
-				$numberPart = @$matches[2];
-				//echo $numberPart;
-				$newNumberPart = intval($numberPart) + 1;
-				$numDigits = @strlen($numberPart);
-				$formattedNumberPart = sprintf('%0' . $numDigits . 'd', $newNumberPart);
-				$newReceiptNumber = $prefix . $formattedNumberPart;
-				return $newReceiptNumber;
-			} else {
-				$newReceiptNumber = $prefix . $start_number;
-				return $newReceiptNumber;
-			}
-		} else {
-			return false;
-		}
-	}
+        $CI->load->model('CommonModel');
+        $CI->load->model('GeneralSettingModel');
+
+        $receipt_info = $CI->CommonModel->fetch_all_table_new(
+            'fee_receipt_info',
+            array('fk_branchID' => $branchID)
+        );
+
+        $prefix = trim($receipt_info[0]['receipt_prefix'] ?? 'RC');
+        $start_number = trim($receipt_info[0]['recipt_start_number'] ?? '0001');
+
+        if ($prefix === '') {
+            return false;
+        }
+
+        $lastReceiptNumber = $CI->GeneralSettingModel
+            ->getlastreceiptNumber($branchID);
+
+        if (!empty($lastReceiptNumber)) {
+            $lastReceiptNumber = trim($lastReceiptNumber);
+
+            if (preg_match('/(\d+)$/', $lastReceiptNumber, $matches)) {
+                $numberPart = $matches[1];
+                $newNumber = (int) $numberPart + 1;
+
+                $formattedNumber = str_pad(
+                    (string) $newNumber,
+                    strlen($numberPart),
+                    '0',
+                    STR_PAD_LEFT
+                );
+
+                return $prefix . $formattedNumber;
+            }
+        }
+
+        return $prefix . $start_number;
+    }
 }
 if (!function_exists('student_attendance_monthly_value')) {
 	// user_attendance_monthly_value

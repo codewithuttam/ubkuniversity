@@ -139,7 +139,7 @@ class ReportCardDataService
     /**
      * @return array{name:string,admissionNo:string,rollNo:string,motherName:string,fatherName:string,dob:string,class:string,section:string}
      */
-    private function resolveStudent(int $studentId): array
+    public function resolveStudent(int $studentId): array
     {
         $rows = $this->ci->StudentModel->studentDetailsMarksheet($studentId);
         $row = $rows[0] ?? null;
@@ -186,7 +186,7 @@ class ReportCardDataService
     /**
      * @return array{name:string,address:string,affiliationDescription:string,academicYear:string,signaturePrincipal:string,principalName:string,classTeacher:string,signatureTeacher:string,examController:string,signatureController:string}
      */
-    private function resolveSchool(int $branchId, int $sessionId): array
+    public function resolveSchool(int $branchId, int $sessionId): array
     {
         $rows = $this->ci->ExamModel->getbranchData($branchId, $sessionId);
         $row = $rows[0] ?? [];

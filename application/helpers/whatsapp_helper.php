@@ -70,6 +70,5 @@ function createWhatappGroup(string $name, string $chatId, array $members, int $b
         CURLOPT_SSL_VERIFYHOST => false, // <--- ignore SSL
     ]);
     $response = curl_exec($ch);
-    echo $response;exit;
     return json_decode($response, true);
 }

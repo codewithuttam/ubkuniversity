@@ -120,7 +120,8 @@ $route['api/payment/create'] = 'api/payment/Payment/create';
 $route['api/payment/verify'] = 'api/payment/Payment/verify';
 $route['api/payment/status/(:any)'] = 'api/payment/Payment/status/$1';
 $route['api/payment/webhook/hdfc'] = 'api/payment/PaymentWebhook/hdfc';
-$route['api/payment/sabReturn'] = 'api/payment/PaymentWebhook/sabReturn';
+$route['api/payment/sabReturn/(:any)'] = 'api/payment/PaymentWebhook/sabReturn/$1';
+$route['api/payment/sabReturn/'] = 'api/payment/PaymentWebhook/sabReturn/';
 // Browser-return landing target HDFC redirects to after hosted checkout -
 // see HdfcSmartGateway::buildGatewayReturnUrl() / PaymentWebhook::hdfcReturn().
 // branch_id/order_id travel as path segments, not query params - HDFC's

@@ -486,11 +486,11 @@ class Message extends MY_Controller
                 $member_data = $this->NotificationModel->getmemberforWhatsappStudent($branchID, $class_id, $section_id);
                 $group_type = 'Student';
             }
-            $response = createWhatappGroup($name, $chatId, $member_data, $branchID);
-            if ($response['success']) {
+            if ($response=createWhatappGroup($name, $chatId, $member_data, $branchID)) {
+             
                 $group_data = array(
                     'group_name' => $name,
-                    'whatsapp_group_id' => $response['group_id'],
+                    'whatsapp_group_id' => $response['group'][0]['id'],
                     'members' => json_encode($member_data),
                     'fk_branchId' => $branchID,
                     'type' => $group_type,
