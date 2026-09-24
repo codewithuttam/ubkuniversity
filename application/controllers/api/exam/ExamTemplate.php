@@ -25,7 +25,7 @@ class ExamTemplate extends MY_Controller
             }
             $templateData = [
                 'name' => $data['name'],
-                'temp_json' => $data['temp_json'],
+                'temp_json' => json_encode($data['temp_json']),
                 'description' => $data['description'],
             ];
             if ($this->CommonModel->data_insert('marksheet_template', $templateData)) {
@@ -37,12 +37,12 @@ class ExamTemplate extends MY_Controller
             $this->response($e->getMessage(), 400);
         }
     }
-    public function updateTemplete()
+    public function updateTemplete(int $id)
     {
         $data = $this->ValidateRequest('POST');
         try {
             $this->getJwtData();
-            if (empty($data['name'] || $data['temp_json'] || empty($data['id']))) {
+            if (empty($data['name'] || $data['temp_json'] || empty($id))) {
                 $this->response(400, REQUIRED_FIELD);
                 return;
             }
@@ -52,7 +52,7 @@ class ExamTemplate extends MY_Controller
                 'temp_json' => json_encode($data['temp_json']),
                 'description' => $data['description'],
             ];
-            if ($this->CommonModel->data_update('marksheet_template', $templateData, ['id' => $data['id']])) {
+            if ($this->CommonModel->data_update('marksheet_template', $templateData, ['id' => $id])) {
                 $this->response(200, 'Template Updated successfully');
             } else {
                 $this->response(400, 'Template Updated failed');

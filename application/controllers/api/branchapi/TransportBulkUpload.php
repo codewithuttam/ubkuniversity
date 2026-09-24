@@ -23,6 +23,7 @@ class TransportBulkUpload extends MY_Controller
         $this->load->helper('notification_helper');
         $this->load->helper('Main_helper');
         $this->load->library('PHPExcel');
+        $this->load->library('TransportBulkExcelColumns');
         $this->load->library('TransportBulkAssignService');
     }
 
@@ -797,17 +798,28 @@ class TransportBulkUpload extends MY_Controller
 
     /**
      * Streams a dynamically generated .xlsx template (Transport Assignment,
-     * Students, Routes, Vehicles, Stops, Instructions sheets) built from
-     * this branch's own data, so admins never have to know a database id.
+     * Routes, Vehicles, Stops, Instructions sheets) built from this
+     * branch's own data - one row per existing student, with student_id,
+     * first_name, last_name, Class and Section pre-filled - see
+     * TransportBulkExcelColumns for the shared column definition.
+     *
+     * Optional query params `class_id` and `section_id` restrict the
+     * exported roster to that class (and, if also given, that section);
+     * omitted, the template covers every active student as before.
      */
     public function downloadBulkTemplate()
     {
         $this->validateRequest('GET');
-
         try {
             $jwtData = $this->getJwtData();
+            $classID = $this->input->get('class_id');
+            $sectionID = $this->input->get('section_id');
             $this->load->library('TransportBulkTemplateWriter');
-            $this->transportbulktemplatewriter->stream($jwtData['branchID']);
+            $this->transportbulktemplatewriter->stream(
+                $jwtData['branchID'],
+                $classID !== null && $classID !== '' ? (int) $classID : null,
+                $sectionID !== null && $sectionID !== '' ? (int) $sectionID : null
+            );
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
@@ -815,10 +827,12 @@ class TransportBulkUpload extends MY_Controller
     }
 
     /**
-     * Validates a human-readable transport assignment Excel file (Admission
-     * No / Route / Vehicle / Stop instead of raw ids) and returns a preview
-     * - nothing is written to the database here. The client is expected to
-     * hold onto the returned rows and POST them back to confirmBulkImport().
+     * Validates a transport assignment Excel file - the exact structure
+     * downloadBulkTemplate() exports, per TransportBulkExcelColumns - and
+     * returns a preview; nothing is written to the database here. The
+     * client is expected to hold onto the returned rows and POST them back
+     * to confirmBulkImport(). student_id (students.id) is the only field
+     * used to identify the student in each row.
      */
     public function validateBulkUpload()
     {
@@ -838,7 +852,7 @@ class TransportBulkUpload extends MY_Controller
                 if ($parsedExcel === null) {
                     $response = array('Status' => "Failed", 'data' => [], "msg" => "The uploaded Excel file could not be read. Please upload a valid .xlsx file");
                 } else {
-                    $missingHeaders = $this->findMissingBulkHeaders($parsedExcel['headers'], array('Admission No', 'Route', 'Vehicle', 'Stop', 'Start Date', 'Transport Fee'));
+                    $missingHeaders = $this->findMissingBulkHeaders($parsedExcel['headers'], TransportBulkExcelColumns::requiredHeaders());
                     if (!empty($missingHeaders)) {
                         $response = array('Status' => "Failed", 'data' => [], "msg" => "Missing required column(s): " . implode(', ', $missingHeaders));
                     } else {
@@ -883,20 +897,16 @@ class TransportBulkUpload extends MY_Controller
     }
 
     /**
+     * Maps one parsed Excel row to the internal field keys
+     * TransportBulkAssignService::resolveRow() expects, using
+     * TransportBulkExcelColumns - the same header-label map export writes -
+     * so export and import can never disagree on column names.
+     *
      * @param array<string,mixed> $excelRow
      */
     private function mapExcelRowToBulkAssignFields(array $excelRow, int $rowNumber): array
     {
-        return array(
-            'row' => $rowNumber,
-            'admission_no' => $excelRow['Admission No'] ?? '',
-            'student_name' => $excelRow['Student Name'] ?? '',
-            'route' => $excelRow['Route'] ?? '',
-            'vehicle' => $excelRow['Vehicle'] ?? '',
-            'stop' => $excelRow['Stop'] ?? '',
-            'start_date' => $excelRow['Start Date'] ?? '',
-            'transport_fee' => $excelRow['Transport Fee'] ?? '',
-        );
+        return array_merge(array('row' => $rowNumber), TransportBulkExcelColumns::mapRow($excelRow));
     }
 
     /**
@@ -988,9 +998,10 @@ class TransportBulkUpload extends MY_Controller
     }
 
     /**
-     * Non-Excel bulk assignment (req. #17): the same admission-no/route/
-     * vehicle/stop resolution and import logic as the Excel path, applied
-     * to a manually chosen list of students sharing one route/vehicle/stop/
+     * Non-Excel bulk assignment: the same student_id/route/vehicle/stop
+     * resolution and import logic as the Excel path, applied to a manually
+     * chosen list of students (by student_id, students.id - the only
+     * student identifier this feature uses) sharing one route/vehicle/stop/
      * date/fee. Builds one synthetic row per student and runs it through
      * the exact same TransportBulkAssignService::importRows() the Excel
      * confirm step uses, so both paths share identical business logic.
@@ -1004,28 +1015,31 @@ class TransportBulkUpload extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
 
-            $admissionNos = array_values(array_filter(array_map('strval', (array) ($requestBody['admission_nos'] ?? [])), static function (string $value): bool {
-                return trim($value) !== '';
+            $studentIds = array_values(array_filter(array_map('strval', (array) ($requestBody['student_ids'] ?? [])), static function (string $value): bool {
+                return trim($value) !== '' && is_numeric($value);
             }));
             $duplicateAction = $this->normalizeDuplicateAction($requestBody['duplicate_action'] ?? 'skip');
 
-            $missingField = $this->findMissingManualBulkField($requestBody, $admissionNos);
+            $missingField = $this->findMissingManualBulkField($requestBody, $studentIds);
             if ($missingField !== null) {
                 $response = array('Status' => "Failed", 'data' => [], "msg" => $missingField);
             } elseif ($duplicateAction === null) {
                 $response = array('Status' => "Failed", 'data' => [], "msg" => "duplicate_action must be 'skip' or 'update'");
             } else {
                 $rows = array();
-                foreach ($admissionNos as $index => $admissionNo) {
+                foreach ($studentIds as $index => $studentId) {
                     $rows[] = array(
                         'row' => $index + 1,
-                        'admission_no' => $admissionNo,
-                        'student_name' => '',
+                        'student_id' => $studentId,
+                        'first_name' => '',
+                        'last_name' => '',
                         'route' => (string) $requestBody['route'],
                         'vehicle' => (string) $requestBody['vehicle'],
                         'stop' => (string) $requestBody['stop'],
                         'start_date' => $requestBody['start_date'],
                         'transport_fee' => $requestBody['transport_fee'],
+                        'class' => '',
+                        'section' => '',
                     );
                 }
 
@@ -1042,12 +1056,12 @@ class TransportBulkUpload extends MY_Controller
 
     /**
      * @param array<string,mixed> $requestBody
-     * @param string[] $admissionNos
+     * @param string[] $studentIds
      */
-    private function findMissingManualBulkField(array $requestBody, array $admissionNos): ?string
+    private function findMissingManualBulkField(array $requestBody, array $studentIds): ?string
     {
-        if (empty($admissionNos)) {
-            return 'admission_nos must be a non-empty array';
+        if (empty($studentIds)) {
+            return 'student_ids must be a non-empty array of numeric student ids';
         }
         foreach (array('route', 'vehicle', 'stop', 'start_date', 'transport_fee') as $field) {
             if (!isset($requestBody[$field]) || trim((string) $requestBody[$field]) === '') {

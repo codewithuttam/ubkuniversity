@@ -37,7 +37,6 @@ class Academy extends MY_Controller
             $data = array(
                 'name' => $params['name'],
                 'code' => $params['code'],
-                'type' => $params['type'],
                 'subject_type' => $params['subject_type'],
                 'fk_branchID' => $branchID,
                 'is_active' => 'yes',
@@ -106,7 +105,7 @@ class Academy extends MY_Controller
 
     public function editsubject()
     {
-        $this->validateRequest('POST');
+       $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
             $userID = $jwtData['ID'];
@@ -115,17 +114,18 @@ class Academy extends MY_Controller
             } else {
                 $userType = 'staff';
             }
-            $params = $this->getJsonBody();
             $id      = $params['id'];
             if (empty($params['name'])) {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
-                $is_practical = (in_array('Practical', $params['subject_types'])) ? "yes" : "no";
-                $is_theory = (in_array('Theory', $params['subject_types'])) ? "yes" : "no";
+                
+                    $is_practical = $params['is_practical'];
+                    $is_theory = $params['is_theory'];
+                
+
                 $insert_array = array(
                     'name' => $params['name'],
                     'code' => $params['code'],
-                    'type' => $params['type'],
                     'subject_type' => $params['subject_type'],
                     'is_practical' => $is_practical,
                     'is_theory' => $is_theory,
@@ -877,7 +877,33 @@ class Academy extends MY_Controller
                         array_push($data[$key]['class_subject'], $subject_data);
                     }
                 }
-                $arr = array('Status' => "Success", 'data' => $data);
+                $arr = array('Status' => "Success", 'data' => $data,);
+                echo json_encode($arr);
+            } else {
+                $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    public function getClassSubjectWithmarksheetTemplete()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($data = $this->AcademyModel->getClass($branchID)) {
+                foreach ($data as $key => $val) {
+                    $data[$key]['class_subject'] = [];
+                    $data[$key]['marksheet_template'] = [];
+                    if ($subject_data = $this->AcademyModel->getClassSubject($val['id'])) {
+                        $marksheet_template = $this->AcademyModel->marksheet_template($val['id']);
+                        array_push($data[$key]['class_subject'], $subject_data);
+                        array_push($data[$key]['marksheet_template'], $marksheet_template);
+                    }
+                }
+                $arr = array('Status' => "Success", 'data' => $data,);
                 echo json_encode($arr);
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);

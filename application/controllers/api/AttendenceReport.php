@@ -28,7 +28,7 @@ class AttendenceReport extends MY_Controller
             $branchID = $jwtData['branchID'];
             $class_id = $this->input->get('class_id');
             $section_id = $this->input->get('section_id');
-            $session = $this->input->get('session');
+            $session = $jwtData['active_session'];
             $student_data = $this->AttendaceModel->getStudentByClassSection($class_id, $section_id, $branchID, $session);
             if (!empty($student_data)) {
                 $startDate = $this->input->get('startDate');
@@ -121,7 +121,7 @@ class AttendenceReport extends MY_Controller
             $branchID = $jwtData['branchID'];
             
 
-            $session = $this->input->get('session');
+            $session = $jwtData['active_session'];
             $year = $this->input->get('year');
             $month = $this->input->get('month');
             $student_id = $this->input->get('id');
@@ -176,7 +176,7 @@ class AttendenceReport extends MY_Controller
                 $data[] = array();
                 $class = $this->input->get('class_id');
                 $section = $this->input->get('section_id');
-                $session_id = $this->input->get('session_id');
+                $session_id = $jwtData['active_session'];;
                 $data['class_id'] = $class;
                 $data['section_id'] = $section;
                 $data['classValue'] = $this->AttendaceModel->fetch_by_id($class, 'id', 'classes', $branchID);
@@ -252,7 +252,7 @@ class AttendenceReport extends MY_Controller
                 }
 
                 $data = array();
-                $session_id = $this->input->get('session_id');
+                $session_id = $jwtData['active_session'];
                 $student_id = $this->input->get('student_id');
 
                 $sessionDates = $this->CommonModel->showalldata('academy_years', $session_id, $branchID);
@@ -308,7 +308,7 @@ class AttendenceReport extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $session = $this->input->get('session');
+                $session = $jwtData['active_session'];;
                 $year = $this->input->get('year');
                 $month = $this->input->get('month');
                 $staff_id = $this->input->get('id');
@@ -547,7 +547,7 @@ class AttendenceReport extends MY_Controller
                 $month = $this->input->get('month');
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
-                $sessionID = $this->input->get('session_id');
+                $sessionID = $jwtData['active_session'];
                 $totalRows = $this->CommonModel->getTotalRowsWithconduction('staff', array('fk_branchID' => $branchID, 'status' => 'Active'));
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);

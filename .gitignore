@@ -6,5 +6,6 @@ reports/*
 coverage-html/*
 docs/*
 database/*
+application/secure/payment/*
+!application/secure/payment/.gitkeep
 tests/*
-secure/*

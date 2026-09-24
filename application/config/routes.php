@@ -105,6 +105,30 @@ $route['api/staff_attendance/payroll/department-register/export'] = 'api/staff_a
 // payroll.process, ... later) - never job-type-specific endpoints. The
 // "/errors" route must stay above the bare job_id route, since CI3 routes
 // match literal segments in declaration order and job_id is (:any).
+
+
+$route['api/staff_attendance/report/generate'] = 'api/staff_attendance/AttendanceReportGenerate/generate';
+
+
 $route['api/background-jobs/(:any)/errors'] = 'api/BackgroundJobs/errors/$1';
 $route['api/background-jobs/(:any)'] = 'api/BackgroundJobs/status/$1';
+
+//=====Payment Gateway API Routes (HDFC SmartGateway/Juspay)---------->>
+// JWT-authenticated (Payment) vs server-to-server (PaymentWebhook) - see
+// application/controllers/api/payment/ for details.
+$route['api/payment/create'] = 'api/payment/Payment/create';
+$route['api/payment/verify'] = 'api/payment/Payment/verify';
+$route['api/payment/status/(:any)'] = 'api/payment/Payment/status/$1';
+$route['api/payment/webhook/hdfc'] = 'api/payment/PaymentWebhook/hdfc';
+$route['api/payment/sabReturn/(:any)'] = 'api/payment/PaymentWebhook/sabReturn/$1';
+$route['api/payment/sabReturn/'] = 'api/payment/PaymentWebhook/sabReturn/';
+// Browser-return landing target HDFC redirects to after hosted checkout -
+// see HdfcSmartGateway::buildGatewayReturnUrl() / PaymentWebhook::hdfcReturn().
+// branch_id/order_id travel as path segments, not query params - HDFC's
+// bank/ACS redirect back to return_url drops the query string (confirmed via
+// Apache access log: the actual callback hits this path with no "?" at all),
+// so anything that needs to survive the round trip has to live in the path.
+$route['api/payment/return/hdfc/(:any)/(:any)'] = 'api/payment/PaymentWebhook/hdfcReturn/$1/$2';
+// Legacy/fallback route for any in-flight order created before this change.
+$route['api/payment/return/hdfc'] = 'api/payment/PaymentWebhook/hdfcReturn';
 

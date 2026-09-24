@@ -303,7 +303,7 @@ class PayOnline extends MY_Controller
             $branchID = $jwtData['branchID'];
             $student_id = $jwtData['ID'];
             $payment_type = 'online';
-            $academy_session_id = $postData['session_id'];;
+            $academy_session_id = $postData['session_id'];
             if ((empty($payment_type) || empty($student_id) || empty($academy_session_id) || $postData['amount'] == 0)) {
                 http_response_code('400');
                 $arr = array(
@@ -433,7 +433,7 @@ class PayOnline extends MY_Controller
                     'branch_id' => $branchID,
                 );
                 if ($this->FeesCollectionModel->storeHdfcbeforepaymentGateway($arr)) {
-                    $arr = array('Status' => "Success");
+                    $arr = array('Status' => "Success","data" => ['order_id' => $order_id]);
                 } else {
                     $arr = array('Status' => "Failed1");
                 }

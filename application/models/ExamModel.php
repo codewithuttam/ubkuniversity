@@ -46,9 +46,7 @@ class ExamModel extends CI_Model
                         'date_of_exam' => $val['theory']['date'],
                         'start_to' => $val['theory']['start_time'],
                         'end_from' => $val['theory']['end_time'],
-                        'room_no' => $val['theory']['room_no'],
                         'full_marks' => $val['theory']['full_marks'],
-                        'passing_marks' => $val['theory']['passing_marks'],
                         'is_active' => 'yes',
                     );
                     $this->db->insert('exam_schedules', $exam_schedules);
@@ -63,9 +61,7 @@ class ExamModel extends CI_Model
                         'date_of_exam' => $val['practical']['date'],
                         'start_to' => $val['practical']['start_time'],
                         'end_from' => $val['practical']['end_time'],
-                        'room_no' => $val['practical']['room_no'],
                         'practical_full_marks' => $val['practical']['full_marks'],
-                        'practical_pass_marks' => $val['practical']['passing_marks'],
                         'is_active' => 'yes',
                     );
                     $this->db->insert('exam_schedules', $exam_schedules);
@@ -397,7 +393,6 @@ class ExamModel extends CI_Model
             $this->db->join(
                 'exam_class_room',
                 'exam_class_room.class_id = student_session.class_id
-        AND exam_class_room.section_id = student_session.section_id
         AND exam_class_room.exam_id = ' . $exam_id . '
         AND students.roll_no >= exam_class_room.rollno_from
         AND students.roll_no <= exam_class_room.rollno_to',
@@ -609,6 +604,7 @@ class ExamModel extends CI_Model
         if ($session_id != '') {
             $this->db->where('student_session.session_id', $session_id);
         }
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->order_by('students.firstname', 'ASC');;
         $query = $this->db->get();
@@ -2965,7 +2961,7 @@ class ExamModel extends CI_Model
             return true;
         }
     }
-    public function getClassRoomdata($branchID,  $class_id,  $exam_id, $sessionID)
+    public function getClassRoomdata(int $branchID,  int $class_id,  int $exam_id, int $sessionID)
     {
         $this->db->distinct();
         $this->db->select('exam_class_room.section_id as id,exam_class_room.class_id,exam_class_room.section_id,classes.class,sections.section,exam_class_room.exam_id,exam_name.name as exam_name,exam_name.start_date,exam_name.end_date');
@@ -2989,6 +2985,7 @@ class ExamModel extends CI_Model
             $this->db->join('class_room', 'class_room.id=exam_class_room.class_room_id');
             $this->db->where('exam_class_room.class_id', $value['class_id']);
             $this->db->where('exam_class_room.section_id', $value['section_id']);
+            $this->db->where('exam_class_room.exam_id', $exam_id);
             $query = $this->db->get();
             $data[$key]['class_room'] = $query->result_array();
             //$data[$key]['class_room']=[];

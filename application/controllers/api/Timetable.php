@@ -32,8 +32,9 @@ class Timetable extends MY_Controller
     public function save()
     {
        $payload =$this->validateRequest('POST');
-       $this->requireJwtData();
-        try { 
+       $jwtData= $this->requireJwtData();
+        try {
+            $payload['session_id'] = (int)  $jwtData['active_session'];
             $result = $this->service->save((array) $payload);
             $this->response(200, $result['message'] ?? 'Timetable saved successfully', $result['data'] ?? array());
         } catch (ConflictException $exception) {

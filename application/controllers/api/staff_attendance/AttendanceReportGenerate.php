@@ -1,38 +1,28 @@
 <?php
 defined('BASEPATH') || exit('No direct script access allowed');
 
-/**
- * Bulk "generate monthly attendance report for all staff" entrypoint.
- * Additive to the existing single-staff POST /attendance/rebuild-summary -
- * that endpoint is untouched and keeps working exactly as before. This
- * controller never computes attendance itself: it resolves the tenant,
- * fans the applicable staff out into one background job per staff member,
- * and returns immediately with a job_id. Actual computation happens in
- * AttendanceReportHandler via the existing AttendanceService, run by
- * BackgroundJobWorker consumers.
- */
 class AttendanceReportGenerate extends MY_Controller
 {
     private const JOB_TYPE = 'attendance.report';
+    private const QUEUE_NAME = 'attendance.report';
 
     public function __construct()
     {
         parent::__construct();
         $this->load->library('BackgroundJobService');
-        $this->load->model('StaffModel');
-        $this->load->model('BranchModel');
+        $this->load->model('Staff_model');
     }
 
     public function generate(): void
     {
-        $params = $this->validateRequest('POST');
+        $params =  $this->validateRequest('POST');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-
-        $errors = $this->validateParams($params);
-        if ($errors !== []) {
-            $this->response(422, 'Validation failed.', null, $errors);
-
+        $fkAdminId = (int) $jwtData['adminID'];
+        $createdBy = (int) $jwtData['userID'];
+        $validationErrors = $this->validateParams($params);
+        if (!empty($validationErrors)) {
+            $this->response(422, 'Validation failed.', null, $validationErrors);
             return;
         }
 
@@ -40,34 +30,26 @@ class AttendanceReportGenerate extends MY_Controller
         $year = (int) $params['year'];
         $departmentId = !empty($params['department_id']) ? (int) $params['department_id'] : null;
 
-        $fkAdminId = $this->resolveFkAdminId($branchID);
-        if ($fkAdminId === null) {
-            $this->response(422, 'Validation failed.', null, [
-                ['field' => 'branch_id', 'message' => 'Unable to resolve tenant admin for this branch.']
-            ]);
-
+        $staffRows = $this->Staff_model->getStaffListForReport($branchID, $departmentId);
+        if (empty($staffRows)) {
+            $this->response(404, 'No staff records found for selected criteria.', null, []);
             return;
         }
 
-        $staffRows = $this->StaffModel->getActiveStaffIdsForReport($branchID, $departmentId);
-        if ($staffRows === []) {
-            $this->response(422, 'Validation failed.', null, [
-                ['field' => 'department_id', 'message' => 'No applicable active staff found for this request.']
-            ]);
-
-            return;
-        }
-
-        $dedupeContext = ['month' => $month, 'year' => $year, 'department_id' => $departmentId];
-        $createdBy = isset($jwtData['ID']) ? (string) $jwtData['ID'] : null;
+        $dedupeContext = [
+            'month'         => $month,
+            'year'          => $year,
+            'department_id' => $departmentId
+        ];
+        $dedupeKey = $this->backgroundjobservice->buildDedupeKey($dedupeContext);
 
         try {
             $result = $this->backgroundjobservice->createJob(
+                self::JOB_TYPE,
+                self::QUEUE_NAME,
                 $fkAdminId,
                 $branchID,
-                self::JOB_TYPE,
-                self::JOB_TYPE,
-                $dedupeContext,
+                $dedupeKey,
                 $dedupeContext,
                 count($staffRows),
                 $createdBy
@@ -77,7 +59,6 @@ class AttendanceReportGenerate extends MY_Controller
             $this->response(500, 'Unable to start attendance report generation.', null, [
                 ['field' => null, 'message' => 'Internal error.']
             ]);
-
             return;
         }
 
@@ -86,7 +67,6 @@ class AttendanceReportGenerate extends MY_Controller
                 'job_id' => $result['job']['job_id'],
                 'status' => $result['job']['status']
             ], []);
-
             return;
         }
 
@@ -94,9 +74,6 @@ class AttendanceReportGenerate extends MY_Controller
         $this->dispatchStaffJobs($job, $staffRows, $month, $year);
     }
 
-    /**
-     * @param array<int,array<string,mixed>> $staffRows
-     */
     private function dispatchStaffJobs(array $job, array $staffRows, int $month, int $year): void
     {
         $items = [];
@@ -105,7 +82,11 @@ class AttendanceReportGenerate extends MY_Controller
             $items[] = [
                 'item_type' => 'staff',
                 'item_id'   => (string) $staffId,
-                'payload'   => ['staff_id' => $staffId, 'month' => $month, 'year' => $year]
+                'payload'   => [
+                    'staff_id' => $staffId,
+                    'month'    => $month,
+                    'year'     => $year
+                ]
             ];
         }
 
@@ -117,7 +98,6 @@ class AttendanceReportGenerate extends MY_Controller
                 'job_id' => $job['job_id'],
                 'status' => 'failed'
             ], [['field' => null, 'message' => 'Internal error.']]);
-
             return;
         }
 
@@ -127,31 +107,15 @@ class AttendanceReportGenerate extends MY_Controller
         ], []);
     }
 
-    /**
-     * @param array<string,mixed> $params
-     * @return array<int,array<string,mixed>>
-     */
     private function validateParams(array $params): array
     {
         $errors = [];
-
         if (empty($params['month']) || (int) $params['month'] < 1 || (int) $params['month'] > 12) {
             $errors[] = ['field' => 'month', 'message' => 'month must be between 1 and 12.'];
         }
-
         if (empty($params['year']) || (int) $params['year'] < 2000 || (int) $params['year'] > 2100) {
             $errors[] = ['field' => 'year', 'message' => 'year is required and must be valid.'];
         }
-
-        if (isset($params['department_id']) && $params['department_id'] !== '' && (int) $params['department_id'] < 1) {
-            $errors[] = ['field' => 'department_id', 'message' => 'department_id must be a positive integer.'];
-        }
-
         return $errors;
-    }
-
-    private function resolveFkAdminId(int $branchID): ?int
-    {
-        return $this->BranchModel->getFkAdminIdFromMaster($branchID);
     }
 }

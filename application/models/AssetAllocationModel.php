@@ -82,12 +82,23 @@ class AssetAllocationModel extends CI_Model
     {
         $this->db->select(
             'asset_allocations.*, assets.asset_code, assets.asset_name, ' .
-            'department.department_name, asset_locations.name as location_name'
+            'department.department_name, asset_locations.name as location_name, ' .
+            'CONCAT(staff.name, " ", staff.surname) as staff_name, staff.employee_id, ' .
+            'staff.contact_no as staff_contact_no, staff.email as staff_email, ' .
+            'staff_department.department_name as staff_department_name, ' .
+            'staff_designation.designation as staff_designation, ' .
+            'CONCAT(students.firstname, " ", students.lastname) as student_name, ' .
+            'students.roll_no as student_roll_no, students.admission_no as student_admission_no, ' .
+            'students.mobileno as student_mobile_no'
         );
         $this->db->from('asset_allocations');
         $this->db->join('assets', 'assets.id = asset_allocations.asset_id', 'left');
         $this->db->join('department', 'department.id = asset_allocations.department_id', 'left');
         $this->db->join('asset_locations', 'asset_locations.id = asset_allocations.location_id', 'left');
+        $this->db->join('staff', 'staff.id = asset_allocations.staff_id', 'left');
+        $this->db->join('department as staff_department', 'staff_department.id = staff.department', 'left');
+        $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
+        $this->db->join('students', 'students.id = asset_allocations.student_id', 'left');
         $this->db->where('asset_allocations.fk_branchID', $branchID);
 
         if (!empty($filters['asset_id'])) {

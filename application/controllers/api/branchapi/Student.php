@@ -1885,9 +1885,28 @@ class Student extends MY_Controller
             }
         } catch (Exception $e) {
             http_response_code(401);
-            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
             return;
         }
         echo json_encode($arr);
+    }
+    public function activateStudent()
+    {
+        $params = $this->validateRequest('POST');
+        try {
+             $this->getJwtData();
+             $student_id = $params['student_id'];
+             if($this->CommonModel->data_update('students', array('is_active' => 'yes'), array('id' => $student_id))){
+               $this->response(200, "Student Activated Successfully", []);
+             }else{
+                $this->response(200, "Failed to activate student", []);
+             }
+        }
+        catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
+            return;
+        }
+       
     }
 }

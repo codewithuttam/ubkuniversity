@@ -570,10 +570,10 @@ class NotificationModel extends CI_Model
 
         $this->db->select("CONCAT('91', guardian_phone, '@c.us') AS whatsapp_number");
         $this->db->from('students');
-        $this->db->join('student_section', 'student_section.student_id = students.id');
+        $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->where('created_by', $branchID);
-        $this->db->where('student_section.class_id', $class_id);
-        $this->db->where('student_section.section_id', $section_id);
+        $this->db->where('student_session.class_id', $class_id);
+        $this->db->where_in('student_session.section_id', $section_id);
         $query = $this->db->get();
         $whatsapp_numbers= array_column($query->result_array(), 'whatsapp_number');
         return array_unique($whatsapp_numbers);

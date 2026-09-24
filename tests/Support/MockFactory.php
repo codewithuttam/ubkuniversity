@@ -48,9 +48,13 @@ final class CoreControllerMockFactory
 }
 
 if (!function_exists('get_instance')) {
-    function get_instance()
+    // Declared by reference, matching real CodeIgniter's `function &get_instance()`,
+    // so library code using the standard `$ci = &get_instance();` idiom (not just
+    // `$ci = get_instance();`) doesn't fatal under PHP 8's "only variables should
+    // be assigned by reference" check when run against this test double.
+    function &get_instance()
     {
-        return $GLOBALS['core_controller_instance'] ?? null;
+        return $GLOBALS['core_controller_instance'];
     }
 }
 

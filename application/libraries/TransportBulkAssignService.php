@@ -2,17 +2,21 @@
 defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
- * Human-readable transport bulk assignment: resolves the Excel/manual
- * columns (Admission No, Route, Vehicle, Stop, Start Date, Transport Fee)
- * to the database ids the existing student_transport_routes table already
- * stores, validates route/vehicle/stop relationships and duplicates, and
- * imports the result inside one transaction.
+ * Transport bulk assignment: resolves the Excel/manual columns (student_id,
+ * Route, Vehicle, Stop, Start Date, Transport Fee - see
+ * TransportBulkExcelColumns for the shared column definition) to the
+ * database ids the existing student_transport_routes table already stores,
+ * validates route/vehicle/stop relationships and duplicates, and imports
+ * the result inside one transaction.
  *
- * This never trusts ids handed back by a client - validateRows()/
- * importRows() always re-derive every id from the human-readable text
- * fields against the current, branch-scoped database state, so a client
+ * student_id (students.id) is the only student identifier this service
+ * ever trusts - first_name/last_name/Class/Section are carried through
+ * rows purely as display labels and are never used to look up or match a
+ * student. Every id is re-derived from the current, branch-scoped database
+ * state rather than trusting anything a client hands back, so a client
  * resubmitting a previous preview response (the stateless confirm step)
- * can't smuggle in a tampered or stale id.
+ * can't smuggle in a tampered or stale id, and a student_id from another
+ * branch's database never resolves.
  *
  * Shared by the Excel path (TransportBulkUpload::validateBulkUpload()/
  * confirmBulkImport()) and the manual-assign path
@@ -88,33 +92,32 @@ class TransportBulkAssignService
      * first step of importRows() (which re-runs this rather than trusting
      * whatever a client sends back).
      *
-     * @param array<int,array<string,mixed>> $rawRows each with admission_no, student_name (optional), route, vehicle, stop, start_date, transport_fee, and an optional row number
+     * @param array<int,array<string,mixed>> $rawRows each with student_id, first_name/last_name/class/section (labels only, optional), route, vehicle, stop, start_date, transport_fee, and an optional row number
      * @return array<int,array<string,mixed>>
      */
     public function validateRows($branchID, array $rawRows): array
     {
         $lookups = $this->preloadLookups($branchID);
 
-        $admissionNos = array();
+        $studentIds = array();
         foreach ($rawRows as $raw) {
-            $admissionNo = trim((string) ($raw['admission_no'] ?? ''));
-            if ($admissionNo !== '') {
-                $admissionNos[] = $admissionNo;
+            $studentIdRaw = trim((string) ($raw['student_id'] ?? ''));
+            if ($studentIdRaw !== '' && is_numeric($studentIdRaw)) {
+                $studentIds[] = (int) $studentIdRaw;
             }
         }
-        $studentMap = $this->studentModel->getStudentsByAdmissionNosForBranch($branchID, array_values(array_unique($admissionNos)));
+        $studentMap = $this->studentModel->getStudentsByIdsForBranch($branchID, array_values(array_unique($studentIds)));
 
-        $studentIds = array_column($studentMap, 'id');
-        $existingAssignments = $this->transportModel->getExistingTransportAssignmentsForStudents($studentIds);
+        $existingAssignments = $this->transportModel->getExistingTransportAssignmentsForStudents(array_keys($studentMap));
 
         $results = array();
-        $seenAdmissionNos = array();
+        $seenStudentIds = array();
         $sequence = 0;
 
         foreach ($rawRows as $raw) {
             $sequence++;
             $rowNumber = isset($raw['row']) && is_numeric($raw['row']) ? (int) $raw['row'] : $sequence;
-            $results[] = $this->resolveRow($raw, $rowNumber, $lookups, $studentMap, $existingAssignments, $seenAdmissionNos);
+            $results[] = $this->resolveRow($raw, $rowNumber, $lookups, $studentMap, $existingAssignments, $seenStudentIds);
         }
 
         return $results;
@@ -308,37 +311,42 @@ class TransportBulkAssignService
     /**
      * @param array<string,mixed> $raw
      * @param array<string,mixed> $lookups
-     * @param array<string,array{id:int,full_name:string}> $studentMap
+     * @param array<int,array{id:int,full_name:string}> $studentMap
      * @param array<int,array<string,mixed>> $existingAssignments
-     * @param string[] $seenAdmissionNos
+     * @param int[] $seenStudentIds
      */
-    private function resolveRow(array $raw, int $rowNumber, array $lookups, array $studentMap, array $existingAssignments, array &$seenAdmissionNos): array
+    private function resolveRow(array $raw, int $rowNumber, array $lookups, array $studentMap, array $existingAssignments, array &$seenStudentIds): array
     {
-        $admissionNo = trim((string) ($raw['admission_no'] ?? ''));
-        $studentNameInput = trim((string) ($raw['student_name'] ?? ''));
+        $studentIdRaw = trim((string) ($raw['student_id'] ?? ''));
+        $firstName = trim((string) ($raw['first_name'] ?? ''));
+        $lastName = trim((string) ($raw['last_name'] ?? ''));
         $routeText = trim((string) ($raw['route'] ?? ''));
         $vehicleText = trim((string) ($raw['vehicle'] ?? ''));
         $stopText = trim((string) ($raw['stop'] ?? ''));
         $startDateRaw = $raw['start_date'] ?? '';
         $feeRaw = $raw['transport_fee'] ?? '';
+        $classLabel = trim((string) ($raw['class'] ?? ''));
+        $sectionLabel = trim((string) ($raw['section'] ?? ''));
 
         $base = array(
             'row' => $rowNumber,
-            'admission_no' => $admissionNo,
-            'student_name' => $studentNameInput,
+            'student_id' => $studentIdRaw,
+            'first_name' => $firstName,
+            'last_name' => $lastName,
             'student_name_system' => null,
             'route' => $routeText,
             'vehicle' => $vehicleText,
             'stop' => $stopText,
             'start_date' => is_scalar($startDateRaw) ? (string) $startDateRaw : '',
             'transport_fee' => null,
+            'class' => $classLabel,
+            'section' => $sectionLabel,
             'resolved' => array('student_id' => null, 'route_id' => null, 'vehicle_id' => null, 'stop_id' => null),
-            'name_mismatch' => false,
             'existing_assignment' => null,
         );
 
         $missing = array();
-        foreach (array('admission_no' => $admissionNo, 'route' => $routeText, 'vehicle' => $vehicleText, 'stop' => $stopText) as $label => $value) {
+        foreach (array('student_id' => $studentIdRaw, 'route' => $routeText, 'vehicle' => $vehicleText, 'stop' => $stopText) as $label => $value) {
             if ($value === '') {
                 $missing[] = $label;
             }
@@ -353,6 +361,12 @@ class TransportBulkAssignService
             return array_merge($base, array('status' => 'Invalid', 'message' => 'Missing required field(s): ' . implode(', ', $missing)));
         }
 
+        if (!is_numeric($studentIdRaw)) {
+            return array_merge($base, array('status' => 'Invalid', 'message' => 'Invalid student_id value.'));
+        }
+        $studentId = (int) $studentIdRaw;
+        $base['student_id'] = $studentId;
+
         $normalizedDate = $this->normalizeDate($startDateRaw);
         if ($normalizedDate === null) {
             return array_merge($base, array('status' => 'Invalid', 'message' => 'Invalid Start Date. Use DD-MM-YYYY.'));
@@ -364,20 +378,20 @@ class TransportBulkAssignService
         }
         $base['transport_fee'] = (float) $feeRaw;
 
-        if (in_array($admissionNo, $seenAdmissionNos, true)) {
-            return array_merge($base, array('status' => 'Invalid', 'message' => 'Duplicate row for this Admission No in the uploaded file.'));
+        if (in_array($studentId, $seenStudentIds, true)) {
+            return array_merge($base, array('status' => 'Invalid', 'message' => 'Duplicate row for this student_id in the uploaded file.'));
         }
-        $seenAdmissionNos[] = $admissionNo;
+        $seenStudentIds[] = $studentId;
 
-        $student = $studentMap[$admissionNo] ?? null;
+        // student_id (students.id) is the only identifier ever used here -
+        // first_name/last_name/Class/Section above are carried through only
+        // for display and are never consulted to find or confirm a student.
+        $student = $studentMap[$studentId] ?? null;
         if ($student === null) {
-            return array_merge($base, array('status' => 'Invalid', 'message' => 'Student not found for Admission No: ' . $admissionNo));
+            return array_merge($base, array('status' => 'Invalid', 'message' => 'Student ID ' . $studentId . ' does not exist.'));
         }
-        $base['resolved']['student_id'] = $student['id'];
+        $base['resolved']['student_id'] = $studentId;
         $base['student_name_system'] = $student['full_name'];
-        if ($studentNameInput !== '' && strcasecmp($studentNameInput, $student['full_name']) !== 0) {
-            $base['name_mismatch'] = true;
-        }
 
         $route = $this->resolveRoute($lookups, $routeText);
         if ($route['error'] !== null) {
@@ -401,7 +415,7 @@ class TransportBulkAssignService
             return array_merge($base, array('status' => 'Invalid', 'message' => 'Vehicle "' . $vehicleText . '" is not assigned to Route "' . $routeText . '".'));
         }
 
-        $existing = $existingAssignments[$student['id']] ?? null;
+        $existing = $existingAssignments[$studentId] ?? null;
         if ($existing !== null) {
             $base['existing_assignment'] = $existing;
             return array_merge($base, array('status' => 'Duplicate', 'message' => 'Student already has a transport assignment.'));
