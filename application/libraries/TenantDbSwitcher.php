@@ -74,4 +74,59 @@ class TenantDbSwitcher
 
         return $this->isValidSchemaName($schemaName) ? $schemaName : null;
     }
+
+    /**
+     * Same master.schools lookup as resolveSchemaName(), scoped by branch id
+     * alone - for contexts (webhooks, gateway return callbacks, the CLI
+     * worker's per-branch jobs, etc.) that only ever have a branch/school id
+     * on hand, no JWT/session to additionally read a trusted fk_admin_id
+     * from. Mirrors what CreatorJwt::resolveSchemaName() and
+     * PaymentWebhook::resolveSchemaName() each already did for a JWT's/
+     * webhook's branchID - kept here as the one reusable place instead of
+     * every caller re-implementing this same query.
+     */
+    public function resolveSchemaNameByBranchId($CI, int $branchId): ?string
+    {
+        $masterDb = $CI->load->database('master', true);
+
+        $row = $masterDb->select('schema_name')
+            ->from('schools')
+            ->where('id', $branchId)
+            ->limit(1)
+            ->get()
+            ->row_array();
+
+        if (!$row || empty($row['schema_name'])) {
+            return null;
+        }
+
+        $schemaName = trim((string) $row['schema_name']);
+
+        return $this->isValidSchemaName($schemaName) ? $schemaName : null;
+    }
+
+    /**
+     * One-call resolve + activate by branch id alone - the reusable entry
+     * point most callers that only have a branch_id (no fk_admin_id) want.
+     * Throws instead of returning null/false so a caller that doesn't need
+     * to distinguish "unresolvable branch" from "DB unreachable" can just
+     * try/catch once; a caller that DOES need that distinction (e.g.
+     * PaymentWebhook::hdfc(), which acks a webhook either way but only
+     * retries on the latter) should call resolveSchemaNameByBranchId() and
+     * activate() separately instead, as it already does.
+     *
+     * @throws RuntimeException if the branch's schema can't be resolved, or
+     *   the tenant database can't be reached/selected.
+     */
+    public function switchByBranchId($CI, int $branchId): string
+    {
+        $schemaName = $this->resolveSchemaNameByBranchId($CI, $branchId);
+        if ($schemaName === null) {
+            throw new RuntimeException(sprintf('Unable to resolve tenant schema for branch %d.', $branchId));
+        }
+
+        $this->activate($CI, $schemaName);
+
+        return $schemaName;
+    }
 }

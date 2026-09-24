@@ -209,7 +209,7 @@ class FessStatement extends MY_Controller
                 $latedata = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $fee_receipt_setting = $this->FeesCollectionModel->receipt_settings($branchID);
                 $previois_fees = $fee_receipt_setting[0]['previois_fees'];
-                $groupByMonth = $fee_receipt_setting[0]['monthly_sort'];
+                $groupByMonth = $fee_receipt_setting[0]['monthly_sort'] ?? 1;
                 $student_id = $params['student_id'];
                 $searchDate = $params['search_date'];
                 $class = $params['class_id'];
@@ -259,7 +259,7 @@ class FessStatement extends MY_Controller
 
                     $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                     $getPaidRecipt = $this->getPaidReceiptWithChildren($branchID, $class, $student_id, $academy_session_id);
-                   $getPaidRecipt = array_merge($getPaidRecipt, $getpreviousPaidRecipt);
+                    $getPaidRecipt = array_merge($getPaidRecipt, $getpreviousPaidRecipt);
                     usort($upcoming_fees, function ($a, $b) {
                         return new DateTime($a['next_due_date']) <=> new DateTime($b['next_due_date']);
                     });
@@ -583,9 +583,14 @@ class FessStatement extends MY_Controller
                     if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetails($admission_id, $active_session)) {
                         $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                         $paymentHistory = $this->FeesCollectionModel->paymentHistory($admission_id, $branchID);
+                        $total_receipt_amount = 0;
+                        foreach ($paymentHistory as $item) {
+                            $total_receipt_amount += $item['receipt_amount'];
+                        }
+                        
                         $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);
                         http_response_code('200');
-                        $arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'paymentHistory' => $paymentHistory, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+                        $arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'paymentHistory' => $paymentHistory, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount);
                     } else {
                         http_response_code('500');
                         $arr = array('Status' => "failed", "data" => []);
@@ -622,20 +627,29 @@ class FessStatement extends MY_Controller
                 if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsFeesMaster($receipt_id, $branchID, $active_session)) {
                     $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                     $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
+                     $total_receipt_amount = 0;
+                        foreach ($paymentHistory as $item) {
+                            $total_receipt_amount += $item['receipt_amount'];
+                        }
+                   
                     if (count($getFeesTrasportPaid) > 0) {
                         foreach ($getFeesTrasportPaid as $transportfess) {
                             array_push($payment_recipt_data, $transportfess);
                         }
                     }
                     http_response_code('200');
-                    $arr = array('Status' => "Success", "trsportFees" => $trsportFees,  'paymentHistory' => $paymentHistory,  "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+                    $arr = array('Status' => "Success", "trsportFees" => $trsportFees,  'paymentHistory' => $paymentHistory,  "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount);
                     echo json_encode($arr);
                     return;
                 } else {
                     $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                     $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
+                    $total_receipt_amount = 0;
+                    foreach ($paymentHistory as $item) {
+                        $total_receipt_amount += $item['receipt_amount'];
+                    }
                     if (count($getFeesTrasportPaid) > 0) {
-                        $arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory' => $paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+                        $arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory' => $paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount);
                     } else {
                         $arr = array('Status' => "failed", "data" => []);
                     }
@@ -694,10 +708,15 @@ class FessStatement extends MY_Controller
                 );
             } else {
                 if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsStore($receipt_id, $branchID)) {
+                     $total_receipt_amount = 0;
+                    foreach ($payment_recipt_data as $item) {
+                        $total_receipt_amount += $item['emi_amount'];
+                    }
+                    
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                     $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);
                     http_response_code('200');
-                    $arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings);
+                    $arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount);
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "failed", "data" => []);

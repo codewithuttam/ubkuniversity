@@ -5,6 +5,7 @@ require_once APPPATH . 'services/PaymentGatewayConfigService.php';
 require_once APPPATH . 'libraries/payment/PaymentGateway.php';
 require_once APPPATH . 'libraries/payment/PaymentGatewayException.php';
 require_once APPPATH . 'libraries/payment/HdfcSmartGateway.php';
+require_once APPPATH . 'libraries/payment/SabPaisaGateway.php';
 
 /**
  * Resolves a gateway key ('hdfc_smartgateway' today) to a configured
@@ -29,11 +30,12 @@ class PaymentService
     /** @var array<string,class-string<PaymentGatewayInterface>> */
     private array $gateways = [
         'hdfc_smartgateway' => HdfcSmartGateway::class,
+        // SabPaisaGateway only supports the processWebhook() path (see its
+        // class docblock) - order creation for SabPaisa still lives in
+        // api/payment_gateway/PaymentProcess.php's separate flow.
+        'sabpaisa' => SabPaisaGateway::class,
         // Future gateways register here only - e.g.
-        // 'juspay' => JuspayGateway::class, 'paytm' => PaytmGateway::class,
-        // 'sabpaisa' => SabPaisaGateway::class. Not implemented yet: SabPaisa
-        // already has a separate, working implementation in
-        // api/payment_gateway/PaymentProcess.php.
+        // 'juspay' => JuspayGateway::class, 'paytm' => PaytmGateway::class.
     ];
 
     public function __construct()
@@ -43,6 +45,7 @@ class PaymentService
         $this->ci->load->model('FeesCollectionModel');
         $this->ci->load->library('FeesAccountingService');
         $this->ci->load->helper('main_helper');
+        $this->ci->load->helper('logs_helper');
     }
 
     public function getGateway(int $branchID, string $gatewayKey): PaymentGatewayInterface
@@ -128,6 +131,7 @@ class PaymentService
      */
     private function finalize(int $branchID, int $staffID, string $roleType, string $orderId, array $verified): array
     {
+    
         if ($orderId === '') {
             throw new PaymentGatewayException('Missing order_id for payment finalization.', 'MISSING_ORDER_ID');
         }
@@ -140,6 +144,7 @@ class PaymentService
             ];
         }
 
+        
         $before = $this->ci->db->select('*')
             ->from('before_paymentgateway')
             ->where('order_id', $orderId)

@@ -8,6 +8,7 @@ if (!defined('BASEPATH')) {
     ® ALL RIGHT RESERVED
 */
 require_once APPPATH . 'services/PaymentService.php';
+require_once APPPATH . 'services/PaymentGatewayConfigService.php';
 
 /**
  * Server-to-server webhook receiver - intentionally NOT JWT-authenticated
@@ -52,14 +53,14 @@ class PaymentWebhook extends My_Controller
         }
 
         try {
-            $schemaName = $this->resolveSchemaName($branchID);
+            $this->load->library('TenantDbSwitcher');
+            $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
             if ($schemaName === null) {
                 error_log(sprintf('[PaymentWebhook::hdfc] Unable to resolve tenant schema for branch %d.', $branchID));
                 $this->ackWebhook();
                 return;
             }
 
-            $this->load->library('TenantDbSwitcher');
             $this->tenantdbswitcher->activate($this, $schemaName);
 
             $paymentService = new PaymentService();
@@ -125,11 +126,11 @@ class PaymentWebhook extends My_Controller
         $status = 'FAILED';
 
         try {
-            $schemaName = $this->resolveSchemaName($branchID);
+            $this->load->library('TenantDbSwitcher');
+            $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
             if ($schemaName === null) {
                 error_log(sprintf('[PaymentWebhook::hdfcReturn] Unable to resolve tenant schema for branch %d.', $branchID));
             } else {
-                $this->load->library('TenantDbSwitcher');
                 $this->tenantdbswitcher->activate($this, $schemaName);
 
                 $paymentService = new PaymentService();
@@ -187,44 +188,46 @@ class PaymentWebhook extends My_Controller
         return isset($parts['host']) && strcasecmp($parts['host'], (string) $allowedHost) === 0;
     }
 
-    /**
-     * Same master.schools lookup CreatorJwt::resolveSchemaName() uses for a
-     * JWT's branchID - there's no fk_admin_id available from a webhook
-     * payload to additionally scope it by (unlike
-     * TenantDbSwitcher::resolveSchemaName(), which the CLI worker uses and
-     * which requires one), so the same trust boundary CreatorJwt already
-     * relies on for token issuance is reused here.
-     */
-    private function resolveSchemaName(int $branchID): ?string
-    {
-        $masterDb = $this->load->database('master', true);
-
-        $row = $masterDb->select('schema_name')
-            ->from('schools')
-            ->where('id', $branchID)
-            ->limit(1)
-            ->get()
-            ->row_array();
-
-        if (!$row || empty($row['schema_name'])) {
-            return null;
-        }
-
-        $schemaName = trim((string) $row['schema_name']);
-
-        return preg_match('/^[a-zA-Z0-9_\-]+$/', $schemaName) === 1 ? $schemaName : null;
-    }
-
     private function ackWebhook(): void
     {
         http_response_code(200);
         echo json_encode(['status' => 'ok']);
     }
+    /**
+     * Browser-return landing target for SabPaisa, mirroring hdfcReturn()'s
+     * "no JWT here, resolve the tenant from the branch id in the URL" shape.
+     * SabPaisa's secretKey lives per-tenant in the (just-activated) tenant
+     * database's own payment_gateway table, not in master - so the tenant
+     * DB has to be switched to *before* it can be fetched, same as every
+     * other tenant-scoped query in this class.
+     */
     public function sabReturn(int $branchID)
     {
         $params =  $this->validateRequest('GET');
         try {
             writeLogFile('sabReturn', $params, 'INFO=>' . $branchID);
+            /*
+           Reusable branch_id -> schema_name -> active connection switch
+            (TenantDbSwitcher::switchByBranchId()) - looks up
+            ubk_admin_db.schools.schema_name for this branch id and USEs
+            it on $this->db, the same helper any other branch_id-only
+            context in the project can reuse.
+            */
+            $this->load->library('TenantDbSwitcher');
+            $this->tenantdbswitcher->switchByBranchId($this, $branchID);
+            /*
+            Now on the tenant DB - payment_gateway.data (gateway =
+            'SabPaisa') holds secretKey, decrypted the same way every
+            other gateway's config is (PaymentGatewayConfigService, used
+            by PaymentService::getGateway() for HDFC).
+            */
+            $gatewayConfigService = new PaymentGatewayConfigService();
+            $gatewayConfig = $gatewayConfigService->getConfig($branchID, 'sabpaisa');
+
+            $secretKey = (string) ($gatewayConfig['secretKey'] ?? '');
+            if ($secretKey === '') {
+                throw new RuntimeException('SabPaisa secretKey is not configured for this branch.');
+            }
 
             $receivedSignature = $params['signature'];
             unset($params['signature']);
@@ -244,14 +247,45 @@ class PaymentWebhook extends My_Controller
 
             if ($expectedSignature !== $receivedSignature) {
                 http_response_code(400);
+                writeLogFile('sabReturn', array('status' => 'Invalid signature'), 'INFO=>' . $branchID);
                 die('Invalid signature');
             }
 
-            // Signature valid — verify status via API and show result
-            echo "Payment " . strtolower($params['status']);
+            // Signature valid - finalize the payment. merchant_txn_id is the
+            // same order_id staged in before_paymentgateway at order-creation
+            // time (see storebeforepaymentGateway()), so it's what
+            // PaymentService::finalize() looks the staged row up by.
+            writeLogFile('sabReturn', array('status' => strtolower($params['status'])), 'INFO=>' . $branchID);
+            if (strtolower($params['status']) === 'success') {
+                $paymentService = new PaymentService();
+                // No staff/role on an anonymous browser return - same
+                // "System" attribution hdfcReturn()/the HDFC webhook use.
+                // handleWebhook() is used (not verifyAndFinalize()) because
+                // $params is already a signature-verified result payload,
+                // not just an order_id to re-query the gateway with - see
+                // SabPaisaGateway::processWebhook().
+                $result = $paymentService->handleWebhook($branchID, 'sabpaisa', $params);
+                writeLogFile('sabReturn', $result, 'RESULT=>' . $branchID);
+
+                if (($result['status'] ?? null) === 'SUCCESS') {
+                    echo json_encode(array(
+                        'status' => true,
+                        'message' => 'Payment verified successfully.',
+                        'fees_recipt_id' => $result['fees_recipt_id'] ?? null,
+                    ));
+                } else {
+                    http_response_code(400);
+                    echo json_encode(array('status' => false, 'message' => 'Payment could not be verified.'));
+                }
+            }
+        } catch (PaymentGatewayException $e) {
+            writeLogFile('sabReturn', array('error' => $e->getMessage(), 'code' => $e->getErrorCode()), 'ERROR=>' . $branchID);
+            http_response_code(400);
+            echo json_encode(array('status' => false, 'message' => $e->getMessage()));
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
+
 }
