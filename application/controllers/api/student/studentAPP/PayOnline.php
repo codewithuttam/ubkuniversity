@@ -124,7 +124,7 @@ class PayOnline extends MY_Controller
                 $searchDate = date('Y-m-d');
                 $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                 $class = $getStudentinformation[0]['class_id'];
-                $academy_session_id = $params['session_id'];
+                $academy_session_id = $jwtData['active_session'];
                 if (empty($academy_session_id) || empty($student_id) || empty($searchDate) || empty($class) || $class == 0) {
                     $arr = array('Status' => "Success", "msg" => REQUIRED_FIELD);
                 } else {
@@ -167,6 +167,7 @@ class PayOnline extends MY_Controller
                     }
                     $getStudentinformation = $this->FeesCollectionModel->getStudentinformation($branchID, $student_id);
                     $getPaidRecipt = $this->FeesCollectionModel->getFeesMasterPaidGroup($branchID, $student_id, $academy_session_id);
+
                     foreach ($getPaidRecipt as $key => $receipt) {
                         $get_paid = $this->FeesCollectionModel->getFeesMasterPaid($branchID, $class, $student_id, $academy_session_id, $receipt['fees_receipt_id']);
                         $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaid($branchID, $student_id, $academy_session_id, $receipt['fees_receipt_id']);

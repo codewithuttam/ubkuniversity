@@ -11,7 +11,6 @@ class BranchAuthService
         $this->ci =& get_instance();
         require_once APPPATH . '/libraries/CreatorJwt.php';
         $this->jwt = new CreatorJwt();
-
         $this->ci->load->model('BranchModel');
         $this->ci->load->model('CommonModel');
         $this->ci->load->model('MenuModel');

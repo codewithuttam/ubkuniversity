@@ -21,13 +21,13 @@ class TransportDetails extends MY_Controller
                 $student_id = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
 
-                $academy_session_id = $this->input->get("session_id");
+                $academy_session_id = $jwtData['active_session'];
                 $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                 $session_end = $session_details[0]['end_date'];
                 $session_start = $session_details[0]['start_date'];
 
                 $student_data = $this->TransportModel->studentDetailsByClassSection($class = '', $section = '', $student_id, $branchID, $academy_session_id);
-
+                
                 foreach ($student_data as &$student) {
                     $total_transportfees_due = 0;
                     $total_paid_amount = 0;
@@ -79,7 +79,6 @@ class TransportDetails extends MY_Controller
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             return;
         }
-        return;
     }
 
     public function studentRoutedetails()

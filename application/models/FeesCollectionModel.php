@@ -453,7 +453,7 @@ class FeesCollectionModel extends CI_Model
                               'academy_session_id ' => $fees_masterData['session_id'],
                               'fee_collect_for ' => $fees_masterData['next_due_date'],
                               'amount ' => $fees_masterData['due_amount'],
-                              'late_fine' => $fees_masterData['late_fine'],
+                              'late_fine' => ($fees_masterData['late_fine'] ?? 0),
                               'fess_collect_date' => date('Y-m-d'),
                               'fk_receipt_id' => $fees_recipt_id,
                               'payment_status' => 'Paid',

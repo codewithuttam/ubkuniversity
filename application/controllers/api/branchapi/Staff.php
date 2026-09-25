@@ -28,11 +28,11 @@ class Staff extends MY_Controller
             $branchID = $jwtData['branchID'];
             $email = isset($params["email"]) ? $params["email"] : '';
             if (empty($params["emp_number"]) || empty($params["role"]) || empty($params["f_name"]) || empty($params["gender"]) || empty($params["dob"]) || empty($email)) {
-                $this->response(400, REQUIRED_FIELD);
+                 $arr = array('Status' => "Failed",  "msg" =>"Please Enter all required fields.");
             }
             $check_uniqueEmp = array('employee_id' => $params['emp_number'], 'fk_branchID' => $branchID);
             if ($this->CommonModel->checkIsExist('staff', $check_uniqueEmp)) {
-                $this->response(400, EMPLOYEE_NUMBER_ALREADY_EXIST);
+                $arr = array('Status' => "Failed",  "msg" => "Employee Number Already Exist");
             }
 
             $user_password = getRandomPassword(10, 10, true);
@@ -386,7 +386,7 @@ class Staff extends MY_Controller
                         'gender'                 => $params["gender"],
                         'image'                 => $params["file"],
                         'blood_group'            => $params["bloodGroup"],
-                        'signature' => $params["signature"],
+                        'signature' => $params["signature"]??null,
                     );
 
                     if ($image = $this->CommonModel->getimagebyID('image', 'staff', array('id' => $id))) {

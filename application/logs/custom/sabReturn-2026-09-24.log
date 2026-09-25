@@ -1,0 +1,395 @@
+----------------------------------------
+[2026-09-24 17:52:10] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902525391244882
+    [merchant_txn_id] => FEE1811790252440931OL1UR9
+    [status] => SUCCESS
+    [amount] => 900.00
+    [paid_amount] => 900.00
+    [payment_mode] => UPI
+    [timestamp] => 1790252542189
+    [signature] => 6292baf9e7980a638762ac1a5cf93e0a5f4a79d9d9424c49859fe1700ee32bff
+)
+
+----------------------------------------
+[2026-09-24 17:52:10] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 17:52:10] [ERROR=>82]
+Array
+(
+    [error] => Unable to finalize payment receipt.
+    [code] => RECEIPT_FINALIZE_FAILED
+)
+
+----------------------------------------
+[2026-09-24 17:52:47] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902525785682329
+    [merchant_txn_id] => FEE181179025257050804NJNX
+    [status] => SUCCESS
+    [amount] => 900.00
+    [paid_amount] => 900.00
+    [payment_mode] => UPI
+    [timestamp] => 1790252581621
+    [signature] => 895dc4181c41221155805a8da8928ac091fb31bf83d1485d62b3c065329d7a03
+)
+
+----------------------------------------
+[2026-09-24 17:52:47] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 17:52:47] [ERROR=>82]
+Array
+(
+    [error] => Unable to finalize payment receipt.
+    [code] => RECEIPT_FINALIZE_FAILED
+)
+
+----------------------------------------
+[2026-09-24 17:54:30] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902526776378739
+    [merchant_txn_id] => FEE1811790252641808M8HTFU
+    [status] => SUCCESS
+    [amount] => 2600.00
+    [paid_amount] => 2600.00
+    [payment_mode] => UPI
+    [timestamp] => 1790252680691
+    [signature] => 5758234dbb196701347b15bc786c7d4b8826cfe6fdc0f03fb469cd751476992d
+)
+
+----------------------------------------
+[2026-09-24 17:54:30] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 17:54:30] [ERROR=>82]
+Array
+(
+    [error] => Unable to finalize payment receipt.
+    [code] => RECEIPT_FINALIZE_FAILED
+)
+
+----------------------------------------
+[2026-09-24 17:55:08] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902527178333230
+    [merchant_txn_id] => FEE18117902527088656YULI2
+    [status] => SUCCESS
+    [amount] => 900.00
+    [paid_amount] => 900.00
+    [payment_mode] => UPI
+    [timestamp] => 1790252720885
+    [signature] => 8b6b0525fbce956a31228549d9c7722959080c0857661342236810bd67acfa8c
+)
+
+----------------------------------------
+[2026-09-24 17:55:08] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 17:55:09] [ERROR=>82]
+Array
+(
+    [error] => Unable to finalize payment receipt.
+    [code] => RECEIPT_FINALIZE_FAILED
+)
+
+----------------------------------------
+[2026-09-24 17:56:50] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902528191305092
+    [merchant_txn_id] => FEE1811790252806499H5DIN6
+    [status] => SUCCESS
+    [amount] => 900.00
+    [paid_amount] => 900.00
+    [payment_mode] => UPI
+    [timestamp] => 1790252822185
+    [signature] => 575e5b5d1e5983e53774104924f11a66b307afe1da8c47b8fdd04edcdac45d4c
+)
+
+----------------------------------------
+[2026-09-24 17:56:50] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 17:56:50] [ERROR=>82]
+Array
+(
+    [error] => Unable to finalize payment receipt.
+    [code] => RECEIPT_FINALIZE_FAILED
+)
+
+----------------------------------------
+[2026-09-24 17:57:26] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902528579679618
+    [merchant_txn_id] => FEE18117902528488534H0P1A
+    [status] => SUCCESS
+    [amount] => 900.00
+    [paid_amount] => 900.00
+    [payment_mode] => UPI
+    [timestamp] => 1790252861017
+    [signature] => 1635b0a8e5634fc70e2e745b4384c6ed6cfed30f62b544a2dac1053aa78f44ed
+)
+
+----------------------------------------
+[2026-09-24 17:57:26] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 17:57:26] [ERROR=>82]
+Array
+(
+    [error] => Unable to finalize payment receipt.
+    [code] => RECEIPT_FINALIZE_FAILED
+)
+
+----------------------------------------
+[2026-09-24 17:57:58] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902528907086655
+    [merchant_txn_id] => FEE1811790252881427HP45EW
+    [status] => SUCCESS
+    [amount] => 900.00
+    [paid_amount] => 900.00
+    [payment_mode] => UPI
+    [timestamp] => 1790252893758
+    [signature] => 9690e4214f3d65bb92f0ba58e7aa25ec19273460e02b7e20f465a8828a52e79f
+)
+
+----------------------------------------
+[2026-09-24 17:57:58] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 17:57:58] [ERROR=>82]
+Array
+(
+    [error] => Unable to finalize payment receipt.
+    [code] => RECEIPT_FINALIZE_FAILED
+)
+
+----------------------------------------
+[2026-09-24 18:02:17] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902531411060154
+    [merchant_txn_id] => FEE1811790253129440LLSERD
+    [status] => SUCCESS
+    [amount] => 900.00
+    [paid_amount] => 900.00
+    [payment_mode] => UPI
+    [timestamp] => 1790253144154
+    [signature] => d996571aad5e96d8c62d02767d9b2e6eb52034f3c53568a162827d32837bd944
+)
+
+----------------------------------------
+[2026-09-24 18:02:17] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 18:02:17] [RESULT=>82]
+Array
+(
+    [finalized] => 1
+    [status] => SUCCESS
+    [already_processed] => 
+    [order_id] => FEE1811790253129440LLSERD
+    [fees_recipt_id] => 387
+)
+
+----------------------------------------
+[2026-09-24 18:02:49] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902531785271860
+    [merchant_txn_id] => FEE1811790253169646Z75YIW
+    [status] => SUCCESS
+    [amount] => 1700.00
+    [paid_amount] => 1700.00
+    [payment_mode] => UPI
+    [timestamp] => 1790253181580
+    [signature] => 4f33266507b04e87277fab66e3b117bb8fd11a6b6e519b8e3bcff5e92e48406d
+)
+
+----------------------------------------
+[2026-09-24 18:02:49] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 18:02:49] [RESULT=>82]
+Array
+(
+    [finalized] => 1
+    [status] => SUCCESS
+    [already_processed] => 
+    [order_id] => FEE1811790253169646Z75YIW
+    [fees_recipt_id] => 388
+)
+
+----------------------------------------
+[2026-09-24 18:03:22] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902532146274995
+    [merchant_txn_id] => FEE18117902532064590T3ZKZ
+    [status] => SUCCESS
+    [amount] => 1700.00
+    [paid_amount] => 1700.00
+    [payment_mode] => UPI
+    [timestamp] => 1790253217674
+    [signature] => 830da57962cf61685fb52b1617e6e76a93a3027f205cedc1c5cc57d12cebaf84
+)
+
+----------------------------------------
+[2026-09-24 18:03:22] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 18:03:22] [RESULT=>82]
+Array
+(
+    [finalized] => 1
+    [status] => SUCCESS
+    [already_processed] => 
+    [order_id] => FEE18117902532064590T3ZKZ
+    [fees_recipt_id] => 389
+)
+
+----------------------------------------
+[2026-09-24 18:10:26] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902536382767255
+    [merchant_txn_id] => FEE1811790253625996KQI9HP
+    [status] => SUCCESS
+    [amount] => 1700.00
+    [paid_amount] => 1700.00
+    [payment_mode] => UPI
+    [timestamp] => 1790253641336
+    [signature] => ac77fdd2e201e05faa3cfdb6cac14222ece1ddbd2fe2e3e067b5a2ea24790780
+)
+
+----------------------------------------
+[2026-09-24 18:10:26] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 18:10:27] [RESULT=>82]
+Array
+(
+    [finalized] => 1
+    [status] => SUCCESS
+    [already_processed] => 
+    [order_id] => FEE1811790253625996KQI9HP
+    [fees_recipt_id] => 390
+)
+
+----------------------------------------
+[2026-09-24 18:34:46] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902550934470884
+    [merchant_txn_id] => FEE1811790255078058ZWW3KE
+    [status] => SUCCESS
+    [amount] => 1700.00
+    [paid_amount] => 1700.00
+    [payment_mode] => UPI
+    [timestamp] => 1790255096497
+    [signature] => ac61c6d2a1b5989ba0aefd7473007acc9592365ea60514e313a96d5e9f30ec16
+)
+
+----------------------------------------
+[2026-09-24 18:34:46] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 18:34:46] [RESULT=>82]
+Array
+(
+    [finalized] => 1
+    [status] => SUCCESS
+    [already_processed] => 
+    [order_id] => FEE1811790255078058ZWW3KE
+    [fees_recipt_id] => 391
+)
+
+----------------------------------------
+[2026-09-24 18:44:08] [INFO=>82]
+Array
+(
+    [transaction_id] => SP_17902556566943970
+    [merchant_txn_id] => FEE641790255639363ALB5DJ
+    [status] => SUCCESS
+    [amount] => 1.00
+    [paid_amount] => 1.00
+    [payment_mode] => UPI
+    [timestamp] => 1790255659754
+    [signature] => a4f348e02b87168a96b451b280ad20b7497383cd54131d124efac3cd30e0824b
+)
+
+----------------------------------------
+[2026-09-24 18:44:08] [INFO=>82]
+Array
+(
+    [status] => success
+)
+
+----------------------------------------
+[2026-09-24 18:44:08] [RESULT=>82]
+Array
+(
+    [finalized] => 1
+    [status] => SUCCESS
+    [already_processed] => 
+    [order_id] => FEE641790255639363ALB5DJ
+    [fees_recipt_id] => 392
+)
+
