@@ -45,7 +45,7 @@ class FessStatement extends MY_Controller
             $section_id = $this->input->get('section_id');
             $batch_id = '';
             $date = $year . '-' . $month . '-01';
-            $academy_session_id = $this->input->get('session_id');
+            $academy_session_id = $jwtData['active_session'];      
             $totalRowsData = $this->FeesCollectionModel->get_courceFeesDue_months_rows($branchID, $years_months, $class);
             $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
             $session_end = $session_details[0]['end_date'];
@@ -85,7 +85,7 @@ class FessStatement extends MY_Controller
             $date = $this->input->get('date');
             $class = $this->input->get('class_id');
             $section_id = $this->input->get('section_id');
-            $academy_session_id = $this->input->get('session_id');
+            $academy_session_id = $jwtData['active_session'];      
             $search_keywords = $this->input->get('keywords');
             $branchID = $jwtData['branchID'];
 
@@ -736,8 +736,7 @@ class FessStatement extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            $active_session = $this->input->get('session_id');
-
+            $active_session = $jwtData['active_session'];
             $class_id = $this->input->get('class_id');
             $student_cat_id = $this->input->get('student_cat_id');
             if (empty($class_id) || empty($branchID) || empty($student_cat_id)) {

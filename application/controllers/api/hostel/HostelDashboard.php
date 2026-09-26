@@ -19,7 +19,7 @@ class HostelDashboard extends MY_Controller
         try {
             $jwtData = $this->requireJwtData();
             $branchID = resolveHostelBranchID($jwtData);
-            $sessionID = (int) $this->input->get('session_id');
+            $sessionID = (int) $jwtData['active_session'];
 
             $beds = $this->HostelDashboardModel->bedStatusBreakdown($branchID);
             $totalBeds = array_sum($beds);

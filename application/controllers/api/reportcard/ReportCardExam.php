@@ -59,7 +59,7 @@ class ReportCardExam extends MY_Controller
         $page = max(1, (int) $this->input->get('page'));
         $limit = max(1, (int) ($this->input->get('per_page') ?: 20));
         $filters = [
-            'session_id' => $this->input->get('session_id'),
+            'session_id' => $jwtData['active_session'],
             'status' => $this->input->get('status')
         ];
 

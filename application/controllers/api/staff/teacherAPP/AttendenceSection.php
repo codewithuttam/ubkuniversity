@@ -110,7 +110,7 @@ class AttendenceSection extends MY_Controller
             $branchID = $jwtData['branchID'];
             $month = $this->input->get('month');
             $year = $this->input->get('year');
-            $sessionID = $this->input->get('session_id');
+            $sessionID = $jwtData['active_session'];
             if (empty($year) || empty($month) || empty($staffID) || empty($sessionID)) {
                 $arr = array('Status' => "Failed", "msg" => "Please enter all required field");
                 echo json_encode($arr);
@@ -142,7 +142,7 @@ class AttendenceSection extends MY_Controller
             if ($date == null && $date == "") {
                 $date = date('Y-m-d');
             }
-            $session = $this->input->get('session_id');
+            $session = $jwtData['active_session'];
             $data = array();
             if ($data['student'] = $this->AttendaceModel->searchAttendenceClassSection($branchID, $date, $section_id, $class_id, $active_session)) {
                 $data['sunday'] = $this->AttendaceModel->sunday($date);

@@ -60,7 +60,7 @@ class StudentAttendace extends MY_Controller
             $section_id = $this->input->get('sID');
             $class_id = $this->input->get('cID');
             $date = $this->input->get('date');
-            $session = $this->input->get('session_id');
+            $session = $jwtData['active_session'];
             if (empty($section_id) || empty($class_id) || empty($date) || empty($session)) {
                 echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
                 die;

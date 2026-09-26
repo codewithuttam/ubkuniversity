@@ -38,7 +38,7 @@ class Mark extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $session_id = $this->input->get('session_id');
+                $session_id = $jwtData['active_session'];      
                 $totalRows = $this->AttendaceModel->getTotalRowsofstudent($branchID, $section_id, $class_id, $session_id);
                 if ($id = $this->ExamModel->getstudent($section_id, $class_id, $branchID, $session_id)) {
                     $studentID = array();
@@ -113,7 +113,7 @@ class Mark extends MY_Controller
             $perPage = $this->input->get('per_page');
             $class_id = $this->input->get('class_id');
             $section_id = $this->input->get('section_id');
-            $session_id = $this->input->get('session_id');
+           
             $exam = $this->input->get('exam_id');
             $header = $this->input->request_headers();
             try {
@@ -124,6 +124,7 @@ class Mark extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                 $session_id = $jwtData['active_session'];      
                 $totalRows = $this->AttendaceModel->getTotalRowsofstudent($branchID, $section_id, $class_id, $session_id);
                 if ($studentID = $this->ExamModel->getstudent($section_id, $class_id, $branchID, $session_id)) {
 
@@ -203,7 +204,7 @@ class Mark extends MY_Controller
 
             $class_id = $this->input->get('class_id');
             $section_id = $this->input->get('section_id');
-            $session_id = $this->input->get('session_id');
+          
             $exam = $this->input->get('exam_id');
             $header = $this->input->request_headers();
             try {
@@ -214,6 +215,7 @@ class Mark extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                  $session_id = $jwtData['active_session'];      
                 if ($studentID = $this->ExamModel->getstudent($section_id, $class_id, $branchID, $session_id)) {
 
                     $totalmarks = $this->ExamModel->gettotalmarkFinal($exam, $section_id, $branchID);
@@ -393,7 +395,7 @@ class Mark extends MY_Controller
             $branchID = $jwtData['branchID'];
             $studentID = $this->input->get('student_id');
             $exam = $this->input->get('exam_id');
-            $session_id = $this->input->get('session_id');
+            $session_id = $jwtData['active_session'];      
             $overall_grade = [];
             $total_marks = 0;
             $out_of = 0;
@@ -558,7 +560,7 @@ class Mark extends MY_Controller
         } else {
             $studentID = $this->input->get('student_id');
             $exam_id = $this->input->get('exam_id');
-            $session_id = $this->input->get('session_id');
+           
             $header = $this->input->request_headers();
             try {
                 $data = array();
@@ -569,7 +571,8 @@ class Mark extends MY_Controller
                 } else {
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                }
+                } 
+                $session_id = $jwtData['active_session'];      
                 // echo $exam_id; exit;
 
 

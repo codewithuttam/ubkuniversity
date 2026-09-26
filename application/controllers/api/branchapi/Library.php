@@ -413,7 +413,7 @@ class Library extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            $academy_session_id = $params['session_id'] ?? $this->input->get('session_id');
+            $academy_session_id = $jwtData['active_session'];      
             $totalRows = $this->StudentModel->getstudentTotalRows($branchID, $classID, $sectionID, $academy_session_id);
             if ($totalRows > $perPage) {
                 $totalPages = ceil($totalRows / $perPage);

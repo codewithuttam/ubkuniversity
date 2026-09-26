@@ -241,8 +241,8 @@ class FessReports extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = ($jwtData['role'] == 'school') ? $jwtData['ID'] : $jwtData['branchID'];
             $student_id = $this->input->get('student_id');
-            $academy_session_id = $this->input->get('session_id');
-
+            $academy_session_id = $jwtData['active_session'];
+            
             if (empty($academy_session_id) || empty($student_id)) {
                 echo json_encode(array('Status' => "Success", "msg" => REQUIRED_FIELD));
                 return;

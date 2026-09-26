@@ -1140,11 +1140,11 @@ class Student extends MY_Controller
             $perPage = $this->input->get('per_page');
             $section_id = $this->input->get('section_id');
             $class_id = $this->input->get('class_id');
-            $session = $this->input->get('session_id');
+            
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-
+                $session = $jwtData['active_session'];      
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {
@@ -1476,9 +1476,10 @@ class Student extends MY_Controller
             $perPage = $this->input->get('per_page');
             $section_id = $this->input->get('section_id');
             $class_id = $this->input->get('class_id');
-            $session = $this->input->get('session_id');
+            
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
+            $session = $jwtData['active_session'];      
             $totalRows = $this->StudentModel->getstudentLeavelist($branchID, $class_id, $session, $section_id);
             if ($totalRows > $perPage) {
                 $totalPages = ceil($totalRows / $perPage);

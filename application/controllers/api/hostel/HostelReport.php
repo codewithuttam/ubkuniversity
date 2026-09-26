@@ -52,7 +52,7 @@ class HostelReport extends MY_Controller
             $jwtData = $this->requireJwtData();
             $branchID = resolveHostelBranchID($jwtData);
             $filters = [
-                'session_id' => $this->input->get('session_id'),
+                'session_id' => $jwtData['active_session'],
                 'hostel_id' => $this->input->get('hostel_id'),
                 'status' => $this->input->get('status'),
             ];
@@ -71,7 +71,7 @@ class HostelReport extends MY_Controller
         try {
             $jwtData = $this->requireJwtData();
             $branchID = resolveHostelBranchID($jwtData);
-            $filters = ['session_id' => $this->input->get('session_id'), 'status' => $this->input->get('status')];
+            $filters = ['session_id' => $jwtData['active_session'], 'status' => $this->input->get('status')];
 
             $data = $this->HostelReportModel->feeReport($branchID, 'admission', $filters);
             $this->response(200, 'Hostel admission fee report', $data ?: []);
@@ -87,8 +87,8 @@ class HostelReport extends MY_Controller
         try {
             $jwtData = $this->requireJwtData();
             $branchID = resolveHostelBranchID($jwtData);
-            $filters = ['session_id' => $this->input->get('session_id'), 'status' => $this->input->get('status')];
-
+            $filters = ['session_id' => $jwtData['active_session'], 'status' => $this->input->get('status')];
+            
             $data = $this->HostelReportModel->feeReport($branchID, 'recurring', $filters);
             $this->response(200, 'Hostel fee report', $data ?: []);
         } catch (Exception $e) {
@@ -103,7 +103,7 @@ class HostelReport extends MY_Controller
         try {
             $jwtData = $this->requireJwtData();
             $branchID = resolveHostelBranchID($jwtData);
-            $filters = ['session_id' => $this->input->get('session_id'), 'status' => $this->input->get('status')];
+            $filters = ['session_id' => $jwtData['active_session'], 'status' => $this->input->get('status')];
 
             $data = $this->HostelReportModel->feeReport($branchID, 'mess', $filters);
             $this->response(200, 'Mess fee report', $data ?: []);

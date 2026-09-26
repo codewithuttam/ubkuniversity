@@ -111,7 +111,7 @@ class HostelApplication extends MY_Controller
             $perPage = (int) ($this->input->get('per_page') ?: 10);
             $filters = [
                 'student_id' => $this->input->get('student_id'),
-                'session_id' => $this->input->get('session_id'),
+                'session_id' => $jwtData['active_session'],
                 'status' => $this->input->get('status'),
             ];
 

@@ -204,7 +204,7 @@ class StudentBasicDetails extends MY_Controller
             if ($jwtData['role'] == 'student') {
                 $student_id = $jwtData['ID'];
                 $branchID = $jwtData['branchID'];
-                $sessionID = $this->input->get('session_id');
+                $sessionID = $jwtData['active_session'];
                 if ($data = $this->StudentModel->getStudentTeacherlist($student_id, $sessionID)) {
                     foreach ($data as $key => $staffdata) {
                         $subjects = $this->StudentModel->getTeachersubjects($student_id, $staffdata['staff_id']);

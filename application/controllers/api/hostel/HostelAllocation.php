@@ -61,7 +61,7 @@ class HostelAllocation extends MY_Controller
             $perPage = (int) ($this->input->get('per_page') ?: 10);
             $filters = [
                 'student_id' => $this->input->get('student_id'),
-                'session_id' => $this->input->get('session_id'),
+                'session_id' => $jwtData['active_session'],
                 'hostel_id' => $this->input->get('hostel_id'),
                 'status' => $this->input->get('status'),
             ];
@@ -93,8 +93,8 @@ class HostelAllocation extends MY_Controller
             $jwtData = $this->requireJwtData();
             $branchID = resolveHostelBranchID($jwtData);
             $studentID = (int) $this->input->get('student_id');
-            $sessionID = (int) ($this->input->get('session_id') ?: 0) ?: null;
-
+            $sessionID = (int) ($jwtData['active_session'] ?: 0) ?: null;
+            
             $data = $this->HostelAllocationModel->historyForStudent($branchID, $studentID, $sessionID);
             $this->response(200, 'Student hostel history', $data ?: []);
         } catch (Exception $e) {

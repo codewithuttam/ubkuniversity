@@ -145,7 +145,7 @@ class AttendanceReport extends MY_Controller
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
         $staffId = (int) $this->input->get('staff_id');
-        $sessionId = (int) $this->input->get('session_id');
+        $sessionId = (int) $jwtData['active_session'];
 
         [$month, $year, $errors] = $this->readMonthYear();
         if ($staffId < 1) {

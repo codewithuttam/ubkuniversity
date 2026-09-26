@@ -23,7 +23,7 @@ class StudentAttendencedetails extends MY_Controller
                 $month = $this->input->get('month');
                 $year = $this->input->get('year');
                 $active_session = $jwtData['active_session'];
-                $sessionID = $this->input->get('session_id');
+                $sessionID =$jwtData['active_session'];
                 if (empty($year) || empty($month) || empty($student_id) || empty($sessionID)) {
                     $arr = array('Status' => "Failed", "msg" => REQUIRED_FIELD);
                     echo json_encode($arr);
@@ -103,7 +103,7 @@ class StudentAttendencedetails extends MY_Controller
             $branchID = $jwtData['branchID'];
             $month = $this->input->get('month');
             $year = $this->input->get('year');
-            $sessionID = $this->input->get('session_id');
+            $sessionID = $jwtData['active_session'];
             if (empty($year) || empty($month) || empty($student_id) || empty($sessionID)) {
                 $arr = array('Status' => "Failed", "msg" => "Please enter all required field");
                 echo json_encode($arr);
@@ -202,7 +202,7 @@ class StudentAttendencedetails extends MY_Controller
                     $branchID = $jwtData['branchID'];
                     $month = $this->input->get('startDate');
                     $year = $this->input->get('endDate');
-                    $sessionID = $this->input->get('session_id');
+                    $sessionID = $jwtData['active_session'];
                     $active_session = $jwtData['active_session'];
                     $start = new DateTime($month);
                     $end = new DateTime($year);

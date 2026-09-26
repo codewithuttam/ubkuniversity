@@ -705,11 +705,11 @@ class HumanResource extends MY_Controller
         $id = $this->input->get('staff_id');
         $year = $this->input->get('year');
         $month = $this->input->get('month');
-        $sessionID = $this->input->get('session_id');
+       
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-
+            $sessionID =$jwtData['active_session'];
             if ($data = $this->HumanResourceModel->getstaffpayrolldetails($id, $branchID, $year, $month)) {
                 $data[0]['allallowence'] = $this->HumanResourceModel->getstaffAllowenece($id, $branchID);
                 $data[0]['deduction'] = $this->HumanResourceModel->getstaffdeduction($id, $branchID);
@@ -941,11 +941,11 @@ class HumanResource extends MY_Controller
 
         $this->validateRequest('GET');
         $id = $this->input->get('staff_id');
-        $academy_session_id = $this->input->get('session_id');
+      
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-
+            $academy_session_id = $jwtData['active_session'];
             $session_details = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
             $session_start = $session_details[0]['start_date'];
             $staffDetails = $this->CommonModel->fetch_all_table_new('staff', array('id' => $id));

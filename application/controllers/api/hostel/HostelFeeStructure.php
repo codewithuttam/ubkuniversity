@@ -41,7 +41,7 @@ class HostelFeeStructure extends MY_Controller
             $perPage = (int) ($this->input->get('per_page') ?: 10);
             $filters = [
                 'fee_type_id' => $this->input->get('fee_type_id'),
-                'session_id' => $this->input->get('session_id'),
+                'session_id' => $jwtData['active_session'],
                 'hostel_id' => $this->input->get('hostel_id'),
             ];
 

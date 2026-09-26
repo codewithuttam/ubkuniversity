@@ -26,7 +26,7 @@ class TeacherbasicDetails extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $staff_id = $jwtData['ID'];
-            $sessionID = $this->input->get('session_id');
+            $sessionID = $jwtData['active_session'];
             if ($data = $this->StaffModel->getteachersubjectlist($staff_id, $sessionID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data,);
@@ -46,7 +46,7 @@ class TeacherbasicDetails extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $staff_id = $jwtData['ID'];
-            $sessionID = $this->input->get('session_id');
+            $sessionID = $jwtData['active_session'];
             $classID = $this->input->get('class_id');
            
             if ($data = $this->StaffModel->getteacherSubjectsaccordingtoClass($staff_id, $sessionID, $classID)) {

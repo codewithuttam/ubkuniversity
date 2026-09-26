@@ -683,7 +683,7 @@ class Exam extends MY_Controller
             $class_id = $this->input->get('class_id');
             $section_id = $this->input->get('section_id');
             $examID = $this->input->get('exam_id');
-            $session_id = $this->input->get('session_id');
+           
             $coScholastic_category_id = $this->input->get('CoScholastic_category_id');
             $header = $this->input->request_headers();
             try {
@@ -693,6 +693,7 @@ class Exam extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                 $session_id = $jwtData['active_session'];
                 $studentdata = $this->ExamModel->getstudentlistCoscholastic($branchID, $section_id, $class_id, $session_id);
                 foreach ($studentdata as $key => $student) {
                     $marks = $this->ExamModel->getCoscholasticMarks($branchID, $section_id, $class_id, $student['id'], $examID);

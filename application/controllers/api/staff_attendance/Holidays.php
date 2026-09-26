@@ -34,7 +34,7 @@ class Holidays extends MY_Controller
         $this->validateRequest('GET');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-        $sessionId = $this->input->get('session_id') ? (int) $this->input->get('session_id') : null;
+        $sessionId = $jwtData['active_session'] ?? null;
 
         $items = $this->holidayservice->listHolidays($branchID, $sessionId);
 

@@ -1867,7 +1867,7 @@ class Academy extends MY_Controller
     {
         $this->validateRequest('GET');
         $teacher_id = $this->input->get('teacher_id');
-        $session_id = $this->input->get('session_id');
+        
         try {
             $jwtData = $this->getJwtData();
             if ($jwtData['role'] == 'school') {
@@ -1875,6 +1875,7 @@ class Academy extends MY_Controller
             } else {
                 $branchID = $jwtData['branchID'];
             }
+            $session_id = $jwtData['active_session'];
             $staff_data = $this->StaffModel->getstaffData_byid($teacher_id);
             $brand_info = $this->ExamModel->getbranchData($branchID, $session_id);
             if ($data = $this->AcademyModel->gettimetablebyteacherid($branchID, $teacher_id)) {

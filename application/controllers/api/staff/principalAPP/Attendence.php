@@ -28,7 +28,7 @@ class Attendence extends MY_Controller
             $month = $this->input->get('month');
             $year = $this->input->get('year');
             $staffID = $this->input->get('id');
-            $sessionID = $this->input->get('session_id');
+            $sessionID = $jwtData['active_session'];
             $arr = $this->AttendaceModel->getAttendenceReportofstaffApp($staffID, $branchID, $month, $year, $sessionID);
             if (!empty($arr)) {
                 http_response_code('200');

@@ -50,7 +50,7 @@ class ExamDetails extends MY_Controller
             $section_id = $this->input->get('section_id');
             $examID = $this->input->get('exam_id');
             $subjectID = $this->input->get('subject_id');
-            $session_id = $this->input->get('session_id');
+            $session_id = $jwtData['active_session'];
             if ($jwtData['role'] == 'school') {
                 $staffID = '';
                 $branchID = $jwtData['ID'];
@@ -164,7 +164,7 @@ class ExamDetails extends MY_Controller
             $class_id = $this->input->get('class_id');
             $examID = $this->input->get('exam_id');
             $subjectID = $this->input->get('subject_id');
-            $session_id = $this->input->get('session_id');
+            $session_id = $jwtData['active_session'];
             $exam_schedules = $this->ExamModel->exam_schedulesNewV2($branchID, $class_id, $subjectID, $examID, $staffID);
 
             if ($data = $this->ExamModel->getexambyIDsubject($subjectID, $examID, $class_id)) {
@@ -416,7 +416,7 @@ class ExamDetails extends MY_Controller
         $this->validateRequest('GET');
         $class_id = $this->input->get('class_id');
         $section_id = $this->input->get('section_id');
-        $session_id = $this->input->get('session_id');
+    
         $examID = $this->input->get('exam_id');
         $coScholastic_category_id = $this->input->get('CoScholastic_category_id');
         try {
@@ -426,6 +426,7 @@ class ExamDetails extends MY_Controller
             } else {
                 $branchID = $jwtData['branchID'];
             }
+            $session_id = $jwtData['active_session'];
             $studentdata = $this->ExamModel->getstudentlistCoscholastic($branchID, $section_id, $class_id, $session_id);
             foreach ($studentdata as $key => $student) {
                 $marks = $this->ExamModel->getCoscholasticMarks($branchID, $section_id, $class_id, $student['id'], $examID);

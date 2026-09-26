@@ -366,7 +366,7 @@ class AttendenceReport extends MY_Controller
                 $month = $this->input->get('month');
                 $year = $this->input->get('year');
                 $student_id = $this->input->get('student_id');
-                $sessionID = $this->input->get('session_id');
+                $sessionID =$jwtData['active_session'];
                 if (empty($year) || empty($month) || empty($student_id) || empty($sessionID)) {
                     $arr = array('Status' => "Failed", "msg" => "Please enter all required field");
                     echo json_encode($arr);

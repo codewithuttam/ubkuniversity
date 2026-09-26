@@ -20,7 +20,7 @@ class StudentExam extends MY_Controller
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    $sessionID = $this->input->get('session_id');
+                    $sessionID = $jwtData['active_session'];
 
                     if ($exam = $this->ExamModel->getStudentExam($student_id, $sessionID, $branchID)) {
                         if (isset($exam) || is_array($exam)) {
@@ -67,7 +67,7 @@ class StudentExam extends MY_Controller
                 if ($jwtData['role'] == 'student') {
                     $student_id = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
-                    $sessionID = $this->input->get('session_id');
+                    $sessionID = $jwtData['active_session'];
                     if ($exam = $this->ExamModel->getPastStudentExam($student_id, $sessionID, $branchID)) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => $exam);
@@ -98,7 +98,7 @@ class StudentExam extends MY_Controller
             exit;
         } else {
             $exam = $this->input->get('exam_id');
-            $session_id = $this->input->get('session_id');
+           
             $header = $this->input->request_headers();
             try {
               $jwtData = $this->getJwtData();
@@ -108,6 +108,7 @@ class StudentExam extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                 $session_id = $jwtData['active_session'];
                 $total_marks = 0;
                 $out_of = 0;
                 $all_total_assesment_marks = 0;

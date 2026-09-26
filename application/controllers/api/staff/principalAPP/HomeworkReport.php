@@ -62,11 +62,12 @@ class HomeworkReport extends MY_Controller
             } else {
                 $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
 
-        echo json_encode($arr);
+        
     }
     public function homeworklistmontly()
     {
@@ -76,7 +77,7 @@ class HomeworkReport extends MY_Controller
             $staffID = $jwtData['ID'];
             $branchID = $jwtData['branchID'];
             $class_id = $this->input->get('class_id');
-            $session_id = $this->input->get('session_id');
+            $session_id = $jwtData['active_session'];
             $staffID = $this->input->get('staffID');
             $month = $this->input->get('month');
             $year = $this->input->get('year');
@@ -87,11 +88,12 @@ class HomeworkReport extends MY_Controller
             } else {
                 $arr = array('Status' => "Success", 'data' => [], 'msg' => NO_HOMWORK_FOUND);
             }
+             echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
 
-        echo json_encode($arr);
+       
     }
     public function homeworklistDaily()
     {
@@ -101,7 +103,7 @@ class HomeworkReport extends MY_Controller
             $staffID = $jwtData['ID'];
             $branchID = $jwtData['branchID'];
             $class_id = $this->input->get('class_id');
-            $session_id = $this->input->get('session_id');
+            $session_id = $jwtData['active_session'];
             $staffID = $this->input->get('staffID');
             $homework_date = $this->input->get('homework_date');
             if ($class_count = $this->HomeworkModel->homeworklistDaily($branchID, $class_id, $session_id, $staffID, $homework_date)) {
