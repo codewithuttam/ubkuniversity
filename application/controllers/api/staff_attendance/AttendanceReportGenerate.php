@@ -10,7 +10,8 @@ class AttendanceReportGenerate extends MY_Controller
     {
         parent::__construct();
         $this->load->library('BackgroundJobService');
-        $this->load->model('Staff_model');
+        $this->load->model('StaffModel');
+        $this->load->model('BranchModel');
     }
 
     public function generate(): void
@@ -18,8 +19,8 @@ class AttendanceReportGenerate extends MY_Controller
         $params =  $this->validateRequest('POST');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-        $fkAdminId = (int) $jwtData['adminID'];
-        $createdBy = (int) $jwtData['userID'];
+        $fkAdminId = (int) $this->BranchModel->getFkAdminIdFromMaster($branchID);
+        $createdBy = (int) $jwtData['ID'];
         $validationErrors = $this->validateParams($params);
         if (!empty($validationErrors)) {
             $this->response(422, 'Validation failed.', null, $validationErrors);
@@ -30,7 +31,7 @@ class AttendanceReportGenerate extends MY_Controller
         $year = (int) $params['year'];
         $departmentId = !empty($params['department_id']) ? (int) $params['department_id'] : null;
 
-        $staffRows = $this->Staff_model->getStaffListForReport($branchID, $departmentId);
+        $staffRows = $this->StaffModel->getActiveStaffIdsForReport($branchID, $departmentId);
         if (empty($staffRows)) {
             $this->response(404, 'No staff records found for selected criteria.', null, []);
             return;
@@ -41,18 +42,17 @@ class AttendanceReportGenerate extends MY_Controller
             'year'          => $year,
             'department_id' => $departmentId
         ];
-        $dedupeKey = $this->backgroundjobservice->buildDedupeKey($dedupeContext);
 
         try {
             $result = $this->backgroundjobservice->createJob(
-                self::JOB_TYPE,
-                self::QUEUE_NAME,
                 $fkAdminId,
                 $branchID,
-                $dedupeKey,
+                self::JOB_TYPE,
+                self::QUEUE_NAME,
+                $dedupeContext,
                 $dedupeContext,
                 count($staffRows),
-                $createdBy
+                (string) $createdBy
             );
         } catch (Throwable $throwable) {
             $this->logApiError('AttendanceReportGenerate::generate', uniqid('bjb_', true), $throwable);
