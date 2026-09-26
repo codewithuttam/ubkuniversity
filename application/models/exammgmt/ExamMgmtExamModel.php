@@ -11,12 +11,13 @@ class ExamMgmtExamModel extends CI_Model
 {
     private const COLUMNS = 'id, fk_branch_id, session_id, class_id, name, code, node_type, combine_rule, best_n, '
         . 'fk_grading_scale_id, pass_percentage, fail_on_subject_fail, rounding_decimals, is_reportable, '
-        . 'fk_template_id, exam_date_start, exam_date_end, status, created_by, created_at, updated_at';
+        . 'fk_template_id, exam_date_start, exam_date_end, attendance_mode, attendance_from, attendance_to, '
+        . 'status, created_by, created_at, updated_at';
 
     private const UPDATABLE = [
         'name', 'code', 'combine_rule', 'best_n', 'fk_grading_scale_id', 'pass_percentage',
         'fail_on_subject_fail', 'rounding_decimals', 'is_reportable', 'fk_template_id',
-        'exam_date_start', 'exam_date_end'
+        'exam_date_start', 'exam_date_end', 'attendance_mode', 'attendance_from', 'attendance_to'
     ];
 
     public function __construct()
@@ -47,6 +48,9 @@ class ExamMgmtExamModel extends CI_Model
             'fk_template_id' => $data['fk_template_id'] ?? null,
             'exam_date_start' => $data['exam_date_start'] ?? null,
             'exam_date_end' => $data['exam_date_end'] ?? null,
+            'attendance_mode' => $data['attendance_mode'] ?? 'none',
+            'attendance_from' => $data['attendance_from'] ?? null,
+            'attendance_to' => $data['attendance_to'] ?? null,
             'created_by' => $data['created_by'] ?? null
         ]);
 

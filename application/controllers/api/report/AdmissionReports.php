@@ -75,7 +75,7 @@ Copyright (c) 2008 - 2030 ,UBK INFOTCH PVT LTD. (https://ubkinfotech.com/)
                 }else{
                     $branchID = $jwtData['branchID'];
                 }
-                $academy_session_id=  $this->input->get('session_id');
+                $academy_session_id=  $jwtData['active_session'];
                 $class=  $this->input->get('class');
                 $section=   $this->input->get('section'); 
                 $duration=  $this->input->get('duration');

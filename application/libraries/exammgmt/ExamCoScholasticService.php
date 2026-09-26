@@ -2,9 +2,10 @@
 defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
- * Co-scholastic categories/areas, their marks, and per-student remarks.
- * Marks and remarks are entered against the exam node a report is
- * generated for (a term / annual composite or a single entry exam).
+ * Co-scholastic categories/areas, their marks, and per-student notes
+ * (remark, manual attendance, promoted-to class). All of it is entered
+ * against the exam node a report is generated for (a term / annual
+ * composite or a single entry exam).
  */
 class ExamCoScholasticService
 {
@@ -113,9 +114,9 @@ class ExamCoScholasticService
         $roster = $this->ci->legacyexamrepository->classSectionRoster($branchId, (int) $exam['class_id'], $sectionId, (int) $exam['session_id']);
         $studentIds = array_map(static fn (array $s): int => (int) $s['id'], $roster);
         $marks = $this->ci->ExamMgmtCoScholasticModel->marksForExam($examId, $studentIds);
-        $remarks = $this->ci->ExamMgmtCoScholasticModel->remarksForExam($examId, $studentIds);
+        $notes = $this->ci->ExamMgmtCoScholasticModel->notesForExam($examId, $studentIds);
 
-        $students = array_map(static function (array $student) use ($areas, $marks, $remarks): array {
+        $students = array_map(static function (array $student) use ($areas, $marks, $notes): array {
             $entered = [];
             foreach ($areas as $area) {
                 $mark = $marks[$student['id']][(int) $area['id']] ?? null;
@@ -126,18 +127,34 @@ class ExamCoScholasticService
                 ];
             }
 
-            return $student + ['marks' => $entered, 'remarks' => $remarks[$student['id']] ?? null];
+            $note = $notes[$student['id']] ?? [];
+
+            return $student + [
+                'marks' => $entered,
+                'remarks' => $note['remarks'] ?? null,
+                'days_present' => $note['days_present'] ?? null,
+                'working_days' => $note['working_days'] ?? null,
+                'promoted_to' => $note['promoted_to'] ?? null
+            ];
         }, $roster);
 
         return [
-            'exam' => ['id' => (int) $exam['id'], 'name' => $exam['name'], 'code' => $exam['code'], 'status' => $exam['status']],
+            'exam' => [
+                'id' => (int) $exam['id'],
+                'name' => $exam['name'],
+                'code' => $exam['code'],
+                'status' => $exam['status'],
+                'attendance_mode' => (string) ($exam['attendance_mode'] ?? 'none')
+            ],
             'areas' => $areas,
             'students' => $students
         ];
     }
 
     /**
-     * @param array<int,array<string,mixed>> $rows each {student_id, marks:[{area_id, value?, grade_label?}], remarks?}
+     * @param array<int,array<string,mixed>> $rows each {student_id, marks:[{area_id, value?, grade_label?}],
+     *                                          remarks?, days_present?, working_days?, promoted_to?} - a note
+     *                                          key that is left out is left unchanged
      * @return array{saved_students:int,saved_marks:int}
      */
     public function bulkSave(int $examId, int $branchId, array $rows, int $sectionId = 0): array
@@ -159,7 +176,7 @@ class ExamCoScholasticService
         )));
 
         $writes = [];
-        $remarkWrites = [];
+        $noteWrites = [];
 
         foreach ($rows as $row) {
             $studentId = (int) ($row['student_id'] ?? 0);
@@ -195,8 +212,9 @@ class ExamCoScholasticService
                 $writes[] = [$areaId, $studentId, $value, $grade];
             }
 
-            if (array_key_exists('remarks', $row)) {
-                $remarkWrites[$studentId] = $row['remarks'] === null ? null : trim((string) $row['remarks']);
+            $note = $this->noteFields($studentId, $row);
+            if ($note !== []) {
+                $noteWrites[$studentId] = $note;
             }
         }
 
@@ -205,8 +223,8 @@ class ExamCoScholasticService
         foreach ($writes as [$areaId, $studentId, $value, $grade]) {
             $this->ci->ExamMgmtCoScholasticModel->upsertMark($examId, $areaId, $studentId, $value, $grade);
         }
-        foreach ($remarkWrites as $studentId => $remark) {
-            $this->ci->ExamMgmtCoScholasticModel->upsertRemark($examId, $studentId, $remark);
+        foreach ($noteWrites as $studentId => $note) {
+            $this->ci->ExamMgmtCoScholasticModel->upsertNote($examId, $studentId, $note);
         }
         $db->trans_complete();
 
@@ -215,5 +233,47 @@ class ExamCoScholasticService
         }
 
         return ['saved_students' => count(array_unique(array_column($rows, 'student_id'))), 'saved_marks' => count($writes)];
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @return array<string,mixed> only the note keys the row actually sent
+     */
+    private function noteFields(int $studentId, array $row): array
+    {
+        $note = [];
+
+        if (array_key_exists('remarks', $row)) {
+            $note['remarks'] = $row['remarks'] === null ? null : trim((string) $row['remarks']);
+        }
+
+        foreach (['days_present', 'working_days'] as $field) {
+            if (!array_key_exists($field, $row)) {
+                continue;
+            }
+            $value = $row[$field];
+            if ($value === null || $value === '') {
+                $note[$field] = null;
+                continue;
+            }
+            if (!is_numeric($value) || (float) $value < 0 || (float) $value > 999) {
+                throw new InvalidArgumentException(sprintf('Student %d: %s must be a number between 0 and 999.', $studentId, $field));
+            }
+            $note[$field] = round((float) $value, 1);
+        }
+
+        if (isset($note['days_present'], $note['working_days']) && $note['days_present'] > $note['working_days']) {
+            throw new InvalidArgumentException(sprintf('Student %d: days_present cannot be more than working_days.', $studentId));
+        }
+
+        if (array_key_exists('promoted_to', $row)) {
+            $promotedTo = $row['promoted_to'] === null ? '' : trim((string) $row['promoted_to']);
+            if (mb_strlen($promotedTo) > 100) {
+                throw new InvalidArgumentException(sprintf('Student %d: promoted_to cannot be longer than 100 characters.', $studentId));
+            }
+            $note['promoted_to'] = $promotedTo === '' ? null : $promotedTo;
+        }
+
+        return $note;
     }
 }

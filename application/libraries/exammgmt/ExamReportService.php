@@ -56,16 +56,58 @@ class ExamReportService
      */
     public function generatePdf(int $examId, int $branchId, int $studentId): string
     {
-        $exam = $this->requireReportable($examId, $branchId);
-
-        if (!in_array($exam['status'], ['ready', 'published', 'locked'], true)) {
-            throw new InvalidArgumentException(sprintf('Exam "%s" is still a draft - run the readiness check before generating report cards.', $exam['name']));
-        }
+        $exam = $this->requireGeneratable($examId, $branchId);
         $this->assertStudentInClass($exam, $branchId, $studentId);
 
         $template = $this->template($exam);
         $data = $this->ci->examreportdataprovider->build($examId, $branchId, [$studentId], $template);
-        $html = $this->ci->reportcardrenderer->renderHtml($template, $data[$studentId]);
+
+        return $this->writePdf($template, $data[$studentId], $examId, $branchId, $studentId);
+    }
+
+    /**
+     * Force-generate: renders the PDFs inside the current request instead
+     * of through the background worker, so it always runs the code that is
+     * deployed right now (a long-running worker keeps whatever code it was
+     * started with until it is restarted). Template and exam data are
+     * loaded once for the whole batch; one student failing does not stop
+     * the rest.
+     *
+     * @param array<int,int> $studentIds already limited to the exam's class roster
+     * @return array{total:int,generated:array<int,int>,failed:array<int,array{student_id:int,message:string}>}
+     */
+    public function forceGenerate(int $examId, int $branchId, array $studentIds): array
+    {
+        $exam = $this->requireGeneratable($examId, $branchId);
+        $template = $this->template($exam);
+        $data = $this->ci->examreportdataprovider->build($examId, $branchId, $studentIds, $template);
+
+        $generated = [];
+        $failed = [];
+        foreach ($studentIds as $studentId) {
+            try {
+                $this->writePdf($template, $data[$studentId], $examId, $branchId, $studentId);
+                $generated[] = $studentId;
+            } catch (Throwable $throwable) {
+                log_message('error', sprintf('ExamReport force-generate exam %d student %d: %s', $examId, $studentId, $throwable->getMessage()));
+                $failed[] = [
+                    'student_id' => $studentId,
+                    'message' => $throwable instanceof InvalidArgumentException ? $throwable->getMessage() : 'Internal error.'
+                ];
+            }
+        }
+
+        return ['total' => count($studentIds), 'generated' => $generated, 'failed' => $failed];
+    }
+
+    /**
+     * @param array<string,mixed> $template
+     * @param array<string,mixed> $reportData
+     * @return string path relative to FCPATH
+     */
+    private function writePdf(array $template, array $reportData, int $examId, int $branchId, int $studentId): string
+    {
+        $html = $this->ci->reportcardrenderer->renderHtml($template, $reportData);
 
         $savePath = self::UPLOAD_BASE . $branchId . '/' . $examId . '/';
         $fileName = $studentId . '.pdf';
@@ -134,6 +176,20 @@ class ExamReportService
 
         if ((int) $exam['is_reportable'] !== 1) {
             throw new InvalidArgumentException(sprintf('Exam "%s" is not marked reportable.', $exam['name']));
+        }
+
+        return $exam;
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function requireGeneratable(int $examId, int $branchId): array
+    {
+        $exam = $this->requireReportable($examId, $branchId);
+
+        if (!in_array($exam['status'], ['ready', 'published', 'locked'], true)) {
+            throw new InvalidArgumentException(sprintf('Exam "%s" is still a draft - run the readiness check before generating report cards.', $exam['name']));
         }
 
         return $exam;

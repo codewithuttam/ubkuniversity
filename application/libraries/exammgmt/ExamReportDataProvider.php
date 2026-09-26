@@ -41,6 +41,7 @@ class ExamReportDataProvider
         $this->ci->load->model('exammgmt/ExamMgmtExamModel', 'ExamMgmtExamModel');
         $this->ci->load->model('exammgmt/ExamMgmtGradingModel', 'ExamMgmtGradingModel');
         $this->ci->load->model('exammgmt/ExamMgmtCoScholasticModel', 'ExamMgmtCoScholasticModel');
+        $this->ci->load->model('exammgmt/ExamMgmtAttendanceModel', 'ExamMgmtAttendanceModel');
     }
 
     /**
@@ -89,16 +90,23 @@ class ExamReportDataProvider
         $tableConfigs = (array) ($template['temp_json']['tableConfigs'] ?? []);
         $tablePlans = [];
         foreach ($tableConfigs as $key => $config) {
-            if (($config['source'] ?? '') === 'exammgmt') {
-                $tablePlans[(string) $key] = $this->planTable((array) $config, $loaded['tree'], $codeToNode, $examId, $engine);
-            }
+            $config = (array) $config;
+            $tablePlans[(string) $key] = ($config['source'] ?? '') === 'exammgmt'
+                ? $this->planTable($config, $loaded['tree'], $codeToNode, $examId, $engine)
+                : $this->planLegacyTable($config, $loaded['tree'], $examId);
         }
 
         $school = $this->ci->reportcarddataservice->resolveSchool($branchId, (int) $exam['session_id']);
         $ranks = $engine->ranks($examId, $rankPool);
         $gradingScale = $this->gradingLegend($loaded['tree'][$examId]['fk_grading_scale_id'] ?? null, $loaded['bands']);
-        $coScholastic = $this->coScholasticRows($exam, $branchId, $studentIds);
-        $remarks = $this->ci->ExamMgmtCoScholasticModel->remarksForExam($examId, $studentIds);
+        $coScholastic = $this->coScholasticRows($exam, $branchId, $studentIds, $loaded['tree']);
+        $notes = $this->ci->ExamMgmtCoScholasticModel->notesForExam($examId, $studentIds);
+        $attendance = $this->attendance($exam, $branchId, $studentIds, $notes);
+
+        $nodeRanks = [];
+        foreach (array_keys($loaded['tree']) as $nodeId) {
+            $nodeRanks[$nodeId] = $nodeId === $examId ? $ranks : $engine->ranks($nodeId, $rankPool);
+        }
 
         $result = [];
         foreach ($studentIds as $studentId) {
@@ -109,6 +117,8 @@ class ExamReportDataProvider
                 $tables[$key] = $this->fillTable($plan, $engine, $subjects, $subjectNames, $studentId);
             }
 
+            $remark = (string) ($notes[$studentId]['remarks'] ?? '');
+
             $result[$studentId] = [
                 'student' => $this->ci->reportcarddataservice->resolveStudent($studentId),
                 'school' => $school,
@@ -116,7 +126,14 @@ class ExamReportDataProvider
                 'tables' => $tables,
                 'coScholastic' => $coScholastic[$studentId] ?? [],
                 'gradingScale' => $gradingScale,
-                'remarks' => $remarks[$studentId] ?? '',
+                'remarks' => $remark,
+                'nodes' => $this->nodeTotals($loaded['tree'], $engine, $nodeRanks, $studentId),
+                'attendance' => $attendance[$studentId] ?? ['presentDays' => '', 'workingDays' => '', 'percentage' => ''],
+                'computed' => [
+                    'promotedToClass' => (string) ($notes[$studentId]['promoted_to'] ?? ''),
+                    'overallGrade' => $overall['grade'],
+                    'classTeacherRemarks' => $remark
+                ],
                 'overall' => [
                     'obtained' => $overall['obtained'],
                     'fullMarks' => $overall['max'],
@@ -252,6 +269,139 @@ class ExamReportDataProvider
     }
 
     /**
+     * A template authored for the legacy report-card pipeline (column types
+     * marks / computed_* with no "source": "exammgmt") is bound to the
+     * report exam itself, so an existing template works without re-authoring:
+     *
+     *   subject                      row label
+     *   marks (first visible only)   the exam's marks - kept as the template's
+     *                                own single column for a one-component
+     *                                entry exam, else one column per component
+     *                                (entry) or per child exam (combined),
+     *                                under the template's group header
+     *   computed_*                   the exam's obtained/max/percentage/grade/pass
+     *   anything else (text, ...)    blank
+     *
+     * Hidden columns stay hidden, exactly as the renderer already treats them.
+     *
+     * @param array<string,mixed> $config
+     * @param array<int,array<string,mixed>> $tree
+     * @return array{columns:array<int,array<string,mixed>>,groups:array<int,array{id:string,title:string}>}
+     */
+    private function planLegacyTable(array $config, array $tree, int $rootId): array
+    {
+        $fields = [
+            'computed_total_obtained' => 'obtained',
+            'computed_total_full' => 'max',
+            'computed_percentage' => 'percentage',
+            'computed_grade' => 'grade',
+            'computed_pass_fail' => 'pass',
+            'computed_group_full' => 'max',
+            'computed_group_grade' => 'grade'
+        ];
+
+        $templateGroups = [];
+        foreach ((array) ($config['groups'] ?? []) as $group) {
+            $templateGroups[(string) ($group['id'] ?? '')] = (string) ($group['title'] ?? '');
+        }
+
+        $columns = [];
+        $marksPlaced = false;
+
+        foreach ((array) ($config['columns'] ?? []) as $legacy) {
+            if (($legacy['visible'] ?? true) === false) {
+                continue;
+            }
+
+            $type = (string) ($legacy['type'] ?? '');
+            $id = (string) ($legacy['id'] ?? $type);
+            $title = (string) ($legacy['title'] ?? '');
+            $groupId = (string) ($legacy['groupId'] ?? '');
+
+            if ($type === 'subject') {
+                $columns[] = ['id' => $id, 'title' => $title !== '' ? $title : 'Subject', 'type' => 'subject', 'groupId' => '', 'visible' => true];
+                continue;
+            }
+
+            if ($type === 'marks') {
+                if (!$marksPlaced) {
+                    $marksPlaced = true;
+                    array_push($columns, ...$this->legacyMarksColumns($tree, $rootId, $id, $title, $groupId));
+                }
+                continue;
+            }
+
+            $columns[] = [
+                'id' => $id,
+                'title' => $title,
+                'type' => 'value',
+                'groupId' => $groupId,
+                'visible' => true,
+                'source' => isset($fields[$type])
+                    ? ['kind' => 'node', 'node_id' => $rootId, 'field' => $fields[$type]]
+                    : ['kind' => 'blank']
+            ];
+        }
+
+        $groups = [];
+        foreach ($columns as $column) {
+            $groupId = $column['groupId'];
+            if ($groupId !== '' && !isset($groups[$groupId])) {
+                $groups[$groupId] = ['id' => $groupId, 'title' => $templateGroups[$groupId] ?? ''];
+            }
+        }
+
+        return ['columns' => $columns, 'groups' => array_values($groups)];
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $tree
+     * @return array<int,array<string,mixed>>
+     */
+    private function legacyMarksColumns(array $tree, int $rootId, string $id, string $title, string $groupId): array
+    {
+        $root = $tree[$rootId];
+
+        if ($root['node_type'] === 'entry') {
+            $names = $this->componentNames($root);
+            if (count($names) <= 1) {
+                return [[
+                    'id' => $id,
+                    'title' => $title,
+                    'type' => 'value',
+                    'groupId' => $groupId,
+                    'visible' => true,
+                    'source' => ['kind' => 'node', 'node_id' => $rootId, 'field' => 'obtained']
+                ]];
+            }
+
+            return array_map(fn (string $name): array => [
+                'id' => 'n' . $rootId . '_c_' . $this->slug($name),
+                'title' => $name,
+                'type' => 'value',
+                'groupId' => $groupId,
+                'visible' => true,
+                'source' => ['kind' => 'component', 'node_id' => $rootId, 'component' => $name, 'field' => 'obtained']
+            ], $names);
+        }
+
+        $columns = [];
+        foreach ((array) ($root['children'] ?? []) as $link) {
+            $childId = (int) $link['child_id'];
+            $columns[] = [
+                'id' => 'n' . $childId . '_obtained',
+                'title' => (string) (($link['label'] ?? '') !== '' ? $link['label'] : $tree[$childId]['name']),
+                'type' => 'value',
+                'groupId' => $groupId,
+                'visible' => true,
+                'source' => ['kind' => 'node', 'node_id' => $childId, 'field' => 'obtained']
+            ];
+        }
+
+        return $columns;
+    }
+
+    /**
      * @param array<string,mixed> $plan
      * @param array<int,array<string,mixed>> $subjects subjectId => attrs, in display order
      * @param array<int,string> $subjectNames
@@ -289,6 +439,10 @@ class ExamReportDataProvider
      */
     private function cell(array $source, ExamCalculationEngine $engine, int $subjectId, int $studentId): string
     {
+        if ($source['kind'] === 'blank') {
+            return '';
+        }
+
         $nodeId = (int) $source['node_id'];
 
         if (!isset($engine->subjects($nodeId)[$subjectId])) {
@@ -396,41 +550,170 @@ class ExamReportDataProvider
     }
 
     /**
+     * {{nodes.CODE.*}} - the same totals as {{overall.*}} for every exam
+     * in the reported exam's tree, so an annual card can print each term's
+     * TOTAL / % / grade in its footer.
+     *
+     * @param array<int,array<string,mixed>> $tree
+     * @param array<int,array<int,int>> $nodeRanks nodeId => studentId => rank
+     * @return array<string,array<string,mixed>> exam code => totals
+     */
+    private function nodeTotals(array $tree, ExamCalculationEngine $engine, array $nodeRanks, int $studentId): array
+    {
+        $nodes = [];
+        foreach ($tree as $nodeId => $node) {
+            if ($engine->subjects($nodeId) === []) {
+                continue;
+            }
+
+            $overall = $engine->overall($nodeId, $studentId);
+            $nodes[(string) $node['code']] = [
+                'name' => (string) $node['name'],
+                'obtained' => $overall['obtained'],
+                'fullMarks' => $overall['max'],
+                'percentage' => $overall['percentage'],
+                'grade' => $overall['grade'],
+                'result' => (string) ($overall['result'] ?? ''),
+                'rank' => $nodeRanks[$nodeId][$studentId] ?? ''
+            ];
+        }
+
+        return $nodes;
+    }
+
+    /**
+     * One row per co-scholastic area: "area", "grade" (entered against the
+     * reported exam) and one key per exam code in its tree holding the grade
+     * entered against that exam - so a gradeSubjectTable column keyed
+     * "TERM1" / "TERM2" prints each term's grade on an annual card. An area
+     * is listed when any of those exams has a grade for it.
+     *
      * @param array<string,mixed> $exam
      * @param array<int,int> $studentIds
-     * @return array<int,array<int,array{area:string,grade:string}>> studentId => rows
+     * @param array<int,array<string,mixed>> $tree
+     * @return array<int,array<int,array<string,string>>> studentId => rows
      */
-    private function coScholasticRows(array $exam, int $branchId, array $studentIds): array
+    private function coScholasticRows(array $exam, int $branchId, array $studentIds, array $tree): array
     {
         $areas = $this->ci->ExamMgmtCoScholasticModel->areasForClass($branchId, (int) $exam['class_id']);
         if ($areas === []) {
             return [];
         }
 
-        $marks = $this->ci->ExamMgmtCoScholasticModel->marksForExam((int) $exam['id'], $studentIds);
+        $rootId = (int) $exam['id'];
+        $marks = $this->ci->ExamMgmtCoScholasticModel->marksForExams(array_map('intval', array_keys($tree)), $studentIds);
         $bands = $this->ci->ExamMgmtGradingModel->bandsForScales(array_unique(array_map(static fn (array $a): int => (int) $a['fk_scale_id'], $areas)));
 
         $rows = [];
         foreach ($studentIds as $studentId) {
             foreach ($areas as $area) {
-                $mark = $marks[$studentId][(int) $area['id']] ?? null;
-                if ($mark === null) {
-                    continue;
+                $resolver = new ExamGradeResolver($bands[(int) $area['fk_scale_id']] ?? []);
+                $row = ['area' => (string) $area['name'], 'grade' => ''];
+                $any = false;
+
+                foreach ($tree as $nodeId => $node) {
+                    $grade = $this->areaGrade($marks[$nodeId][$studentId][(int) $area['id']] ?? null, $resolver);
+                    if ($grade === '') {
+                        continue;
+                    }
+                    $any = true;
+                    if ((int) $nodeId === $rootId) {
+                        $row['grade'] = $grade;
+                    }
+                    $row[(string) $node['code']] = $grade;
                 }
 
-                $grade = $mark['grade_label'];
-                if ($grade === null && $mark['value'] !== null) {
-                    $grade = (new ExamGradeResolver($bands[(int) $area['fk_scale_id']] ?? []))->resolve($mark['value']);
+                if ($any) {
+                    $rows[$studentId][] = $row;
                 }
-                if ($grade === null || $grade === '') {
-                    continue;
-                }
-
-                $rows[$studentId][] = ['area' => (string) $area['name'], 'grade' => $grade];
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * @param array{value:?float,grade_label:?string}|null $mark
+     */
+    private function areaGrade(?array $mark, ExamGradeResolver $resolver): string
+    {
+        if ($mark === null) {
+            return '';
+        }
+
+        $grade = $mark['grade_label'];
+        if ($grade === null && $mark['value'] !== null) {
+            $grade = $resolver->resolve($mark['value']);
+        }
+
+        return (string) ($grade ?? '');
+    }
+
+    /**
+     * {{attendance.presentDays|workingDays|percentage}} per the exam's
+     * attendance_mode: none = blank, manual = the figures typed in with the
+     * remark, auto = counted from the attendance register over
+     * attendance_from..attendance_to (defaults: session start ..
+     * exam_date_end, else session end; never past today).
+     *
+     * @param array<string,mixed> $exam
+     * @param array<int,int> $studentIds
+     * @param array<int,array<string,mixed>> $notes
+     * @return array<int,array{presentDays:string,workingDays:string,percentage:string}>
+     */
+    private function attendance(array $exam, int $branchId, array $studentIds, array $notes): array
+    {
+        $mode = (string) ($exam['attendance_mode'] ?? 'none');
+        $figures = [];
+
+        if ($mode === 'manual') {
+            foreach ($studentIds as $studentId) {
+                $figures[$studentId] = [$notes[$studentId]['days_present'] ?? null, $notes[$studentId]['working_days'] ?? null];
+            }
+        } elseif ($mode === 'auto') {
+            [$from, $to] = $this->attendancePeriod($exam, $branchId);
+            $totals = $from !== null && $to !== null && $from <= $to
+                ? $this->ci->ExamMgmtAttendanceModel->totals($branchId, (int) $exam['session_id'], $studentIds, $from, $to)
+                : [];
+            foreach ($studentIds as $studentId) {
+                $figures[$studentId] = isset($totals[$studentId])
+                    ? [$totals[$studentId]['present'], (float) $totals[$studentId]['working']]
+                    : [null, null];
+            }
+        }
+
+        $result = [];
+        foreach ($figures as $studentId => [$present, $working]) {
+            $result[$studentId] = [
+                'presentDays' => $present === null ? '' : $this->number((float) $present),
+                'workingDays' => $working === null ? '' : $this->number((float) $working),
+                'percentage' => $present !== null && $working !== null && $working > 0
+                    ? $this->number(((float) $present / (float) $working) * 100)
+                    : ''
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<string,mixed> $exam
+     * @return array{0:?string,1:?string} from, to (Y-m-d)
+     */
+    private function attendancePeriod(array $exam, int $branchId): array
+    {
+        $session = $this->ci->ExamMgmtAttendanceModel->sessionDates($branchId, (int) $exam['session_id']);
+
+        $from = !empty($exam['attendance_from']) ? (string) $exam['attendance_from'] : ($session['start_date'] ?? null);
+        $to = !empty($exam['attendance_to'])
+            ? (string) $exam['attendance_to']
+            : (!empty($exam['exam_date_end']) ? (string) $exam['exam_date_end'] : ($session['end_date'] ?? null));
+
+        if ($to !== null && $to > date('Y-m-d')) {
+            $to = date('Y-m-d');
+        }
+
+        return [$from, $to];
     }
 
     private function number(float $value): string

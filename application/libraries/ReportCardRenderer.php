@@ -156,6 +156,11 @@ class ReportCardRenderer
     private function renderTextBox(array $element, string $text, float $dpi): string
     {
         $style = (array) ($element['style'] ?? []);
+        // .rc-el clips its overflow, so a box drawn shorter than one line of
+        // its own text (e.g. height 20 for fontSize 40) would cut the text in
+        // the browser and drop it entirely in Dompdf - never go below one line.
+        $lineHeightPx = (float) ($style['fontSize'] ?? 16) * (float) ($style['lineHeight'] ?? 1.2);
+        $element['height'] = max((float) ($element['height'] ?? 0), $lineHeightPx);
         $position = $this->positionStyle($element, $dpi);
         $fontSize = $this->pxToPt((float) ($style['fontSize'] ?? 16), $dpi);
 
@@ -451,11 +456,19 @@ class ReportCardRenderer
                 ))
                 : [['id' => 'area', 'title' => 'Area'], ['id' => 'grade', 'title' => 'Grade']];
 
+            // A column whose key names a row key - "grade", or an exam code
+            // such as "TERM1" (exammgmt rows carry one grade per exam in
+            // the reported exam's tree) - reads that value; any other key
+            // keeps the positional area/grade mapping described above.
             $rows = array_map(static function (array $band) use ($columns): array {
-                $values = array_values($band);
+                $byKey = array_change_key_case($band, CASE_LOWER);
+                $positional = [(string) ($band['area'] ?? array_values($band)[0] ?? ''), (string) ($band['grade'] ?? array_values($band)[1] ?? '')];
                 $row = [];
                 foreach ($columns as $index => $column) {
-                    $row[$column['id']] = (string) ($values[$index] ?? '');
+                    $key = strtolower($column['id']);
+                    $row[$column['id']] = $key !== '' && array_key_exists($key, $byKey)
+                        ? (string) $byKey[$key]
+                        : ($positional[$index] ?? '');
                 }
                 return $row;
             }, (array) ($reportData['coScholastic'] ?? []));

@@ -10,6 +10,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 class ExamTreeService
 {
     public const COMBINE_RULES = ['sum', 'average', 'best_n'];
+    public const ATTENDANCE_MODES = ['none', 'auto', 'manual'];
 
     /** @var CI_Controller */
     private $ci;
@@ -71,7 +72,7 @@ class ExamTreeService
             $errors[] = ['field' => 'rounding_decimals', 'message' => 'rounding_decimals must be between 0 and 4.'];
         }
 
-        foreach (['exam_date_start', 'exam_date_end'] as $field) {
+        foreach (['exam_date_start', 'exam_date_end', 'attendance_from', 'attendance_to'] as $field) {
             if (!empty($params[$field]) && strtotime((string) $params[$field]) === false) {
                 $errors[] = ['field' => $field, 'message' => $field . ' is not a valid date.'];
             }
@@ -83,6 +84,18 @@ class ExamTreeService
             && strtotime((string) $params['exam_date_end']) < strtotime((string) $params['exam_date_start'])
         ) {
             $errors[] = ['field' => 'exam_date_end', 'message' => 'exam_date_end cannot be before exam_date_start.'];
+        }
+
+        if (isset($params['attendance_mode']) && !in_array($params['attendance_mode'], self::ATTENDANCE_MODES, true)) {
+            $errors[] = ['field' => 'attendance_mode', 'message' => 'attendance_mode must be one of: ' . implode(', ', self::ATTENDANCE_MODES) . '.'];
+        }
+
+        if (
+            !empty($params['attendance_from']) && !empty($params['attendance_to'])
+            && strtotime((string) $params['attendance_from']) !== false && strtotime((string) $params['attendance_to']) !== false
+            && strtotime((string) $params['attendance_to']) < strtotime((string) $params['attendance_from'])
+        ) {
+            $errors[] = ['field' => 'attendance_to', 'message' => 'attendance_to cannot be before attendance_from.'];
         }
 
         return $errors;
@@ -128,6 +141,9 @@ class ExamTreeService
             'fk_template_id' => $this->nullableInt($params['fk_template_id'] ?? null),
             'exam_date_start' => $params['exam_date_start'] ?? null,
             'exam_date_end' => $params['exam_date_end'] ?? null,
+            'attendance_mode' => $params['attendance_mode'] ?? 'none',
+            'attendance_from' => $this->nullableString($params['attendance_from'] ?? null),
+            'attendance_to' => $this->nullableString($params['attendance_to'] ?? null),
             'created_by' => $createdBy
         ]);
 
@@ -154,7 +170,8 @@ class ExamTreeService
 
         $fields = array_intersect_key($params, array_flip([
             'name', 'code', 'fk_grading_scale_id', 'pass_percentage', 'fail_on_subject_fail',
-            'rounding_decimals', 'is_reportable', 'fk_template_id', 'exam_date_start', 'exam_date_end'
+            'rounding_decimals', 'is_reportable', 'fk_template_id', 'exam_date_start', 'exam_date_end',
+            'attendance_mode', 'attendance_from', 'attendance_to'
         ]));
 
         if ($exam['node_type'] === 'composite') {
@@ -182,6 +199,11 @@ class ExamTreeService
         }
         if (array_key_exists('pass_percentage', $fields)) {
             $fields['pass_percentage'] = $this->nullableFloat($fields['pass_percentage']);
+        }
+        foreach (['attendance_from', 'attendance_to'] as $date) {
+            if (array_key_exists($date, $fields)) {
+                $fields[$date] = $this->nullableString($fields[$date]);
+            }
         }
         foreach (['fail_on_subject_fail', 'is_reportable'] as $flag) {
             if (array_key_exists($flag, $fields)) {

@@ -8,6 +8,8 @@ defined('BASEPATH') || exit('No direct script access allowed');
  */
 class ExamMgmtCoScholasticModel extends CI_Model
 {
+    public const NOTE_FIELDS = ['remarks', 'days_present', 'working_days', 'promoted_to'];
+
     public function __construct()
     {
         $this->load->database();
@@ -145,11 +147,27 @@ class ExamMgmtCoScholasticModel extends CI_Model
      */
     public function marksForExam(int $examId, ?array $studentIds = null): array
     {
-        if ($studentIds !== null && $studentIds === []) {
+        return $this->marksForExams([$examId], $studentIds)[$examId] ?? [];
+    }
+
+    /**
+     * One query for several exams - an annual report reads its own marks
+     * and each term's alongside.
+     *
+     * @param array<int,int> $examIds
+     * @param array<int,int>|null $studentIds
+     * @return array<int,array<int,array<int,array{value:?float,grade_label:?string}>>> examId => studentId => areaId => mark
+     */
+    public function marksForExams(array $examIds, ?array $studentIds = null): array
+    {
+        if ($examIds === [] || ($studentIds !== null && $studentIds === [])) {
             return [];
         }
 
-        $this->db->select('area_id, student_id, marks_value, grade_label')->from('exammgmt_co_scholastic_marks')->where('fk_exam_id', $examId);
+        $this->db
+            ->select('fk_exam_id, area_id, student_id, marks_value, grade_label')
+            ->from('exammgmt_co_scholastic_marks')
+            ->where_in('fk_exam_id', $examIds);
 
         if ($studentIds !== null) {
             $this->db->where_in('student_id', $studentIds);
@@ -157,7 +175,7 @@ class ExamMgmtCoScholasticModel extends CI_Model
 
         $marks = [];
         foreach ($this->db->get()->result_array() as $row) {
-            $marks[(int) $row['student_id']][(int) $row['area_id']] = [
+            $marks[(int) $row['fk_exam_id']][(int) $row['student_id']][(int) $row['area_id']] = [
                 'value' => $row['marks_value'] !== null ? (float) $row['marks_value'] : null,
                 'grade_label' => $row['grade_label'] !== null ? (string) $row['grade_label'] : null
             ];
@@ -166,12 +184,26 @@ class ExamMgmtCoScholasticModel extends CI_Model
         return $marks;
     }
 
-    public function upsertRemark(int $examId, int $studentId, ?string $remarks): void
+    /**
+     * Writes only the keys present in $fields (any of NOTE_FIELDS), so
+     * saving a remark does not wipe manually entered attendance and the
+     * other way round.
+     *
+     * @param array<string,mixed> $fields
+     */
+    public function upsertNote(int $examId, int $studentId, array $fields): void
     {
+        $fields = array_intersect_key($fields, array_flip(self::NOTE_FIELDS));
+        if ($fields === []) {
+            return;
+        }
+
+        $columns = array_keys($fields);
         $this->db->query(
-            'INSERT INTO exammgmt_remarks (fk_exam_id, student_id, remarks) VALUES (?, ?, ?) '
-            . 'ON DUPLICATE KEY UPDATE remarks = VALUES(remarks)',
-            [$examId, $studentId, $remarks]
+            'INSERT INTO exammgmt_remarks (fk_exam_id, student_id, ' . implode(', ', $columns) . ') '
+            . 'VALUES (?, ?' . str_repeat(', ?', count($columns)) . ') '
+            . 'ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(static fn (string $c): string => $c . ' = VALUES(' . $c . ')', $columns)),
+            array_merge([$examId, $studentId], array_values($fields))
         );
     }
 
@@ -191,16 +223,16 @@ class ExamMgmtCoScholasticModel extends CI_Model
 
     /**
      * @param array<int,int> $studentIds
-     * @return array<int,string> studentId => remark
+     * @return array<int,array{remarks:?string,days_present:?float,working_days:?float,promoted_to:?string}> studentId => note
      */
-    public function remarksForExam(int $examId, array $studentIds): array
+    public function notesForExam(int $examId, array $studentIds): array
     {
         if ($studentIds === []) {
             return [];
         }
 
         $rows = $this->db
-            ->select('student_id, remarks')
+            ->select('student_id, remarks, days_present, working_days, promoted_to')
             ->from('exammgmt_remarks')
             ->where('fk_exam_id', $examId)
             ->where_in('student_id', $studentIds)
@@ -209,7 +241,12 @@ class ExamMgmtCoScholasticModel extends CI_Model
 
         $byStudent = [];
         foreach ($rows as $row) {
-            $byStudent[(int) $row['student_id']] = (string) ($row['remarks'] ?? '');
+            $byStudent[(int) $row['student_id']] = [
+                'remarks' => $row['remarks'] !== null ? (string) $row['remarks'] : null,
+                'days_present' => $row['days_present'] !== null ? (float) $row['days_present'] : null,
+                'working_days' => $row['working_days'] !== null ? (float) $row['working_days'] : null,
+                'promoted_to' => $row['promoted_to'] !== null ? (string) $row['promoted_to'] : null
+            ];
         }
 
         return $byStudent;

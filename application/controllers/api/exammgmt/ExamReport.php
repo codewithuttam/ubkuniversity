@@ -179,6 +179,43 @@ class ExamReport extends MY_Controller
         ], []);
     }
 
+    /**
+     * Force-generate: builds the PDFs synchronously in this request instead
+     * of queueing a background job - for when the worker can't be restarted
+     * (e.g. after a deploy on the live server) or isn't running. Optional
+     * body: {"section_id": 2} and/or {"student_ids": [47, 64]}; with neither,
+     * the whole class is regenerated. Files are overwritten, same as
+     * generate. Slower than generate for a large class, so prefer a section
+     * or an explicit student list.
+     */
+    public function forceGenerate(int $examId): void
+    {
+        $params = $this->validateRequest('POST');
+        $tenant = $this->tenant();
+        $sectionId = (int) ($params['section_id'] ?? 0);
+        $requested = array_values(array_unique(array_map('intval', (array) ($params['student_ids'] ?? []))));
+
+        set_time_limit(0);
+
+        $this->respond('ExamReport::forceGenerate', 'Report cards generated.', function () use ($examId, $tenant, $sectionId, $requested): array {
+            $roster = $this->examreportservice->rosterIds($examId, $tenant['branch_id'], $sectionId);
+
+            if ($requested !== []) {
+                $outside = array_values(array_diff($requested, $roster));
+                if ($outside !== []) {
+                    throw new InvalidArgumentException(sprintf('Student(s) %s are not active students of this exam\'s class%s.', implode(', ', $outside), $sectionId > 0 ? ' and section' : ''));
+                }
+                $roster = $requested;
+            }
+
+            if ($roster === []) {
+                throw new InvalidArgumentException('No students found for this exam.');
+            }
+
+            return $this->examreportservice->forceGenerate($examId, $tenant['branch_id'], $roster);
+        });
+    }
+
     private function streamPdf(string $path, string $disposition): void
     {
         header('Content-Type: application/pdf');

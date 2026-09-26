@@ -156,6 +156,7 @@ class ReportCardDataService
             'fatherName' => (string) ($row['father_name'] ?? ''),
             'dob' => !empty($row['dob']) ? date('d-m-Y', strtotime((string) $row['dob'])) : '',
             'class' => (string) ($row['Class_name'] ?? ''),
+            'className' => (string) ($row['Class_name'] ?? ''),
             'section' => (string) ($row['section'] ?? '')
         ];
     }
