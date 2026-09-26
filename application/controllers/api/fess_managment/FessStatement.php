@@ -561,7 +561,6 @@ class FessStatement extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         if ($method != 'GET') {
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
-            return;
         } else {
             $header = $this->input->request_headers();
             try {
@@ -590,7 +589,7 @@ class FessStatement extends MY_Controller
                         
                         $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);
                         http_response_code('200');
-                        $arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'paymentHistory' => $paymentHistory, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount);
+                        $arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'paymentHistory' => $paymentHistory, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount,'due_amount'=>$payment_recipt_data['0']['due_amount']);
                     } else {
                         http_response_code('500');
                         $arr = array('Status' => "failed", "data" => []);
@@ -628,8 +627,10 @@ class FessStatement extends MY_Controller
                     $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                     $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
                      $total_receipt_amount = 0;
+                     $total_due_amount = 0;
                         foreach ($paymentHistory as $item) {
                             $total_receipt_amount += $item['receipt_amount'];
+                            $total_due_amount += $item['due_amount'];
                         }
                    
                     if (count($getFeesTrasportPaid) > 0) {
@@ -638,18 +639,20 @@ class FessStatement extends MY_Controller
                         }
                     }
                     http_response_code('200');
-                    $arr = array('Status' => "Success", "trsportFees" => $trsportFees,  'paymentHistory' => $paymentHistory,  "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount);
+                    $arr = array('Status' => "Success", "trsportFees" => $trsportFees,  'paymentHistory' => $paymentHistory,  "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount,'due_amount'=>$total_due_amount);
                     echo json_encode($arr);
                     return;
                 } else {
                     $getFeesTrasportPaid = $this->FeesCollectionModel->getFeesTrasportPaidPrint($branchID, $receipt_id, $active_session);
                     $paymentHistory = $this->FeesCollectionModel->paymentHistoryFeesMaster($receipt_id, $branchID);
                     $total_receipt_amount = 0;
+                    $total_due_amount = 0;
                     foreach ($paymentHistory as $item) {
                         $total_receipt_amount += $item['receipt_amount'];
+                        $total_due_amount += $item['due_amount'];
                     }
                     if (count($getFeesTrasportPaid) > 0) {
-                        $arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory' => $paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount);
+                        $arr = array('Status' => "Success", "trsportFees" => $trsportFees, 'paymentHistory' => $paymentHistory, "paymentInfo" => $getFeesTrasportPaid, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings,'receipt_amount'=>$total_receipt_amount,'due_amount'=>$total_due_amount);
                     } else {
                         $arr = array('Status' => "failed", "data" => []);
                     }
@@ -958,8 +961,8 @@ class FessStatement extends MY_Controller
             $student_id = is_numeric($student_raw) ? intval($student_raw) : 0;
             $academy_session_raw = isset($postData['session_id']) ? $postData['session_id'] : 0;
             $academy_session_id = is_numeric($academy_session_raw) ? intval($academy_session_raw) : 0;
-            $due_amount_raw = isset($postData['dueamount']) ? $postData['dueamount'] : 0;
-            $due_amount = is_numeric($due_amount_raw) ? floatval($due_amount_raw) : 0.0;
+            $due_amount = isset($postData['dueamount']) ? $postData['dueamount'] : 0;
+     
             $receipt_date = $postData['receipt_date'];
 
             if ($due_amount < 0) {

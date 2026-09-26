@@ -88,7 +88,14 @@ class HdfcSmartGateway implements PaymentGatewayInterface
             // $returnUrl directly, so the payment can be verified and
             // finalized server-side before the browser continues on to the
             // frontend - see buildGatewayReturnUrl().
-            'return_url' => $this->buildGatewayReturnUrl($orderId, $branchId, $returnUrl),
+            // App (HyperSdkReact) flow gets no ?redirect= query: the SDK
+            // closes only on an exact return_url match, and HDFC drops the
+            // query string on the way back, so it would never match.
+            'return_url' => $this->buildGatewayReturnUrl(
+                $orderId,
+                $branchId,
+                !empty($paymentData['app_client']) ? '' : $returnUrl
+            ),
             // udf1 carries the tenant branch id so the (unauthenticated,
             // no-JWT) webhook endpoint can resolve which schema to switch
             // to - see application/controllers/api/payment/PaymentWebhook.php.
@@ -316,6 +323,10 @@ class HdfcSmartGateway implements PaymentGatewayInterface
         }
 
         $baseUrl = $this->resolveBaseUrl();
+        $logDir = rtrim((string) get_instance()->config->item('payment_secure_path'), '/\\') . DIRECTORY_SEPARATOR . 'logs';
+        if (!is_dir($logDir)) {
+            @mkdir($logDir, 0750, true);
+        }
 
         $juspayJwt = new JuspayJWT(
             (string) $this->config['key_uuid'],
@@ -330,7 +341,7 @@ class HdfcSmartGateway implements PaymentGatewayInterface
             // Debug level logs the full decrypted request/response body
             // (confirmed against HDFC_pay's own log output) - Error-only
             // keeps customer/payment data out of application logs.
-            ->withLogFilePath(APPPATH . 'secure/payment/logs/juspay_sdk.log')
+            ->withLogFilePath($logDir . DIRECTORY_SEPARATOR . 'juspay_sdk.log')
             ->withLogLevel(JuspayLogLevel::Error);
 
         $this->environmentReady = true;
@@ -386,7 +397,7 @@ class HdfcSmartGateway implements PaymentGatewayInterface
         // Deliberately drop $exception->getErrorMessage()/getHttpResponseCode()
         // from anything caller-facing - those can contain HDFC-side detail
         // not meant for end users. The SDK already logs full detail itself
-        // (JuspayEnvironment::$logger, wired to secure/payment/logs above).
+        // (JuspayEnvironment::$logger, wired to <payment_secure_path>/logs above).
         return new PaymentGatewayException('HDFC SmartGateway request failed.', $errorCode, $exception);
     }
 }

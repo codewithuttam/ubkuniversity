@@ -390,15 +390,16 @@ class ExamModel extends CI_Model
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id');
         if ($room_no_show == 1) {
-            $this->db->join(
-                'exam_class_room',
-                'exam_class_room.class_id = student_session.class_id
-        AND exam_class_room.exam_id = ' . $exam_id . '
-        AND students.roll_no >= exam_class_room.rollno_from
-        AND students.roll_no <= exam_class_room.rollno_to',
-                'left'
-            );
-            $this->db->join('class_room', 'class_room.id = exam_class_room.class_room_id', 'left');
+           $this->db->join(
+            'exam_class_room',
+            'exam_class_room.class_id = student_session.class_id
+            AND exam_class_room.section_id = student_session.section_id
+            AND exam_class_room.exam_id = ' . (int)$exam_id . '
+            AND students.roll_no >= exam_class_room.rollno_from
+            AND students.roll_no <= exam_class_room.rollno_to',
+            'inner'
+        );
+            $this->db->join('class_room', 'class_room.id = exam_class_room.class_room_id');
         }
         $this->db->where('student_session.section_id', $section_id);
         $this->db->where('students.Profile_status', 'Completed');

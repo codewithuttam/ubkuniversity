@@ -121,6 +121,26 @@ Accounts Reports (new):
 - ANY /api/accounts/Product/getstoreSellReports
 - ANY /api/accounts/Product/addStock
 
+## /api/accounts/StockIssue
+
+- File: `application/controllers/api/accounts/StockIssue.php`
+- Class: `StockIssue`
+- Schema: `database/store_stock_issue_module.sql`
+- Docs: `docs/api/store-stock-issue.md`
+
+- POST /api/accounts/StockIssue/create
+- GET /api/accounts/StockIssue/products
+- GET /api/accounts/StockIssue/recipients
+- GET /api/accounts/StockIssue/issueTypes
+- GET /api/accounts/StockIssue/ledgers
+- GET /api/accounts/StockIssue/list
+- GET /api/accounts/StockIssue/view
+- GET /api/accounts/StockIssue/report
+- GET /api/accounts/StockIssue/staffHistory
+- GET /api/accounts/StockIssue/departmentConsumption
+- GET /api/accounts/StockIssue/expenseReport
+- GET /api/accounts/StockIssue/stockMovement
+
 ## /api/accounts/Vendor
 
 - File: `application/controllers/api/accounts/Vendor.php`

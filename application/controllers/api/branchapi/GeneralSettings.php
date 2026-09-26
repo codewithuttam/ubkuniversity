@@ -821,13 +821,12 @@ class GeneralSettings extends MY_Controller
 				'number_of_receipt' =>  $params['number_of_receipt'],
 				'upfront_payment_months' =>  $params['upfront_payment_months'],
 				'previois_fees' =>  $params['previois_fees'],
-				//'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
+				'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
+				'payment_summary' =>  $params['payment_summary'],
+				'monthly_sort'=>$params['monthly_short']
 
 			);
 			// only written when sent, so it is safe before the column exists
-			if (isset($params['group_fees_by_month'])) {
-				$insert_array['group_fees_by_month'] = (int) $params['group_fees_by_month'] === 1 ? 1 : 0;
-			}
 			if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_setting', $insert_array, $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Setting updated successfully.");
@@ -1539,8 +1538,9 @@ class GeneralSettings extends MY_Controller
 			$class_ids =$prams['class_id'];
 			$temp_id =  $prams['temp_id'];
 			$templete_type = $prams['templete_type'];
+			$ui_id = $prams['ui_id'];
 
-			if ($this->GeneralSettingModel->assign_templete($class_ids, $temp_id,$templete_type)) {
+			if ($this->GeneralSettingModel->assign_templete($class_ids, $temp_id,$templete_type,$ui_id)) {
 				$arr = array('Status' => "Success");
 			} else {
 				$arr = array('Status' => "failed");

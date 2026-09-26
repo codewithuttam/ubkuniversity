@@ -621,3 +621,19 @@ $config['rabbitmq_prefetch'] = (int) env_or_default('RABBITMQ_PREFETCH', 10);
 */
 $config['background_job_redis_ttl'] = (int) env_or_default('BACKGROUND_JOB_REDIS_TTL', 86400);
 $config['background_job_max_attempts'] = (int) env_or_default('BACKGROUND_JOB_MAX_ATTEMPTS', 3);
+
+/*
+|--------------------------------------------------------------------------
+| Payment Gateway Secure Storage
+|--------------------------------------------------------------------------
+|
+| Absolute path where payment gateway PEM keys and SDK logs are stored.
+| Must live OUTSIDE the web root and outside the git checkout, and be
+| writable by the web server user. Defaults to <parent of project>/secure/payment
+| (e.g. /var/www/secure/payment for /var/www/webservice).
+|
+*/
+$config['payment_secure_path'] = env_or_default(
+    'PAYMENT_SECURE_PATH',
+    dirname(rtrim(FCPATH, '/\\')) . DIRECTORY_SEPARATOR . 'secure' . DIRECTORY_SEPARATOR . 'payment'
+);

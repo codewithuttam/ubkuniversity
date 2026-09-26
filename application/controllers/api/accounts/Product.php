@@ -53,6 +53,7 @@ class Product extends MY_Controller
                 'unitID' => $params['unit'],
                 'barcode' => $barcode
             );
+            $insert_array = array_merge($insert_array, $this->stockIssueFields($params));
 
             if ($data = $this->StoreModel->addproduct($insert_array)) {
                 $insert_array['id'] = $data;
@@ -96,6 +97,7 @@ class Product extends MY_Controller
                 'unitID' => $params['unit'],
                 'barcode' => $barcode
             );
+            $set_array = array_merge($set_array, $this->stockIssueFields($params));
             if (
                 ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $params['id'])))
                 && $image[0]['image'] != " "
@@ -485,6 +487,36 @@ class Product extends MY_Controller
         return $voucher_id;
     }
 
+    /**
+     * Optional Stock Issue fields (see database/store_stock_issue_module.sql).
+     * Only keys the client actually sends are returned, so existing
+     * add/edit requests write exactly what they wrote before.
+     */
+    private function stockIssueFields(array $params): array
+    {
+        $fields = array();
+        if (array_key_exists('item_type', $params) && $params['item_type'] !== '') {
+            if (!in_array($params['item_type'], array('saleable', 'consumable', 'asset'), true)) {
+                $this->response(400, 'Invalid item type. Allowed: saleable, consumable, asset');
+            }
+            $fields['item_type'] = $params['item_type'];
+        }
+        if (array_key_exists('cost_price', $params)) {
+            if ($params['cost_price'] === '' || $params['cost_price'] === null) {
+                $fields['cost_price'] = null;
+            } elseif (!is_numeric($params['cost_price']) || $params['cost_price'] < 0) {
+                $this->response(400, 'Invalid cost price');
+            } else {
+                $fields['cost_price'] = round((float) $params['cost_price'], 2);
+            }
+        }
+        foreach (array('expense_ledger_id', 'inventory_ledger_id') as $key) {
+            if (array_key_exists($key, $params)) {
+                $fields[$key] = (int) $params[$key] > 0 ? (int) $params[$key] : null;
+            }
+        }
+        return $fields;
+    }
 
     public function searchVendorbyName()
     {

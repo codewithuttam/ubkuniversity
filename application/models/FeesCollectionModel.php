@@ -582,6 +582,7 @@ class FeesCollectionModel extends CI_Model
           $total_payable_amount_main_payment = (float) $parent_data[0]['total_payable_amount'];
 
           $this->db->select_sum('receipt_amount');
+          $this->db->select_sum('fees_discount');
           $this->db->where('fk_branchID', $payment_reciept['fk_branchID']);
           $this->db->group_start()
                ->where('id', $parent_recipt_id)
@@ -591,8 +592,11 @@ class FeesCollectionModel extends CI_Model
           $chain_query = $this->db->get();
           $chain_data = $chain_query->row_array();
           $previous_paid_amount = ($chain_data && $chain_data['receipt_amount'] !== null) ? (float) $chain_data['receipt_amount'] : 0.0;
+          $previous_discount_amount = ($chain_data && $chain_data['fees_discount'] !== null) ? (float) $chain_data['fees_discount'] : 0.0;
+          $total_discount_amount = $previous_discount_amount + (float) ($payment_reciept['fees_discount'] ?? 0);
 
-          $updated_recived_amount = $previous_paid_amount + (float) $payment_reciept['receipt_amount'];
+          // Discount settles part of the payable amount, so it counts toward what has been received.
+          $updated_recived_amount = $previous_paid_amount + (float) $payment_reciept['receipt_amount'] + $total_discount_amount;
           if ($total_payable_amount_main_payment < $updated_recived_amount) {
                $this->db->trans_rollback();
                return false;
@@ -929,7 +933,8 @@ class FeesCollectionModel extends CI_Model
           $this->db->join('classes', 'classes.id = student_session.class_id');
           $this->db->join('sections', 'sections.id = student_session.section_id');
           $this->db->join('admission_details', 'admission_details.student_id  = students.id');
-          $this->db->join('fee_receipt', 'fee_receipt.addmission_id = admission_details.id');
+          // join only the admission's first receipt; joining all receipts multiplies the fee rows
+          $this->db->join('fee_receipt', 'fee_receipt.id = (SELECT MIN(fr.id) FROM fee_receipt fr WHERE fr.addmission_id = admission_details.id)', '', false);
           $this->db->join('admission_fees_details', 'admission_fees_details.fk_admission_details_id  = admission_details.id');
           $this->db->where("admission_details.id", $admission_id);
           $this->db->where("student_session.session_id", $active_session);

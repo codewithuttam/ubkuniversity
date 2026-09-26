@@ -8,7 +8,7 @@ require_once APPPATH . 'libraries/PaymentCredentialEncryption.php';
  * row per (branch, gateway) pair: `gateway` and `status` are their own ENUM
  * columns, `data` holds the rest of that gateway's config as a JSON blob.
  * PEM key material (any field named *_key_pem in the input) is written to
- * application/secure/payment/<gatewayKey>/branch_<ID>/*.pem and only a
+ * <payment_secure_path>/<gatewayKey>/branch_<ID>/*.pem and only a
  * relative reference is persisted in the DB, and any field named in
  * `sensitive_fields` on save is AES-256-GCM encrypted at rest via
  * PaymentCredentialEncryption.
@@ -139,7 +139,7 @@ class PaymentGatewayConfigService
     private function storeKeyFile(int $branchID, string $gatewayKey, string $filename, string $pem): string
     {
         $relativeDir = $gatewayKey . '/branch_' . $branchID;
-        $baseDir = $this->secureBaseDir();
+        $baseDir = self::secureBaseDir();
         $absoluteDir = $baseDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativeDir);
 
         if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0750, true) && !is_dir($absoluteDir)) {
@@ -168,7 +168,7 @@ class PaymentGatewayConfigService
             throw new RuntimeException('Invalid payment gateway key reference.');
         }
 
-        $base = $this->secureBaseDir();
+        $base = self::secureBaseDir();
         $candidate = $base . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $reference);
         $resolved = realpath($candidate);
 
@@ -179,9 +179,23 @@ class PaymentGatewayConfigService
         return $resolved;
     }
 
-    private function secureBaseDir(): string
+    /**
+     * Base dir comes from config `payment_secure_path` (env PAYMENT_SECURE_PATH),
+     * which lives outside the project/web root so keys are never deployed by
+     * git or reachable over HTTP. Created on first use if missing.
+     */
+    public static function secureBaseDir(): string
     {
-        $base = realpath(APPPATH . 'secure/payment');
+        $configured = (string) get_instance()->config->item('payment_secure_path');
+        if ($configured === '') {
+            throw new RuntimeException('payment_secure_path is not configured.');
+        }
+
+        if (!is_dir($configured) && !@mkdir($configured, 0750, true) && !is_dir($configured)) {
+            throw new RuntimeException('Unable to create secure payment key storage directory.');
+        }
+
+        $base = realpath($configured);
         if ($base === false) {
             throw new RuntimeException('Secure payment key storage directory is missing.');
         }

@@ -43,6 +43,10 @@ class Payment extends My_Controller
             $customerId = (string) ($postData['customer_id'] ?? '');
             $returnUrl = (string) ($postData['return_url'] ?? '');
             $gatewayKey = (string) ($postData['gateway'] ?? 'hdfc_smartgateway');
+            // 'app' = RN HyperSdkReact flow: the SDK closes the checkout only
+            // when the webview hits the exact session return_url, so it must
+            // not carry a query string HDFC would drop on the way back.
+            $isAppClient = (string) ($postData['client'] ?? '') === 'app';
 
             if ($orderId === '' || $customerId === '' || $returnUrl === '') {
                 $this->respondFailure(400, 'order_id, customer_id and return_url are required.', 'INVALID_REQUEST');
@@ -72,6 +76,7 @@ class Payment extends My_Controller
                 'amount' => $before['order_amount'],
                 'customer_id' => $customerId,
                 'return_url' => $returnUrl,
+                'app_client' => $isAppClient,
                 'udf3' => $before['student_id'],
             ]);
 

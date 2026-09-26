@@ -281,7 +281,7 @@ class PaymentProcess extends My_Controller
     /**
      * Generic create/update for any payment gateway's credentials - not
      * HDFC-specific. Delegates to PaymentGatewayConfigService, which writes
-     * any *_key_pem field to application/secure/payment/<gateway>/branch_<ID>/
+     * any *_key_pem field to <payment_secure_path>/<gateway>/branch_<ID>/
      * and AES-256-GCM encrypts sensitive_fields before persisting the rest
      * into a payment_gateway row keyed by (branch, gateway).
      *
