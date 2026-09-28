@@ -31,7 +31,7 @@ class Product extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $params   = $this->getJsonBody();
-            if (empty($params['name']) || empty($params['vendor_id']) || empty($params['fk_categoryID']) || empty($params['price'])) {
+            if (empty($params['name']) || empty($params['vendor_id']) || empty($params['fk_categoryID']) ) {
                 echo json_encode(array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD));
                 die;
             }
@@ -75,7 +75,7 @@ class Product extends MY_Controller
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
             $params   = $this->getJsonBody();
-            if (empty($params['name']) || empty($params['fk_vendor_id']) || empty($params['fk_categoryID']) || empty($params['price'])) {
+            if (empty($params['name']) || empty($params['fk_vendor_id']) || empty($params['fk_categoryID']) ) {
                 echo json_encode(array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD));
                 die;
             }

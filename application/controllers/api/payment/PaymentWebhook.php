@@ -31,6 +31,8 @@ require_once APPPATH . 'services/PaymentGatewayConfigService.php';
  */
 class PaymentWebhook extends My_Controller
 {
+    private const INVALID_SIGNATURE = 'Invalid signature';
+    private const LOG_ERROR = 'ERROR=>';
 
     public function __construct()
     {
@@ -247,8 +249,8 @@ class PaymentWebhook extends My_Controller
 
             if ($expectedSignature !== $receivedSignature) {
                 http_response_code(400);
-                writeLogFile('sabReturn', array('status' => 'Invalid signature'), 'INFO=>' . $branchID);
-                die('Invalid signature');
+                writeLogFile('sabReturn', array('status' => self::INVALID_SIGNATURE), 'INFO=>' . $branchID);
+                die(self::INVALID_SIGNATURE);
             }
 
             // Signature valid - finalize the payment. merchant_txn_id is the
@@ -279,13 +281,110 @@ class PaymentWebhook extends My_Controller
                 }
             }
         } catch (PaymentGatewayException $e) {
-            writeLogFile('sabReturn', array('error' => $e->getMessage(), 'code' => $e->getErrorCode()), 'ERROR=>' . $branchID);
+            writeLogFile('sabReturn', array('error' => $e->getMessage(), 'code' => $e->getErrorCode()), self::LOG_ERROR . $branchID);
             http_response_code(400);
             echo json_encode(array('status' => false, 'message' => $e->getMessage()));
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
+    }
+    /**
+     * SabPaisa server-to-server webhook (https://devdocs.sabpaisa.in/webhooks).
+     * JSON POST, not encrypted - authenticity comes from the
+     * X-SabPaisa-Signature header ("{timestamp}.{base64 HMAC-SHA256}"),
+     * computed over "{timestamp}.{raw body}" with the tenant's webhook secret.
+     * The raw bytes are used for verification (never re-serialized JSON),
+     * so the body is read via getRawRequestBody() rather than validateRequest().
+     *
+     * Delivery is at-least-once with retries on any non-2xx, so:
+     *  - bad signature / stale timestamp -> 401 (not SabPaisa's own call)
+     *  - business-invalid payload -> 200, retrying won't help
+     *  - transient failure (DB etc.) -> 500, let SabPaisa retry
+     * Duplicates are safe: PaymentService::finalize() returns the existing
+     * receipt when before_paymentgateway.recipt_genrated is already YES.
+     */
+    public function sabwebhook(int $branchID)
+    {
+  
+        $statusCode = 200;
+        $response = ['status' => 'ok'];
+
+        try {
+            if ($this->input->server('REQUEST_METHOD') !== 'POST') {
+                throw new DomainException('Method not allowed', 405);
+            }
+
+            $rawBody = $this->getRawRequestBody();
+            $signatureHeader = (string) ($this->input->get_request_header('X-SabPaisa-Signature', false) ?? '');
+            writeLogFile('sabwebhook', ['body' => $rawBody, 'signature' => $signatureHeader], 'INFO=>' . $branchID);
+
+            $payload = json_decode($rawBody, true);
+            if (!is_array($payload)) {
+                throw new UnexpectedValueException('Invalid JSON body');
+            }
+
+            $this->load->library('TenantDbSwitcher');
+            $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
+            if ($schemaName === null) {
+                throw new UnexpectedValueException('Unable to resolve tenant schema');
+            }
+            $this->tenantdbswitcher->activate($this, $schemaName);
+
+            // Secret lives per-tenant in payment_gateway (gateway = 'SabPaisa'),
+            // same as sabReturn(). A dedicated webhookSecret is preferred if
+            // configured, falling back to the merchant secretKey.
+            $gatewayConfigService = new PaymentGatewayConfigService();
+            $gatewayConfig = $gatewayConfigService->getConfig($branchID, 'sabpaisa');
+            $secret = (string) ($gatewayConfig['webhookSecret'] ?? $gatewayConfig['secretKey'] ?? '');
+            if ($secret === '') {
+                throw new RuntimeException('SabPaisa webhook secret is not configured for this branch.');
+            }
+
+            if (!$this->isValidSabPaisaSignature($signatureHeader, $rawBody, $secret)) {
+                throw new DomainException(self::INVALID_SIGNATURE, 401);
+            }
+
+            $paymentService = new PaymentService();
+            $result = $paymentService->handleWebhook($branchID, 'sabpaisa', $payload);
+            writeLogFile('sabwebhook', $result, 'RESULT=>' . $branchID);
+        } catch (DomainException $exception) {
+            // Request rejected outright (wrong method / bad signature).
+            writeLogFile('sabwebhook', ['error' => $exception->getMessage()], self::LOG_ERROR . $branchID);
+            $statusCode = $exception->getCode();
+            $response = ['status' => 'error', 'message' => $exception->getMessage()];
+        } catch (PaymentGatewayException | InvalidArgumentException | UnexpectedValueException $exception) {
+            // Structurally/business invalid - acknowledge (200) so SabPaisa stops resending.
+            writeLogFile('sabwebhook', ['error' => $exception->getMessage(), 'type' => get_class($exception)], self::LOG_ERROR . $branchID);
+        } catch (Throwable $throwable) {
+            // Likely transient - a non-2xx triggers SabPaisa's retry/backoff.
+            writeLogFile('sabwebhook', ['error' => $throwable->getMessage()], self::LOG_ERROR . $branchID);
+            $statusCode = 500;
+            $response = ['status' => 'error'];
+        }
+
+        http_response_code($statusCode);
+        echo json_encode($response);
+    }
+
+    /**
+     * X-SabPaisa-Signature: "{timestamp}.{base64(HMAC-SHA256("{timestamp}.{rawBody}", secret))}".
+     * Rejects timestamps more than 5 minutes off (replay protection).
+     */
+    private function isValidSabPaisaSignature(string $header, string $rawBody, string $secret): bool
+    {
+        [$timestamp, $receivedSignature] = array_pad(explode('.', $header, 2), 2, '');
+        if ($receivedSignature === '' || !ctype_digit($timestamp)) {
+            return false;
+        }
+
+        // Accept either epoch seconds or milliseconds.
+        $timestampSeconds = strlen($timestamp) > 10 ? intdiv((int) $timestamp, 1000) : (int) $timestamp;
+        $isFresh = abs(time() - $timestampSeconds) <= 300;
+
+        $expectedSignature = base64_encode(hash_hmac('sha256', $timestamp . '.' . $rawBody, $secret, true));
+
+        return $isFresh && hash_equals($expectedSignature, $receivedSignature);
     }
 
 }

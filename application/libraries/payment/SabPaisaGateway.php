@@ -58,7 +58,8 @@ class SabPaisaGateway implements PaymentGatewayInterface
             'raw_status' => $response['status'] ?? null,
             'order_id' => $response['merchant_txn_id'] ?? null,
             'amount' => isset($response['paid_amount']) ? (float) $response['paid_amount'] : null,
-            'txn_id' => $response['transaction_id'] ?? null,
+            // Browser return sends transaction_id; the S2S webhook sends txn_id.
+            'txn_id' => $response['transaction_id'] ?? $response['txn_id'] ?? null,
         ];
     }
 

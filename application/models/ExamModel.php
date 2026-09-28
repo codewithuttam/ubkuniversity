@@ -378,7 +378,6 @@ class ExamModel extends CI_Model
 
     public function getstudentlistbyclasssection($class_id, $section_id, $exam_id, $room_no_show, $active_session, $subject_show)
     {
-        //echo $room_no_show;  exit;
         if ($room_no_show == 1) {
             $show_room_str = 'class_room.class_room';
         } else {
@@ -393,6 +392,7 @@ class ExamModel extends CI_Model
            $this->db->join(
             'exam_class_room',
             'exam_class_room.class_id = student_session.class_id
+            AND exam_class_room.section_id = student_session.section_id
             AND exam_class_room.exam_id = ' . (int)$exam_id . '
             AND students.roll_no >= exam_class_room.rollno_from
             AND students.roll_no <= exam_class_room.rollno_to',
@@ -404,7 +404,6 @@ class ExamModel extends CI_Model
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->where('students.is_active', 'yes');
         $this->db->where('student_session.class_id', $class_id);
-        $this->db->where('student_session.current_status', 'Active');
         $this->db->where('student_session.session_id', $active_session);
         $this->db->order_by('students.firstname', 'ASC');
         $group_by_cols = array('students.id', 'students.firstname', 'students.lastname', 'students.image', 'students.admission_no', 'students.roll_no', 'students.address', 'students.father_name', 'students.mother_name', 'classes.class', 'classes.id', 'sections.id', 'sections.section', 'students.created_by');
