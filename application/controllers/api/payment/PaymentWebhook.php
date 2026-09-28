@@ -306,7 +306,6 @@ class PaymentWebhook extends My_Controller
      */
     public function sabwebhook(int $branchID)
     {
-  
         $statusCode = 200;
         $response = ['status' => 'ok'];
 
@@ -345,9 +344,22 @@ class PaymentWebhook extends My_Controller
                 throw new DomainException(self::INVALID_SIGNATURE, 401);
             }
 
-            $paymentService = new PaymentService();
-            $result = $paymentService->handleWebhook($branchID, 'sabpaisa', $payload);
-            writeLogFile('sabwebhook', $result, 'RESULT=>' . $branchID);
+            // SabPaisa fires this hook for every outcome (payment.failed,
+            // payment.expired, payment.timeout). Only a captured payment may
+            // produce a receipt; everything else is acknowledged and ignored.
+            $eventName = (string) ($payload['event'] ?? '');
+            $paymentStatus = strtoupper((string) ($payload['status'] ?? ''));
+            if ($eventName !== 'payment.success' || $paymentStatus !== 'SUCCESS') {
+                writeLogFile('sabwebhook', [
+                    'skipped' => $eventName,
+                    'status' => $paymentStatus,
+                    'merchant_txn_id' => $payload['merchant_txn_id'] ?? null,
+                ], 'INFO=>' . $branchID);
+            } else {
+                $paymentService = new PaymentService();
+                $result = $paymentService->handleWebhook($branchID, 'sabpaisa', $payload);
+                writeLogFile('sabwebhook', ['event' => $eventName, 'result' => $result], 'RESULT=>' . $branchID);
+            }
         } catch (DomainException $exception) {
             // Request rejected outright (wrong method / bad signature).
             writeLogFile('sabwebhook', ['error' => $exception->getMessage()], self::LOG_ERROR . $branchID);
@@ -444,8 +456,20 @@ class PaymentWebhook extends My_Controller
 
             $eventName = (string) ($payload['event_name'] ?? '');
             $order = $payload['content']['order'] ?? null;
+            // HDFC fires this hook for every order event (ORDER_FAILED,
+            // ORDER_REFUNDED, TXN_CREATED, ...). Only a successful charge may
+            // produce a receipt; everything else is acknowledged and ignored.
+            $orderStatus = is_array($order)
+                ? (string) ($order['status'] ?? $order['txn_detail']['status'] ?? '')
+                : '';
             if (!is_array($order) || empty($order['order_id'])) {
                 writeLogFile('hdfcwebhook', ['skipped' => $eventName], 'INFO=>' . $branchID);
+            } elseif ($eventName !== 'ORDER_SUCCEEDED' || $orderStatus !== 'CHARGED') {
+                writeLogFile('hdfcwebhook', [
+                    'skipped' => $eventName,
+                    'status' => $orderStatus,
+                    'order_id' => $order['order_id'],
+                ], 'INFO=>' . $branchID);
             } else {
                 if ((int) ($order['udf1'] ?? $branchID) !== $branchID) {
                     throw new UnexpectedValueException('Order udf1 does not match webhook branch');
