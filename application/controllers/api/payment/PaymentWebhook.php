@@ -386,5 +386,116 @@ class PaymentWebhook extends My_Controller
 
         return $isFresh && hash_equals($expectedSignature, $receivedSignature);
     }
+    /**
+     * HDFC SmartGateway (Juspay) server-to-server webhook
+     * (https://smartgateway.hdfcbank.com/docs/hdfc-resources/docs/common-resources/webhooks).
+     * Configure this URL per tenant on the HDFC dashboard as
+     * api/payment/hdfcwebhook/{branchID}, with Basic auth username/password
+     * matching webhookUsername/webhookPassword in that branch's
+     * hdfc_smartgateway payment_gateway config.
+     *
+     * Body: {"id", "event_name", "date_created", "content": {"order": {...}}}.
+     * Only order events carry content.order - refund/mandate/etc. events
+     * are simply acknowledged. The order's own status is never trusted:
+     * HdfcSmartGateway::processWebhook() re-fetches it from HDFC.
+     *
+     * HDFC re-sends until it gets a 200, and may deliver duplicates, so:
+     *  - wrong method / bad Basic auth -> 401/405
+     *  - business-invalid payload -> 200, retrying won't help
+     *  - transient failure (DB etc.) -> 500, let HDFC retry
+     * Duplicates are safe: PaymentService::finalize() is idempotent.
+     */
+    public function hdfcwebhook(int $branchID)
+    {
+        $statusCode = 200;
+        $response = ['status' => 'ok'];
+
+        try {
+            if ($this->input->server('REQUEST_METHOD') !== 'POST') {
+                throw new DomainException('Method not allowed', 405);
+            }
+
+            $rawBody = $this->getRawRequestBody();
+            writeLogFile('hdfcwebhook', ['body' => $rawBody], 'INFO=>' . $branchID);
+
+            $payload = json_decode($rawBody, true);
+            if (!is_array($payload)) {
+                throw new UnexpectedValueException('Invalid JSON body');
+            }
+
+            $this->load->library('TenantDbSwitcher');
+            $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
+            if ($schemaName === null) {
+                throw new UnexpectedValueException('Unable to resolve tenant schema');
+            }
+            $this->tenantdbswitcher->activate($this, $schemaName);
+
+            $gatewayConfigService = new PaymentGatewayConfigService();
+            $gatewayConfig = $gatewayConfigService->getConfig($branchID, 'hdfc_smartgateway');
+            $username = (string) ($gatewayConfig['webhookUsername'] ?? '');
+            $password = (string) ($gatewayConfig['webhookPassword'] ?? '');
+            if ($username === '') {
+                throw new RuntimeException('HDFC webhook credentials are not configured for this branch.');
+            }
+
+            if (!$this->isValidBasicAuth($username, $password)) {
+                throw new DomainException(self::INVALID_SIGNATURE, 401);
+            }
+
+            $eventName = (string) ($payload['event_name'] ?? '');
+            $order = $payload['content']['order'] ?? null;
+            if (!is_array($order) || empty($order['order_id'])) {
+                writeLogFile('hdfcwebhook', ['skipped' => $eventName], 'INFO=>' . $branchID);
+            } else {
+                if ((int) ($order['udf1'] ?? $branchID) !== $branchID) {
+                    throw new UnexpectedValueException('Order udf1 does not match webhook branch');
+                }
+
+                $paymentService = new PaymentService();
+                $result = $paymentService->handleWebhook($branchID, 'hdfc_smartgateway', $order);
+                writeLogFile('hdfcwebhook', ['event' => $eventName, 'result' => $result], 'RESULT=>' . $branchID);
+            }
+        } catch (DomainException $exception) {
+            writeLogFile('hdfcwebhook', ['error' => $exception->getMessage()], self::LOG_ERROR . $branchID);
+            $statusCode = $exception->getCode();
+            $response = ['status' => 'error', 'message' => $exception->getMessage()];
+        } catch (PaymentGatewayException | InvalidArgumentException | UnexpectedValueException $exception) {
+            // Structurally/business invalid - acknowledge (200) so HDFC stops resending.
+            writeLogFile('hdfcwebhook', ['error' => $exception->getMessage(), 'type' => get_class($exception)], self::LOG_ERROR . $branchID);
+        } catch (Throwable $throwable) {
+            // Likely transient - a non-200 makes HDFC re-send.
+            writeLogFile('hdfcwebhook', ['error' => $throwable->getMessage()], self::LOG_ERROR . $branchID);
+            $statusCode = 500;
+            $response = ['status' => 'error'];
+        }
+
+        http_response_code($statusCode);
+        echo json_encode($response);
+    }
+
+    /**
+     * HDFC sends "Authorization: Basic base64(username:password)" as set on
+     * its dashboard. Falls back to REDIRECT_HTTP_AUTHORIZATION for Apache
+     * setups that strip the header before PHP sees it.
+     */
+    private function isValidBasicAuth(string $username, string $password): bool
+    {
+        $header = (string) ($this->input->get_request_header('Authorization', false)
+            ?? $this->input->server('REDIRECT_HTTP_AUTHORIZATION')
+            ?? '');
+
+        if (stripos($header, 'Basic ') !== 0) {
+            return false;
+        }
+
+        $decoded = base64_decode(trim(substr($header, 6)), true);
+        if ($decoded === false) {
+            return false;
+        }
+
+        [$receivedUser, $receivedPass] = array_pad(explode(':', $decoded, 2), 2, '');
+
+        return hash_equals($username, $receivedUser) && hash_equals($password, $receivedPass);
+    }
 
 }

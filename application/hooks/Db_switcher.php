@@ -10,7 +10,10 @@ class Db_switcher {
         $CI->load->helper('jwt_auth');
 
         $authorizationHeader = jwt_get_authorization_header();
-        if ($authorizationHeader === null) {
+        // Basic auth is never a JWT - it's how server-to-server webhooks
+        // (e.g. HDFC SmartGateway -> PaymentWebhook::hdfcwebhook()) authenticate,
+        // and those endpoints resolve their own tenant DB.
+        if ($authorizationHeader === null || stripos(trim($authorizationHeader), 'Basic ') === 0) {
             return;
         }
 
