@@ -481,7 +481,7 @@ class Exam extends MY_Controller
         } else {
             $class_id = $this->input->get('class_id');
             $section_id = $this->input->get('section_id');
-            $session_id = $this->input->get('session_id');
+            
             $examID = $this->input->get('exam_id');
             $subjectID = $this->input->get('subject_id');
             $header = $this->input->request_headers();
@@ -494,6 +494,7 @@ class Exam extends MY_Controller
                     $staffID = $jwtData['ID'];
                     $branchID = $jwtData['branchID'];
                 }
+                $session_id = $jwtData['active_session'];
                 if ($data = $this->ExamModel->getexambyIDsubject($subjectID, $examID, $class_id)) {
                     if ($data[0]['Isassessment'] == 'Yes' && $data[0]['assessment_type'] == 'Exam_wise') {
 
