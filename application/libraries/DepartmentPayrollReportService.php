@@ -73,7 +73,7 @@ class DepartmentPayrollReportService
 
         $leaveTypes = $this->departmentPayrollModel->getActiveLeaveTypes($branchID);
         $master = $this->departmentPayrollModel->getAllowanceDeductionMaster($branchID);
-        $staffList = $this->departmentPayrollModel->getDepartmentStaff($branchID, $departmentID);
+        $staffList = $this->departmentPayrollModel->getDepartmentStaff($branchID, $departmentID, $month, $year);
 
         $period = [
             'branchID' => $branchID,

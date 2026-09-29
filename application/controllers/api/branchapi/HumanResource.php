@@ -736,11 +736,12 @@ class HumanResource extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "No data found");
             }
+            echo json_encode($arr);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
 
-        echo json_encode($arr);
+       
     }
     public function generatePayslip()
     {

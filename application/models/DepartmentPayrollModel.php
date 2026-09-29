@@ -64,14 +64,19 @@ class DepartmentPayrollModel extends CI_Model
     }
 
     /**
-     * Staff enrolled in payroll (inner join staff_payroll, same gate
-     * HumanResourceModel::gettotalstaffforPayrole() uses) for one
-     * department of one branch.
+     * Staff enrolled in payroll (inner join staff_payroll, same steps/status
+     * gate HumanResourceModel::getstaffpayrolllist() uses) for one
+     * department of one branch, employed at some point during the month:
+     * joined on/before its last day and not left before its first day
+     * (date_of_leaving 0000-00-00 means still employed).
      *
      * @return array<int,array<string,mixed>>
      */
-    public function getDepartmentStaff(int $branchID, int $departmentID): array
+    public function getDepartmentStaff(int $branchID, int $departmentID, int $month, int $year): array
     {
+        $monthStart = sprintf('%04d-%02d-01', $year, $month);
+        $monthEnd = date('Y-m-t', strtotime($monthStart));
+
         $this->db->select("
             staff.id as staff_id, staff.employee_id,
             CONCAT(staff.name, ' ', staff.surname) as full_name,
@@ -84,6 +89,15 @@ class DepartmentPayrollModel extends CI_Model
         $this->db->where('staff.department', $departmentID);
         $this->db->where('staff.is_active', 1);
         $this->db->where('staff.steps', 3);
+        $this->db->where('staff.status', 'Active');
+        $this->db->where('staff.date_of_joining <=', $monthEnd);
+        // 0000-00-00 (not set) is matched as "< 1000-01-01" because strict
+        // sql_mode rejects a zero-date literal in the WHERE clause.
+        $this->db->group_start();
+        $this->db->where('staff.date_of_leaving IS NULL', null, false);
+        $this->db->or_where('staff.date_of_leaving <', '1000-01-01');
+        $this->db->or_where('staff.date_of_leaving >=', $monthStart);
+        $this->db->group_end();
         $this->db->order_by('staff.employee_id', 'ASC');
 
         return $this->db->get()->result_array();

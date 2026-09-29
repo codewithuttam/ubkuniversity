@@ -28,7 +28,7 @@ class Attendence extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            if ($section_details = $this->StaffModel->getDropdownByRole(array('fk_branchID' => $branchID, 'fk_roleid' => $role_id, 'status' => 'Active'))) {
+            if ($section_details = $this->StaffModel->getDropdownByRole(array('fk_branchID' => $branchID, 'fk_roleid' => $role_id, 'status' => 'Active', 'is_active' => 1, 'steps' => 3))) {
                 $arr = $section_details;
             } else {
                 $arr = array();

@@ -789,6 +789,13 @@ class StaffModel extends CI_Model
         $this->db->select('id as value, CONCAT(name," ",surname) as label');
         $this->db->from('staff');
         $this->db->where($condition);
+        // Exclude staff who have already left; 0000-00-00 (not set) is matched as
+        // "< 1000-01-01" because strict sql_mode rejects a zero-date literal.
+        $this->db->group_start();
+        $this->db->where('date_of_leaving IS NULL', null, false);
+        $this->db->or_where('date_of_leaving <', '1000-01-01');
+        $this->db->or_where('date_of_leaving >=', date('Y-m-d'));
+        $this->db->group_end();
         $query = $this->db->get();
         return $query->result_array();
     }

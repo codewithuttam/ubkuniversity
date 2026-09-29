@@ -276,6 +276,7 @@ class HumanResourceModel extends CI_Model
         $this->db->where("DATE_FORMAT(staff.date_of_joining, '%Y-%m') <=", $year_month);
         $this->db->where('staff.fk_roleid', $role);
         $this->db->where('staff.steps', 3);
+        $this->db->where('staff.status', 'Active');
         $this->db->join('roles', 'roles.id = staff.fk_roleid', 'left');
         $this->db->join('department', 'department.id = staff.department', 'left');
         $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
