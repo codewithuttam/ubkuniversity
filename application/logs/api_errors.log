@@ -55,3 +55,10 @@
 #15 E:\xampp\htdocs\easy_erp_multi_jwt\index.php(305): require_once('E:\\xampp\\htdocs...')
 #16 {main}
 
+[2026-09-29 12:58:52][AttendanceReportGenerate::dispatchStaffJobs][bjb_6abb68b4cd1736.69430281][POST /easy_erp_multi_jwt/api/staff_attendance/attendance/report/monthly/generate] Failed to dispatch job messages: Broken pipe or closed connection
+#0 E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\staff_attendance\AttendanceReportGenerate.php(94): BackgroundJobService->publishItems(Array, 'attendance.repo...', Array)
+#1 E:\xampp\htdocs\easy_erp_multi_jwt\application\controllers\api\staff_attendance\AttendanceReportGenerate.php(74): AttendanceReportGenerate->dispatchStaffJobs(Array, Array, 9, 2026)
+#2 E:\xampp\htdocs\easy_erp_multi_jwt\system\core\CodeIgniter.php(534): AttendanceReportGenerate->generate()
+#3 E:\xampp\htdocs\easy_erp_multi_jwt\index.php(305): require_once('E:\\xampp\\htdocs...')
+#4 {main}
+

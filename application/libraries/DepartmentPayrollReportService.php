@@ -79,8 +79,7 @@ class DepartmentPayrollReportService
             'branchID' => $branchID,
             'sessionID' => (int) $session['id'],
             'month' => $month,
-            'year' => $year,
-            'daysInMonth' => (int) date('t', mktime(0, 0, 0, $month, 1, $year))
+            'year' => $year
         ];
 
         $rows = [];
@@ -109,7 +108,7 @@ class DepartmentPayrollReportService
 
     /**
      * @param array<string,mixed> $staffRow
-     * @param array<string,int> $period branchID, sessionID, month, year, daysInMonth
+     * @param array<string,int> $period branchID, sessionID, month, year
      * @param array<int,array<string,mixed>> $leaveTypes
      * @param array{allowances: array<int,array<string,mixed>>, deductions: array<int,array<string,mixed>>} $master
      * @return array<string,mixed>
@@ -140,7 +139,9 @@ class DepartmentPayrollReportService
             'employee_id' => $staffRow['employee_id'] ?? null,
             'full_name' => $staffRow['full_name'] ?? '',
             'designation' => $staffRow['designation'] ?? '',
-            'total_working_days' => $period['daysInMonth'],
+            // Staff-specific (joining/leaving, week-offs, applicable holidays) -
+            // from AttendanceService via the payroll helper, never calendar days.
+            'total_working_days' => (int) ($payroll['total_working_days'] ?? 0),
             'lop' => (float) ($payroll['no_of_absent'] ?? 0) + (float) ($payroll['unpaid_leave_days'] ?? 0),
             'pmd' => (float) ($payroll['Total_Fullday_Working'] ?? 0),
             'leave' => $leaveMap,
@@ -149,6 +150,7 @@ class DepartmentPayrollReportService
             'Total_absent_dedection' => (float) ($payroll['Total_absent_dedection'] ?? 0),
             'Total_penalty_dedection' => (float) ($payroll['Total_penalty_dedection'] ?? 0),
             'Total_unpaid_leave_dedection' => (float) ($payroll['Total_unpaid_leave_dedection'] ?? 0),
+            'Total_not_employed_dedection' => (float) ($payroll['Total_not_employed_dedection'] ?? 0),
             'gross_salary' => (float) ($payroll['gross_salary'] ?? 0),
             'total_deduction' => (float) ($payroll['Total_deduction'] ?? 0),
             'net_salary' => (float) ($payroll['Total_Payable_Amount'] ?? 0),
@@ -225,6 +227,7 @@ class DepartmentPayrollReportService
             'Total_absent_dedection' => 0.0,
             'Total_penalty_dedection' => 0.0,
             'Total_unpaid_leave_dedection' => 0.0,
+            'Total_not_employed_dedection' => 0.0,
             'total_deduction' => 0.0,
             'net_salary' => 0.0
         ];
@@ -255,6 +258,7 @@ class DepartmentPayrollReportService
         $totals['Total_absent_dedection'] += $row['Total_absent_dedection'];
         $totals['Total_penalty_dedection'] += $row['Total_penalty_dedection'];
         $totals['Total_unpaid_leave_dedection'] += $row['Total_unpaid_leave_dedection'];
+        $totals['Total_not_employed_dedection'] += $row['Total_not_employed_dedection'];
         $totals['total_deduction'] += $row['total_deduction'];
         $totals['net_salary'] += $row['net_salary'];
     }
@@ -284,6 +288,7 @@ class DepartmentPayrollReportService
             'Total_absent_dedection' => $totals['Total_absent_dedection'],
             'Total_penalty_dedection' => $totals['Total_penalty_dedection'],
             'Total_unpaid_leave_dedection' => $totals['Total_unpaid_leave_dedection'],
+            'Total_not_employed_dedection' => $totals['Total_not_employed_dedection'],
             'net_salary' => $totals['net_salary']
         ];
     }

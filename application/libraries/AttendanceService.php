@@ -22,8 +22,17 @@ class AttendanceService
     private const TYPE_HALF_DAY = 'Half Day';
     private const TYPE_EARLY_LEAVE = 'Early Leave';
 
+    /** attendance_summary columns written by a rebuild (penalty_days is owned by calculatePenalties()) */
+    private const SUMMARY_COLUMNS = [
+        'present_days', 'absent_days', 'paid_leave_days', 'unpaid_leave_days',
+        'late_count', 'halfday_count', 'early_leave_count'
+    ];
+
     /** @var array<string,int|null> attendence_type.type => id, resolved lazily */
     private array $typeIdCache = [];
+
+    /** @var array<string,bool> "branchId:leaveTypeId" => is_paid, resolved lazily */
+    private array $leavePaidCache = [];
 
     public function __construct()
     {
@@ -204,6 +213,45 @@ class AttendanceService
      */
     public function rebuildAttendanceSummary(int $staffId, int $branchId, int $month, int $year): bool
     {
+        $this->rebuildSummaryBreakdown($staffId, $branchId, $month, $year);
+
+        return true;
+    }
+
+    /**
+     * Rebuilds the summary + penalties (the exact path the monthly report
+     * generator runs) and returns the full day breakdown with penalty_days.
+     * Payroll calls this instead of trusting the cached row, which goes
+     * stale as days elapse or punches arrive without a /process call.
+     *
+     * @return array<string,mixed> computeMonthlyAttendance() keys + penalty_days
+     */
+    public function refreshMonthlyAttendance(int $staffId, int $branchId, int $month, int $year): array
+    {
+        $breakdown = $this->rebuildSummaryBreakdown($staffId, $branchId, $month, $year);
+        $penalties = $this->calculatePenalties($staffId, $branchId, $month, $year);
+        $breakdown['penalty_days'] = (float) array_sum(array_column($penalties, 'deduction_days'));
+
+        return $breakdown;
+    }
+
+    /**
+     * Pure day-by-day classification of one staff/month - the single
+     * attendance calculation behind both the monthly report (via
+     * attendance_summary) and payroll. Priority per day: outside
+     * employment > Approved Leave > Applicable Holiday > Punch > Weekly
+     * Off > Absent (past) / Pending (today or later).
+     *
+     * Identities: calendar_days = not_employed_days + weekoff_days +
+     * holiday_days + working_days, and working_days = present_days +
+     * absent_days + paid_leave_days + unpaid_leave_days + pending_days.
+     * A half day is one present day; its shortfall is charged only
+     * through the half_day penalty rule, never as absent.
+     *
+     * @return array<string,mixed>
+     */
+    public function computeMonthlyAttendance(int $staffId, int $branchId, int $month, int $year): array
+    {
         $startDate = sprintf('%04d-%02d-01', $year, $month);
         $endDate = date('Y-m-t', strtotime($startDate));
         $daysInMonth = (int) date('t', strtotime($startDate));
@@ -240,23 +288,41 @@ class AttendanceService
         }
 
         $sessionId = $this->resolveActiveSessionId($branchId);
-        $holidaysByDate = [];
+        $holidayRows = [];
         if ($sessionId !== null) {
-            $holidayQuery = $this->db()
-                ->select('start_date, end_date')
+            $holidayRows = $this->db()
+                ->select('id, start_date, end_date')
                 ->from('holidays')
                 ->where('created_by', $branchId)
                 ->where('session', $sessionId)
                 ->where('start_date <=', $endDate)
                 ->where('end_date >=', $startDate)
-                ->get();
-            foreach ($holidayQuery->result_array() as $holiday) {
-                $this->expandDateRange($holiday['start_date'], $holiday['end_date'], $startDate, $endDate, function ($d) use (&$holidaysByDate) {
-                    $holidaysByDate[$d] = true;
-                });
-            }
+                ->get()
+                ->result_array();
         }
 
+        $staff = $this->db()
+            ->select('fk_roleid, date_of_joining, date_of_leaving')
+            ->from('staff')
+            ->where('id', $staffId)
+            ->where('fk_branchID', $branchId)
+            ->get()
+            ->row_array() ?: [];
+
+        // Same role scoping calculateAttendanceStatus() applies, so the
+        // monthly summary and the daily report agree on holidays.
+        $roleId = (int) ($staff['fk_roleid'] ?? 0);
+        $holidaysByDate = [];
+        foreach ($holidayRows as $holiday) {
+            if (!$this->isHolidayApplicableToStaff($holiday, $roleId)) {
+                continue;
+            }
+            $this->expandDateRange($holiday['start_date'], $holiday['end_date'], $startDate, $endDate, function ($d) use (&$holidaysByDate) {
+                $holidaysByDate[$d] = true;
+            });
+        }
+
+        [$employedFrom, $employedTo] = $this->employmentWindow($staff);
         $weekOffDays = $this->weekOffDayNames($branchId);
 
         $counts = [
@@ -268,11 +334,22 @@ class AttendanceService
             'halfday_count'     => 0,
             'early_leave_count' => 0
         ];
+        $days = [
+            'not_employed_days' => 0,
+            'weekoff_days'      => 0,
+            'holiday_days'      => 0,
+            'pending_days'      => 0
+        ];
 
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $currentDate = sprintf('%04d-%02d-%02d', $year, $month, $day);
             $attendance = $attendanceByDate[$currentDate] ?? null;
             $punched = $attendance !== null && !empty($attendance['intime']);
+
+            if (($employedFrom !== null && $currentDate < $employedFrom) || ($employedTo !== null && $currentDate > $employedTo)) {
+                $days['not_employed_days']++;
+                continue;
+            }
 
             if (isset($leaveByDate[$currentDate]) && !$punched) {
                 $isPaid = $this->isLeaveTypePaid($branchId, (int) $leaveByDate[$currentDate]);
@@ -285,6 +362,7 @@ class AttendanceService
             }
 
             if (isset($holidaysByDate[$currentDate]) && !$punched) {
+                $days['holiday_days']++;
                 continue;
             }
 
@@ -303,17 +381,57 @@ class AttendanceService
             }
 
             if (in_array(date('l', strtotime($currentDate)), $weekOffDays, true)) {
+                $days['weekoff_days']++;
                 continue;
             }
 
+            // Today/future is not yet absent (matches calculateAttendanceStatus()'s
+            // "No Record"), but it is still a scheduled working day.
             if ($currentDate < $today) {
                 $counts['absent_days']++;
+            } else {
+                $days['pending_days']++;
             }
         }
 
-        $this->ci->AttendanceSummaryModel->upsertSummary($branchId, $staffId, $month, $year, $counts);
+        $days['calendar_days'] = $daysInMonth;
+        $days['working_days'] = $daysInMonth - $days['not_employed_days'] - $days['weekoff_days'] - $days['holiday_days'];
 
-        return true;
+        return $counts + $days;
+    }
+
+    /**
+     * @return array<string,mixed> computeMonthlyAttendance() output
+     */
+    private function rebuildSummaryBreakdown(int $staffId, int $branchId, int $month, int $year): array
+    {
+        $breakdown = $this->computeMonthlyAttendance($staffId, $branchId, $month, $year);
+
+        $this->ci->AttendanceSummaryModel->upsertSummary(
+            $branchId,
+            $staffId,
+            $month,
+            $year,
+            array_intersect_key($breakdown, array_flip(self::SUMMARY_COLUMNS))
+        );
+
+        return $breakdown;
+    }
+
+    /**
+     * Inclusive [first, last] employed date; null means unbounded. The
+     * staff table stores "not set" as 0000-00-00.
+     *
+     * @param array<string,mixed> $staff
+     * @return array{0:?string,1:?string}
+     */
+    private function employmentWindow(array $staff): array
+    {
+        $normalize = static function ($date): ?string {
+            return (empty($date) || strpos((string) $date, '0000-00-00') === 0) ? null : substr((string) $date, 0, 10);
+        };
+
+        return [$normalize($staff['date_of_joining'] ?? null), $normalize($staff['date_of_leaving'] ?? null)];
     }
 
     private function updateAttendanceSummary(int $staffId, int $branchId, string $date): bool
@@ -683,6 +801,13 @@ class AttendanceService
     }
 
     private function isLeaveTypePaid(int $branchId, int $leaveTypeId): bool
+    {
+        $key = $branchId . ':' . $leaveTypeId;
+
+        return $this->leavePaidCache[$key] ??= $this->lookupLeaveTypePaid($branchId, $leaveTypeId);
+    }
+
+    private function lookupLeaveTypePaid(int $branchId, int $leaveTypeId): bool
     {
         $rule = $this->db()
             ->select('is_paid')
