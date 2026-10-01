@@ -30,6 +30,7 @@ class Payment extends My_Controller
     {
         parent::__construct();
         $this->paymentService = new PaymentService();
+        $this->load->helper('logs_helper');
     }
 
     public function create()
@@ -47,8 +48,16 @@ class Payment extends My_Controller
             // when the webview hits the exact session return_url, so it must
             // not carry a query string HDFC would drop on the way back.
             $isAppClient = (string) ($postData['client'] ?? '') === 'app';
+            writeLogFile('hdfcCreate', [
+                'order_id' => $orderId,
+                'customer_id' => $customerId,
+                'return_url' => $returnUrl,
+                'gateway' => $gatewayKey,
+                'app_client' => $isAppClient,
+            ], 'INFO=>' . $branchID);
 
             if ($orderId === '' || $customerId === '' || $returnUrl === '') {
+                writeLogFile('hdfcCreate', ['error' => 'order_id, customer_id and return_url are required'], 'ERROR=>' . $branchID);
                 $this->respondFailure(400, 'order_id, customer_id and return_url are required.', 'INVALID_REQUEST');
                 return;
             }
@@ -62,14 +71,22 @@ class Payment extends My_Controller
                 ->row_array();
 
             if (!$before) {
+                writeLogFile('hdfcCreate', ['error' => 'ORDER_NOT_STAGED', 'order_id' => $orderId], 'ERROR=>' . $branchID);
                 $this->respondFailure(404, 'No staged order found for this order_id.', 'ORDER_NOT_STAGED');
                 return;
             }
 
             if (($before['recipt_genrated'] ?? 'NO') === 'YES') {
+                writeLogFile('hdfcCreate', ['error' => 'ORDER_ALREADY_PAID', 'order_id' => $orderId], 'ERROR=>' . $branchID);
                 $this->respondFailure(409, 'This order has already been paid.', 'ORDER_ALREADY_PAID');
                 return;
             }
+
+            writeLogFile('hdfcCreate', [
+                'order_id' => $orderId,
+                'amount' => $before['order_amount'],
+                'student_id' => $before['student_id'],
+            ], 'STAGED=>' . $branchID);
 
             $result = $this->paymentService->createPayment($branchID, $gatewayKey, [
                 'order_id' => $orderId,
@@ -79,9 +96,20 @@ class Payment extends My_Controller
                 'app_client' => $isAppClient,
                 'udf3' => $before['student_id'],
             ]);
+            writeLogFile('hdfcCreate', [
+                'order_id' => $result['order_id'] ?? null,
+                'status' => $result['status'] ?? null,
+                'session_id' => $result['session_id'] ?? null,
+                'checkout_url' => $result['checkout_url'] ?? null,
+            ], 'RESULT=>' . $branchID);
 
             $this->response(200, 'Payment session created successfully.', $result);
         } catch (Throwable $throwable) {
+            writeLogFile('hdfcCreate', [
+                'order_id' => $postData['order_id'] ?? null,
+                'error' => $throwable->getMessage(),
+                'type' => get_class($throwable),
+            ], 'ERROR=>' . ($branchID ?? 0));
             $this->handleFailure($throwable, 'PaymentProcess::create');
         }
     }
@@ -95,13 +123,21 @@ class Payment extends My_Controller
 
             $orderId = (string) ($postData['order_id'] ?? '');
             $gatewayKey = (string) ($postData['gateway'] ?? 'hdfc_smartgateway');
+            writeLogFile('hdfcVerify', [
+                'order_id' => $orderId,
+                'gateway' => $gatewayKey,
+                'staff_id' => $staffID,
+                'role_type' => $roleType,
+            ], 'INFO=>' . $branchID);
 
             if ($orderId === '') {
+                writeLogFile('hdfcVerify', ['error' => 'order_id is required'], 'ERROR=>' . $branchID);
                 $this->respondFailure(400, 'order_id is required.', 'INVALID_REQUEST');
                 return;
             }
 
             $result = $this->paymentService->verifyAndFinalize($branchID, $staffID, $roleType, $gatewayKey, $orderId);
+            writeLogFile('hdfcVerify', $result, 'RESULT=>' . $branchID);
 
             if (($result['status'] ?? null) !== 'SUCCESS') {
                 $this->respondFailure(400, 'Payment could not be verified as successful.', 'PAYMENT_NOT_SUCCESSFUL', $result);
@@ -110,6 +146,11 @@ class Payment extends My_Controller
 
             $this->response(200, 'Payment verified successfully.', $result);
         } catch (Throwable $throwable) {
+            writeLogFile('hdfcVerify', [
+                'order_id' => $postData['order_id'] ?? null,
+                'error' => $throwable->getMessage(),
+                'type' => get_class($throwable),
+            ], 'ERROR=>' . ($branchID ?? 0));
             $this->handleFailure($throwable, 'PaymentProcess::verify');
         }
     }
@@ -129,10 +170,18 @@ class Payment extends My_Controller
 
             $gatewayKey = (string) ($this->input->get('gateway') ?: 'hdfc_smartgateway');
 
+            writeLogFile('hdfcStatus', ['order_id' => $orderId, 'gateway' => $gatewayKey], 'INFO=>' . $branchID);
+
             $result = $this->paymentService->getStatus($branchID, $gatewayKey, $orderId);
+            writeLogFile('hdfcStatus', $result, 'RESULT=>' . $branchID);
 
             $this->response(200, 'Payment status fetched successfully.', $result);
         } catch (Throwable $throwable) {
+            writeLogFile('hdfcStatus', [
+                'order_id' => $orderId,
+                'error' => $throwable->getMessage(),
+                'type' => get_class($throwable),
+            ], 'ERROR=>' . ($branchID ?? 0));
             $this->handleFailure($throwable, 'PaymentProcess::status');
         }
     }

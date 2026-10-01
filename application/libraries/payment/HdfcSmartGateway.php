@@ -60,6 +60,7 @@ class HdfcSmartGateway implements PaymentGatewayInterface
     public function __construct(array $config)
     {
         $this->config = $config;
+        get_instance()->load->helper('logs_helper');
     }
 
     public function createPayment(array $paymentData): array
@@ -109,10 +110,14 @@ class HdfcSmartGateway implements PaymentGatewayInterface
         $requestOptions = new RequestOptions();
         $requestOptions->withCustomerId($customerId);
 
+        $logParams = $params;
+        unset($logParams['merchant_id'], $logParams['payment_page_client_id']);
+        writeLogFile('hdfcgateway', ['step' => 'createOrderSession:request', 'params' => $logParams], 'INFO=>' . $branchId);
+
         try {
             $session = $this->callCreateOrderSession($params, $requestOptions);
         } catch (JuspayException $exception) {
-            throw $this->wrapException($exception, 'ORDER_SESSION_CREATE_FAILED');
+            throw $this->wrapException($exception, 'ORDER_SESSION_CREATE_FAILED', $branchId);
         }
 
         $status = self::prop($session, 'status');
@@ -121,7 +126,17 @@ class HdfcSmartGateway implements PaymentGatewayInterface
         $paymentLinks = self::prop($session, 'paymentLinks');
         $sdkPayload = self::prop($session, 'sdkPayload');
 
+        // sdk_payload carries the client auth token - never logged.
+        writeLogFile('hdfcgateway', [
+            'step' => 'createOrderSession:response',
+            'status' => $status,
+            'order_id' => $sessionOrderId,
+            'session_id' => $sessionId,
+            'payment_links' => $paymentLinks,
+        ], 'RESULT=>' . $branchId);
+
         if ($status !== 'NEW') {
+            writeLogFile('hdfcgateway', ['step' => 'createOrderSession', 'error' => 'ORDER_SESSION_NOT_NEW', 'status' => $status], 'ERROR=>' . $branchId);
             throw new PaymentGatewayException('Unable to create payment session (status: ' . (string) $status . ').', 'ORDER_SESSION_NOT_NEW');
         }
 
@@ -146,6 +161,7 @@ class HdfcSmartGateway implements PaymentGatewayInterface
 
         $params = ['order_id' => $transactionId];
         $requestOptions = new RequestOptions();
+        writeLogFile('hdfcgateway', ['step' => 'orderStatus:request', 'order_id' => $transactionId], 'INFO');
 
         try {
             $order = $this->callOrderStatus($params, $requestOptions);
@@ -155,7 +171,7 @@ class HdfcSmartGateway implements PaymentGatewayInterface
 
         $amount = self::prop($order, 'amount');
 
-        return [
+        $result = [
             'order_id' => self::prop($order, 'orderId') ?? $transactionId,
             'status' => self::prop($order, 'status'),
             'amount' => $amount !== null ? (float) $amount : null,
@@ -163,6 +179,9 @@ class HdfcSmartGateway implements PaymentGatewayInterface
             'branch_id' => self::prop($order, 'udf1'),
             'student_ref' => self::prop($order, 'udf3'),
         ];
+        writeLogFile('hdfcgateway', ['step' => 'orderStatus:response', 'result' => $result], 'RESULT=>' . ($result['branch_id'] ?? ''));
+
+        return $result;
     }
 
     public function verifyPayment(array $response): array
@@ -197,8 +216,14 @@ class HdfcSmartGateway implements PaymentGatewayInterface
         // (the same encrypted, key-pair-authenticated call already used for
         // browser-return verification).
         $orderId = (string) ($payload['order_id'] ?? $payload['orderId'] ?? '');
+        writeLogFile('hdfcgateway', [
+            'step' => 'processWebhook',
+            'order_id' => $orderId,
+            'payload_status' => $payload['status'] ?? null,
+        ], 'INFO=>' . ($payload['udf1'] ?? ''));
 
         if ($orderId === '') {
+            writeLogFile('hdfcgateway', ['step' => 'processWebhook', 'error' => 'INVALID_WEBHOOK_PAYLOAD'], 'ERROR=>' . ($payload['udf1'] ?? ''));
             throw new PaymentGatewayException('Webhook payload missing order_id.', 'INVALID_WEBHOOK_PAYLOAD');
         }
 
@@ -223,6 +248,7 @@ class HdfcSmartGateway implements PaymentGatewayInterface
             'amount' => number_format((float) $amount, 2, '.', ''),
             'unique_request_id' => (string) ($refundData['unique_request_id'] ?? uniqid('rfnd_', true)),
         ];
+        writeLogFile('hdfcgateway', ['step' => 'refund:request', 'params' => $params], 'INFO');
 
         try {
             $order = $this->callOrderRefund($params);
@@ -230,11 +256,14 @@ class HdfcSmartGateway implements PaymentGatewayInterface
             throw $this->wrapException($exception, 'REFUND_FAILED');
         }
 
-        return [
+        $result = [
             'order_id' => self::prop($order, 'orderId') ?? $orderId,
             'status' => self::prop($order, 'status'),
             'refunded' => self::prop($order, 'amountRefunded'),
         ];
+        writeLogFile('hdfcgateway', ['step' => 'refund:response', 'result' => $result], 'RESULT');
+
+        return $result;
     }
 
     /**
@@ -316,6 +345,7 @@ class HdfcSmartGateway implements PaymentGatewayInterface
     {
         $validation = $this->validateConfiguration();
         if (!$validation['valid']) {
+            writeLogFile('hdfcgateway', ['step' => 'bootstrapEnvironment', 'errors' => $validation['errors']], 'ERROR');
             throw new PaymentGatewayException(
                 'HDFC SmartGateway is not configured correctly.',
                 'INVALID_GATEWAY_CONFIGURATION'
@@ -392,12 +422,22 @@ class HdfcSmartGateway implements PaymentGatewayInterface
         return 'https://smartgateway.hdfcbank.com';
     }
 
-    private function wrapException(JuspayException $exception, string $errorCode): PaymentGatewayException
+    private function wrapException(JuspayException $exception, string $errorCode, string $branchId = ''): PaymentGatewayException
     {
         // Deliberately drop $exception->getErrorMessage()/getHttpResponseCode()
         // from anything caller-facing - those can contain HDFC-side detail
         // not meant for end users. The SDK already logs full detail itself
         // (JuspayEnvironment::$logger, wired to <payment_secure_path>/logs above).
+        // The server-side log file is the one place that detail is kept.
+        writeLogFile('hdfcgateway', [
+            'error_code' => $errorCode,
+            'message' => $exception->getMessage(),
+            'status' => $exception->getStatus(),
+            'sdk_error_code' => $exception->getErrorCode(),
+            'error_message' => $exception->getErrorMessage(),
+            'http_code' => $exception->getHttpResponseCode(),
+        ], 'ERROR=>' . $branchId);
+
         return new PaymentGatewayException('HDFC SmartGateway request failed.', $errorCode, $exception);
     }
 }

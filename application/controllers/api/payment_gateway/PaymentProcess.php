@@ -33,6 +33,7 @@ class PaymentProcess extends My_Controller
         $this->load->helper('main_helper');
         $this->load->helper('alert_helper');
         $this->load->helper('notification_helper');
+        $this->load->helper('logs_helper');
         $this->load->model('PaymentGatewayConfigModel');
     }
     public function index()
@@ -165,7 +166,13 @@ class PaymentProcess extends My_Controller
                         break;
                     case 'HDFC':
                         $order_id = $postData['order_id'] ?? $postData['clientTxnId'] ?? '';
+                        writeLogFile('hdfcPaymentProcess', [
+                            'order_id' => $order_id,
+                            'staff_id' => $staffID,
+                            'role_type' => $role_type,
+                        ], 'INFO=>' . $branchID);
                         if (empty($order_id)) {
+                            writeLogFile('hdfcPaymentProcess', ['error' => REQUIRED_FIELD], 'ERROR=>' . $branchID);
                             http_response_code('400');
                             echo json_encode(array('Status' => "Failed", 'msg' => REQUIRED_FIELD));
                             break;
@@ -179,6 +186,7 @@ class PaymentProcess extends My_Controller
                                 'hdfc_smartgateway',
                                 (string) $order_id
                             );
+                            writeLogFile('hdfcPaymentProcess', $result, 'RESULT=>' . $branchID);
                             if (($result['status'] ?? null) === 'SUCCESS') {
                                 $arr = array(
                                     'Status' => "Success",
@@ -191,6 +199,11 @@ class PaymentProcess extends My_Controller
                             }
                         } catch (PaymentGatewayException $e) {
                             error_log('[PaymentProcess::switchPaymentGateway:HDFC] ' . $e->getMessage());
+                            writeLogFile('hdfcPaymentProcess', [
+                                'order_id' => $order_id,
+                                'error' => $e->getMessage(),
+                                'code' => $e->getErrorCode(),
+                            ], 'ERROR=>' . $branchID);
                             http_response_code('400');
                             $arr = array('Status' => "Failed", "msg" => "Unable to process payment.");
                         }
@@ -225,8 +238,10 @@ class PaymentProcess extends My_Controller
             $total_fine = $postData['udf6'];
             $fine_details = $postData['udf7'];
             $student_id = $udf3;
+            writeLogFile('hdfcStage', $postData, 'INFO=>' . $branchID);
 
             if ((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
+                writeLogFile('hdfcStage', ['order_id' => $order_id, 'error' => REQUIRED_FIELD], 'ERROR=>' . $branchID);
                 http_response_code('400');
                 $arr = array(
                     'Status' => "Failed",
@@ -241,6 +256,7 @@ class PaymentProcess extends My_Controller
                     $decpt_orderdata = $this->objOfJwt->DecodeToken($order_data);
                     array_push($orderencpData, $decpt_orderdata);
                 } catch (Exception $e) {
+                    writeLogFile('hdfcStage', ['order_id' => $order_id, 'error' => 'Order data token decode failed: ' . $e->getMessage()], 'ERROR=>' . $branchID);
                     http_response_code('403');
                     echo json_encode(array("status" => "Failed", "message" => $e->getMessage()));
                     return;
@@ -251,6 +267,13 @@ class PaymentProcess extends My_Controller
 
             $orderAmount = $postData['amount'];
             $finalAmount = ($orderAmount + $postData['dueamount'] + $total_fine) - $postData['discount'];
+            writeLogFile('hdfcStage', [
+                'order_id' => $order_id,
+                'total_due' => $total_due,
+                'total_fine' => $total_fine,
+                'payable_amount' => $payableAmount,
+                'final_amount' => $finalAmount,
+            ], 'AMOUNT=>' . $branchID);
             if ($student_id == $postData['udf3'] &&  $payableAmount == $finalAmount) {
                 $arr = array(
                     'order_id' => $postData['order_id'],
@@ -272,8 +295,10 @@ class PaymentProcess extends My_Controller
             } else {
                 $arr = array('Status' => "Failed", "msg" => "Student ID or Amount is not match");
             }
+            writeLogFile('hdfcStage', ['order_id' => $order_id, 'result' => $arr], 'RESULT=>' . $branchID);
             echo json_encode($arr);
         } catch (Exception $e) {
+            writeLogFile('hdfcStage', ['error' => $e->getMessage()], 'ERROR=>' . ($branchID ?? 0));
             $this->response(401, $e->getMessage());
         }
     }

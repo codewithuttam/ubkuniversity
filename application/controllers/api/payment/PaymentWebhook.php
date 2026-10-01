@@ -47,9 +47,11 @@ class PaymentWebhook extends My_Controller
         }
 
         $branchID = (int) ($payload['udf1'] ?? 0);
+        writeLogFile('hdfc', ['payload' => $payload], 'INFO=>' . $branchID);
 
         if ($branchID <= 0) {
             error_log('[PaymentWebhook::hdfc] Missing/invalid udf1 (branch id) in webhook payload.');
+            writeLogFile('hdfc', ['error' => 'Missing/invalid udf1 (branch id)'], self::LOG_ERROR . $branchID);
             $this->ackWebhook();
             return;
         }
@@ -59,25 +61,30 @@ class PaymentWebhook extends My_Controller
             $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
             if ($schemaName === null) {
                 error_log(sprintf('[PaymentWebhook::hdfc] Unable to resolve tenant schema for branch %d.', $branchID));
+                writeLogFile('hdfc', ['error' => 'Unable to resolve tenant schema'], self::LOG_ERROR . $branchID);
                 $this->ackWebhook();
                 return;
             }
 
             $this->tenantdbswitcher->activate($this, $schemaName);
+            writeLogFile('hdfc', ['schema' => $schemaName], 'INFO=>' . $branchID);
 
             $paymentService = new PaymentService();
-            $paymentService->handleWebhook($branchID, 'hdfc_smartgateway', $payload);
+            $result = $paymentService->handleWebhook($branchID, 'hdfc_smartgateway', $payload);
+            writeLogFile('hdfc', $result, 'RESULT=>' . $branchID);
 
             $this->ackWebhook();
         } catch (PaymentGatewayException | InvalidArgumentException | UnexpectedValueException $exception) {
             // Structurally/business invalid - retrying won't help, so still
             // acknowledge (200) to stop the gateway from resending.
             error_log('[PaymentWebhook::hdfc] ' . get_class($exception) . ': ' . $exception->getMessage());
+            writeLogFile('hdfc', ['error' => $exception->getMessage(), 'type' => get_class($exception)], self::LOG_ERROR . $branchID);
             $this->ackWebhook();
         } catch (Throwable $throwable) {
             // Likely transient infrastructure failure (DB down, etc.) - a
             // non-200 lets the gateway's own retry mechanism try again later.
             error_log('[PaymentWebhook::hdfc] ' . $throwable->getMessage());
+            writeLogFile('hdfc', ['error' => $throwable->getMessage()], self::LOG_ERROR . $branchID);
             http_response_code(500);
             echo json_encode(['status' => 'error']);
         }
@@ -118,8 +125,15 @@ class PaymentWebhook extends My_Controller
         }
 
         $redirect = (string) ($this->input->get('redirect') ?: '');
+        writeLogFile('hdfcReturn', [
+            'order_id' => $orderId,
+            'redirect' => $redirect,
+            'query' => $this->input->get(),
+            'post' => $this->input->post(),
+        ], 'INFO=>' . $branchID);
 
         if ($branchID <= 0 || $orderId === '') {
+            writeLogFile('hdfcReturn', ['error' => 'Missing branch_id or order_id'], self::LOG_ERROR . $branchID);
             http_response_code(400);
             echo 'Missing branch_id or order_id.';
             return;
@@ -132,6 +146,7 @@ class PaymentWebhook extends My_Controller
             $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
             if ($schemaName === null) {
                 error_log(sprintf('[PaymentWebhook::hdfcReturn] Unable to resolve tenant schema for branch %d.', $branchID));
+                writeLogFile('hdfcReturn', ['error' => 'Unable to resolve tenant schema', 'order_id' => $orderId], self::LOG_ERROR . $branchID);
             } else {
                 $this->tenantdbswitcher->activate($this, $schemaName);
 
@@ -142,10 +157,18 @@ class PaymentWebhook extends My_Controller
                 // just returns the existing receipt instead of double-booking.
                 $result = $paymentService->verifyAndFinalize($branchID, 0, 'System', 'hdfc_smartgateway', $orderId);
                 $status = (string) ($result['status'] ?? 'FAILED');
+                writeLogFile('hdfcReturn', $result, 'RESULT=>' . $branchID);
             }
         } catch (Throwable $throwable) {
             error_log('[PaymentWebhook::hdfcReturn] ' . $throwable->getMessage());
+            writeLogFile('hdfcReturn', [
+                'order_id' => $orderId,
+                'error' => $throwable->getMessage(),
+                'type' => get_class($throwable),
+            ], self::LOG_ERROR . $branchID);
         }
+
+        writeLogFile('hdfcReturn', ['order_id' => $orderId, 'status' => $status, 'redirect' => $redirect], 'REDIRECT=>' . $branchID);
 
         $this->redirectToFrontend($redirect, $orderId, $status);
     }
@@ -441,6 +464,7 @@ class PaymentWebhook extends My_Controller
                 throw new UnexpectedValueException('Unable to resolve tenant schema');
             }
             $this->tenantdbswitcher->activate($this, $schemaName);
+            writeLogFile('hdfcwebhook', ['schema' => $schemaName], 'INFO=>' . $branchID);
 
             $gatewayConfigService = new PaymentGatewayConfigService();
             $gatewayConfig = $gatewayConfigService->getConfig($branchID, 'hdfc_smartgateway');
@@ -453,6 +477,7 @@ class PaymentWebhook extends My_Controller
             if (!$this->isValidBasicAuth($username, $password)) {
                 throw new DomainException(self::INVALID_SIGNATURE, 401);
             }
+            writeLogFile('hdfcwebhook', ['auth' => 'Basic auth verified'], 'INFO=>' . $branchID);
 
             $eventName = (string) ($payload['event_name'] ?? '');
             $order = $payload['content']['order'] ?? null;
@@ -474,6 +499,12 @@ class PaymentWebhook extends My_Controller
                 if ((int) ($order['udf1'] ?? $branchID) !== $branchID) {
                     throw new UnexpectedValueException('Order udf1 does not match webhook branch');
                 }
+                writeLogFile('hdfcwebhook', [
+                    'event' => $eventName,
+                    'status' => $orderStatus,
+                    'order_id' => $order['order_id'],
+                    'amount' => $order['amount'] ?? null,
+                ], 'PROCESSING=>' . $branchID);
 
                 $paymentService = new PaymentService();
                 $result = $paymentService->handleWebhook($branchID, 'hdfc_smartgateway', $order);

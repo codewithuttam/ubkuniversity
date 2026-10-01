@@ -16,6 +16,7 @@ class PayOnline extends MY_Controller
         $this->load->helper('main_helper');
         $this->load->helper('fees_helper');
         $this->load->helper('notification_helper');
+        $this->load->helper('logs_helper');
     }
     public function index()
     {
@@ -399,8 +400,10 @@ class PayOnline extends MY_Controller
             $udf5 = json_decode($postData['udf5'], true);
             $total_fine = $postData['udf6'];
             $fine_details = $postData['udf7'];
+            writeLogFile('hdfcStageApp', $postData, 'INFO=>' . $branchID);
 
             if ((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
+                writeLogFile('hdfcStageApp', ['order_id' => $order_id, 'error' => REQUIRED_FIELD], 'ERROR=>' . $branchID);
                 http_response_code('400');
                 $arr = array(
                     'Status' => "Failed",
@@ -415,6 +418,7 @@ class PayOnline extends MY_Controller
                     $decpt_orderdata = $this->objOfJwt->DecodeToken($order_data);
                     array_push($orderencpData, $decpt_orderdata);
                 } catch (Exception $e) {
+                    writeLogFile('hdfcStageApp', ['order_id' => $order_id, 'error' => 'Order data token decode failed: ' . $e->getMessage()], 'ERROR=>' . $branchID);
                     http_response_code('403');
                     echo json_encode(array("status" => "Failed", "message" => $e->getMessage()));
                     exit;
@@ -422,6 +426,15 @@ class PayOnline extends MY_Controller
             }
             $total_due = array_sum(array_column($orderencpData, 'due_amount'));
             $payableAmount = $total_due + $total_fine;
+            writeLogFile('hdfcStageApp', [
+                'order_id' => $order_id,
+                'student_id' => $student_id,
+                'udf3' => $postData['udf3'],
+                'total_due' => $total_due,
+                'total_fine' => $total_fine,
+                'payable_amount' => $payableAmount,
+                'amount' => $postData['amount'],
+            ], 'AMOUNT=>' . $branchID);
             if ($student_id == $postData['udf3'] &&  $payableAmount == $postData['amount']) {
                 $arr = array(
                     'order_id' => $postData['order_id'],
@@ -441,9 +454,11 @@ class PayOnline extends MY_Controller
             } else {
                 $arr = array('Status' => "Failed2");
             }
+            writeLogFile('hdfcStageApp', ['order_id' => $order_id, 'result' => $arr], 'RESULT=>' . $branchID);
             echo json_encode($arr);
             exit;
         } catch (Exception $e) {
+            writeLogFile('hdfcStageApp', ['error' => $e->getMessage()], 'ERROR=>' . ($branchID ?? 0));
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
             exit;

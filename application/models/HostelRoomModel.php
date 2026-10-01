@@ -47,12 +47,14 @@ class HostelRoomModel extends CI_Model
         return $this->db->get()->num_rows() > 0;
     }
 
-    public function listByFloor(int $branchID, int $floorID): array
+    public function listByFloor(int $branchID, ?int $floorID): array
     {
         $this->db->select('id as value, room_number as label, capacity, occupancy');
         $this->db->from('hostel_rooms');
         $this->db->where('fk_branchID', $branchID);
-        $this->db->where('floor_id', $floorID);
+        if ($floorID !== null) {
+            $this->db->where('floor_id', $floorID);
+        }
         $this->db->where('status', 'active');
         $this->db->order_by('room_number', 'ASC');
         return $this->db->get()->result_array();

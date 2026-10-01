@@ -136,7 +136,7 @@ class HostelFloor extends MY_Controller
         try {
             $jwtData = $this->requireJwtData();
             $branchID = resolveHostelBranchID($jwtData);
-            $buildingID = (int) $this->input->get('building_id');
+            $buildingID = (int) ($this->input->get('building_id') ?: 0) ?: null;
 
             $data = $this->HostelFloorModel->listByBuilding($branchID, $buildingID);
             $this->response(200, 'Floor dropdown', $data ?: []);

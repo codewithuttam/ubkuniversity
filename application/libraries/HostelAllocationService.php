@@ -68,6 +68,7 @@ final class HostelAllocationService
             }
         }
 
+        /** @var CI_DB_driver $db */
         $db = $this->ci->db;
         $db->trans_start();
 

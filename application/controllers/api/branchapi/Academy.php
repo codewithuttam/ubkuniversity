@@ -1015,12 +1015,14 @@ class Academy extends MY_Controller
             $jwtData = $this->getJwtData();
             $params = $this->getJsonBody();
             $class_id   = $params['class_id'];
+            $section_id   = !empty($params['section_id']) ? $params['section_id'] : null;
+
             $subjectsarr   = $params['subject'];
             $branchID = $jwtData['branchID'];
             $status = false;
             if (!empty($subjectsarr)) {
                 foreach ($subjectsarr as $subject_id) {
-                    $this->AcademyModel->assign_class_subjects($branchID, $class_id, $subject_id);
+                    $this->AcademyModel->assign_class_subjects($branchID, $class_id, $subject_id, $section_id);
                     $status = true;
                 }
                 if ($status) {
@@ -2164,7 +2166,7 @@ class Academy extends MY_Controller
             if ($result = $this->CommonModel->data_insert('syllabus', $data)) {
 
                  $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
-                 echo json_encode($arr);
+               
                 // $title = 'New Syllabus Arrived!';
                 // $message =  $params['title'];
                 // $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);

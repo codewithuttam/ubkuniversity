@@ -92,9 +92,20 @@ class PaymentService
         string $gatewayKey,
         string $orderId
     ): array {
+        writeLogFile('paymentService', [
+            'step' => 'verifyAndFinalize',
+            'gateway' => $gatewayKey,
+            'order_id' => $orderId,
+            'staff_id' => $staffID,
+            'role_type' => $roleType,
+        ], 'INFO=>' . $branchID);
+
         $gateway = $this->getGateway($branchID, $gatewayKey);
         $status = $gateway->getPaymentStatus($orderId);
+        writeLogFile('paymentService', ['step' => 'gatewayStatus', 'status' => $status], 'INFO=>' . $branchID);
+
         $verified = $gateway->verifyPayment($status);
+        writeLogFile('paymentService', ['step' => 'verifyPayment', 'verified' => $verified], 'INFO=>' . $branchID);
 
         return $this->finalize($branchID, $staffID, $roleType, $orderId, $verified);
     }
@@ -108,9 +119,16 @@ class PaymentService
      */
     public function handleWebhook(int $branchID, string $gatewayKey, array $payload): array
     {
+        writeLogFile('paymentService', [
+            'step' => 'handleWebhook',
+            'gateway' => $gatewayKey,
+            'order_id' => $payload['order_id'] ?? $payload['orderId'] ?? $payload['merchant_txn_id'] ?? null,
+        ], 'INFO=>' . $branchID);
+
         $gateway = $this->getGateway($branchID, $gatewayKey);
         $verified = $gateway->processWebhook($payload);
         $orderId = (string) ($verified['order_id'] ?? '');
+        writeLogFile('paymentService', ['step' => 'processWebhook', 'verified' => $verified], 'INFO=>' . $branchID);
 
         // No JWT on a server-to-server webhook, so there's no staff/role to
         // attribute the receipt to - recorded as system-originated.
@@ -131,12 +149,25 @@ class PaymentService
      */
     private function finalize(int $branchID, int $staffID, string $roleType, string $orderId, array $verified): array
     {
-    
+        writeLogFile('paymentService', [
+            'step' => 'finalize',
+            'order_id' => $orderId,
+            'status' => $verified['status'] ?? null,
+            'amount' => $verified['amount'] ?? null,
+        ], 'INFO=>' . $branchID);
+
         if ($orderId === '') {
+            writeLogFile('paymentService', ['step' => 'finalize', 'error' => 'MISSING_ORDER_ID'], 'ERROR=>' . $branchID);
             throw new PaymentGatewayException('Missing order_id for payment finalization.', 'MISSING_ORDER_ID');
         }
 
         if (($verified['status'] ?? null) !== 'SUCCESS') {
+            writeLogFile('paymentService', [
+                'step' => 'finalize',
+                'order_id' => $orderId,
+                'skipped' => 'status not SUCCESS',
+                'raw_status' => $verified['raw_status'] ?? null,
+            ], 'INFO=>' . $branchID);
             return [
                 'finalized' => false,
                 'status' => $verified['status'] ?? 'FAILED',
@@ -153,22 +184,38 @@ class PaymentService
             ->row_array();
 
         if (!$before) {
+            writeLogFile('paymentService', ['step' => 'finalize', 'order_id' => $orderId, 'error' => 'ORDER_NOT_STAGED'], 'ERROR=>' . $branchID);
             throw new PaymentGatewayException('No pending order found for this transaction.', 'ORDER_NOT_STAGED');
         }
 
         if ((int) $before['branch_id'] !== $branchID) {
             // A different tenant's order_id must never finalize against this
             // tenant's ledger, even if the gateway/webhook says CHARGED.
+            writeLogFile('paymentService', [
+                'step' => 'finalize',
+                'order_id' => $orderId,
+                'error' => 'ORDER_BRANCH_MISMATCH',
+                'staged_branch_id' => $before['branch_id'],
+            ], 'ERROR=>' . $branchID);
             throw new PaymentGatewayException('Order does not belong to this tenant.', 'ORDER_BRANCH_MISMATCH');
         }
 
         $gatewayAmount = $verified['amount'] ?? null;
         if ($gatewayAmount !== null && round((float) $gatewayAmount, 2) !== round((float) $before['order_amount'], 2)) {
+            writeLogFile('paymentService', [
+                'step' => 'finalize',
+                'order_id' => $orderId,
+                'error' => 'AMOUNT_MISMATCH',
+                'gateway_amount' => $gatewayAmount,
+                'order_amount' => $before['order_amount'],
+            ], 'ERROR=>' . $branchID);
             throw new PaymentGatewayException('Payment amount does not match the expected order amount.', 'AMOUNT_MISMATCH');
         }
 
         if (($before['recipt_genrated'] ?? 'NO') === 'YES') {
-            return $this->existingReceiptResult($branchID, $orderId, true);
+            $existing = $this->existingReceiptResult($branchID, $orderId, true);
+            writeLogFile('paymentService', ['step' => 'finalize', 'already_processed' => $existing], 'INFO=>' . $branchID);
+            return $existing;
         }
 
         $receiptNo = receiptNumber($branchID);
@@ -203,13 +250,21 @@ class PaymentService
             // the check above and here. Treat that as success, not failure.
             $result = $this->existingReceiptResult($branchID, $orderId, true);
             if ($result['fees_recipt_id'] !== null) {
+                writeLogFile('paymentService', ['step' => 'collectPayment', 'concurrent_finalize' => $result], 'INFO=>' . $branchID);
                 return $result;
             }
 
+            writeLogFile('paymentService', ['step' => 'collectPayment', 'order_id' => $orderId, 'error' => 'RECEIPT_FINALIZE_FAILED'], 'ERROR=>' . $branchID);
             throw new PaymentGatewayException('Unable to finalize payment receipt.', 'RECEIPT_FINALIZE_FAILED');
         }
 
         $feesReceiptId = (int) ($paymentResult['receipt_id'] ?? 0);
+        writeLogFile('paymentService', [
+            'step' => 'collectPayment',
+            'order_id' => $orderId,
+            'receipt_no' => $receiptNo,
+            'fees_recipt_id' => $feesReceiptId,
+        ], 'INFO=>' . $branchID);
         $finalReceipt = (array) ($paymentResult['payment_receipt'] ?? $paymentReceipt);
         $feesData = (array) ($paymentResult['fees_data'] ?? []);
 
@@ -228,6 +283,11 @@ class PaymentService
             $feesData,
             $feesReceiptId
         );
+        writeLogFile('paymentService', [
+            'step' => 'accountingVoucher',
+            'order_id' => $orderId,
+            'fees_recipt_id' => $feesReceiptId,
+        ], 'RESULT=>' . $branchID);
 
         return [
             'finalized' => true,

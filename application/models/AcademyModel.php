@@ -138,17 +138,24 @@ class AcademyModel extends CI_Model
             return true;
         }
     }
-    public function assign_class_subjects($branchID, $class_id, $subject_id)
+    public function assign_class_subjects($branchID, $class_id, $subject_id, $section_id = null)
     {
         $this->db->select('id');
         $this->db->from('class_subjects');
         $this->db->where('branchID', $branchID);
         $this->db->where('class_id', $class_id);
         $this->db->where('subject_id', $subject_id);
+        if (!empty($section_id)) {
+            $this->db->where('section_id', $section_id);
+        }
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result == 0) {
-            if ($this->db->insert('class_subjects', array('branchID' => $branchID, 'class_id' => $class_id, 'subject_id' => $subject_id))) {
+            $data = array('branchID' => $branchID, 'class_id' => $class_id, 'subject_id' => $subject_id);
+            if (!empty($section_id)) {
+                $data['section_id'] = $section_id;
+            }
+            if ($this->db->insert('class_subjects', $data)) {
                 return $this->db->insert_id();
             }
         } else {
@@ -640,13 +647,14 @@ class AcademyModel extends CI_Model
 
     public function getSubjectsbyclassNew($branchID)
     {
-        $this->db->distinct();
-        $this->db->select('classes.id as class_id,classes.class,GROUP_CONCAT(subjects.name) AS subject_name');
+        $this->db->select("classes.id as class_id, classes.class, IFNULL(class_subjects.section_id, '') AS section_id, IFNULL(sections.section, ' ') AS section, GROUP_CONCAT(subjects.name) AS subject_name", false);
         $this->db->from('classes');
         $this->db->where('classes.fk_branchID', $branchID);
         $this->db->join('class_subjects', 'class_subjects.class_id = classes.id', 'left');
         $this->db->join('subjects', 'subjects.id = class_subjects.subject_id', 'left');
-        $this->db->group_by('classes.id,classes.class');
+        $this->db->join('sections', 'sections.id = class_subjects.section_id', 'left');
+        $this->db->group_by('classes.id, classes.class, class_subjects.section_id, sections.section');
+        $this->db->order_by('classes.id, class_subjects.section_id');
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {

@@ -47,12 +47,14 @@ class HostelFloorModel extends CI_Model
         return $this->db->get()->num_rows() > 0;
     }
 
-    public function listByBuilding(int $branchID, int $buildingID): array
+    public function listByBuilding(int $branchID, ?int $buildingID): array
     {
         $this->db->select('id as value, name as label');
         $this->db->from('hostel_floors');
         $this->db->where('fk_branchID', $branchID);
-        $this->db->where('building_id', $buildingID);
+        if ($buildingID !== null) {
+            $this->db->where('building_id', $buildingID);
+        }
         $this->db->where('status', 'active');
         $this->db->order_by('floor_number', 'ASC');
         return $this->db->get()->result_array();
