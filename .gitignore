@@ -10,3 +10,7 @@ application/secure/payment/*
 !application/secure/payment/.gitkeep
 tests/*
 application/logs/*
+.sonarlint/*
+.claude/*
+.scannerwork/*
+

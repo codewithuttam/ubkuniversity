@@ -1489,9 +1489,9 @@ class AcademyModel extends CI_Model
             return true;
         }
     }
-    public function getcoscholastic($branchID)
+    public function getcoscholastic(int $branchID)
     {
-        $this->db->select('co_scholasticarea.id,co_scholasticarea.skill,scholastic_category.title,classes.class');
+        $this->db->select('co_scholasticarea.*,scholastic_category.title,classes.class');
         $this->db->from('co_scholasticarea');
         $this->db->join('scholastic_category', 'scholastic_category.id = co_scholasticarea.scholastic_catid');
         $this->db->join('classes', 'classes.id = co_scholasticarea.fk_class_id');
@@ -1515,19 +1515,47 @@ class AcademyModel extends CI_Model
            2) co_scholasticarea
            3) coscholastic_marks
         */
-        $this->db->where('id', $id);
-        if ($this->db->delete('scholastic_category')) {
-            $this->db->select('id');
-            $this->db->where('scholastic_catid', $id);
-            $this->db->from('co_scholasticarea');
-            $query = $this->db->get();
-            $ids = array_column($query->result_array(), 'id');
+        // Delete children first so foreign key constraints are not violated
+        $this->db->select('id');
+        $this->db->where('scholastic_catid', $id);
+        $this->db->from('co_scholasticarea');
+        $query = $this->db->get();
+        $ids = array_column($query->result_array(), 'id');
+        if (!empty($ids)) {
             $this->db->where_in('fk_co_scholasticarea_id', $ids);
-            if ($this->db->delete('coscholastic_marks')) {
-                $this->db->where('scholastic_catid', $id);
-                $this->db->delete('co_scholasticarea');
-            }
+            $this->db->delete('coscholastic_marks');
+            $this->db->where('scholastic_catid', $id);
+            $this->db->delete('co_scholasticarea');
         }
+        $this->db->where('id', $id);
+        $this->db->delete('scholastic_category');
+        if ($this->db->trans_status() === false) {
+            $this->db->trans_rollback();
+            return false;
+        } else {
+            $this->db->trans_commit();
+            return true;
+        }
+    }
+    public function coscholasticSkillDelete($id, $branchID)
+    {
+        /*
+           Effected Table List
+           --------------------------------------
+           1) coscholastic_marks
+           2) co_scholasticarea
+        */
+        $exists = $this->db->where('id', $id)->where('fk_branchID', $branchID)->count_all_results('co_scholasticarea');
+        if (!$exists) {
+            return false;
+        }
+        $this->db->trans_start();
+        $this->db->trans_strict(false);
+        $this->db->where('fk_co_scholasticarea_id', $id);
+        $this->db->delete('coscholastic_marks');
+        $this->db->where('id', $id);
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->delete('co_scholasticarea');
         if ($this->db->trans_status() === false) {
             $this->db->trans_rollback();
             return false;
@@ -1552,7 +1580,7 @@ class AcademyModel extends CI_Model
     {
 
         $this->db->distinct();
-        $this->db->select('scholastic_category.*');
+        $this->db->select('scholastic_category.*,co_scholasticarea.sl_no');
         $this->db->from('scholastic_category');
         $this->db->join('co_scholasticarea', 'co_scholasticarea.scholastic_catid = scholastic_category.id');
         $this->db->where('co_scholasticarea.fk_class_id', $class_id);

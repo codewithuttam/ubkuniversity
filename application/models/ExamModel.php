@@ -558,37 +558,9 @@ class ExamModel extends CI_Model
                 $all_total_assesment_obtained_marks += $schedule[$key]['total_assessment_marks'];
             }
         }
-
-        // $this->db->select('scholastic_category.*');
-        // $this->db->from('scholastic_category');
-        // $this->db->join('co_scholasticarea', 'co_scholasticarea.scholastic_catid = scholastic_category.id');
-        // $this->db->where('co_scholasticarea.fk_class_id', $class_id);
-        // $this->db->where('co_scholasticarea.fk_branchID', $branchID);
-        // $this->db->group_by("scholastic_category.id");
-        // $query = $this->db->get();
-        // $coscholastic_category=$query->result_array();
-        // foreach ($coscholastic_category as $co_cat_key => $coscholastic_cat) {
-        // $this->db->select('coscholastic_marks.*,co_scholasticarea.skill,scholastic_category.title as cat_title,gradecoscholastic.grade_title');
-        // $this->db->from('coscholastic_marks');
-        // $this->db->join('co_scholasticarea', 'co_scholasticarea.id = coscholastic_marks.fk_co_scholasticarea_id', 'left');
-        // $this->db->join('scholastic_category', 'scholastic_category.id = co_scholasticarea.scholastic_catid', 'left');
-        // $this->db->join('gradecoscholastic', 'gradecoscholastic.id = coscholastic_marks.marks_grade_id', 'left');
-        // $this->db->where('coscholastic_marks.fk_branchID', $branchID);
-        // $this->db->where('coscholastic_marks.fk_student_id', $studentID);
-        // $this->db->where('coscholastic_marks.fk_exam_id', $examID);
-        // $this->db->where('scholastic_category.id', $coscholastic_cat['id']);
-        // $query = $this->db->get();
-        // $coscholastic_category[$co_cat_key]['data']=$query->result_array();
-        // }
-
-
-
-
-
         $result = array(
             'student_Data' => $student_data[0],
             'data' => $schedule,
-            //'coscholastic_category'=>$coscholastic_category,
         );
 
         return $result;
@@ -606,9 +578,8 @@ class ExamModel extends CI_Model
         }
         $this->db->where('student_session.current_status', 'Active');
         $this->db->where('students.Profile_status', 'Completed');
-        $this->db->order_by('students.firstname', 'ASC');;
+        $this->db->order_by('students.firstname', 'ASC');
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         return $query->result_array();
     }
 
@@ -644,15 +615,16 @@ class ExamModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
-    public function getCoscholasticMarksResult($branchID, $student_id, $exam_id, $cat_id)
+    public function getCoscholasticMarksResult($branchID, $student_id, $exam_id, $cat_id, $class_id)
     {
-        $this->db->select('coscholastic_marks.*,co_scholasticarea.skill,scholastic_category.title as cat_title,gradecoscholastic.grade_title');
+        $this->db->select('coscholastic_marks.*,co_scholasticarea.*,scholastic_category.title as cat_title,gradecoscholastic.grade_title');
         $this->db->from('coscholastic_marks');
         $this->db->join('co_scholasticarea', 'co_scholasticarea.id = coscholastic_marks.fk_co_scholasticarea_id', 'left');
         $this->db->join('scholastic_category', 'scholastic_category.id = co_scholasticarea.scholastic_catid', 'left');
         $this->db->join('gradecoscholastic', 'gradecoscholastic.id = coscholastic_marks.marks_grade_id', 'left');
         $this->db->where('coscholastic_marks.fk_branchID', $branchID);
         $this->db->where('coscholastic_marks.fk_student_id', $student_id);
+        $this->db->where('co_scholasticarea.fk_class_id', $class_id);
         $this->db->where('coscholastic_marks.fk_exam_id', $exam_id);
         $this->db->where('scholastic_category.id', $cat_id);
         $query = $this->db->get();
@@ -1975,14 +1947,33 @@ class ExamModel extends CI_Model
         $exam_id = $exam_data['exam_id'];
         $class_id = $exam_data['class_id'];
         $section_id = $exam_data['section_id'];
-        foreach ($data as $key => $CoscholasticMarks) {
-            $student_id = $CoscholasticMarks['studentid'];
-            unset($CoscholasticMarks['studentid']);
-            foreach ($CoscholasticMarks  as $coscholastic_key => $mark) {
+        foreach ($data as $CoscholasticMarks) {
+            if (isset($CoscholasticMarks['marks'])) {
+                // new payload: {"student_id":..,"marks":[{"skill_id":..,"type":"marks|grade","value":..}]}
+                $student_id = $CoscholasticMarks['student_id'];
+                $skillMarks = array();
+                foreach ($CoscholasticMarks['marks'] as $skill) {
+                    if (!isset($skill['skill_id']) || !isset($skill['value']) || $skill['value'] === '') {
+                        continue;
+                    }
+                    $skillMarks[$skill['skill_id']] = $skill;
+                }
+            } else {
+                // old payload: {"studentid":..,"<skill_id>":<grade_id>,...}
+                $student_id = $CoscholasticMarks['studentid'];
+                unset($CoscholasticMarks['studentid']);
+                $skillMarks = array();
+                foreach ($CoscholasticMarks as $skill_id => $grade_id) {
+                    $skillMarks[$skill_id] = array('type' => 'grade', 'value' => $grade_id);
+                }
+            }
+            foreach ($skillMarks as $coscholastic_key => $mark) {
+                $isMarks = isset($mark['type']) && $mark['type'] == 'marks';
                 $insert_array = array(
                     'fk_co_scholasticarea_id' => $coscholastic_key,
                     'fk_student_id' => $student_id,
-                    'marks_grade_id' => $mark,
+                    'marks_grade_id' => $isMarks ? 1 : $mark['value'],
+                    'marks' => $isMarks ? $mark['value'] : null,
                     'fk_exam_id' => $exam_id,
                     'fk_class_id' => $class_id,
                     'fk_session_id' => $section_id,
@@ -2440,9 +2431,9 @@ class ExamModel extends CI_Model
         return $query->result_array();
     }
 
-    public function getstudentdatabyIDs($branchID, $studentID)
+    public function getstudentdatabyIDs(int $branchID, int $studentID)
     {
-        $this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,students.*,sections.*,student_session.*');
+        $this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,student_session.class_id,student_session.section_id,student_session.id as student_session_id,students.UDISE,classes.*,students.*,sections.*,student_session.*');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
@@ -2454,7 +2445,7 @@ class ExamModel extends CI_Model
     }
     public function getstudentdatabyExams($branchID, $studentID, $session_id)
     {
-        $this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,students.roll_no,students.image,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*,students.aadhaar_number,students.father_name,students.mother_name,students.dob,students.blood_group');
+        $this->db->select('students.id as student_id, CONCAT(students.firstname," ", students.lastname) as full_name,students.admission_no,students.roll_no,students.image,student_session.class_id,student_session.section_id,student_session.id as student_session_id,classes.*,sections.*,students.aadhaar_number,students.father_name,students.mother_name,students.dob,students.blood_group,students.UDISE');
         $this->db->from('students');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
@@ -2584,7 +2575,7 @@ class ExamModel extends CI_Model
 
     public function getcoscholasticListByCategoryId($CoScholastic_category_id, $class_id, $branchID)
     {
-        $this->db->select('id,skill');
+        $this->db->select('*');
         $this->db->from('co_scholasticarea');
         $this->db->where('scholastic_catid', $CoScholastic_category_id);
         $this->db->where('fk_class_id', $class_id);

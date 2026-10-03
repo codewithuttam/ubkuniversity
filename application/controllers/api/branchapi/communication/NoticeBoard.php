@@ -84,4 +84,23 @@ class NoticeBoard extends MY_Controller
             $this->response(401, $e->getMessage());
         }
     }
+
+    public function deleteNotice($id = null)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $jwtData = $this->getJwtData();
+            $activeSessionId = $jwtData['active_session'];
+            if (empty($id) || !ctype_digit((string)$id)) {
+                $this->response(400, REQUIRED_FIELD);
+            }
+            if ($this->NoticeBoardModel->deleteNotice((int)$id, $activeSessionId)) {
+                $this->response(200, DELETE_SUCCESSFULL);
+            } else {
+                $this->response(400, "Notice not found");
+            }
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
 }

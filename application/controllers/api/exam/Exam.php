@@ -417,9 +417,15 @@ class Exam extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
-                $data = $this->input->post('fk_co_scholasticarea_id');
-                $examdetails = $this->input->post('examdetails');
-                $exam_data = json_decode($examdetails, true);
+                $params = $this->getJsonBody();
+                if (isset($params['students'])) {
+                    // new payload: {"examdetails":{...},"students":[{"student_id":..,"marks":[...]}]}
+                    $data = $params['students'];
+                    $exam_data = is_array($params['examdetails']) ? $params['examdetails'] : json_decode($params['examdetails'], true);
+                } else {
+                    $data = $this->input->post('fk_co_scholasticarea_id');
+                    $exam_data = json_decode($this->input->post('examdetails'), true);
+                }
                 if (empty($exam_data['class_id']) || empty($exam_data['exam_id'])) {
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "please enter all required field");
                     echo json_encode($arr);
@@ -860,21 +866,15 @@ class Exam extends MY_Controller
                 $arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
                 try {
-                    $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                    if ($jwtData['role'] == 'school') {
-                        $staffID = '';
-                        $branchID = $jwtData['ID'];
-                    } else {
-                        $staffID = $jwtData['ID'];
-                        $branchID = $jwtData['branchID'];
-                    }
+                     $this->objOfJwt->DecodeToken($header['Authorization']);
+
                     $insert_array = array(
                         'grade_title' => $params['grade'],
                         'mark_from' => $params['markfrom'],
                         'mark_to' => $params['marktoo'],
                         'remark' => $params['remark']
                     );
-                    if ($data = $this->CommonModel->data_update('exam_grade', $insert_array, array('id' => $params['id']))) {
+                    if ($this->CommonModel->data_update('exam_grade', $insert_array, array('id' => $params['id']))) {
                         $insert_array['id'] = $params['id'];
                         http_response_code('200');
                         $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Designation updated Successfully");
@@ -1794,18 +1794,8 @@ class Exam extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             $header = $this->input->request_headers();
-            //   $params = json_decode(file_get_contents('php://input'), true);
-            // print_r($params);
             try {
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] == 'school') {
-                    $staffID = '';
-                    $branchID = $jwtData['ID'];
-                } else {
-                    $staffID = $jwtData['ID'];
-                    $branchID = $jwtData['branchID'];
-                }
-
+               $this->objOfJwt->DecodeToken($header['Authorization']);
                 $studentId = $this->input->post('studentId');
                 $examId = $this->input->post('examId');
                 $remarks = $this->input->post('remarks');
@@ -1823,8 +1813,9 @@ class Exam extends MY_Controller
                     'days_present' => $this->input->post('days_present'),
                     'working_days' => $this->input->post('working_days'),
                     'final_result' => $this->input->post('result'),
+                    'discipline' => $this->input->post('discipline'),
                 );
-                if ($data = $this->ExamModel->studentExamRemarks($remarksData)) {
+                if ($this->ExamModel->studentExamRemarks($remarksData)) {
                     $arr = array(
                         'Status' => "Success",
                         'data' => $remarksData,

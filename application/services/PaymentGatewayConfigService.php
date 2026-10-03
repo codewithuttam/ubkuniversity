@@ -29,7 +29,7 @@ class PaymentGatewayConfigService
     private const ALLOWED_GATEWAYS = ['paytm', 'razorpay', 'sabpaisa', 'pinelabs', 'hdfc_smartgateway'];
 
     /** Must match the `payment_gateway.status` ENUM exactly. */
-    private const ALLOWED_STATUSES = ['Active', 'Decative'];
+    private const ALLOWED_STATUSES = ['Active', 'Deactive'];
 
     /** @var CI_Controller */
     private $ci;
@@ -87,7 +87,7 @@ class PaymentGatewayConfigService
      *   control fields: private_key_pem, public_key_pem (written to secure
      *   storage, replaced by a *_reference), sensitive_fields (list of other
      *   field names in $input to encrypt at rest, e.g. ['api_key']).
-     * @param string $status Must be 'Active' or 'Decative' (matches the
+     * @param string $status Must be 'Active' or 'Deactive' (matches the
      *   `payment_gateway.status` ENUM as created).
      */
     public function saveConfig(int $branchID, string $gatewayKey, array $input, string $status = 'Active'): void
@@ -213,7 +213,7 @@ class PaymentGatewayConfigService
     private function assertStatus(string $status): void
     {
         if (!in_array($status, self::ALLOWED_STATUSES, true)) {
-            throw new InvalidArgumentException('Invalid payment gateway status: must be "Active" or "Decative".');
+            throw new InvalidArgumentException('Invalid payment gateway status: must be "Active" or "Deactive".');
         }
     }
 }

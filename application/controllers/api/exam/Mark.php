@@ -395,7 +395,7 @@ class Mark extends MY_Controller
             $branchID = $jwtData['branchID'];
             $studentID = $this->input->get('student_id');
             $exam = $this->input->get('exam_id');
-            $session_id = $jwtData['active_session'];      
+            $session_id = $jwtData['active_session'];
             $overall_grade = [];
             $total_marks = 0;
             $out_of = 0;

@@ -2088,12 +2088,42 @@ class Academy extends MY_Controller
                 'skill' => $skill,
                 'fk_class_id' => $class_id,
             );
+            if(isset($params['position'])&&!empty($params['position']))
+            {
+                $data['sl_no'] = $params['position'];
+            }
+            if(isset($params['type'])&&!empty($params['type']))
+            {
+                $data['type'] = $params['type'];
+            }
+            if(isset($params['full_marks'])&&!empty($params['full_marks']))
+            {
+                $data['full_marks'] = $params['full_marks'];
+            }
             if ($this->CommonModel->data_insert('co_scholasticarea', $data)) {
                 $arr = array('Status' => "Success", "msg" => " Added Successfully");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+    public function updateSlno(){
+        $params =  $this->validateRequest('POST');
+        try {
+               $this->getJwtData();
+               $id = $params['id'];
+               $sl_no = $params['sl_no'];
+               $data = array(
+                   'sl_no' => $sl_no,
+               );
+               if ($this->CommonModel->data_update('co_scholasticarea', $data, array('id' => $id))) {
+                $this->response(200, "Updated Successfully");
+               } else {
+                   $this->response(400, "Failed", PLEASE_TRY_AGAIN);
+               }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -2118,10 +2148,11 @@ class Academy extends MY_Controller
     {
         $this->validateRequest('DELETE');
         try {
-            $this->getJwtData();
-            if ($data = $this->CommonModel->data_remove('co_scholasticarea', array("id" => $id))) {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            if ($this->AcademyModel->coscholasticSkillDelete($id, $branchID)) {
                 http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");
+                $arr = array('Status' => "Success", 'data' => [], "msg" => "Data deleted Successfully");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
             }

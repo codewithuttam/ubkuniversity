@@ -35,14 +35,11 @@ if (!function_exists('coscholastic_category')) {
     {
         $CI = &get_instance();
         $coscholastic_category = $CI->AcademyModel->getscholasticCategoryByClassIdExam($branchID, $class_id);
-        //print_r($coscholastic_category);exit;
+        // echo "<pre>";
+        // print_r($coscholastic_category);exit;
         foreach ($coscholastic_category as $co_cat_key => $coscholastic_cat) {
-           // $coscholastic = $CI->ExamModel->getcoscholasticListByCategoryIdResult($coscholastic_cat['id'], $branchID, $studentID);
-            //print_r($coscholastic);
-            
-            $coscholastic_category[$co_cat_key]['data'] = $CI->ExamModel->getCoscholasticMarksResult($branchID, $studentID, $exam, $coscholastic_cat['id']);
+            $coscholastic_category[$co_cat_key]['data'] = $CI->ExamModel->getCoscholasticMarksResult($branchID, $studentID, $exam, $coscholastic_cat['id'], $class_id);
         }
-        //exit;
          return  $coscholastic_category;
     }
 }

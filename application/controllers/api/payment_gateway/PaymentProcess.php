@@ -23,6 +23,15 @@ class PaymentProcess extends My_Controller
         'hdfc_smartgateway' => ['merchant_id', 'key_uuid', 'payment_page_client_id'],
     ];
 
+    /**
+     * Decrypted fields getPaymentConfig() may hand to the frontend, per
+     * gateway. Anything not listed (secretKey, PEM keys, *_reference) is
+     * never returned.
+     */
+    private const FRONTEND_CONFIG_FIELDS = [
+        'sabpaisa' => ['env', 'merchantId', 'apiKey'],
+    ];
+
     public function __construct()
     {
         parent::__construct();
@@ -66,7 +75,7 @@ class PaymentProcess extends My_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            if ($data = $this->PaymentGatewayConfigModel->getPaymentGatewayList( $branchID)) {
+            if ($data = $this->PaymentGatewayConfigModel->getPaymentGatewayList($branchID)) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data);
             } else {
@@ -74,6 +83,50 @@ class PaymentProcess extends My_Controller
                 $arr = array('Status' => "failed", 'message' => PLEASE_TRY_AGAIN);
             }
             echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+    /**
+     * Frontend-safe gateway config for the caller's branch. Decryption of
+     * `_encrypted_fields` happens here, server-side, with
+     * PAYMENT_CREDENTIAL_ENCRYPTION_KEY - that key must never reach the
+     * browser (it decrypts every branch's credentials). Only the fields in
+     * FRONTEND_CONFIG_FIELDS are returned; anything else (e.g. SabPaisa's
+     * secretKey, which PaymentWebhook uses to verify webhook signatures)
+     * stays server-side.
+     *
+     * GET ?payment_gateway=sabpaisa
+     */
+    public function getPaymentConfig()
+    {
+        $this->validateRequest('GET');
+
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = (int) $jwtData['branchID'];
+            $gatewayKey = strtolower(trim((string) $this->input->get('payment_gateway')));
+
+            if (!isset(self::FRONTEND_CONFIG_FIELDS[$gatewayKey])) {
+                $this->response(400, 'A valid "payment_gateway" is required, e.g. "sabpaisa".');
+            }
+
+            $config = (new PaymentGatewayConfigService())->getConfig($branchID, $gatewayKey);
+            if (($config['status'] ?? null) !== 'Active') {
+                $this->response(404, "Payment gateway '{$gatewayKey}' is not active for this branch.");
+            }
+
+            $data = ['gateway' => $gatewayKey];
+            foreach (self::FRONTEND_CONFIG_FIELDS[$gatewayKey] as $field) {
+                $data[$field] = $config[$field] ?? null;
+            }
+
+            $this->response(200, 'Payment gateway configuration fetched successfully.', $data);
+        } catch (InvalidArgumentException $e) {
+            $this->response(400, $e->getMessage());
+        } catch (RuntimeException $e) {
+            error_log('[PaymentProcess::getPaymentConfig] ' . $e->getMessage());
+            $this->response(404, 'Payment gateway is not configured for this branch.');
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -156,7 +209,7 @@ class PaymentProcess extends My_Controller
                                 "fees_recipt_id" => $fees_recipt_id
                             );
                         } else {
-                            http_response_code('400');
+                            http_response_code('200');
                             $arr = array(
                                 'Status' => "Failed",
                                 "msg" => "!ohh something went Wrong please try Again"
@@ -227,6 +280,7 @@ class PaymentProcess extends My_Controller
     }
     public function storebeforepaymentGateway()
     {
+        // echo 111111111; exit;
         $postData = $this->validateRequest('POST');
 
         try {
@@ -241,6 +295,8 @@ class PaymentProcess extends My_Controller
             writeLogFile('hdfcStage', $postData, 'INFO=>' . $branchID);
 
             if ((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
+
+                //   echo 111111; exit;
                 writeLogFile('hdfcStage', ['order_id' => $order_id, 'error' => REQUIRED_FIELD], 'ERROR=>' . $branchID);
                 http_response_code('400');
                 $arr = array(
@@ -264,9 +320,8 @@ class PaymentProcess extends My_Controller
             }
             $total_due = array_sum(array_column($orderencpData, 'due_amount'));
             $payableAmount = ($total_due + $total_fine) - $postData['discount'];
-
             $orderAmount = $postData['amount'];
-            $finalAmount = ($orderAmount + $postData['dueamount'] + $total_fine) - $postData['discount'];
+            $finalAmount = ($orderAmount + $postData['dueamount']) - $postData['discount'];
             writeLogFile('hdfcStage', [
                 'order_id' => $order_id,
                 'total_due' => $total_due,
@@ -315,7 +370,7 @@ class PaymentProcess extends My_Controller
      * "gateway" is required and must be one of the ALLOWED_GATEWAYS keys
      * (lowercase alnum/underscore, e.g. "hdfc_smartgateway", "sabpaisa").
      * "status" is optional (defaults to "Active"; must be "Active" or
-     * "Decative" - matches the payment_gateway.status ENUM as created).
+     * "Deactive" - matches the payment_gateway.status ENUM as created).
      * Known gateways also get a hardcoded set of fields encrypted regardless
      * of what "sensitive_fields" is passed - see DEFAULT_SENSITIVE_FIELDS.
      */
@@ -351,6 +406,67 @@ class PaymentProcess extends My_Controller
             $this->response(500, 'Unable to save payment gateway configuration.');
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
+    }
+
+    public function getChecksum()
+    {
+        $params = $this->validateRequest('POST');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = (int) $jwtData['branchID'];
+            $merchantTxnId = trim((string) ($params['merchantTxnId'] ?? ''));
+            $amount = trim((string) ($params['amount'] ?? ''));
+            $currency = strtoupper(trim((string) ($params['currency'] ?? 'INR')));
+
+            if ($merchantTxnId === '' || !preg_match('/^[A-Za-z0-9_-]{1,64}$/', $merchantTxnId)) {
+                $this->response(400, 'A valid "merchantTxnId" is required.');
+            }
+            // SabPaisa expects the amount in paise as a whole number (Rs 500 = 50000).
+            if (!ctype_digit($amount) || (int) $amount <= 0) {
+                $this->response(400, 'A valid "amount" in paise is required.');
+            }
+            if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+                $this->response(400, 'A valid "currency" is required, e.g. "INR".');
+            }
+
+            $config = (new PaymentGatewayConfigService())->getConfig($branchID, 'sabpaisa');
+            if (($config['status'] ?? null) !== 'Active') {
+                $this->response(404, "Payment gateway 'sabpaisa' is not active for this branch.");
+            }
+
+            $merchantId = (string) ($config['merchantId'] ?? '');
+            $secretKey = (string) ($config['secretKey'] ?? '');
+            if ($merchantId === '' || $secretKey === '') {
+                throw new RuntimeException('SabPaisa merchantId/secretKey missing in gateway config.');
+            }
+
+            // Generated server-side; the frontend must send this exact value to SabPaisa.
+            $timestamp = time();
+            $checksum = $this->generateChecksum($secretKey, $merchantId, $merchantTxnId, $amount, $currency, $timestamp);
+
+            $this->response(200, 'Checksum generated successfully.', [
+                'merchantId'    => $merchantId,
+                'merchantTxnId' => $merchantTxnId,
+                'amount'        => $amount,
+                'currency'      => $currency,
+                'timestamp'     => $timestamp,
+                'checksum'      => $checksum,
+            ]);
+        } catch (InvalidArgumentException $e) {
+            $this->response(400, $e->getMessage());
+        } catch (RuntimeException $e) {
+            error_log('[PaymentProcess::getChecksum] ' . $e->getMessage());
+            $this->response(404, 'Payment gateway is not configured for this branch.');
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    private function  generateChecksum(string $secretKey, string $merchantId, string $merchantTxnId, string $amount, string $currency, int $timestamp)
+    {
+        $message = "{$merchantId}|{$merchantTxnId}|{$amount}|{$currency}|{$timestamp}";
+        return hash_hmac('sha256', $message, $secretKey);
     }
 }

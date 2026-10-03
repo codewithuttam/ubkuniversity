@@ -157,4 +157,17 @@ class NoticeBoardModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
+    public function deleteNotice(int $noticeId, int $activeSessionId)
+    {
+        $notice = $this->db->get_where('notices', ['id' => $noticeId, 'session_id' => $activeSessionId])->row_array();
+        if (empty($notice)) {
+            return false;
+        }
+        $this->db->trans_start();
+        $this->db->delete('individual_notice', ['fk_notice_id' => $noticeId]);
+        $this->db->delete('class_notice', ['fk_notice_id' => $noticeId]);
+        $this->db->delete('notices', ['id' => $noticeId]);
+        $this->db->trans_complete();
+        return $this->db->trans_status();
+    }
 }
