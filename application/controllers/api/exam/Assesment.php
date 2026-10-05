@@ -301,14 +301,9 @@ class Assesment extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($this->CommonModel->data_remove('assesment', array("id" => $id))) {
-                    if ($data2 = $this->CommonModel->data_remove('assesment_type', array("fk_assesment_id" => $id))) {
-                        http_response_code('200');
-                        $arr = array('Status' => "Success", 'data' => $data2, "msg" => "Data deleted Successfully");
-                    } else {
-                        http_response_code('400');
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
-                    }
+                if ($this->ExamModel->deleteAssesment($id)) {
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", 'data' => true, "msg" => "Data deleted Successfully");
                 } else {
                     http_response_code('400');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");

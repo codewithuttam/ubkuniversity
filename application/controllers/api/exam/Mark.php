@@ -334,12 +334,23 @@ class Mark extends MY_Controller
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
                 $examID = $this->input->get('exam_id');
                 $classID = $this->input->get('class_id');
+                $section_id = $this->input->get('section_id');
+                $id=$jwtData['ID'];
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
+                      $userType = 'admin';
                 } else {
                     $branchID = $jwtData['branchID'];
+                      $userType = 'staff';
                 }
-                if ($subject_data = $this->ExamModel->getSubjectsAccordingtoExamidNEW($branchID, $examID, $classID)) {
+
+                if ($userType == 'admin') {
+                    $subject_data = $this->ExamModel->getSubjectsAccordingtoExamidNEW($branchID, $examID, $classID);
+                } else {
+                    $subject_data = $this->ExamModel->getTeacherSubjectsAccordingtoExamid($examID, $classID, $id, $section_id);
+                }
+
+                if ($subject_data) {
                     $mergedData = [];
                     $mergedData[] = array(
                         'label' => $subject_data['key'],

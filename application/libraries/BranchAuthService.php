@@ -27,7 +27,6 @@ class BranchAuthService
                 'msg' => 'User not found',
             );
         }
-       // print_r($data);exit;
         $branchId = isset($data[0]['branch_id']) ? (int) $data[0]['branch_id'] : 0;
         $receiptInfo = $branchId > 0
             ? $this->ci->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchId))

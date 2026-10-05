@@ -308,7 +308,45 @@ class Academy extends MY_Controller
 
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            if ($data = $this->AcademyModel->classdropdownlist($branchID)) {
+            $data = $this->AcademyModel->classdropdownlist($branchID);
+            if ($data) {
+                http_response_code('200');
+                echo json_encode($data);
+                return;
+            } else {
+                http_response_code('400');
+                $arr = array(
+                    'Status' => "Failed",
+                    'data' => [],
+                    'msg' => NO_DATA_FOUND
+                );
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+    public function classdropdownlistExam()
+    {
+        $this->validateRequest('GET');
+        try {
+
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $id=$jwtData['ID'];
+            if ($jwtData['role'] == 'school') {
+                $userType = 'admin';
+            } else {
+                $userType = 'staff';
+            }
+
+            if ($userType == 'admin') {
+                $data = $this->AcademyModel->classdropdownlist($branchID);
+            } else {
+                $data = $this->AcademyModel->classDropdownaccordingTeacher($branchID, $id);
+            }
+
+            if ($data) {
                 http_response_code('200');
                 echo json_encode($data);
                 return;

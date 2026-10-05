@@ -1384,6 +1384,23 @@ class ExamModel extends CI_Model
             return 0;
         }
     }
+    public function deleteAssesment($id)
+    {
+        $this->db->trans_start();
+        // Child rows must go first because of the FK constraints on assesment
+        $subjectAssessmentIds = array_column(
+            $this->db->select('id')->where('fk_assesment_id', $id)->get('subject_assessment')->result_array(),
+            'id'
+        );
+        if (!empty($subjectAssessmentIds)) {
+            $this->db->where_in('fk_subject_assessment_id', $subjectAssessmentIds)->delete('subject_assessment_skill');
+            $this->db->where('fk_assesment_id', $id)->delete('subject_assessment');
+        }
+        $this->db->where('fk_assesment_id', $id)->delete('assesment_type');
+        $this->db->where('id', $id)->delete('assesment');
+        $this->db->trans_complete();
+        return $this->db->trans_status();
+    }
     public function getAssesmentDropDown($id)
     {
         $this->db->select('id as value ,title as label');
@@ -1516,7 +1533,6 @@ class ExamModel extends CI_Model
         }
         $this->db->where('teacher_subjects.class_id', $classID);
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         $result = $query->num_rows();
         $array = [];
         if ($result > 0) {

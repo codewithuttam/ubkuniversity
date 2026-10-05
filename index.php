@@ -74,9 +74,9 @@ define('ENVIRONMENT', 'production');
 //isset($_ENV['CI_ENV']) ? $_ENV['CI_ENV'] : (isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] :
 
 /*
- *---------------------------------------------------------------
+ *--------------------------------------------------------------------
  * ERROR REPORTING
- *---------------------------------------------------------------
+ *--------------------------------------------------------------------
  *
  * Different environments will require different levels of error reporting.
  * By default development will show errors but testing and live will hide them.
