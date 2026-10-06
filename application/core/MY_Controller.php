@@ -171,7 +171,11 @@ class MY_Controller extends CI_Controller
         string $errorId,
         Throwable $throwable
     ): void {
-        $logPath = APPPATH . 'logs/' . self::API_ERROR_LOG_FILE;
+        $logDirectory = (string) $this->config->item('log_path');
+        if (!is_dir($logDirectory)) {
+            @mkdir($logDirectory, 0755, true);
+        }
+        $logPath = $logDirectory . self::API_ERROR_LOG_FILE;
 
         $method = $_SERVER['REQUEST_METHOD'] ?? '';
         $uri = $_SERVER['REQUEST_URI'] ?? '';

@@ -237,8 +237,8 @@ $config['log_threshold'] = 0;
 | Error Logging Directory Path
 |--------------------------------------------------------------------------
 |
-| Leave this BLANK unless you would like to set something other than the default
-| application/logs/ directory. Use a full server path with trailing slash.
+| Set from env LOG_PATH further below (see "Application Log Storage"),
+| because env_or_default() is defined later in this file.
 |
 */
 $config['log_path'] = '';
@@ -637,3 +637,22 @@ $config['payment_secure_path'] = env_or_default(
     'PAYMENT_SECURE_PATH',
     dirname(rtrim(FCPATH, '/\\')) . DIRECTORY_SEPARATOR . 'secure' . DIRECTORY_SEPARATOR . 'payment'
 );
+
+/*
+|--------------------------------------------------------------------------
+| Application Log Storage
+|--------------------------------------------------------------------------
+|
+| Absolute path for CodeIgniter logs, API error logs and custom logs
+| (writeLogFile). Must live OUTSIDE the web root and outside the git checkout,
+| and be writable by the web server user. Defaults to <parent of project>/secure/logs
+| (e.g. /var/www/secure/logs for /var/www/webservice). Created on first use.
+|
+*/
+$config['log_path'] = rtrim(
+    env_or_default(
+        'LOG_PATH',
+        dirname(rtrim(FCPATH, '/\\')) . DIRECTORY_SEPARATOR . 'secure' . DIRECTORY_SEPARATOR . 'logs'
+    ),
+    '/\\'
+) . DIRECTORY_SEPARATOR;

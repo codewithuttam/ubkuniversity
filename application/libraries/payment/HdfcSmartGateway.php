@@ -368,11 +368,11 @@ class HdfcSmartGateway implements PaymentGatewayInterface
             ->withBaseUrl($baseUrl)
             ->withMerchantId((string) $this->config['merchant_id'])
             ->withJuspayJWT($juspayJwt)
-            // Debug level logs the full decrypted request/response body
-            // (confirmed against HDFC_pay's own log output) - Error-only
-            // keeps customer/payment data out of application logs.
+            // Debug level logs the full decrypted request/response body for
+            // every order (same output as HDFC_pay's sample) - required by
+            // HDFC for approval. Written to juspay_sdk-YYYY-MM-DD.log.
             ->withLogFilePath($logDir . DIRECTORY_SEPARATOR . 'juspay_sdk.log')
-            ->withLogLevel(JuspayLogLevel::Error);
+            ->withLogLevel(JuspayLogLevel::Debug);
 
         $this->environmentReady = true;
     }
@@ -402,7 +402,9 @@ class HdfcSmartGateway implements PaymentGatewayInterface
     private function resolveBaseUrl(): string
     {
         if (!empty($this->config['base_url'])) {
-            return (string) $this->config['base_url'];
+            // The SDK appends paths like "/v4/session", so a trailing slash
+            // here produces "//v4/session", which HDFC answers with a 404.
+            return rtrim(trim((string) $this->config['base_url']), '/');
         }
 
         $environment = (string) ($this->config['environment'] ?? 'production');

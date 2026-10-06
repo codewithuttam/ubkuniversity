@@ -16,7 +16,7 @@ if (!function_exists('write_log_file')) {
      */
     function writeLogFile(string $fileName = 'app_log', array $data = [], string $level = 'INFO'): bool
     {
-        $logDirectory = APPPATH . 'logs/custom/';
+        $logDirectory = config_item('log_path') . 'custom' . DIRECTORY_SEPARATOR;
 
         if (!is_dir($logDirectory)) {
             mkdir($logDirectory, 0755, true);
