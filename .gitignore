@@ -13,4 +13,6 @@ application/logs/*
 .sonarlint/*
 .claude/*
 .scannerwork/*
-
+.env
+.env.*
+!.env

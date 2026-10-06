@@ -596,7 +596,7 @@ class ExamModel extends CI_Model
         $this->db->where('students.is_active', 'yes');
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->group_by(array('student_session.id', 'students.id', 'students.roll_no', 'students.firstname', 'students.lastname'));
-        $this->db->order_by('students.firstname', 'ASC');;
+        $this->db->order_by('students.firstname', 'ASC');
         $query = $this->db->get();
         return $query->result_array();
     }
@@ -611,7 +611,7 @@ class ExamModel extends CI_Model
         $this->db->where('students.id', $student_id);
         $this->db->where('students.is_active', 'yes');
         $this->db->where('students.Profile_status', 'Completed');
-        $this->db->order_by('students.firstname', 'ASC');;
+        $this->db->order_by('students.firstname', 'ASC');
         $query = $this->db->get();
         return $query->result_array();
     }
