@@ -17,17 +17,17 @@ class LeaveBalances extends MY_Controller
         $this->validateRequest('GET');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
+       // $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
         $year = (int) ($this->input->get('year') ?: date('Y'));
 
-        $staffId = $staffID !== '' ? (int) $staffID : (int) $this->input->get('staff_id');
+      //  $staffId = $staffID !== '' ? (int) $staffID : (int) $this->input->get('staff_id');
 
-        if ($staffId > 0) {
-            $items = $this->leaveservice->getLeaveBalance($branchID, $staffId, $year);
-            $this->response(200, 'Leave balances fetched successfully.', ['items' => $items], []);
+        // if ($staffId > 0) {
+        //     $items = $this->leaveservice->getLeaveBalance($branchID, $staffId, $year);
+        //     $this->response(200, 'Leave balances fetched successfully.', ['items' => $items], []);
 
-            return;
-        }
+        //     return;
+        // }
 
         $page = max(1, (int) $this->input->get('page'));
         $limit = max(1, (int) ($this->input->get('limit') ?: 25));
