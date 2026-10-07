@@ -16,11 +16,14 @@ class StudentExportModel extends CI_Model
     /** students columns matching this are never exported */
     private const SECRET_COLUMN_PATTERN = '/pass(word)?|token|otp|secret/i';
 
-    /** extra columns resolved through joins: key => SQL expression */
+    /**
+     * extra columns resolved through joins: key => SQL expression. Wrapped in
+     * MIN() because the query groups by students.id (only_full_group_by).
+     */
     private const JOINED_COLUMNS = [
-        'class'    => 'classes.class',
-        'section'  => 'sections.section',
-        'category' => 'categories.category',
+        'class'    => 'MIN(classes.class)',
+        'section'  => 'MIN(sections.section)',
+        'category' => 'MIN(categories.category)',
     ];
 
     /** friendlier headings for column names that don't humanize well */
@@ -97,8 +100,8 @@ class StudentExportModel extends CI_Model
             }
         }
         $this->db->group_by('students.id');
-        $this->db->order_by('classes.class', 'ASC');
-        $this->db->order_by('sections.section', 'ASC');
+        $this->db->order_by(self::JOINED_COLUMNS['class'], 'ASC', false);
+        $this->db->order_by(self::JOINED_COLUMNS['section'], 'ASC', false);
         $this->db->order_by('students.firstname', 'ASC');
 
         return $this->db->get()->result_array();
