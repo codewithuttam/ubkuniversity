@@ -34,6 +34,22 @@ class AttendanceService
     /** @var array<string,bool> "branchId:leaveTypeId" => is_paid, resolved lazily */
     private array $leavePaidCache = [];
 
+    /**
+     * Day-level lists gathered by the last computeMonthlyAttendance() run,
+     * persisted to attendance_summary_details by rebuildSummaryBreakdown().
+     * Kept out of the method's return value so its callers are unaffected.
+     *
+     * @var array<string,array<int,array<string,mixed>>>
+     */
+    private array $lastDayDetails = [];
+
+    /** attendance_penalties.rule_type => attendance_summary_details column */
+    private const PENALTY_DETAIL_COLUMNS = [
+        'late'        => 'late_details',
+        'half_day'    => 'half_day_details',
+        'early_leave' => 'early_leave_details'
+    ];
+
     public function __construct()
     {
         $this->ci = get_instance();
@@ -42,6 +58,7 @@ class AttendanceService
         $this->ci->load->model('AttendanceRulePenaltyModel');
         $this->ci->load->model('AttendanceSummaryModel');
         $this->ci->load->model('AttendancePenaltyModel');
+        $this->ci->load->model('AttendanceSummaryDetailModel');
         $this->ci->load->model('HolidayRoleModel');
         $this->ci->load->model('ShiftVersionModel');
         $this->ci->load->model('StaffShiftHistoryModel');
@@ -340,6 +357,13 @@ class AttendanceService
             'holiday_days'      => 0,
             'pending_days'      => 0
         ];
+        $details = [
+            'absent_details'      => [],
+            'late_details'        => [],
+            'half_day_details'    => [],
+            'early_leave_details' => [],
+            'leave_details'       => []
+        ];
 
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $currentDate = sprintf('%04d-%02d-%02d', $year, $month, $day);
@@ -358,6 +382,10 @@ class AttendanceService
                 } else {
                     $counts['unpaid_leave_days']++;
                 }
+                $details['leave_details'][] = $this->dayEntry($currentDate) + [
+                    'leave_type_id' => (int) $leaveByDate[$currentDate],
+                    'is_paid'       => $isPaid
+                ];
                 continue;
             }
 
@@ -377,6 +405,7 @@ class AttendanceService
                 } elseif ($label === self::TYPE_EARLY_LEAVE) {
                     $counts['early_leave_count']++;
                 }
+                $this->addPunchDetail($details, $label, $currentDate, $attendance, $rule);
                 continue;
             }
 
@@ -389,6 +418,7 @@ class AttendanceService
             // "No Record"), but it is still a scheduled working day.
             if ($currentDate < $today) {
                 $counts['absent_days']++;
+                $details['absent_details'][] = $this->dayEntry($currentDate);
             } else {
                 $days['pending_days']++;
             }
@@ -396,6 +426,8 @@ class AttendanceService
 
         $days['calendar_days'] = $daysInMonth;
         $days['working_days'] = $daysInMonth - $days['not_employed_days'] - $days['weekoff_days'] - $days['holiday_days'];
+
+        $this->lastDayDetails = $details;
 
         return $counts + $days;
     }
@@ -414,6 +446,10 @@ class AttendanceService
             $year,
             array_intersect_key($breakdown, array_flip(self::SUMMARY_COLUMNS))
         );
+
+        if ($this->summaryDetailsAvailable()) {
+            $this->ci->AttendanceSummaryDetailModel->upsertDetails($branchId, $staffId, $month, $year, $this->lastDayDetails);
+        }
 
         return $breakdown;
     }
@@ -469,8 +505,15 @@ class AttendanceService
 
         $results = [];
         $totalDeduction = 0.0;
+        $penaltyDetails = [];
+        $storedDetails = $this->summaryDetailsAvailable()
+            ? $this->ci->AttendanceSummaryDetailModel->getByStaffMonth($branchId, $staffId, $month, $year)
+            : null;
 
         foreach ($occurrences as $ruleType => $count) {
+            $dates = $storedDetails[self::PENALTY_DETAIL_COLUMNS[$ruleType]] ?? [];
+            $appliedRules = [];
+
             if ($count === 0) {
                 $this->ci->AttendancePenaltyModel->deletePenalty($branchId, $staffId, $month, $year, $ruleType);
                 continue;
@@ -490,8 +533,22 @@ class AttendanceService
                     continue;
                 }
 
-                $deduction += floor($count / $occurrenceThreshold) * (float) $rule['deduction_days'];
+                $blocks = (int) floor($count / $occurrenceThreshold);
+                $deduction += $blocks * (float) $rule['deduction_days'];
+                $appliedRules[] = $this->penaltyRuleDetail($rule, $blocks, $dates);
             }
+
+            // Kept even when no deduction applies, so the drill-down still
+            // lists every late/half-day/early-leave mark and the rule it
+            // has not yet reached.
+            $penaltyDetails[] = [
+                'rule_type'        => $ruleType,
+                'rule_label'       => ucwords(str_replace('_', ' ', $ruleType)),
+                'occurrence_count' => $count,
+                'deduction_days'   => max(0.0, $deduction),
+                'applied_rules'    => $appliedRules,
+                'dates'            => $dates
+            ];
 
             if ($deduction <= 0.0) {
                 $this->ci->AttendancePenaltyModel->deletePenalty($branchId, $staffId, $month, $year, $ruleType);
@@ -519,12 +576,109 @@ class AttendanceService
         $this->db()->where('attendance_year', $year);
         $this->db()->update('attendance_summary', ['penalty_days' => $totalDeduction]);
 
+        if ($storedDetails !== null) {
+            $this->ci->AttendanceSummaryDetailModel->upsertDetails($branchId, $staffId, $month, $year, [
+                'penalty_details' => [
+                    'total_penalty_days' => $totalDeduction,
+                    'rules'              => $penaltyDetails
+                ]
+            ]);
+        }
+
         return $results;
     }
 
     // ------------------------------------------------------------------
     // Internal helpers
     // ------------------------------------------------------------------
+
+    /**
+     * Detail drill-down is optional: skipped when the tenant database
+     * hasn't had attendance_summary_details_migration.sql applied (or the
+     * model is replaced by a stub), so summary/penalty rebuilds never fail
+     * because of it.
+     */
+    private function summaryDetailsAvailable(): bool
+    {
+        $model = $this->ci->AttendanceSummaryDetailModel ?? null;
+
+        return $model !== null && method_exists($model, 'isAvailable') && $model->isAvailable();
+    }
+
+    /**
+     * Records a Late / Half Day / Early Leave punch, with the shift window
+     * that classified it, into the matching computeMonthlyAttendance()
+     * detail list. Plain Present punches are not recorded.
+     *
+     * @param array<string,array<int,array<string,mixed>>> $details
+     * @param array<string,mixed> $attendance staff_attendance row
+     * @param array<string,mixed> $rule resolveRule() output
+     */
+    private function addPunchDetail(array &$details, string $label, string $date, array $attendance, array $rule): void
+    {
+        $windows = [
+            self::TYPE_LATE        => ['late_details', ['office_start_time', 'late_from_time', 'late_to_time']],
+            self::TYPE_HALF_DAY    => ['half_day_details', ['half_day_from_time']],
+            self::TYPE_EARLY_LEAVE => ['early_leave_details', ['early_leave_before_time']]
+        ];
+
+        if (!isset($windows[$label])) {
+            return;
+        }
+
+        [$column, $ruleKeys] = $windows[$label];
+
+        $details[$column][] = $this->dayEntry($date) + [
+            'intime'  => $attendance['intime'],
+            'outtime' => $attendance['outtime']
+        ] + array_intersect_key($rule, array_flip($ruleKeys));
+    }
+
+    /**
+     * @return array{date:string,day:string}
+     */
+    private function dayEntry(string $date): array
+    {
+        return ['date' => $date, 'day' => date('l', strtotime($date))];
+    }
+
+    /**
+     * One penalty rule's contribution, with the occurrence dates split into
+     * the blocks that each triggered a deduction (e.g. a "2 half days =>
+     * 1 day" rule over 26 half days gives 13 blocks of 2 dates); dates past
+     * the last full block are listed as not yet penalised.
+     *
+     * @param array<string,mixed> $rule attendance_rule_penalties row
+     * @param array<int,array<string,mixed>> $dates
+     * @return array<string,mixed>
+     */
+    private function penaltyRuleDetail(array $rule, int $blocks, array $dates): array
+    {
+        $threshold = (int) $rule['occurrence_count'];
+        $perBlock = (float) $rule['deduction_days'];
+        $chunks = $dates !== [] ? array_chunk($dates, $threshold) : [];
+
+        $blockDetails = [];
+        for ($i = 0; $i < $blocks; $i++) {
+            $blockDetails[] = [
+                'block_no'       => $i + 1,
+                'deduction_days' => $perBlock,
+                'dates'          => array_column($chunks[$i] ?? [], 'date')
+            ];
+        }
+
+        return [
+            'rule_id'                 => isset($rule['id']) ? (int) $rule['id'] : null,
+            'rule_description'        => sprintf('%d %s => %s day(s)', $threshold, str_replace('_', ' ', $rule['rule_type']), $perBlock),
+            'period_type'             => $rule['period_type'] ?? 'monthly',
+            'occurrence_threshold'    => $threshold,
+            'deduction_per_threshold' => $perBlock,
+            'blocks_triggered'        => $blocks,
+            'deduction_days'          => $blocks * $perBlock,
+            'blocks'                  => $blockDetails,
+            'unpenalized_dates'       => array_column(array_slice($dates, $blocks * $threshold), 'date')
+        ];
+    }
 
     /**
      * @return array<string,mixed>|null

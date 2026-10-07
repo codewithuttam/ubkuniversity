@@ -396,7 +396,7 @@ class ExamModel extends CI_Model
             AND exam_class_room.exam_id = ' . (int)$exam_id . '
             AND students.roll_no >= exam_class_room.rollno_from
             AND students.roll_no <= exam_class_room.rollno_to',
-            'inner'
+            'left'
         );
             $this->db->join('class_room', 'class_room.id = exam_class_room.class_room_id');
         }

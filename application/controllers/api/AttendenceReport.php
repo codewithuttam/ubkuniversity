@@ -548,7 +548,7 @@ class AttendenceReport extends MY_Controller
                 $page = $this->input->get('page');
                 $perPage = $this->input->get('per_page');
                 $sessionID = $jwtData['active_session'];
-                $totalRows = $this->CommonModel->getTotalRowsWithconduction('staff', array('fk_branchID' => $branchID, 'status' => 'Active'));
+                $totalRows = $this->CommonModel->getTotalRowsWithconduction('staff', array('fk_branchID' => $branchID, 'is_active' => 1, 'status' => 'Active', 'steps' => 3));
                 if ($totalRows == 0) {
                     $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
                     echo json_encode($arr);

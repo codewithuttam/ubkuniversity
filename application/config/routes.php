@@ -35,6 +35,9 @@ $route['api/branchapi/transport/validateBulkUpload'] = 'api/branchapi/TransportB
 $route['api/branchapi/transport/confirmBulkImport'] = 'api/branchapi/TransportBulkUpload/confirmBulkImport';
 $route['api/branchapi/transport/downloadBulkErrorReport'] = 'api/branchapi/TransportBulkUpload/downloadBulkErrorReport';
 $route['api/branchapi/transport/assignTransportRoutesManualBulk'] = 'api/branchapi/TransportBulkUpload/assignTransportRoutesManualBulk';
+// Dynamic student Excel export (pick columns via checkboxes) - see docs/api/student-export-excel.md
+$route['api/branchapi/student/export-columns'] = 'api/branchapi/StudentExport/exportColumns';
+$route['api/branchapi/student/export-excel'] = 'api/branchapi/StudentExport/exportExcel';
 // $route['404_override'] = '';
 // $route['translate_uri_dashes'] = FALSE;
 
@@ -73,6 +76,8 @@ $route['api/staff_attendance/attendance/report/staff/(:num)'] = 'api/staff_atten
 $route['api/staff_attendance/attendance-summary'] = 'api/staff_attendance/AttendanceSummary/list';
 $route['api/staff_attendance/attendance-summary/monthly'] = 'api/staff_attendance/AttendanceSummary/monthly';
 $route['api/staff_attendance/attendance-summary/staff/(:num)'] = 'api/staff_attendance/AttendanceSummary/byStaff/$1';
+$route['api/staff_attendance/attendance-summary/staff/(:num)/absent-details'] = 'api/staff_attendance/AttendanceSummaryDetails/absent/$1';
+$route['api/staff_attendance/attendance-summary/staff/(:num)/penalty-details'] = 'api/staff_attendance/AttendanceSummaryDetails/penalty/$1';
 
 $route['api/staff_attendance/attendance-penalties/rules'] = 'api/staff_attendance/AttendancePenalties/index';
 $route['api/staff_attendance/attendance-penalties/rules/(:num)'] = 'api/staff_attendance/AttendancePenalties/rule/$1';
@@ -134,3 +139,14 @@ $route['api/payment/return/hdfc/(:any)/(:any)'] = 'api/payment/PaymentWebhook/hd
 // Legacy/fallback route for any in-flight order created before this change.
 $route['api/payment/return/hdfc'] = 'api/payment/PaymentWebhook/hdfcReturn';
 
+
+//=====Google Authenticator (2FA) API Routes---------->>
+// Admin login step 2 + authenticator management. Fees modify/delete endpoints
+// are gated in MY_Controller via application/config/two_factor.php.
+// Docs: docs/api/two-factor-authentication.md
+$route['api/two-factor/verify-login'] = 'api/Branch/verifyTwoFactorLogin';
+$route['api/two-factor/status'] = 'api/TwoFactor/status';
+$route['api/two-factor/setup'] = 'api/TwoFactor/setup';
+$route['api/two-factor/enable'] = 'api/TwoFactor/enable';
+$route['api/two-factor/disable'] = 'api/TwoFactor/disable';
+$route['api/two-factor/recovery-codes'] = 'api/TwoFactor/regenerateRecoveryCodes';

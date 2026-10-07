@@ -17,6 +17,57 @@ class MY_Controller extends CI_Controller
         $this->load->helper('security');
         require_once APPPATH . 'libraries/CreatorJwt.php';
         $this->objOfJwt = new CreatorJwt();
+        $this->enforceTwoFactorForProtectedAction();
+    }
+
+    /**
+     * Google Authenticator gate for the controller/method pairs listed in
+     * application/config/two_factor.php ('protected_actions' - every fees
+     * modify/delete endpoint). Runs before the action; the code travels in
+     * the X-OTP-Code header. See docs/api/two-factor-authentication.md.
+     */
+    private function enforceTwoFactorForProtectedAction(): void
+    {
+        if (
+            !isset($this->router, $this->config)
+            || !$this->router instanceof CI_Router
+            || !$this->config instanceof CI_Config
+        ) {
+            return;
+        }
+
+        $this->config->load('two_factor', true);
+        $protected = (array) $this->config->item('protected_actions', 'two_factor');
+        $method = strtolower((string) $this->router->fetch_method());
+        $isProtected = false;
+        foreach ($protected as $controller => $methods) {
+            if (strcasecmp($controller, get_class($this)) === 0) {
+                $isProtected = in_array($method, array_map('strtolower', (array) $methods), true);
+                break;
+            }
+        }
+        if (!$isProtected) {
+            return;
+        }
+
+        try {
+            $jwtData = (array) $this->getJwtData();
+        } catch (Throwable $throwable) {
+            $this->response(401, 'Unauthorized');
+            return;
+        }
+
+        $this->load->library('TwoFactorService');
+        $header = (string) $this->twofactorservice->config('otp_header', 'X-OTP-Code');
+        $otp = (string) $this->input->get_request_header($header, true);
+
+        $result = $this->twofactorservice->authorizeProtectedAction($jwtData, $otp);
+        if (!$result['allowed']) {
+            $this->response($result['code'], $result['message'], array(
+                'two_factor_required' => true,
+                'error_code'          => $result['error_code'],
+            ));
+        }
     }
 
     /**

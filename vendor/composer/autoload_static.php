@@ -131,6 +131,7 @@ class ComposerStaticInit8eb17581354e950e33d6e6c73ae5c316
             'Psr\\Http\\Client\\' => 16,
             'Psr\\Cache\\' => 10,
             'Predis\\' => 7,
+            'PragmaRX\\Google2FA\\' => 19,
             'PhpParser\\' => 10,
             'PhpOption\\' => 10,
             'PhpAmqpLib\\' => 11,
@@ -167,6 +168,11 @@ class ComposerStaticInit8eb17581354e950e33d6e6c73ae5c316
             'Dompdf\\' => 7,
             'Doctrine\\Instantiator\\' => 22,
             'DeepCopy\\' => 9,
+            'DASPRiD\\Enum\\' => 13,
+        ),
+        'B' => 
+        array (
+            'BaconQrCode\\' => 12,
         ),
     );
 
@@ -227,6 +233,10 @@ class ComposerStaticInit8eb17581354e950e33d6e6c73ae5c316
         'Predis\\' => 
         array (
             0 => __DIR__ . '/..' . '/predis/predis/src',
+        ),
+        'PragmaRX\\Google2FA\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/pragmarx/google2fa/src',
         ),
         'PhpParser\\' => 
         array (
@@ -311,6 +321,14 @@ class ComposerStaticInit8eb17581354e950e33d6e6c73ae5c316
         'DeepCopy\\' => 
         array (
             0 => __DIR__ . '/..' . '/myclabs/deep-copy/src/DeepCopy',
+        ),
+        'DASPRiD\\Enum\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/dasprid/enum/src',
+        ),
+        'BaconQrCode\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/bacon/bacon-qr-code/src',
         ),
     );
 

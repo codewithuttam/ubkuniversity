@@ -16,8 +16,15 @@ class PaymentCredentialEncryption
 
     private string $key;
 
-    public function __construct()
+    private string $envVar;
+
+    /**
+     * @param string $envVar Environment variable holding the base64 key.
+     *                       TwoFactorService passes TWO_FACTOR_ENCRYPTION_KEY.
+     */
+    public function __construct(string $envVar = 'PAYMENT_CREDENTIAL_ENCRYPTION_KEY')
     {
+        $this->envVar = $envVar;
         $this->key = $this->loadKeyFromEnvironment();
     }
 
@@ -84,18 +91,18 @@ class PaymentCredentialEncryption
     private function ensureKeyConfigured(): void
     {
         if ($this->key === '') {
-            throw new UnexpectedValueException('PAYMENT_CREDENTIAL_ENCRYPTION_KEY is not configured.');
+            throw new UnexpectedValueException($this->envVar . ' is not configured.');
         }
     }
 
     private function loadKeyFromEnvironment(): string
     {
-        $raw = getenv('PAYMENT_CREDENTIAL_ENCRYPTION_KEY');
-        if (!$raw && isset($_ENV['PAYMENT_CREDENTIAL_ENCRYPTION_KEY'])) {
-            $raw = $_ENV['PAYMENT_CREDENTIAL_ENCRYPTION_KEY'];
+        $raw = getenv($this->envVar);
+        if (!$raw && isset($_ENV[$this->envVar])) {
+            $raw = $_ENV[$this->envVar];
         }
-        if (!$raw && isset($_SERVER['PAYMENT_CREDENTIAL_ENCRYPTION_KEY'])) {
-            $raw = $_SERVER['PAYMENT_CREDENTIAL_ENCRYPTION_KEY'];
+        if (!$raw && isset($_SERVER[$this->envVar])) {
+            $raw = $_SERVER[$this->envVar];
         }
 
         if (!is_string($raw) || trim($raw) === '') {

@@ -160,6 +160,42 @@ public function RefreshToken($refreshToken)
 }
 
 
+    /**
+     * Short-lived token for a single purpose (e.g. the 2FA login challenge).
+     * Signed with a key derived from the JWT key + scope, so DecodeToken()
+     * rejects it and it can never be used as an access token.
+     */
+    public function GenerateScopedToken(array $payload, string $scope, int $ttl)
+    {
+        $this->ensureKeyConfigured();
+
+        $issuedAt = time();
+        $payload['iat'] = $issuedAt;
+        $payload['nbf'] = $issuedAt;
+        $payload['exp'] = $issuedAt + $ttl;
+        $payload['type'] = $scope;
+
+        return JWT::encode($payload, $this->scopedKey($scope), $this->algorithm);
+    }
+
+    public function DecodeScopedToken($token, string $scope): array
+    {
+        $this->ensureKeyConfigured();
+        $jwt = $this->extractToken($token);
+        $decoded = (array) JWT::decode($jwt, $this->scopedKey($scope), array($this->algorithm));
+
+        if (!isset($decoded['type']) || $decoded['type'] !== $scope) {
+            throw new UnexpectedValueException('Invalid token scope');
+        }
+
+        return $decoded;
+    }
+
+    private function scopedKey(string $scope): string
+    {
+        return hash_hmac('sha256', 'scope:' . $scope, $this->key);
+    }
+
     public function DecodeToken($token)
     {
         $this->ensureKeyConfigured();

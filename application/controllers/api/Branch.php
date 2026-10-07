@@ -44,6 +44,15 @@ class Branch extends MY_Controller
             } else {
                 $tenantContext = $this->BranchModel->BranchLoginSwichDb($email, $password);
                 if ($tenantContext) {
+                    $this->load->library('TwoFactorService');
+                    if ($this->twofactorservice->isEnabledForSchool((int) $tenantContext['branch_id'])) {
+                        echo json_encode($this->twofactorservice->loginChallengeResponse(
+                            (int) $tenantContext['branch_id'],
+                            $tenantContext['schema_name'],
+                            $email
+                        ));
+                        return;
+                    }
                     $arr = $this->branchauthservice->loginNow($email, $tenantContext['schema_name']);
                     $userID = $arr['data'][0]['branch_id'];
                     $this->activitylog->save([
@@ -84,6 +93,16 @@ class Branch extends MY_Controller
                 if (!$this->CommonModel->connectTenantDatabase($schema_name)) {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "Unable to connect school database");
                 } else {
+                    $this->load->library('TwoFactorService');
+                    $school = $this->twofactorservice->findSchoolBySchema($schema_name);
+                    if (
+                        $school !== null
+                        && $this->isBranchAdminAccount($email)
+                        && $this->twofactorservice->isEnabledForSchool((int) $school['id'])
+                    ) {
+                        echo json_encode($this->twofactorservice->loginChallengeResponse((int) $school['id'], $schema_name, $email));
+                        return;
+                    }
                     $arr = $this->branchauthservice->loginNow($email, $schema_name);
                     $userID = $arr['data'][0]['branch_id'];
                     $this->activitylog->save([
@@ -105,6 +124,78 @@ class Branch extends MY_Controller
         }
         echo json_encode($arr);
     }
+    /**
+     * Step 2 of an admin login when Google Authenticator is enabled: trade
+     * the tfa_token from BranchLogin/staffLogin plus a 6-digit code (or a
+     * recovery code) for the normal login response.
+     * Docs: docs/api/two-factor-authentication.md
+     */
+    public function verifyTwoFactorLogin()
+    {
+        $params = $this->validateRequest('POST');
+        $tfaToken = isset($params['tfa_token']) && is_string($params['tfa_token']) ? trim($params['tfa_token']) : '';
+        $otp = isset($params['otp_code']) && is_string($params['otp_code']) ? trim($params['otp_code']) : '';
+        $recoveryCode = isset($params['recovery_code']) && is_string($params['recovery_code']) ? trim($params['recovery_code']) : '';
+
+        if ($tfaToken === '' || ($otp === '' && $recoveryCode === '')) {
+            $this->response(400, 'tfa_token and otp_code (or recovery_code) are required');
+            return;
+        }
+
+        $this->load->library('TwoFactorService');
+        try {
+            $challenge = $this->twofactorservice->decodeLoginChallenge($tfaToken);
+        } catch (Throwable $throwable) {
+            $this->response(401, 'Login session expired. Please login again.');
+            return;
+        }
+
+        try {
+            $this->twofactorservice->verify($challenge['school_id'], $otp, true, true, $recoveryCode);
+        } catch (InvalidArgumentException $e) {
+            $this->response(403, $e->getMessage());
+            return;
+        } catch (DomainException $e) {
+            $this->response(429, $e->getMessage());
+            return;
+        }
+
+        if (!$this->BranchModel->connectTenantDatabase($challenge['schema_name'])) {
+            $this->response(500, 'Unable to connect school database');
+            return;
+        }
+
+        $arr = $this->branchauthservice->loginNow($challenge['login'], $challenge['schema_name']);
+        if (($arr['Status'] ?? '') === 'Success') {
+            $this->activitylog->save([
+                'user_id'     => $arr['data'][0]['branch_id'],
+                'user_type'   => 'admin',
+                'module'      => 'Branch',
+                'action_type' => 'LOGIN',
+                'record_id'   => null,
+                'old_data'    => [],
+                'new_data'    => [],
+                'remarks'     => $recoveryCode !== '' ? 'Admin Login (2FA recovery code)' : 'Admin Login (2FA)'
+            ]);
+        }
+        echo json_encode($arr);
+    }
+
+    /**
+     * True when $login (email or phone) resolves to the school's own branch
+     * row rather than a staff member - staff rows carry a numeric role id in
+     * type_branch (see BranchModel::BranchLogin).
+     */
+    private function isBranchAdminAccount(string $login): bool
+    {
+        $rows = $this->BranchModel->BranchLogin($login);
+        if (!is_array($rows) || !isset($rows[0]['type_branch'])) {
+            return false;
+        }
+
+        return !is_numeric($rows[0]['type_branch']);
+    }
+
     public function branchdetailsForstudent()
     {
         $this->validateRequest('POST');

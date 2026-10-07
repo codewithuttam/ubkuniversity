@@ -1528,6 +1528,57 @@ class FessStatement extends MY_Controller
              $this->response(401, $e->getMessage());
         }
     }
+    public function deleteFeesReceipt()
+    {
+        $method = $this->input->server('REQUEST_METHOD');
+        if ($method !== 'POST' && $method !== 'DELETE') {
+            $this->response(400, BAD_REQUEST);
+        }
+        try {
+            $jwtData = $this->getJwtData();
+            $staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+            $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+            if ($branchID <= 0) {
+                $this->response(400, INVALID_BRANCH_ID);
+            }
+
+            $payload = $this->getJsonBody();
+            if (isset($payload['arg']) && is_array($payload['arg'])) {
+                $payload = $payload['arg'];
+            }
+            $receipt_raw = $payload['receipt_id'] ?? 0;
+            $receipt_id = is_numeric($receipt_raw) ? intval($receipt_raw) : 0;
+            if ($receipt_id <= 0) {
+                $this->response(400, 'Receipt ID is required');
+            }
+            $userType = (($jwtData['role'] ?? '') === 'school') ? 'admin' : 'staff';
+            $oldReceipt = $this->CommonModel->fetch_all_table_new('fee_receipt', array('id' => $receipt_id, 'fk_branchID' => $branchID));
+
+            $result = $this->FeesCollectionModel->deleteFeesMasterReceipt(
+                $receipt_id,
+                $branchID,
+                $staffID,
+                (string) $this->input->ip_address()
+            );
+            if (is_array($result)) {
+                $this->activitylog->save([
+                    'user_id'     => $staffID,
+                    'user_type'   => $userType,
+                    'module'      => 'Fees',
+                    'action_type' => 'DELETE',
+                    'record_id'   => $receipt_id,
+                    'old_data'    => !empty($oldReceipt) ? $oldReceipt[0] : [],
+                    'new_data'    => [],
+                    'remarks'     => 'Fees Receipt Deleted Successfully'
+                ]);
+                $this->response(200, 'Fees Receipt Deleted Successfully', $result);
+            }
+            $this->response(400, (string) $result);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
     public function editFeesReceipt()
     {
         $this->validateRequest('POST');

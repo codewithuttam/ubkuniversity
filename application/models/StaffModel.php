@@ -827,6 +827,7 @@ class StaffModel extends CI_Model
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('is_active', 1);
         $this->db->where('staff.status','Active');
+        $this->db->where('staff.steps',3);
         $this->db->order_by('staff.name','ASC');
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
@@ -850,6 +851,7 @@ class StaffModel extends CI_Model
         $this->db->where('staff.fk_branchID', $branchID);
         $this->db->where('staff.is_active', 1);
         $this->db->where('staff.status', 'Active');
+        $this->db->where('staff.steps', 3);
 
         if ($departmentID !== null) {
             $this->db->where('staff.department', $departmentID);

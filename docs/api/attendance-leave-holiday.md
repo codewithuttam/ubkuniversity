@@ -134,6 +134,10 @@ responsible for targeting.
 {"staff_id": 704, "month": 8, "year": 2026}
 ```
 
+Also refreshes the day-level details used by the
+[attendance penalty details](attendance-Penalty-details.md)
+endpoints (absent dates and penalty breakdown).
+
 ---
 
 ## Attendance Reports — `/api/staff_attendance/attendance/report`
@@ -183,6 +187,18 @@ Read-only. `GET /attendance-summary`, `GET /attendance-summary/staff/{staffId}?y
 `attendance_summary` table (`present_days`, `absent_days`, `paid_leave_days`,
 `unpaid_leave_days`, `late_count`, `halfday_count`, `early_leave_count`,
 `penalty_days`).
+
+---
+
+## Attendance Summary Details — drill-down behind Absent / Penalty Days
+
+Read-only `GET` endpoints that list the dates behind the **Absent** and
+**Penalty Days** counts on the monthly report:
+
+- `GET /attendance-summary/staff/{staffId}/absent-details?month=&year=`
+- `GET /attendance-summary/staff/{staffId}/penalty-details?month=&year=`
+
+Full documentation: [attendance-Penalty-details.md](attendance-Penalty-details.md).
 
 ---
 

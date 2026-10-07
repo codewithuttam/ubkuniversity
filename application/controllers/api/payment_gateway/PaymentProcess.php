@@ -295,8 +295,6 @@ class PaymentProcess extends My_Controller
             writeLogFile('hdfcStage', $postData, 'INFO=>' . $branchID);
 
             if ((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
-
-                //   echo 111111; exit;
                 writeLogFile('hdfcStage', ['order_id' => $order_id, 'error' => REQUIRED_FIELD], 'ERROR=>' . $branchID);
                 http_response_code('400');
                 $arr = array(

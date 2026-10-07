@@ -2022,6 +2022,179 @@ class FeesCollectionModel extends CI_Model
                return false;
           }
      }
+     /**
+      * Delete a fees master receipt and every row that hangs off it.
+      *
+      * - Deleting a root 'Fees_master' receipt removes the whole payment chain
+      *   (root + its 'partially_paid' follow-ups), the fee/transport line items,
+      *   cash transactions and accounting vouchers.
+      * - Deleting a 'partially_paid' follow-up removes only that installment and
+      *   recalculates due/status on the remaining receipts of the chain.
+      *
+      * @return array{deleted_receipt_ids: int[], vouchers_deleted: int}|string
+      *         Result on success, error message on failure.
+      */
+     public function deleteFeesMasterReceipt(int $receipt_id, int $branchID, int $userId, string $ipAddress)
+     {
+          $receipt = $this->db
+               ->from('fee_receipt')
+               ->where('id', $receipt_id)
+               ->where('fk_branchID', $branchID)
+               ->limit(1)
+               ->get()
+               ->row_array();
+          if (empty($receipt)) {
+               return 'Receipt not found';
+          }
+
+          $parent_recipt_id = (int) ($receipt['parent_recipt_id'] ?? 0);
+          if ($receipt['receipt_type'] === 'Fees_master' && (int) $receipt['addmission_id'] === 0) {
+               $root_id = $receipt_id;
+               $receipt_ids = array_map('intval', array_column(
+                    $this->db->select('id')
+                         ->from('fee_receipt')
+                         ->where('fk_branchID', $branchID)
+                         ->group_start()
+                         ->where('id', $root_id)
+                         ->or_where('parent_recipt_id', $root_id)
+                         ->group_end()
+                         ->get()
+                         ->result_array(),
+                    'id'
+               ));
+          } elseif ($receipt['receipt_type'] === 'partially_paid' && $parent_recipt_id > 0) {
+               $root = $this->db->select('id, receipt_type')
+                    ->from('fee_receipt')
+                    ->where('id', $parent_recipt_id)
+                    ->where('fk_branchID', $branchID)
+                    ->get()
+                    ->row_array();
+               if (empty($root) || $root['receipt_type'] !== 'Fees_master') {
+                    return 'Parent fees receipt not found';
+               }
+               $root_id = $parent_recipt_id;
+               $receipt_ids = [$receipt_id];
+          } else {
+               return 'Only fees collection receipts can be deleted here';
+          }
+
+          $deleting_root = in_array($root_id, $receipt_ids, true);
+
+          $this->db->trans_begin();
+          try {
+               // Accounting vouchers (voucher_entries cascade, but are removed explicitly as well).
+               $vouchers = $this->db->from('account_vouchers')
+                    ->where('branch_id', $branchID)
+                    ->where_in('reference_module', ['fees_master', 'fees_master_due'])
+                    ->where_in('reference_id', $receipt_ids)
+                    ->get()
+                    ->result_array();
+               foreach ($vouchers as $voucher) {
+                    $voucherId = (int) $voucher['id'];
+                    $voucher['entries'] = $this->db->from('voucher_entries')
+                         ->where('voucher_id', $voucherId)
+                         ->get()
+                         ->result_array();
+                    $this->db->insert('account_transaction_logs', [
+                         'voucher_id' => $voucherId,
+                         'action' => 'DELETE',
+                         'payload' => json_encode($voucher),
+                         'user_id' => $userId,
+                         'ip_address' => $ipAddress,
+                    ]);
+                    $this->db->delete('voucher_entries', ['voucher_id' => $voucherId]);
+                    $this->db->delete('account_vouchers', ['id' => $voucherId]);
+               }
+
+               // Cash book transactions.
+               $transaction_ids = array_map('intval', array_column(
+                    $this->db->select('fk_transaction_id')
+                         ->from('transaction_fee_collection')
+                         ->where_in('receipt_id', $receipt_ids)
+                         ->get()
+                         ->result_array(),
+                    'fk_transaction_id'
+               ));
+               $this->db->where_in('receipt_id', $receipt_ids)->delete('transaction_fee_collection');
+               if (!empty($transaction_ids)) {
+                    $this->db->where_in('id', $transaction_ids)
+                         ->where('fk_branchID', $branchID)
+                         ->delete('transactions');
+               }
+
+               // Fee line items only belong to the root receipt.
+               if ($deleting_root) {
+                    $this->db->delete('student_fees_master', ['fk_receipt_id' => $root_id]);
+                    $this->db->delete('student_trasport_fees_master', ['fk_receipt_id' => $root_id]);
+               }
+
+               $this->db->where_in('id', $receipt_ids)
+                    ->where('fk_branchID', $branchID)
+                    ->delete('fee_receipt');
+
+               // A follow-up installment was removed: the latest remaining receipt carries the due again.
+               if (!$deleting_root) {
+                    $this->recalculateFeesMasterChain($root_id, $branchID);
+               }
+
+               if ($this->db->trans_status() === false) {
+                    $this->db->trans_rollback();
+                    return 'Unable to delete the receipt, please try again';
+               }
+               $this->db->trans_commit();
+
+               return [
+                    'deleted_receipt_ids' => $receipt_ids,
+                    'vouchers_deleted' => count($vouchers),
+               ];
+          } catch (Throwable $throwable) {
+               $this->db->trans_rollback();
+               log_message('error', 'deleteFeesMasterReceipt: ' . $throwable->getMessage());
+               return 'Unable to delete the receipt, please try again';
+          }
+     }
+
+     private function recalculateFeesMasterChain(int $root_id, int $branchID): void
+     {
+          $chain = $this->db->select('id, total_payable_amount, receipt_amount, fees_discount')
+               ->from('fee_receipt')
+               ->where('fk_branchID', $branchID)
+               ->group_start()
+               ->where('id', $root_id)
+               ->or_where('parent_recipt_id', $root_id)
+               ->group_end()
+               ->order_by('id', 'ASC')
+               ->get()
+               ->result_array();
+          if (empty($chain)) {
+               return;
+          }
+
+          $total_payable = 0.0;
+          $settled = 0.0;
+          foreach ($chain as $row) {
+               if ((int) $row['id'] === $root_id) {
+                    $total_payable = (float) $row['total_payable_amount'];
+               }
+               $settled += (float) $row['receipt_amount'] + (float) $row['fees_discount'];
+          }
+          $due = max(0.0, round($total_payable - $settled, 2));
+          $latest_id = (int) end($chain)['id'];
+
+          $this->db->where('fk_branchID', $branchID)
+               ->where('id !=', $latest_id)
+               ->group_start()
+               ->where('id', $root_id)
+               ->or_where('parent_recipt_id', $root_id)
+               ->group_end()
+               ->update('fee_receipt', ['payment_status' => 'paid', 'due_amount' => 0.00]);
+
+          $this->db->update('fee_receipt', [
+               'due_amount' => $due,
+               'payment_status' => $due > 0 ? 'partially_paid' : 'paid',
+          ], ['id' => $latest_id]);
+     }
+
      public function editFeesReceipt(array $payload): bool
      {
           $receipt_id = (int) ($payload['receipt_id'] ?? 0);
