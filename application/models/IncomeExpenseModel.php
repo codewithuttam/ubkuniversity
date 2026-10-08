@@ -14,10 +14,13 @@ class IncomeExpenseModel extends CI_Model
 
     public function fetchIncometable($branchID, $offset, $perPage)
     {
-        $this->db->select('income.*,income_head.id as income_head_id,income_head.income_category,income_head.description');
+        $this->db->select('income.*,income_head.id as income_head_id,income_head.income_category,income_head.description,ledger.name as ledger_name,payment_ledger.name as payment_ledger_name,account_vouchers.voucher_no');
         $this->db->from('income');
         $this->db->where('income.fk_branchID', $branchID);
         $this->db->join('income_head', 'income_head.id = income.inc_head_id');
+        $this->db->join('account_ledgers ledger', 'ledger.id = income.ledger_id', 'left');
+        $this->db->join('account_ledgers payment_ledger', 'payment_ledger.id = income.payment_ledger_id', 'left');
+        $this->db->join('account_vouchers', 'account_vouchers.id = income.voucher_id', 'left');
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
         $result = $query->num_rows();
@@ -41,13 +44,13 @@ class IncomeExpenseModel extends CI_Model
                     'fk_expense_id' => $incomeID,
                     'expense_voucher_id' => 1,
                 );
-                if ($insertedID = $this->db->insert('transaction_expense', $payment_reciept)) {
+                if ($this->db->insert('transaction_expense', $payment_reciept)) {
                     if ($this->db->trans_status() === FALSE) {
                         $this->db->trans_rollback();
                         return false;
                     } else {
                         $this->db->trans_commit();
-                        return $insertedID;
+                        return $incomeID;
                     }
                 } else {
                     return false;
@@ -117,13 +120,13 @@ class IncomeExpenseModel extends CI_Model
                     'fk_income_id' => $incomeID,
                     'income_voucher_id' => 1,
                 );
-                if ($insertedID = $this->db->insert('transaction_income', $payment_reciept)) {
+                if ($this->db->insert('transaction_income', $payment_reciept)) {
                     if ($this->db->trans_status() === FALSE) {
                         $this->db->trans_rollback();
                         return false;
                     } else {
                         $this->db->trans_commit();
-                        return $insertedID;
+                        return $incomeID;
                     }
                 } else {
                     return false;
@@ -138,10 +141,13 @@ class IncomeExpenseModel extends CI_Model
 
     public function fetchExpensetable($branchID, $offset, $perPage)
     {
-        $this->db->select('expenses.*,expense_head.id as expense_head_id,expense_head.exp_category,expense_head.description');
+        $this->db->select('expenses.*,expense_head.id as expense_head_id,expense_head.exp_category,expense_head.description,ledger.name as ledger_name,payment_ledger.name as payment_ledger_name,account_vouchers.voucher_no as account_voucher_no');
         $this->db->from('expenses');
         $this->db->where('expenses.fk_branchID', $branchID);
         $this->db->join('expense_head', 'expense_head.id = expenses.exp_head_id');
+        $this->db->join('account_ledgers ledger', 'ledger.id = expenses.ledger_id', 'left');
+        $this->db->join('account_ledgers payment_ledger', 'payment_ledger.id = expenses.payment_ledger_id', 'left');
+        $this->db->join('account_vouchers', 'account_vouchers.id = expenses.voucher_id', 'left');
         $this->db->limit($perPage, $offset);
         $query = $this->db->get();
         $result = $query->num_rows();

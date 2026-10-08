@@ -128,8 +128,8 @@ class AttendanceService
     }
 
     /**
-     * Pure classification for one staff/date. Priority: Approved Leave >
-     * Applicable Holiday > Weekly Off > Biometric Attendance > Absent.
+     * Pure classification for one staff/date. Priority: Applicable
+     * Holiday > Weekly Off > Approved Leave > Biometric Attendance > Absent.
      * A punch on a holiday/weekoff day is never discarded - it's reported
      * as "*_worked" but still resolves to the punch-based type for the
      * summary, since attendance_summary has no holiday/weekoff bucket.
@@ -140,21 +140,6 @@ class AttendanceService
     {
         $attendanceRow = $this->findAttendanceRow($staffId, $branchId, $date);
         $punched = $attendanceRow !== null && !empty($attendanceRow['intime']);
-
-        $leave = $this->ci->StaffModel->leave_date_check($branchId, $staffId, $date);
-        if ($leave && !$punched) {
-            $leaveTypeId = (int) $leave[0]['leave_type_id'];
-            $leaveTypeData = $this->ci->StaffModel->leave_typedata($leaveTypeId);
-
-            return [
-                'source'              => 'leave',
-                'attendance_type_id'  => null,
-                'status_label'        => 'Leave',
-                'punched'             => false,
-                'leave_type_id'       => $leaveTypeId,
-                'leave_type_name'     => $leaveTypeData ? $leaveTypeData[0]['type'] : null
-            ];
-        }
 
         $sessionId = $this->resolveActiveSessionId($branchId);
         $holiday = $sessionId !== null
@@ -183,6 +168,21 @@ class AttendanceService
                 'attendance_type_id' => null,
                 'status_label'       => 'Week Off',
                 'punched'            => false
+            ];
+        }
+
+        $leave = $this->ci->StaffModel->leave_date_check($branchId, $staffId, $date);
+        if ($leave && !$punched) {
+            $leaveTypeId = (int) $leave[0]['leave_type_id'];
+            $leaveTypeData = $this->ci->StaffModel->leave_typedata($leaveTypeId);
+
+            return [
+                'source'              => 'leave',
+                'attendance_type_id'  => null,
+                'status_label'        => 'Leave',
+                'punched'             => false,
+                'leave_type_id'       => $leaveTypeId,
+                'leave_type_name'     => $leaveTypeData ? $leaveTypeData[0]['type'] : null
             ];
         }
 
@@ -256,8 +256,8 @@ class AttendanceService
      * Pure day-by-day classification of one staff/month - the single
      * attendance calculation behind both the monthly report (via
      * attendance_summary) and payroll. Priority per day: outside
-     * employment > Approved Leave > Applicable Holiday > Punch > Weekly
-     * Off > Absent (past) / Pending (today or later).
+     * employment > Punch > Applicable Holiday > Weekly Off > Approved
+     * Leave > Absent (past) / Pending (today or later).
      *
      * Identities: calendar_days = not_employed_days + weekoff_days +
      * holiday_days + working_days, and working_days = present_days +
@@ -304,19 +304,16 @@ class AttendanceService
             });
         }
 
-        $sessionId = $this->resolveActiveSessionId($branchId);
-        $holidayRows = [];
-        if ($sessionId !== null) {
-            $holidayRows = $this->db()
-                ->select('id, start_date, end_date')
-                ->from('holidays')
-                ->where('created_by', $branchId)
-                ->where('session', $sessionId)
-                ->where('start_date <=', $endDate)
-                ->where('end_date >=', $startDate)
-                ->get()
-                ->result_array();
-        }
+        // Matched by date, not the active session: a month from the previous
+        // academic year (generated after rollover) must still see its holidays.
+        $holidayRows = $this->db()
+            ->select('id, start_date, end_date')
+            ->from('holidays')
+            ->where('created_by', $branchId)
+            ->where('start_date <=', $endDate)
+            ->where('end_date >=', $startDate)
+            ->get()
+            ->result_array();
 
         $staff = $this->db()
             ->select('fk_roleid, date_of_joining, date_of_leaving')
@@ -375,6 +372,18 @@ class AttendanceService
                 continue;
             }
 
+            // Holiday / week-off win over leave, so a leave range spanning
+            // them (e.g. Fri-Mon) never charges those paid days as leave.
+            if (isset($holidaysByDate[$currentDate]) && !$punched) {
+                $days['holiday_days']++;
+                continue;
+            }
+
+            if (!$punched && in_array(date('l', strtotime($currentDate)), $weekOffDays, true)) {
+                $days['weekoff_days']++;
+                continue;
+            }
+
             if (isset($leaveByDate[$currentDate]) && !$punched) {
                 $isPaid = $this->isLeaveTypePaid($branchId, (int) $leaveByDate[$currentDate]);
                 if ($isPaid) {
@@ -386,11 +395,6 @@ class AttendanceService
                     'leave_type_id' => (int) $leaveByDate[$currentDate],
                     'is_paid'       => $isPaid
                 ];
-                continue;
-            }
-
-            if (isset($holidaysByDate[$currentDate]) && !$punched) {
-                $days['holiday_days']++;
                 continue;
             }
 
@@ -406,11 +410,6 @@ class AttendanceService
                     $counts['early_leave_count']++;
                 }
                 $this->addPunchDetail($details, $label, $currentDate, $attendance, $rule);
-                continue;
-            }
-
-            if (in_array(date('l', strtotime($currentDate)), $weekOffDays, true)) {
-                $days['weekoff_days']++;
                 continue;
             }
 

@@ -4,6 +4,7 @@ HDFC_pay/*
 reports/*
 coverage-html/*
 docs/*
+docs/api/*
 database/*
 application/secure/payment/*
 !application/secure/payment/.gitkeep

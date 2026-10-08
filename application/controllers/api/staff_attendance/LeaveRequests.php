@@ -2,9 +2,9 @@
 defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
- * Leave request workflow: list/show/create/update (self-service, staff
- * token) + approve/reject/cancel (admin, plus cancel is also allowed for
- * the owning staff). All business logic delegates to LeaveService; this
+ * Leave request workflow: list/show/create (self-service, staff token) +
+ * update/approve/reject/cancel (admin, plus cancel is also allowed for the
+ * owning staff). All business logic delegates to LeaveService; this
  * controller only authenticates, validates shape, and maps results to
  * responses.
  */
@@ -92,6 +92,12 @@ class LeaveRequests extends MY_Controller
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
         $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
 
+        if ($method === 'PUT' && $staffID !== '') {
+            $this->response(403, 'Only a branch administrator can edit leave requests.', null, [['field' => null, 'message' => 'Forbidden.']]);
+
+            return;
+        }
+
         $leaveRequest = $this->db
             ->where('id', (int) $id)
             ->where('fk_branchID', (string) $branchID)
@@ -119,23 +125,14 @@ class LeaveRequests extends MY_Controller
         if ($method === 'PUT') {
             $params = $this->validateRequest('PUT');
 
-            if ($leaveRequest['status'] !== 'pending') {
-                $this->response(409, 'Only a pending leave request can be edited.', null, [['field' => 'status', 'message' => 'Not pending.']]);
-
-                return;
+            try {
+                $result = $this->leaveservice->updateLeaveRequest((int) $id, $branchID, $params);
+                $this->response(200, 'Leave request updated successfully.', $result, []);
+            } catch (InvalidArgumentException $exception) {
+                $this->response(422, 'Validation failed.', null, [['field' => null, 'message' => $exception->getMessage()]]);
+            } catch (RuntimeException $exception) {
+                $this->response(409, 'Unable to update leave request.', null, [['field' => null, 'message' => $exception->getMessage()]]);
             }
-
-            $allowed = array_intersect_key($params, array_flip(['leave_from', 'leave_to', 'employee_remark', 'document_file']));
-
-            if ($allowed !== []) {
-                if (isset($allowed['leave_from'], $allowed['leave_to'])) {
-                    $allowed['leave_days'] = $this->leaveservice->calculateLeaveDays($allowed['leave_from'], $allowed['leave_to']);
-                }
-                $this->db->where('id', (int) $id);
-                $this->db->update('staff_leave_request', $allowed);
-            }
-
-            $this->response(200, 'Leave request updated successfully.', ['id' => (int) $id], []);
 
             return;
         }
@@ -211,7 +208,7 @@ class LeaveRequests extends MY_Controller
         }
 
         try {
-            $result = $this->leaveservice->cancelLeaveRequest((int) $id, $branchID);
+            $result = $this->leaveservice->cancelLeaveRequest((int) $id, $branchID, $staffID === '');
             $this->response(200, 'Leave request cancelled successfully.', $result);
         } catch (InvalidArgumentException $exception) {
             $this->response(404, 'Leave request not found.', null, [['field' => 'id', 'message' => $exception->getMessage()]]);
