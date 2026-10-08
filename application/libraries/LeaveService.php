@@ -3,7 +3,8 @@ defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
  * Leave request workflow: apply -> validate -> balance check -> pending ->
- * approve/reject/cancel. Only an approved (and not yet cancelled) leave
+ * approve/reject/cancel. An admin may approve/reject/cancel/edit a request
+ * in any status; changeStatus() keeps balance + attendance consistent. Only an approved (and not yet cancelled) leave
  * request affects staff_leave_balance or attendance; pending/declined
  * requests never do.
  */
@@ -84,10 +85,65 @@ class LeaveService
     }
 
     /**
+     * Admin edit of a leave request in ANY status. No status, overlap or
+     * balance checks - only the dates must be valid. Unsent fields keep
+     * their stored value; leave_days is recalculated.
+     *
+     * If the request is approved, its effects move with it: the old
+     * days/type/year are given back, the new ones are charged, and
+     * attendance is reprocessed for both the old and new date ranges.
+     *
+     * @param array<string,mixed> $data any of leave_type_id, leave_from,
+     *     leave_to, employee_remark, document_file, admin_remark
+     * @return array<string,mixed> the updated row
+     */
+    public function updateLeaveRequest(int $id, int $branchId, array $data): array
+    {
+        $request = $this->getRequestOrFail($id, $branchId);
+
+        $editable = ['leave_type_id', 'leave_from', 'leave_to', 'employee_remark', 'document_file', 'admin_remark'];
+        $merged = array_merge(
+            array_intersect_key($request, array_flip($editable)),
+            array_intersect_key($data, array_flip($editable))
+        );
+
+        if (strtotime((string) $merged['leave_from']) === false || strtotime((string) $merged['leave_to']) === false) {
+            throw new InvalidArgumentException('leave_from and leave_to must be valid dates.');
+        }
+        if (strtotime($merged['leave_to']) < strtotime($merged['leave_from'])) {
+            throw new InvalidArgumentException('leave_to cannot be before leave_from.');
+        }
+
+        $merged['leave_type_id'] = (int) $merged['leave_type_id'];
+        $merged['leave_days'] = $this->calculateLeaveDays($merged['leave_from'], $merged['leave_to']);
+        $merged['employee_remark'] = (string) ($merged['employee_remark'] ?? '');
+        $merged['document_file'] = (string) ($merged['document_file'] ?? '');
+        $merged['admin_remark'] = (string) ($merged['admin_remark'] ?? '');
+
+        $this->db()->trans_start();
+
+        $this->db()->where('id', $id);
+        $this->db()->update('staff_leave_request', $merged);
+
+        if ($request['status'] === 'approved') {
+            $updated = array_merge($request, $merged);
+            $this->adjustBalanceFor($request, -1);
+            $this->adjustBalanceFor($updated, 1);
+            $this->reprocessAttendanceForRange((int) $request['staff_id'], $branchId, $request['leave_from'], $request['leave_to']);
+            $this->reprocessAttendanceForRange((int) $request['staff_id'], $branchId, $updated['leave_from'], $updated['leave_to']);
+        }
+
+        $this->db()->trans_complete();
+
+        return $this->getRequestOrFail($id, $branchId);
+    }
+
+    /**
      * @param array<string,mixed> $data
+     * @param int|null $excludeId request being edited, skipped in the overlap check
      * @return array<int,string> validation error messages
      */
-    public function validateLeaveRequest(int $staffId, int $branchId, array $data): array
+    public function validateLeaveRequest(int $staffId, int $branchId, array $data, ?int $excludeId = null): array
     {
         $errors = [];
 
@@ -113,16 +169,20 @@ class LeaveService
             return $errors;
         }
 
-        $overlap = $this->db()
+        $this->db()
             ->select('id')
             ->from('staff_leave_request')
             ->where('staff_id', $staffId)
             ->where('fk_branchID', (string) $branchId)
             ->where_in('status', ['pending', 'approved'])
             ->where('leave_from <=', $data['leave_to'])
-            ->where('leave_to >=', $data['leave_from'])
-            ->get()
-            ->num_rows();
+            ->where('leave_to >=', $data['leave_from']);
+
+        if ($excludeId !== null) {
+            $this->db()->where('id !=', $excludeId);
+        }
+
+        $overlap = $this->db()->get()->num_rows();
 
         if ($overlap > 0) {
             $errors[] = 'This date range overlaps an existing pending or approved leave request.';
@@ -160,82 +220,38 @@ class LeaveService
     {
         $request = $this->getRequestOrFail($id, $branchId);
 
-        if ($request['status'] !== 'pending') {
-            throw new RuntimeException('Only a pending leave request can be approved.');
-        }
-
-        $this->db()->trans_start();
-
-        $this->db()->where('id', $id);
-        $this->db()->update('staff_leave_request', [
-            'status'       => 'approved',
-            'admin_remark' => (string) ($adminRemark ?? '')
-        ]);
-
-        $leaveYear = (int) date('Y', strtotime($request['leave_from']));
-        $leaveTypeId = (int) $request['leave_type_id'];
-        $staffId = (int) $request['staff_id'];
-
-        $this->ci->StaffLeaveBalanceModel->initializeYear($branchId, $staffId, $leaveTypeId, $leaveYear);
-        $this->ci->StaffLeaveBalanceModel->adjustUsedDays($branchId, $staffId, $leaveTypeId, $leaveYear, (float) $request['leave_days']);
-
-        $this->reprocessAttendanceForRange($staffId, $branchId, $request['leave_from'], $request['leave_to']);
-
-        $this->db()->trans_complete();
-
-        return ['id' => $id, 'status' => 'approved'];
+        return $this->changeStatus($request, $branchId, 'approved', ['admin_remark' => (string) ($adminRemark ?? '')]);
     }
 
     /**
+     * Allowed from any status. Rejecting an approved request gives the
+     * days back and reprocesses attendance.
+     *
      * @return array<string,mixed>
      */
     public function rejectLeaveRequest(int $id, int $branchId, ?string $adminRemark = null): array
     {
         $request = $this->getRequestOrFail($id, $branchId);
 
-        if ($request['status'] !== 'pending') {
-            throw new RuntimeException('Only a pending leave request can be rejected.');
-        }
-
-        $this->db()->where('id', $id);
-        $this->db()->update('staff_leave_request', [
-            'status'       => 'declined',
-            'admin_remark' => (string) ($adminRemark ?? '')
-        ]);
-
-        return ['id' => $id, 'status' => 'declined'];
+        return $this->changeStatus($request, $branchId, 'declined', ['admin_remark' => (string) ($adminRemark ?? '')]);
     }
 
     /**
+     * Admin: allowed from any status. Staff ($byAdmin = false): only from
+     * pending or approved. Cancelling an approved request gives the days
+     * back and reprocesses attendance.
+     *
      * @return array<string,mixed>
      */
-    public function cancelLeaveRequest(int $id, int $branchId): array
+    public function cancelLeaveRequest(int $id, int $branchId, bool $byAdmin = false): array
     {
         $request = $this->getRequestOrFail($id, $branchId);
 
-        if (!in_array($request['status'], ['pending', 'approved'], true)) {
+        if (!$byAdmin && !in_array($request['status'], ['pending', 'approved'], true)) {
             throw new RuntimeException('Only a pending or approved leave request can be cancelled.');
         }
 
-        $wasApproved = $request['status'] === 'approved';
-
-        $this->db()->trans_start();
-
-        $this->db()->where('id', $id);
-        $this->db()->update('staff_leave_request', ['status' => 'cancelled']);
-
-        if ($wasApproved) {
-            $leaveYear = (int) date('Y', strtotime($request['leave_from']));
-            $leaveTypeId = (int) $request['leave_type_id'];
-            $staffId = (int) $request['staff_id'];
-
-            $this->ci->StaffLeaveBalanceModel->adjustUsedDays($branchId, $staffId, $leaveTypeId, $leaveYear, -1 * (float) $request['leave_days']);
-            $this->reprocessAttendanceForRange($staffId, $branchId, $request['leave_from'], $request['leave_to']);
-        }
-
-        $this->db()->trans_complete();
-
-        return ['id' => $id, 'status' => 'cancelled'];
+        return $this->changeStatus($request, $branchId, 'cancelled');
     }
 
     public function calculateLeaveDays(string $from, string $to): int
@@ -327,6 +343,54 @@ class LeaveService
     // ------------------------------------------------------------------
     // Internal helpers
     // ------------------------------------------------------------------
+
+    /**
+     * Moves a request to $newStatus from whatever status it is in, keeping
+     * staff_leave_balance and attendance in step: only the transition
+     * into or out of 'approved' touches them, so repeating an action
+     * (e.g. approving an approved request) never double-counts.
+     *
+     * @param array<string,mixed> $request
+     * @param array<string,mixed> $extra extra columns to save (admin_remark)
+     * @return array<string,mixed>
+     */
+    private function changeStatus(array $request, int $branchId, string $newStatus, array $extra = []): array
+    {
+        $id = (int) $request['id'];
+        $wasApproved = $request['status'] === 'approved';
+        $isApproved = $newStatus === 'approved';
+
+        $this->db()->trans_start();
+
+        $this->db()->where('id', $id);
+        $this->db()->update('staff_leave_request', array_merge(['status' => $newStatus], $extra));
+
+        if ($wasApproved !== $isApproved) {
+            $this->adjustBalanceFor($request, $isApproved ? 1 : -1);
+            $this->reprocessAttendanceForRange((int) $request['staff_id'], $branchId, $request['leave_from'], $request['leave_to']);
+        }
+
+        $this->db()->trans_complete();
+
+        return ['id' => $id, 'status' => $newStatus];
+    }
+
+    /**
+     * Charges (+1) or gives back (-1) a request's leave_days on its
+     * type/year balance row.
+     *
+     * @param array<string,mixed> $request
+     */
+    private function adjustBalanceFor(array $request, int $sign): void
+    {
+        $branchId = (int) $request['fk_branchID'];
+        $staffId = (int) $request['staff_id'];
+        $leaveTypeId = (int) $request['leave_type_id'];
+        $leaveYear = (int) date('Y', strtotime($request['leave_from']));
+
+        $this->ci->StaffLeaveBalanceModel->initializeYear($branchId, $staffId, $leaveTypeId, $leaveYear);
+        $this->ci->StaffLeaveBalanceModel->adjustUsedDays($branchId, $staffId, $leaveTypeId, $leaveYear, $sign * (float) $request['leave_days']);
+    }
 
     /**
      * @return array<string,mixed>

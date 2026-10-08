@@ -289,11 +289,11 @@ Wraps the existing `leave_types` table (unmodified) plus the new
 | Method | URL | Who | Notes |
 |---|---|---|---|
 | GET | `/leave-requests?page=&limit=` | any | Staff token: own history. Admin token: all branch requests, or one staff's via `?staff_id=` |
-| GET/PUT | `/leave-requests/{id}` | owner or admin | PUT only allowed while `status=pending` |
+| GET/PUT | `/leave-requests/{id}` | GET: owner or admin. PUT: **admin only** | PUT allowed in any status; partial update, no overlap/balance checks (dates only). An approved request's balance + attendance move with the edit. Full details: [leave-request-update.md](leave-request-update.md) |
 | POST | `/leave-requests` | any | `leave_type_id, leave_from, leave_to, employee_remark, document_file`. Staff token → `staff_id` forced to the caller. Admin token → `staff_id` from body. |
-| POST | `/leave-requests/{id}/approve` | admin only | body: `admin_remark` (optional) |
-| POST | `/leave-requests/{id}/reject` | admin only | body: `admin_remark` (optional) |
-| POST | `/leave-requests/{id}/cancel` | owner or admin | Reverses balance + attendance effects only if it was `approved`; a `pending` cancel has nothing to reverse |
+| POST | `/leave-requests/{id}/approve` | admin only | body: `admin_remark` (optional). Any status; re-approving never double-counts |
+| POST | `/leave-requests/{id}/reject` | admin only | body: `admin_remark` (optional). Any status; rejecting an approved request gives the days back |
+| POST | `/leave-requests/{id}/cancel` | owner or admin | Admin: any status. Staff: pending/approved only. Reverses balance + attendance effects only if it was `approved` |
 
 ```json
 // POST /leave-requests

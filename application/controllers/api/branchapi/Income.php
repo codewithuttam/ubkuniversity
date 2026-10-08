@@ -18,7 +18,24 @@ class Income extends MY_Controller
         $this->load->model('IncomeExpenseModel');
         $this->load->model('CommonModel');
         $this->load->helper('main_helper');
+        $this->load->library('IncomeExpenseAccountingService');
     }
+
+    /**
+     * GET api/branchapi/income/ledgerDropdown
+     * Income ledgers + cash/bank ledgers for the add/edit income form.
+     */
+    public function ledgerDropdown()
+    {
+        $this->validateRequest('GET');
+        try {
+            $this->getJwtData();
+            $this->response(200, 'Ledger dropdown fetched successfully', $this->incomeexpenseaccountingservice->getLedgerOptions(IncomeExpenseAccountingService::TYPE_INCOME));
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
     public function addincome()
     {
         $this->validateRequest('POST');
@@ -33,6 +50,12 @@ class Income extends MY_Controller
                     "msg" => REQUIRED_FIELD
                 );
             } else {
+                try {
+                    $this->incomeexpenseaccountingservice->validate(IncomeExpenseAccountingService::TYPE_INCOME, $params['ledger_id'] ?? 0, $params['payment_ledger_id'] ?? 0, $params['amount']);
+                } catch (InvalidArgumentException $e) {
+                    $this->response(400, $e->getMessage());
+                }
+
                 $incomeData = array(
                     'inc_head_id' => $params['income_head'],
                     'name' => $params['name'],
@@ -56,6 +79,23 @@ class Income extends MY_Controller
                 );
                 if ($data = $this->IncomeExpenseModel->addincome($incomeData, $transactionData)) {
                     $incomeData['id'] = $data;
+                    try {
+                        $incomeData['voucher_id'] = $this->incomeexpenseaccountingservice->post(
+                            IncomeExpenseAccountingService::TYPE_INCOME,
+                            $incomeData,
+                            (int) $params['ledger_id'],
+                            (int) $params['payment_ledger_id'],
+                            (int) $branchID,
+                            (int) $jwtData['ID']
+                        );
+                    } catch (Throwable $e) {
+                        // Keep income and accounts in step: undo the income if the voucher failed.
+                        $this->IncomeExpenseModel->deleteIncome((int) $data);
+                        log_message('error', 'Income::addincome voucher error: ' . $e->getMessage());
+                        $this->response(500, 'Unable to post income to accounts: ' . $e->getMessage());
+                    }
+                    $incomeData['ledger_id'] = (int) $params['ledger_id'];
+                    $incomeData['payment_ledger_id'] = (int) $params['payment_ledger_id'];
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -85,7 +125,18 @@ class Income extends MY_Controller
             );
         } else {
             try {
-                $this->getJwtData();
+                $jwtData = $this->getJwtData();
+                $branchID = $jwtData['branchID'];
+                $existing = $this->db->where('id', (int) ($params['id'] ?? 0))->where('fk_branchID', $branchID)->get('income')->row_array();
+                if (!$existing) {
+                    $this->response(404, NO_DATA_FOUND);
+                }
+                try {
+                    $this->incomeexpenseaccountingservice->validate(IncomeExpenseAccountingService::TYPE_INCOME, $params['ledger_id'] ?? 0, $params['payment_ledger_id'] ?? 0, $params['amount']);
+                } catch (InvalidArgumentException $e) {
+                    $this->response(400, $e->getMessage());
+                }
+
                 $insertedData = array(
                     'inc_head_id' => $params['income_head'],
                     'name' => $params['name'],
@@ -105,8 +156,24 @@ class Income extends MY_Controller
                         }
                     }
                 }
-                if ($this->CommonModel->data_update('income', $insertedData, array('id' => $params['id']))) {
+                // Row existence is checked above; 0 affected rows (e.g. only the ledger changed) is still a success.
+                if ($this->db->update('income', $insertedData, array('id' => $params['id'], 'fk_branchID' => $branchID))) {
                     $insertedData['id'] = $params['id'];
+                    try {
+                        $insertedData['voucher_id'] = $this->incomeexpenseaccountingservice->post(
+                            IncomeExpenseAccountingService::TYPE_INCOME,
+                            array_merge($existing, $insertedData),
+                            (int) $params['ledger_id'],
+                            (int) $params['payment_ledger_id'],
+                            (int) $branchID,
+                            (int) $jwtData['ID']
+                        );
+                    } catch (Throwable $e) {
+                        log_message('error', 'Income::editincome voucher error: ' . $e->getMessage());
+                        $this->response(500, 'Income updated, but posting to accounts failed: ' . $e->getMessage());
+                    }
+                    $insertedData['ledger_id'] = (int) $params['ledger_id'];
+                    $insertedData['payment_ledger_id'] = (int) $params['payment_ledger_id'];
                     http_response_code('200');
                     $arr = array(
                         'Status' => "Success",
@@ -205,8 +272,13 @@ class Income extends MY_Controller
     {
         $this->validateRequest('DELETE');
         try {
-            $this->getJwtData();
+            $jwtData = $this->getJwtData();
+            $existing = $this->db->where('id', $id)->where('fk_branchID', $jwtData['branchID'])->get('income')->row_array();
+            if (!$existing) {
+                $this->response(400, PLEASE_TRY_AGAIN, []);
+            }
             if ($data = $this->IncomeExpenseModel->deleteIncome($id)) {
+                $this->incomeexpenseaccountingservice->deleteVoucher(isset($existing['voucher_id']) ? (int) $existing['voucher_id'] : null, (int) $jwtData['ID']);
                 $this->response(200, DELETE_SUCCESSFULL, $data);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN, []);
