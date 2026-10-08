@@ -35,7 +35,7 @@ class AttendanceSummaryModel extends CI_Model
         $this->db->join(
             'staff_designation',
             'staff_designation.id = staff.designation',
-            'inner'
+            'left'
         );
         $this->db->where('staff_id', $staffID);
         $this->db->where('attendance_summary.fk_branchID', $branchID);
@@ -69,7 +69,7 @@ class AttendanceSummaryModel extends CI_Model
         $this->db->join(
             'staff_designation',
             'staff_designation.id = staff.designation',
-            'inner'
+            'left'
         );
 
         $this->db->where('attendance_summary.fk_branchID', $branchID);
@@ -95,7 +95,10 @@ class AttendanceSummaryModel extends CI_Model
             'attendance_year'  => $year
         ]);
 
-        $existing = $this->getByStaffMonth($branchID, $staffID, $month, $year);
+        // Plain lookup, not getByStaffMonth(): its inner joins on staff /
+        // staff_designation hide the row for staff without a valid
+        // designation, which made this insert a duplicate (uk_staff_month).
+        $existing = $this->findRow($branchID, $staffID, $month, $year);
 
         if ($existing !== null) {
             $this->db->where('id', $existing['id']);
@@ -105,5 +108,20 @@ class AttendanceSummaryModel extends CI_Model
         }
 
         $this->db->insert('attendance_summary', $row);
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private function findRow(int $branchID, int $staffID, int $month, int $year): ?array
+    {
+        $this->db->select('id');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where('staff_id', $staffID);
+        $this->db->where('attendance_month', $month);
+        $this->db->where('attendance_year', $year);
+        $row = $this->db->get('attendance_summary')->row_array();
+
+        return $row !== [] && $row !== null ? $row : null;
     }
 }
