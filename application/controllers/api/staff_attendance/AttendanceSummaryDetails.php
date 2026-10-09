@@ -62,7 +62,8 @@ class AttendanceSummaryDetails extends MY_Controller
     }
 
     /**
-     * Validates input/ownership and loads the summary + details rows.
+     * Validates input and loads the summary + details rows. Both school and
+     * staff logins may view any staff in their branch (scoped by branchID).
      * Sends the error response itself and returns null on failure.
      *
      * @return array{0:array<string,mixed>,1:array<string,mixed>}|null
@@ -72,13 +73,6 @@ class AttendanceSummaryDetails extends MY_Controller
         $this->validateRequest('GET');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
-
-        if ($staffID !== '' && (int) $staffID !== $staffId) {
-            $this->response(403, 'You may only view your own attendance details.', null, [['field' => 'staff_id', 'message' => 'Ownership mismatch.']]);
-
-            return null;
-        }
 
         $month = (int) ($this->input->get('month') ?: date('n'));
         $year = (int) ($this->input->get('year') ?: date('Y'));

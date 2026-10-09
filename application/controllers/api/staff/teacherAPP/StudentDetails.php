@@ -79,7 +79,7 @@ class StudentDetails extends MY_Controller
                 echo json_encode($arr);
                 return;
             } else {
-                if ($this->StudentModel->promotestudent($session_id, $class_id, $students, $branchID)) {
+                if ($this->StudentModel->promotestudent($jwtData['active_session'], $session_id, $class_id, $students, $branchID)) {
                     http_response_code('200');
                     $arr = array('Status' => "success", 'success' => true, 'data' => [], "msg" => "Student Promoted Successfully.");
                     echo json_encode($arr);

@@ -823,9 +823,17 @@ class GeneralSettings extends MY_Controller
 				'previois_fees' =>  $params['previois_fees'],
 				'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
 				'payment_summary' =>  $params['payment_summary'],
-				'monthly_sort'=>$params['monthly_short']
+				'monthly_sort'=>$params['monthly_short'],
+				
 
 			);
+			//'payment_details'=>$params['payment_details'],
+				///'payment_details_text'=>$params['payment_details_text'],
+			if(isset($params['payment_details'])&&$params['payment_details']!=''){
+				$insert_array['payment_details_text']=$params['payment_details_text']??'';
+				$insert_array['payment_details']=$params['payment_details']??1;
+			}
+
 			// only written when sent, so it is safe before the column exists
 			if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('fee_receipt_setting', $insert_array, $branchID)) {
 				http_response_code('200');

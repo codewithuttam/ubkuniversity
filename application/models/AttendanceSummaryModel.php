@@ -75,6 +75,9 @@ class AttendanceSummaryModel extends CI_Model
         $this->db->where('attendance_summary.fk_branchID', $branchID);
         $this->db->where('attendance_summary.attendance_month', $month);
         $this->db->where('attendance_summary.attendance_year', $year);
+        // Only staff with a completed profile (same filter as the attendance list).
+        $this->db->where('staff.status', 'Active');
+        $this->db->where('staff.steps', 3);
 
         return $this->db->get()->result_array();
     }

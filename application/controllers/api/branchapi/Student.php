@@ -1097,8 +1097,7 @@ class Student extends MY_Controller
             echo json_encode(array('status' => 400, 'message' => BAD_REQUEST));
         } else {
             try {
-                $header = $this->input->request_headers();
-                $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
+                $jwtData = $this->getJwtData();
                 if ($jwtData['role'] == 'school') {
                     $branchID = $jwtData['ID'];
                 } else {

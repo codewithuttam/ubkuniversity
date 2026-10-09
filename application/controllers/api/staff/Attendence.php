@@ -78,7 +78,7 @@ class Attendence extends MY_Controller
             $jwtData = $this->getJwtData();
             $role = $this->input->get('role');
             $date = $this->input->get('date');
-            $branchID = $jwtData['ID'];
+            $branchID = $jwtData['branchID'];
             $session = $jwtData['active_session'];
             if ($data['staff'] = $this->AttendaceModel->searchStaffAttendencebyRole($branchID, $date, $role)) {
                 $data['sunday'] = weekdaysoff($date, $branchID);

@@ -272,7 +272,7 @@ class AttendaceModel extends CI_Model
                 staff.is_active = 1
             AND
                 staff.fk_branchID = '" . $branchID . "' AND
-                staff.status = 'Active'");
+                staff.status = 'Active' AND staff.steps=3");
         return $query->result_array();
         
     }
@@ -302,12 +302,10 @@ class AttendaceModel extends CI_Model
         $this->db->where('staff.fk_branchID', $branchID);
         $this->db->where('FIND_IN_SET("' . $shift . '", staff.shift_id) >', 0);
         $query = $this->db->get();
-        $result = $query->result_array();
-        return $result;
+        return $query->result_array();
     }
     public function studentsessiondetails($student_session_id, $branchID)
     {
-        // $this->db->distinct();
         $this->db->select("student_session.*,students.device_token,students.firstname,students.lastname,students.id as student_id,students.guardian_phone");
         $this->db->join('students', 'students.id = student_session.student_id');
         $this->db->where('student_session.id', $student_session_id);
@@ -315,8 +313,7 @@ class AttendaceModel extends CI_Model
         $this->db->from('student_session');
         $this->db->group_by(['students.id', 'student_session.id']);
         $query = $this->db->get();
-        $result = $query->result_array();
-        return $result;
+        return $query->result_array();
     }
     public function studentAttendenceStatusupdate($data, $branchID)
     {
@@ -354,8 +351,7 @@ class AttendaceModel extends CI_Model
         $this->db->where('end_date <=', $endDate);
         $this->db->from('holidays');
         $query = $this->db->get();
-        $result = $query->result_array();
-        return $result;
+        return $query->result_array();
     }
     public function getTotalWorkingDays($startDate, $endDate, $offDays, $holidays)
     {
@@ -496,8 +492,7 @@ class AttendaceModel extends CI_Model
         $this->db->where("holidays.session = " . $this->db->escape($this->current_session) . " and holidays.created_by = $admin_sessionid and MONTH(holidays.start_date)=$month and YEAR(holidays.start_date)=$year");
         $this->db->from('holidays');
         $query = $this->db->get();
-        $result = $query->result_array();
-        return $result;
+       return $query->result_array();
     }
     public function getTotalAbsent($batchID, $section, $class, $month, $year, $branchID)
     {

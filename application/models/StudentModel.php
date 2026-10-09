@@ -1035,6 +1035,7 @@ class StudentModel extends CI_Model
         $this->db->where('student_session.class_id', $classID);
         $this->db->where('student_session.section_id', $sectionID);
         $this->db->where('student_session.session_id', $active_session);
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->where('students.is_active', 'yes');
         $this->db->order_by('students.firstname', 'ASC');
         $query = $this->db->get();
@@ -1071,6 +1072,7 @@ class StudentModel extends CI_Model
                 $student_session = array(
                     'student_id' => $value['student_id'],
                 );
+                $student_status = array();
                 if ($value['next_session_status'] == 'Continue') {
                     $student_session['section_id'] = $value['section_id'];
                     $student_session['is_active'] = 'yes';
@@ -1082,13 +1084,15 @@ class StudentModel extends CI_Model
                     $student_status['is_active'] = 'yes';
                 } else {
                     $student_session['is_active'] = 'no';
+                    $student_session['current_status'] = 'Leave';
                     $student_status['is_active'] = 'no';
+                    $student_status['leave_date'] = !empty($value['leave_date']) ? $value['leave_date'] : date('Y-m-d');
                 }
                 if ($value['next_session_status'] == 'Continue') {
                     $student_status['roll_no'] = $value['roll_no'];
                 }
 
-                if ($readmision_chrges == 'Yes') {
+                if ($readmision_chrges == 'Yes' && $value['next_session_status'] == 'Continue') {
                     $student_status['is_active'] = 'yes';
                     $student_status['Profile_status'] = 'Pending';
                     $student_status['steps'] = 2;
@@ -1109,7 +1113,7 @@ class StudentModel extends CI_Model
                     $this->db->insert('student_session', $student_session);
                 } else {
 
-                    $this->db->update('student_session', $student_session, array('student_id' => $value['student_id'], 'fk_createdby' => $branchID));
+                    $this->db->update('student_session', $student_session, array('id' => $student_session_id));
                 }
                 $this->db->update('students', $student_status, array('id' => $value['student_id'], 'created_by' => $branchID));
             }
