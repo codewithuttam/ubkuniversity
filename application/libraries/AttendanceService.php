@@ -62,6 +62,7 @@ class AttendanceService
         $this->ci->load->model('HolidayRoleModel');
         $this->ci->load->model('ShiftVersionModel');
         $this->ci->load->model('StaffShiftHistoryModel');
+        $this->ci->load->model('AttendancePenaltyWaiverModel');
         $this->ci->load->helper('shift_helper');
     }
 
@@ -485,6 +486,8 @@ class AttendanceService
      * one's block deduction is added in (summed, not "highest wins").
      * Stale rows (occurrence dropped to 0, or no active rule matches) are
      * removed so a rebuild always converges to the current truth.
+     * Dates an admin removed (attendance_penalty_waivers) are excluded from
+     * staff_occurrence_count before the blocks are formed.
      *
      * @return array<int,array<string,mixed>>
      */
@@ -508,15 +511,24 @@ class AttendanceService
         $storedDetails = $this->summaryDetailsAvailable()
             ? $this->ci->AttendanceSummaryDetailModel->getByStaffMonth($branchId, $staffId, $month, $year)
             : null;
+        $waivers = $this->penaltyWaiversAvailable()
+            ? $this->ci->AttendancePenaltyWaiverModel->getByStaffMonth($branchId, $staffId, $month, $year)
+            : [];
 
         foreach ($occurrences as $ruleType => $count) {
-            $dates = $storedDetails[self::PENALTY_DETAIL_COLUMNS[$ruleType]] ?? [];
+            $allDates = $storedDetails[self::PENALTY_DETAIL_COLUMNS[$ruleType]] ?? [];
             $appliedRules = [];
 
             if ($count === 0) {
                 $this->ci->AttendancePenaltyModel->deletePenalty($branchId, $staffId, $month, $year, $ruleType);
                 continue;
             }
+
+            // Admin-removed dates drop out of the count and the blocks. Matched
+            // against the current classification, so a waiver only applies
+            // while that date is still this rule type.
+            [$dates, $waivedDates] = $this->splitWaivedDates($allDates, $waivers[$ruleType] ?? []);
+            $penalizedCount = max(0, $count - count($waivedDates));
 
             $rules = $this->ci->AttendanceRulePenaltyModel->getRulesByBranch($branchId, $ruleType);
             $deduction = 0.0;
@@ -532,7 +544,7 @@ class AttendanceService
                     continue;
                 }
 
-                $blocks = (int) floor($count / $occurrenceThreshold);
+                $blocks = (int) floor($penalizedCount / $occurrenceThreshold);
                 $deduction += $blocks * (float) $rule['deduction_days'];
                 $appliedRules[] = $this->penaltyRuleDetail($rule, $blocks, $dates);
             }
@@ -546,7 +558,9 @@ class AttendanceService
                 'occurrence_count' => $count,
                 'deduction_days'   => max(0.0, $deduction),
                 'applied_rules'    => $appliedRules,
-                'dates'            => $dates
+                'dates'            => $allDates,
+                'waived_count'     => count($waivedDates),
+                'waived_dates'     => $waivedDates
             ];
 
             if ($deduction <= 0.0) {
@@ -557,9 +571,11 @@ class AttendanceService
             $totalDeduction += $deduction;
 
             $this->ci->AttendancePenaltyModel->upsertPenalty($branchId, $staffId, $month, $year, $ruleType, [
-                'occurrence_count' => $count,
+                'occurrence_count' => $penalizedCount,
                 'deduction_days'   => $deduction,
-                'remarks'          => sprintf('%d occurrence(s) of %s', $count, $ruleType)
+                'remarks'          => $waivedDates === []
+                    ? sprintf('%d occurrence(s) of %s', $count, $ruleType)
+                    : sprintf('%d occurrence(s) of %s, %d removed by admin', $count, $ruleType, count($waivedDates))
             ]);
 
             $results[] = [
@@ -602,6 +618,49 @@ class AttendanceService
         $model = $this->ci->AttendanceSummaryDetailModel ?? null;
 
         return $model !== null && method_exists($model, 'isAvailable') && $model->isAvailable();
+    }
+
+    /**
+     * Same optional-table guard as summaryDetailsAvailable(): without the
+     * attendance_penalty_waivers migration penalties calculate as before.
+     */
+    private function penaltyWaiversAvailable(): bool
+    {
+        $model = $this->ci->AttendancePenaltyWaiverModel ?? null;
+
+        return $model !== null && method_exists($model, 'isAvailable') && $model->isAvailable();
+    }
+
+    /**
+     * Splits one rule type's detail dates into those still penalised and
+     * those an admin removed, each removed entry carrying its waiver info.
+     *
+     * @param array<int,array<string,mixed>> $dates detail entries ({date, day, ...})
+     * @param array<string,array<string,mixed>> $waivers attendance_date => waiver row
+     * @return array{0:array<int,array<string,mixed>>,1:array<int,array<string,mixed>>}
+     */
+    private function splitWaivedDates(array $dates, array $waivers): array
+    {
+        $kept = [];
+        $waived = [];
+
+        foreach ($dates as $entry) {
+            $waiver = $waivers[$entry['date'] ?? ''] ?? null;
+
+            if ($waiver === null) {
+                $kept[] = $entry;
+                continue;
+            }
+
+            $waived[] = $entry + [
+                'waiver_id'  => (int) $waiver['id'],
+                'remarks'    => $waiver['remarks'],
+                'removed_by' => $waiver['removed_by'] !== null ? (int) $waiver['removed_by'] : null,
+                'removed_at' => $waiver['created_at']
+            ];
+        }
+
+        return [$kept, $waived];
     }
 
     /**

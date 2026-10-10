@@ -78,6 +78,7 @@ $route['api/staff_attendance/attendance-summary/monthly'] = 'api/staff_attendanc
 $route['api/staff_attendance/attendance-summary/staff/(:num)'] = 'api/staff_attendance/AttendanceSummary/byStaff/$1';
 $route['api/staff_attendance/attendance-summary/staff/(:num)/absent-details'] = 'api/staff_attendance/AttendanceSummaryDetails/absent/$1';
 $route['api/staff_attendance/attendance-summary/staff/(:num)/penalty-details'] = 'api/staff_attendance/AttendanceSummaryDetails/penalty/$1';
+$route['api/staff_attendance/attendance-summary/staff/(:num)/penalty-remove'] = 'api/staff_attendance/AttendancePenaltyRemove/remove/$1';
 
 $route['api/staff_attendance/attendance-penalties/rules'] = 'api/staff_attendance/AttendancePenalties/index';
 $route['api/staff_attendance/attendance-penalties/rules/(:num)'] = 'api/staff_attendance/AttendancePenalties/rule/$1';

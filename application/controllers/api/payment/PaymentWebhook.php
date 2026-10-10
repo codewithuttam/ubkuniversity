@@ -297,6 +297,8 @@ class PaymentWebhook extends My_Controller
                         'status' => true,
                         'message' => 'Payment verified successfully.',
                         'fees_recipt_id' => $result['fees_recipt_id'] ?? null,
+                        'amount'=>$result['order_amount'],
+                        'receipt_no'=>$result['receipt_no'] ?? null,
                     ));
                 } else {
                     http_response_code(400);

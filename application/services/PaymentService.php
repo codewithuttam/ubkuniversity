@@ -295,6 +295,8 @@ class PaymentService
             'already_processed' => false,
             'order_id' => $orderId,
             'fees_recipt_id' => $feesReceiptId,
+            'receipt_no' => $receiptNo,
+            'order_amount' => $before['order_amount'],
         ];
     }
 
@@ -303,7 +305,7 @@ class PaymentService
      */
     private function existingReceiptResult(int $branchID, string $orderId, bool $alreadyProcessed): array
     {
-        $existing = $this->ci->db->select('id')
+        $existing = $this->ci->db->select('id,receipt_no,receipt_amount')
             ->from('fee_receipt')
             ->where('TxnId', $orderId)
             ->where('fk_branchID', $branchID)
@@ -317,6 +319,8 @@ class PaymentService
             'already_processed' => $alreadyProcessed,
             'order_id' => $orderId,
             'fees_recipt_id' => $existing['id'] ?? null,
+            'receipt_no' => $existing['receipt_no'] ?? null,
+            'order_amount' => $existing['receipt_amount'],
         ];
     }
 }
