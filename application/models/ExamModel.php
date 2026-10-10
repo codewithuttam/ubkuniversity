@@ -1522,7 +1522,7 @@ class ExamModel extends CI_Model
         //}
 
         $this->db->distinct();
-        $this->db->select('subjects.id as value,subjects.name as label');
+        $this->db->select('subjects.id as value,subjects.name as label, subjects.subject_type');
         $this->db->from('exam_schedules');
         $this->db->where('exam_schedules.classes_id', $classID);
         $this->db->where('exam_schedules.exam_id', $examID);
