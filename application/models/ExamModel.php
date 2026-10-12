@@ -578,7 +578,7 @@ class ExamModel extends CI_Model
         }
         $this->db->where('student_session.current_status', 'Active');
         $this->db->where('students.Profile_status', 'Completed');
-        $this->db->order_by('students.firstname', 'ASC');
+        $this->db->order_by('students.roll_no', 'ASC');
         $query = $this->db->get();
         return $query->result_array();
     }
