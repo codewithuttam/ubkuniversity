@@ -65,8 +65,6 @@ class Notification extends MY_Controller
                         $student_visible = 'no';
                         if ($publishDate == $currentDate) {
                             if ($visible_parent == "yes") {
-                                $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                                $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
                                 $student_visible = 'yes';
                             }
                         }
@@ -85,6 +83,11 @@ class Notification extends MY_Controller
                         );
                         if ($notificationID = $this->CommonModel->data_insert('notices', $notficationData)) {
                             $status = true;
+                            $this->load->library('PushNotificationQueue');
+                            if ($student_visible === 'yes') {
+                                $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'branch_students'], ['module' => 'notices', 'id' => (int) $notificationID], (string) $ID);
+                                $student_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
+                            }
                             if ($visible_staff === "yes") {
                                 foreach ($params['role'] as $value) {
                                     $roledata = array(
@@ -98,10 +101,8 @@ class Notification extends MY_Controller
                                 }
                                 if ($publishDate == $currentDate) {
                                     if (count($params['role']) > 0) {
-                                        $staff_token = $this->NotificationModel->pushNotificationStaff($branchID, $params['role']);
-                                        if (count($staff_token) > 0) {
-                                            $staff_notify = pushnotificationCommunicationNew($title, $message, $staff_token, 'NoticeBoard', $branchID);
-                                        }
+                                        $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'staff_roles', 'role_ids' => array_values((array) $params['role'])], ['module' => 'notices', 'id' => (int) $notificationID], (string) $ID);
+                                        $staff_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
                                     }
                                 }
                             }

@@ -860,25 +860,23 @@ class FessStatement extends MY_Controller
             $paymentType = trim((string) ($postData['payment_type'] ?? 'Cash'));
             $paymentModeId = $this->Account_model->get_payment_mode_id_by_name($paymentType);
 
-            $cashLedger = $this->Account_model->get_ledger_by_name('Main Cash Account', $branchID, 'asset');
+            $cashLedger = $this->Account_model->get_ledger_by_name('Main Cash Account', 'asset');
             if (!$cashLedger) {
-                $cashLedger = $this->Account_model->get_ledger_by_name('Cash Account', $branchID, 'asset');
+                $cashLedger = $this->Account_model->get_ledger_by_name('Cash Account', 'asset');
             }
 
-            $bankLedger = $this->Account_model->get_ledger_by_name('Main Bank Account', $branchID, 'asset');
+            $bankLedger = $this->Account_model->get_ledger_by_name('Main Bank Account', 'asset');
             if (!$bankLedger) {
-                $bankLedger = $this->Account_model->get_ledger_by_name('State Bank of India', $branchID, 'asset');
+                $bankLedger = $this->Account_model->get_ledger_by_name('State Bank of India', 'asset');
             }
 
-            $studentReceivableLedger = $this->Account_model->get_ledger_by_name(
-                'Student Receivable Account',
-                $branchID,
-                'asset'
-            );
+            // Cash basis: the admission voucher only posts the amount received,
+            // so a due collection is admission income, not a receivable reduction.
+            $admissionFeeLedger = $this->Account_model->get_ledger_by_name('Admission Fee', 'income');
 
             $cashLedgerId = $cashLedger ? (int) $cashLedger['id'] : 1;
             $bankLedgerId = $bankLedger ? (int) $bankLedger['id'] : 2;
-            $studentReceivableId = $studentReceivableLedger ? (int) $studentReceivableLedger['id'] : 5;
+            $admissionFeeLedgerId = $admissionFeeLedger ? (int) $admissionFeeLedger['id'] : 8;
 
             $isCash = strtolower($paymentType) === 'cash';
             $paymentLedgerId = $isCash ? $cashLedgerId : $bankLedgerId;
@@ -921,10 +919,10 @@ class FessStatement extends MY_Controller
                         'line_narration' => 'Due received'
                     ],
                     [
-                        'ledger_id' => $studentReceivableId,
+                        'ledger_id' => $admissionFeeLedgerId,
                         'amount' => $receivedAmount,
                         'entry_type' => 'Cr',
-                        'line_narration' => 'Reduce student receivable'
+                        'line_narration' => 'Admission fees income'
                     ]
                 ]
             ]);
@@ -1090,14 +1088,16 @@ class FessStatement extends MY_Controller
                 $bankLedger = $this->Account_model->get_ledger_by_name('State Bank of India', 'asset');
             }
 
-            $studentReceivableLedger = $this->Account_model->get_ledger_by_name(
-                'Student Receivable Account',
-                'asset'
-            );
+            // Cash basis: the fees master voucher only posts the amount received,
+            // so a due collection is fee income, not a receivable reduction.
+            $tuitionFeeLedger = $this->Account_model->get_ledger_by_name('Tuition Fee', 'income');
+            if (!$tuitionFeeLedger) {
+                $tuitionFeeLedger = $this->Account_model->get_ledger_by_name('Default Sales/Fee Ledger', 'income');
+            }
 
             $cashLedgerId = $cashLedger ? (int) $cashLedger['id'] : 1;
             $bankLedgerId = $bankLedger ? (int) $bankLedger['id'] : 2;
-            $studentReceivableId = $studentReceivableLedger ? (int) $studentReceivableLedger['id'] : 5;
+            $tuitionFeeLedgerId = $tuitionFeeLedger ? (int) $tuitionFeeLedger['id'] : 9;
 
             $isCash = strtolower($paymentType) === 'cash';
             $paymentLedgerId = $isCash ? $cashLedgerId : $bankLedgerId;
@@ -1140,10 +1140,10 @@ class FessStatement extends MY_Controller
                         'line_narration' => 'Due received'
                     ],
                     [
-                        'ledger_id' => $studentReceivableId,
+                        'ledger_id' => $tuitionFeeLedgerId,
                         'amount' => $receivedAmount,
                         'entry_type' => 'Cr',
-                        'line_narration' => 'Reduce student receivable'
+                        'line_narration' => 'Fees income'
                     ]
                 ]
             ]);

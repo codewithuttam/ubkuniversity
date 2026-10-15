@@ -11,6 +11,8 @@ require_once APPPATH . '/libraries/CreatorJwt.php';
 
 class Dashboard extends MY_Controller
 {
+    private const DASHBOARD_CACHE_TTL = 300;
+
     public function __construct()
     {
         parent::__construct();
@@ -51,6 +53,133 @@ class Dashboard extends MY_Controller
             $this->response(401, $e->getMessage());
         }
     }
+
+    /**
+     * Complete branch dashboard in one call: a quick overview of every module
+     * (students, staff, attendance, finance, fees, academics, library,
+     * communication, front office, leaves, transport, hostel, certificates,
+     * birthdays) plus action alerts.
+     *
+     * The snapshot is cached in Redis for DASHBOARD_CACHE_TTL seconds per
+     * tenant + branch + session + day. Pass ?refresh=1 to rebuild it now, and
+     * ?session_id=<id> to look at a session other than the JWT's active one.
+     * When Redis is unreachable the snapshot is simply built from the DB.
+     *
+     * GET api/branchapi/Dashboard/overview
+     */
+    public function overview()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = (int) $jwtData['branchID'];
+            $sessionRaw = $this->input->get('session_id');
+            if (!is_numeric($sessionRaw)) {
+                $sessionRaw = isset($jwtData['active_session']) ? $jwtData['active_session'] : null;
+            }
+            $sessionId = is_numeric($sessionRaw) ? (int) $sessionRaw : 0;
+            $schemaName = !empty($jwtData['schema_name']) ? (string) $jwtData['schema_name'] : 'default';
+            $forceRefresh = in_array($this->input->get('refresh'), array('1', 'true'), true);
+            $ttl = (int) (config_item('dashboard_cache_ttl') ?: self::DASHBOARD_CACHE_TTL);
+
+            $this->load->library('RedisKeyBuilder');
+            $cacheKey = $this->rediskeybuilder->dashboardOverview($schemaName, $branchID, $sessionId, date('Y-m-d'));
+
+            $data = null;
+            if (!$forceRefresh) {
+                $cached = $this->redislib->get($cacheKey);
+                $data = $cached !== null ? json_decode($cached, true) : null;
+            }
+
+            $fromCache = is_array($data);
+            if (!$fromCache) {
+                $data = $this->buildOverview($branchID, $sessionId);
+                $this->redislib->set($cacheKey, json_encode($data), $ttl);
+            }
+
+            $data['meta']['cached'] = $fromCache;
+            $data['meta']['cache_ttl'] = $ttl;
+            $this->response(200, 'SUCCESS', $data);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    private function buildOverview(int $branchID, int $sessionId): array
+    {
+        $this->load->model('DashboardOverviewModel');
+        $model = $this->DashboardOverviewModel;
+
+        $students = $model->students($branchID, $sessionId);
+        $staff = $model->staff($branchID);
+
+        $data = array(
+            'meta' => array(
+                'branch_id'    => $branchID,
+                'session_id'   => $sessionId,
+                'date'         => date('Y-m-d'),
+                'generated_at' => date('c'),
+            ),
+            'students'      => $students,
+            'staff'         => $staff,
+            'attendance'    => array(
+                'students' => $model->studentAttendanceToday($branchID, $sessionId, $students['total']),
+                'staff'    => $model->staffAttendanceToday($branchID, $staff['total'], $staff['teachers']),
+            ),
+            'finance'       => $model->finance($branchID),
+            'fees'          => $model->fees($branchID, $sessionId),
+            'academics'     => $model->academics($branchID, $sessionId),
+            'library'       => $model->library($branchID),
+            'communication' => $model->communication($branchID, $sessionId),
+            'front_office'  => $model->frontOffice($branchID),
+            'leaves'        => $model->leaves($branchID),
+            'transport'     => $model->transport($branchID, $sessionId),
+            'hostel'        => $model->hostel($branchID),
+            'certificates'  => $model->certificates($branchID),
+            'birthdays'     => $model->birthdaysToday($branchID, $sessionId),
+        );
+        $data['alerts'] = $this->overviewAlerts($data);
+
+        return $data;
+    }
+
+    /**
+     * Turns the snapshot into a short "needs attention" list for the UI.
+     */
+    private function overviewAlerts(array $data): array
+    {
+        $alerts = array();
+        $add = function ($condition, $level, $module, $message) use (&$alerts) {
+            if ($condition) {
+                $alerts[] = array('level' => $level, 'module' => $module, 'message' => $message);
+            }
+        };
+
+        $isHoliday = $data['communication']['is_holiday_today'];
+        $studentAtt = $data['attendance']['students'];
+        $staffAtt = $data['attendance']['staff'];
+        $dues = $data['fees']['dues'];
+
+        $add(!$isHoliday && $studentAtt['total'] > 0 && $studentAtt['marked'] === 0, 'warning', 'attendance', 'Student attendance has not been marked today.');
+        $add(!$isHoliday && $studentAtt['marked'] > 0 && $studentAtt['not_marked'] > 0, 'info', 'attendance', $studentAtt['not_marked'] . ' student(s) are not marked in today\'s attendance.');
+        $add(!$isHoliday && $staffAtt['total'] > 0 && $staffAtt['marked'] === 0, 'warning', 'attendance', 'Staff attendance has not been marked today.');
+        $add($dues['overdue_installments'] > 0, 'danger', 'fees', $dues['overdue_installments'] . ' fee installment(s) are overdue (' . number_format($dues['overdue_amount'], 2) . ').');
+        $add($dues['due_this_week'] > 0, 'info', 'fees', $dues['due_this_week'] . ' fee installment(s) fall due in the next 7 days.');
+        $add($data['leaves']['pending'] > 0, 'warning', 'leaves', $data['leaves']['pending'] . ' staff leave request(s) are awaiting approval.');
+        $add($data['library']['overdue'] > 0, 'warning', 'library', $data['library']['overdue'] . ' library book(s) are overdue for return.');
+        $add($data['front_office']['enquiries']['follow_up_today'] > 0, 'info', 'front_office', $data['front_office']['enquiries']['follow_up_today'] . ' enquiry follow-up(s) are scheduled for today.');
+        $add(!empty($data['certificates']['pending_approval']), 'info', 'certificates', ($data['certificates']['pending_approval'] ?? 0) . ' certificate request(s) are awaiting approval.');
+        $add(!empty($data['hostel']['pending_leaves']), 'info', 'hostel', ($data['hostel']['pending_leaves'] ?? 0) . ' hostel leave request(s) are pending.');
+        $add(!empty($data['hostel']['open_complaints']), 'warning', 'hostel', ($data['hostel']['open_complaints'] ?? 0) . ' hostel complaint(s) are open.');
+
+        $rank = array('danger' => 0, 'warning' => 1, 'info' => 2);
+        usort($alerts, static function ($a, $b) use ($rank) {
+            return $rank[$a['level']] <=> $rank[$b['level']];
+        });
+
+        return $alerts;
+    }
+
     public function branchStatus()
     {
         $this->validateRequest('GET');

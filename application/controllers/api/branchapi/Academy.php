@@ -2018,11 +2018,12 @@ class Academy extends MY_Controller
                 'fk_branchID' => $branchID,
             );
             $student_notify = [];
-            if ($this->CommonModel->data_insert('notes', $data)) {
+            if ($noteID = $this->CommonModel->data_insert('notes', $data)) {
                 $title = 'New Note Arrived!';
                 $message =  $params['title'];
-                $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
+                $this->load->library('PushNotificationQueue');
+                $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, $title, (string) $message, 'Download', ['type' => 'branch_students'], ['module' => 'notes', 'id' => (int) $noteID], (string) $jwtData['ID']);
+                $student_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data, "msg" => "Notes added Successfully", 'student_notify' => $student_notify);
             } else {
@@ -2235,13 +2236,19 @@ class Academy extends MY_Controller
             if ($result = $this->CommonModel->data_insert('syllabus', $data)) {
 
                  $arr = array('Status' => "Success", 'data' => $result, "msg" => "Syllabus added Successfully");
-               
-                // $title = 'New Syllabus Arrived!';
-                // $message =  $params['title'];
-                // $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                // pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
-                // http_response_code('200');
-               
+
+                //Delivered by the notification.push background worker; the request does not wait for FCM.
+                $this->load->library('PushNotificationQueue');
+                $this->pushnotificationqueue->dispatch(
+                    (int) $branchID,
+                    'New Syllabus Arrived!',
+                    (string) $params['title'],
+                    'Subject',
+                    ['type' => 'branch_students'],
+                    ['module' => 'syllabus', 'id' => (int) $result],
+                    (string) $jwtData['ID']
+                );
+
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
@@ -2270,8 +2277,10 @@ class Academy extends MY_Controller
                 'title' => $params['title'],
                 'attchement' => $params['file'],
                 'class_id' => $params['class_id'],
+                'section_id' => $params['section_id']??null,
                 'subject_id' => $params['sub_id'],
                 'description' => $params['description'],
+
             );
 
             $oldData = $this->CommonModel->fetch_all_table_new('syllabus', array('id' => $params['id']));
@@ -2296,7 +2305,6 @@ class Academy extends MY_Controller
                 $message =  $params['title'];
                 $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
                 $this->response(200, "Syllabus updated Successfully", $result);
-               // pushnotificationCommunicationNew($title, $message, $student_token, 'Subject', $branchID);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN, []);
             }

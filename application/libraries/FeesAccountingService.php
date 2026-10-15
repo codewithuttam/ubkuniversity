@@ -50,14 +50,12 @@ final class FeesAccountingService
             $cashLedger = $this->findLedger( ['Main Cash Account', 'Cash Account'], 'asset');
             $bankLedger = $this->findLedger( ['Main Bank Account', 'State Bank of India'], 'asset');
 
-            $studentReceivableLedger = $this->findLedger( ['Student Receivable Account'], 'asset');
             $tuitionFeeLedger = $this->findLedger( ['Tuition Fee', 'Default Sales/Fee Ledger'], 'income');
             $transportFeeLedger = $this->findLedger( ['Transport Fee', 'Transport Fees'], 'income');
             $fineLedger = $this->findLedger( ['Fine Collection'], 'income');
 
             $cashLedgerId = $cashLedger ? (int) $cashLedger['id'] : 1;
             $bankLedgerId = $bankLedger ? (int) $bankLedger['id'] : 2;
-            $studentReceivableId = $studentReceivableLedger ? (int) $studentReceivableLedger['id'] : 5;
             $tuitionFeeLedgerId = $tuitionFeeLedger ? (int) $tuitionFeeLedger['id'] : 9;
             $transportFeeLedgerId = $transportFeeLedger ? (int) $transportFeeLedger['id'] : $tuitionFeeLedgerId;
             $fineLedgerId = $fineLedger ? (int) $fineLedger['id'] : $tuitionFeeLedgerId;
@@ -84,40 +82,33 @@ final class FeesAccountingService
             $feeCreditLines = $this->buildCreditLines($ledgerCreditMap);
             $feeCreditLines = $this->applyDiscountToCreditLines($feeCreditLines, $discount);
 
+            // Cash basis: post only what was received. Fine is settled first,
+            // the rest is spread across the fee lines; unpaid dues are booked
+            // when collected (FessStatement fees_master_due).
+            if ($receivedAmount <= 0) {
+                return null;
+            }
+
+            $fineReceived = min($totalFine, $receivedAmount);
+            $feeTarget = round($receivedAmount - $fineReceived, 2);
+            $feeCreditLines = $this->fitCreditLinesToAmount($feeCreditLines, $feeTarget, $tuitionFeeLedgerId);
+
             $creditEntries = $feeCreditLines;
-            if ($totalFine > 0) {
+            if ($fineReceived > 0) {
                 $creditEntries[] = [
                     'ledger_id' => $fineLedgerId,
-                    'amount' => $totalFine,
+                    'amount' => $fineReceived,
                     'entry_type' => 'Cr',
                     'line_narration' => 'Fine collection',
                 ];
             }
 
-            $totalCredit = $this->sumAmounts($creditEntries);
-            $dueAmount = round($totalCredit - $receivedAmount, 2);
-            if ($dueAmount < 0) {
-                $dueAmount = 0.0;
-            }
-
-            $debitEntries = [];
-            if ($receivedAmount > 0) {
-                $debitEntries[] = [
-                    'ledger_id' => $paymentLedgerId,
-                    'amount' => $receivedAmount,
-                    'entry_type' => 'Dr',
-                    'line_narration' => 'Fees received',
-                ];
-            }
-
-            if ($dueAmount > 0) {
-                $debitEntries[] = [
-                    'ledger_id' => $studentReceivableId,
-                    'amount' => $dueAmount,
-                    'entry_type' => 'Dr',
-                    'line_narration' => 'Student fees receivable',
-                ];
-            }
+            $debitEntries = [[
+                'ledger_id' => $paymentLedgerId,
+                'amount' => $receivedAmount,
+                'entry_type' => 'Dr',
+                'line_narration' => 'Fees received',
+            ]];
 
             $entries = array_merge($debitEntries, $creditEntries);
             if (count($entries) < 2) {
@@ -187,7 +178,7 @@ final class FeesAccountingService
 
             $ledgerId = null;
             if (!empty($feeRow['fees_name'])) {
-                $matchedLedger = $this->accountModel->get_ledger_by_name((string) $feeRow['fees_name'], $branchId, 'income');
+                $matchedLedger = $this->accountModel->get_ledger_by_name((string) $feeRow['fees_name'], 'income');
                 if (is_array($matchedLedger)) {
                     $ledgerId = (int) $matchedLedger['id'];
                 }
@@ -268,6 +259,29 @@ final class FeesAccountingService
         }
 
         return $feeCreditLines;
+    }
+
+    private function fitCreditLinesToAmount(array $feeCreditLines, float $target, int $defaultLedgerId): array
+    {
+        $target = round(max(0.0, $target), 2);
+        $currentTotal = $this->sumAmounts($feeCreditLines);
+
+        if ($currentTotal > $target) {
+            // Same proportional reduction used for discounts.
+            $feeCreditLines = $this->applyDiscountToCreditLines($feeCreditLines, $currentTotal - $target);
+        } elseif ($currentTotal < $target) {
+            $feeCreditLines[] = [
+                'ledger_id' => $defaultLedgerId,
+                'amount' => round($target - $currentTotal, 2),
+                'entry_type' => 'Cr',
+                'line_narration' => 'Fees income',
+            ];
+        }
+
+        return array_values(array_filter(
+            $feeCreditLines,
+            static fn (array $line): bool => (float) $line['amount'] > 0
+        ));
     }
 
     private function sumAmounts(array $entries): float

@@ -229,6 +229,31 @@ final class AccountsReportService
             'voucher_type' => $voucherType,
             'search' => $search,
             'pagination' => $this->formatPagination($page, $perPage, $totalRows),
+            'grand_total' => $this->accountsReportModel->getVoucherTotals($fromDate, $toDate, $voucherType, $search),
+            'data' => $this->formatDayBook($vouchers, $entries),
+        ];
+    }
+
+    /**
+     * Unpaginated day book for the print view: every voucher in the range.
+     */
+    public function getDayBookForPrint(
+        int $branchId,
+        string $fromDate,
+        string $toDate,
+        ?string $voucherType,
+        ?string $search
+    ): array {
+        $vouchers = $this->accountsReportModel->getVouchers($branchId, $fromDate, $toDate, $voucherType, $search, null, 0);
+        $entries = $this->accountsReportModel->getVoucherEntriesByVoucherIds($branchId, $this->extractVoucherIds($vouchers));
+
+        return [
+            'school_name' => $this->accountsReportModel->getBranchName($branchId),
+            'from_date' => $fromDate,
+            'to_date' => $toDate,
+            'voucher_type' => $voucherType,
+            'search' => $search,
+            'grand_total' => $this->accountsReportModel->getVoucherTotals($fromDate, $toDate, $voucherType, $search),
             'data' => $this->formatDayBook($vouchers, $entries),
         ];
     }
@@ -375,6 +400,8 @@ final class AccountsReportService
                 'voucher_type' => (string) $voucher['voucher_type'],
                 'narration' => (string) ($voucher['narration'] ?? ''),
                 'amount' => $this->sumVoucherDebit($voucherEntries),
+                'total_debit' => $this->sumVoucherDebit($voucherEntries),
+                'total_credit' => $this->sumVoucherCredit($voucherEntries),
                 'entries' => $this->formatVoucherEntries($voucherEntries),
             ];
         }
@@ -398,6 +425,18 @@ final class AccountsReportService
         }
 
         return $formatted;
+    }
+
+    private function sumVoucherCredit(array $entries): float
+    {
+        $sum = 0.0;
+        foreach ($entries as $entry) {
+            if (($entry['entry_type'] ?? '') === 'Cr') {
+                $sum += (float) ($entry['amount'] ?? 0);
+            }
+        }
+
+        return round($sum, 2);
     }
 
     private function sumVoucherDebit(array $entries): float

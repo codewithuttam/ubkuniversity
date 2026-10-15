@@ -281,19 +281,27 @@ class ReportCardDataService
     private function resolveCoScholastic(int $branchId, int $examId, int $studentId): array
     {
         $rows = $this->db
-            ->select('area.skill AS area, grade.grade_title AS grade')
+            ->select('area.skill AS area, grade.grade_title AS grade, marks.status')
             ->from('coscholastic_marks AS marks')
             ->join('co_scholasticarea AS area', 'area.id = marks.fk_co_scholasticarea_id')
-            ->join('gradecoscholastic AS grade', 'grade.id = marks.marks_grade_id')
+            ->join('gradecoscholastic AS grade', 'grade.id = marks.marks_grade_id', 'left')
             ->where('marks.fk_branchID', $branchId)
             ->where('marks.fk_exam_id', $examId)
             ->where('marks.fk_student_id', $studentId)
+            ->group_start()
+                ->where('grade.id IS NOT NULL', null, false)
+                ->or_where('marks.status', 'Absent')
+            ->group_end()
             ->order_by('area.id', 'ASC')
             ->get()
             ->result_array();
 
+        // absent rows carry no grade (marks_grade_id NULL) - shown as "AB"
         return array_map(
-            static fn (array $row): array => ['area' => (string) $row['area'], 'grade' => (string) $row['grade']],
+            static fn (array $row): array => [
+                'area' => (string) $row['area'],
+                'grade' => $row['status'] === 'Absent' ? 'AB' : (string) $row['grade']
+            ],
             $rows
         );
     }

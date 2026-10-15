@@ -19,6 +19,16 @@ class RedisKeyBuilder
         return sprintf('attendance:job:%d:%d:%d:%02d', $fkAdminId, $branchId, $year, $month);
     }
 
+    /**
+     * Branch dashboard snapshot. Scoped by tenant schema_name (unique per
+     * tenant, and always present in the JWT) since the dashboard request has
+     * no fk_admin_id; the date makes "today" figures roll over at midnight.
+     */
+    public function dashboardOverview(string $schemaName, int $branchId, int $sessionId, string $date): string
+    {
+        return sprintf('dashboard:overview:%s:%d:%d:%s', $schemaName, $branchId, $sessionId, $date);
+    }
+
     public function attendanceSummary(int $fkAdminId, int $branchId, int $staffId, int $year, int $month): string
     {
         return sprintf('attendance:summary:%d:%d:%d:%d:%02d', $fkAdminId, $branchId, $staffId, $year, $month);

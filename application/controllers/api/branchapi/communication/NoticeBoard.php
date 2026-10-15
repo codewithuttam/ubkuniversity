@@ -36,7 +36,8 @@ class NoticeBoard extends MY_Controller
                     }),
                     'device_token'
                 );
-                pushnotificationCommunicationNew('New Notice', $params['title'], $studentToken, "Message", $branchID);
+                $this->load->library('PushNotificationQueue');
+                $this->pushnotificationqueue->dispatch((int) $branchID, 'New Notice', (string) $params['title'], 'Message', ['type' => 'tokens', 'tokens' => $studentToken], ['module' => 'notice_board'], (string) $staffID);
 
                 $this->response(200, "Notice sent successfully");
             } else {

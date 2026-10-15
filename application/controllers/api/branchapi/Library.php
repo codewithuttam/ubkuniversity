@@ -595,7 +595,8 @@ class Library extends MY_Controller
                         $message .= "The return date for these books is $returnDate.\n\n";
                         $message .= "Thank you.\n\nSincerely,\n";
                         $message .= $branchName[0]['branch_name'] ? "library department of " . $branchName[0]['branch_name'] : "Library";
-                        pushnotification($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                        $this->load->library('PushNotificationQueue');
+                        $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'tokens', 'tokens' => [(string) $student_token[0]['device_token']]], ['module' => 'library']);
                     }
                     $this->response(200, "Book issued Successfully", $params);
                 } else {
@@ -861,7 +862,8 @@ class Library extends MY_Controller
         $message .= "The new due date is $newDueDate.\n\n";
         $message .= "Thank you.\n\nSincerely,\n";
         $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
-        pushnotification($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+        $this->load->library('PushNotificationQueue');
+        $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'tokens', 'tokens' => [(string) $student_token[0]['device_token']]], ['module' => 'library']);
     }
 
     /**
@@ -905,7 +907,8 @@ class Library extends MY_Controller
 
         $message .= "Thank you.\n\nSincerely,\n";
         $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
-        pushnotification($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+        $this->load->library('PushNotificationQueue');
+        $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'tokens', 'tokens' => [(string) $student_token[0]['device_token']]], ['module' => 'library']);
     }
 
     public function searchStudentandBook()

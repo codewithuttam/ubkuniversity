@@ -13,7 +13,8 @@ class JobRouter
     private array $handlers = [
         'attendance.report'   => AttendanceReportHandler::class,
         'report_card.generate' => ReportCardGenerationHandler::class,
-        'exammgmt.report' => ExamReportGenerationHandler::class
+        'exammgmt.report' => ExamReportGenerationHandler::class,
+        'notification.push' => PushNotificationHandler::class
     ];
 
     public function resolve(string $jobType): JobHandlerInterface

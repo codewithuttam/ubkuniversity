@@ -258,65 +258,39 @@ class Student extends MY_Controller
                 'Admission Fee',
                 'income'
             );
-            $student_receivable_ledger = $this->Account_model->get_ledger_by_name(
-                'Student Receivable Account',
-                'asset'
-            );
-
             $cash_ledger_id = $cash_ledger ? $cash_ledger['id'] : 1;
             $bank_ledger_id = $bank_ledger ? $bank_ledger['id'] : 2;
             $admission_fee_ledger_id = $admission_fee_ledger ? $admission_fee_ledger['id'] : 8;
-            $student_receivable_id = $student_receivable_ledger ? $student_receivable_ledger['id'] : 5;
 
             $payment_mode_id = $this->Account_model->get_payment_mode_id_by_name(
                 $params['payment_type']
             );
 
-            $received_amount = (float)$params['recived_payment'];
-            $total_amount = (float)$params['total_fees'] + $previous_due;
-            $due_amount = (float)$params['dueamount'];
-
-            $accounting_entries = [];
-            $voucher_type = 'Journal';
-
-            if ($payment_status === 'paid') {
-                $voucher_type = 'Receipt';
-                $accounting_entries = [
-                    [
-                        'ledger_id' => $cash_ledger_id,
-                        'amount' => $received_amount,
-                        'entry_type' => 'Dr',
-                        'line_narration' => 'Admission fees received'
-                    ],
-                    [
-                        'ledger_id' => $admission_fee_ledger_id,
-                        'amount' => $received_amount,
-                        'entry_type' => 'Cr',
-                        'line_narration' => 'Admission fees income'
-                    ]
-                ];
-            } else {
-                $accounting_entries = [
-                    [
-                        'ledger_id' => $cash_ledger_id,
-                        'amount' => $received_amount,
-                        'entry_type' => 'Dr',
-                        'line_narration' => 'Partial admission fees received'
-                    ],
-                    [
-                        'ledger_id' => $student_receivable_id,
-                        'amount' => $due_amount,
-                        'entry_type' => 'Dr',
-                        'line_narration' => 'Student fees receivable'
-                    ],
-                    [
-                        'ledger_id' => $admission_fee_ledger_id,
-                        'amount' => $total_amount,
-                        'entry_type' => 'Cr',
-                        'line_narration' => 'Admission fees income'
-                    ]
-                ];
+            // Cash basis: only the amount actually received is posted.
+            // Unpaid dues are booked when collected (see FessStatement admission_due).
+            $received_amount = round(max(0.0, (float)$params['recived_payment']), 2);
+            if ($received_amount <= 0) {
+                return null;
             }
+
+            $is_cash = strtolower(trim((string)$params['payment_type'])) === 'cash';
+            $payment_ledger_id = $is_cash ? $cash_ledger_id : $bank_ledger_id;
+
+            $voucher_type = 'Receipt';
+            $accounting_entries = [
+                [
+                    'ledger_id' => $payment_ledger_id,
+                    'amount' => $received_amount,
+                    'entry_type' => 'Dr',
+                    'line_narration' => $payment_status === 'paid' ? 'Admission fees received' : 'Partial admission fees received'
+                ],
+                [
+                    'ledger_id' => $admission_fee_ledger_id,
+                    'amount' => $received_amount,
+                    'entry_type' => 'Cr',
+                    'line_narration' => 'Admission fees income'
+                ]
+            ];
 
             $voucher_id = $this->accountingservice->createVoucher([
                 'voucher_type' => $voucher_type,

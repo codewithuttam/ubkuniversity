@@ -53,14 +53,17 @@ class StaffHomework extends MY_Controller
                     $title = $params['title'];
                     $message = $params['description'];
                    
-                    $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
-                    $student_token = array_column($student_data, 'device_token');
-
-                    $push_notification_data = [];
-                    if (count($student_token) > 0) {
-                        
-                        $push_notification_data = pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
-                    }
+                    $this->load->library('PushNotificationQueue');
+                    $dispatch = $this->pushnotificationqueue->dispatch(
+                        (int) $branchID,
+                        (string) $title,
+                        (string) $message,
+                        'HomeWork',
+                        ['type' => 'class_sections', 'class_id' => (int) $class_id, 'section_ids' => [(int) $section_ids]],
+                        ['module' => 'homework', 'id' => (int) $result],
+                        (string) $staffID
+                    );
+                    $push_notification_data = $this->pushnotificationqueue->rejectedTokens($dispatch);
                     
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL, 'notification_data' => $push_notification_data);

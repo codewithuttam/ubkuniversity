@@ -437,6 +437,7 @@ return array(
     'PharIo\\Version\\VersionConstraintValue' => $vendorDir . '/phar-io/version/src/VersionConstraintValue.php',
     'PharIo\\Version\\VersionNumber' => $vendorDir . '/phar-io/version/src/VersionNumber.php',
     'PhpToken' => $vendorDir . '/symfony/polyfill-php80/Resources/stubs/PhpToken.php',
+    'PushNotificationHandler' => $baseDir . '/application/jobs/handlers/PushNotificationHandler.php',
     'ReportCardGenerationHandler' => $baseDir . '/application/jobs/handlers/ReportCardGenerationHandler.php',
     'Requests' => $vendorDir . '/rmccue/requests/library/Requests.php',
     'RetryableJobException' => $baseDir . '/application/jobs/RetryableJobException.php',

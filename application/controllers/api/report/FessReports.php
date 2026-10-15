@@ -57,7 +57,8 @@ class FessReports extends MY_Controller
                 $geTransportPaid = $this->FeesCollectionModel->geTransportPaid($receipt['fees_receipt_id'], $payment_mode);
                 $getStorepaid  = $this->StoreModel->getstudentSelling($academy_session_id, $branchID, $receipt['fees_receipt_id']);
                 $mergeFeesTransport = array_merge($get_paid, $geTransportPaid);
-                $mergeFeesTransport_store = array_merge($mergeFeesTransport, $getStorepaid);
+                $getLibraryFinePaid = $this->FeesCollectionModel->getLibraryFinePaid($receipt['fees_receipt_id'], $payment_mode);
+                $mergeFeesTransport_store = array_merge($mergeFeesTransport, $getStorepaid, $getLibraryFinePaid);
                 if (count($mergeFeesTransport_store) > 0) {
                     $getPaidRecipt[$key]["details"] = $mergeFeesTransport_store;
                 }

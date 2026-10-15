@@ -765,6 +765,21 @@ class HumanResource extends MY_Controller
             $totalFulldayWorking = isset($params['Total_Fullday_Working']) ? $params['Total_Fullday_Working'] : 0;
 
             $staffID = $params['id'];
+
+            // Staff separation: no regular salary for a month that starts after
+            // the last working day (staff.date_of_leaving); the final settlement
+            // pays/reconciles the leaving month instead.
+            $leaving = $this->db->select('date_of_leaving')->from('staff')
+                ->where('id', (int) $staffID)->where('fk_branchID', $branchID)
+                ->get()->row_array();
+            $dateOfLeaving = $leaving['date_of_leaving'] ?? null;
+            if (!empty($dateOfLeaving) && strpos((string) $dateOfLeaving, '0000-00-00') !== 0
+                && sprintf('%04d-%s-01', (int) $params['year'], $monthName) > substr((string) $dateOfLeaving, 0, 10)) {
+                http_response_code('409');
+                echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => 'This employee left on ' . substr((string) $dateOfLeaving, 0, 10) . '. Salary for later months cannot be generated.'));
+                return;
+            }
+
             $insert_array = array(
                 'fk_branchID' => $branchID,
                 'staff_id' => $params['id'],
@@ -809,7 +824,9 @@ class HumanResource extends MY_Controller
                 'remarks' => 'salary Payament  ' . $params['full_name'],
                 'transaction_date' => date('Y-m-d')
             );
-            if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $params['month'])) {
+            // The duplicate-payment check compares against the stored two-digit
+            // month ($monthName), not the raw request value (e.g. "October").
+            if ($this->HumanResourceModel->addtopayslip($insert_array, $expense_data, $transactionData, $monthName)) {
                 $this->createStaffPayrollAccountingVoucher(
                     (int)$branchID,
                     (int)$staffID,
@@ -962,6 +979,14 @@ class HumanResource extends MY_Controller
                 $session_start = $staffDetails[0]['date_of_joining'];
             }
             $today_date = new DateTime();
+            // A separated employee has no payroll months after the leaving month.
+            $date_of_leaving = $staffDetails[0]['date_of_leaving'] ?? null;
+            if (!empty($date_of_leaving) && strpos((string) $date_of_leaving, '0000-00-00') !== 0) {
+                $after_leaving_month = (new DateTime(substr((string) $date_of_leaving, 0, 7) . '-01'))->modify('+1 month');
+                if ($after_leaving_month < $today_date) {
+                    $today_date = $after_leaving_month;
+                }
+            }
             $end_date = new DateTime($session_start);
 
             $interval = new DateInterval('P1M');

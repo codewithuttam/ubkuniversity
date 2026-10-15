@@ -73,10 +73,29 @@ class HostelReportModel extends CI_Model
 
     public function feeReport(int $branchID, string $category, array $filters): array
     {
-        $this->db->select('hostel_fee_transactions.*, students.firstname, students.lastname, students.admission_no, hostel_fee_types.name as fee_type_name');
+        $this->db->select('hostel_fee_transactions.*, students.firstname, students.lastname, students.admission_no, hostel_fee_types.name as fee_type_name,
+            student_session.class_id, classes.class as class_name, student_session.section_id, sections.section as section_name,
+            hostel_allocations.hostel_id, hostels.name as hostel_name, hostel_buildings.name as building_name,
+            hostel_floors.name as floor_name, hostel_allocations.room_id, hostel_rooms.room_number,
+            hostel_allocations.bed_id, hostel_beds.bed_number');
         $this->db->from('hostel_fee_transactions');
         $this->db->join('students', 'students.id = hostel_fee_transactions.student_id', 'left');
         $this->db->join('hostel_fee_types', 'hostel_fee_types.id = hostel_fee_transactions.fee_type_id', 'left');
+        // student_session can hold duplicate rows for a student/session; take the latest one so fee rows are not repeated.
+        $this->db->join(
+            'student_session',
+            'student_session.id = (SELECT MAX(ss.id) FROM student_session ss WHERE ss.student_id = hostel_fee_transactions.student_id AND ss.session_id = hostel_fee_transactions.session_id)',
+            'left',
+            false
+        );
+        $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
+        $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
+        $this->db->join('hostel_allocations', 'hostel_allocations.id = hostel_fee_transactions.allocation_id', 'left');
+        $this->db->join('hostels', 'hostels.id = hostel_allocations.hostel_id', 'left');
+        $this->db->join('hostel_buildings', 'hostel_buildings.id = hostel_allocations.building_id', 'left');
+        $this->db->join('hostel_floors', 'hostel_floors.id = hostel_allocations.floor_id', 'left');
+        $this->db->join('hostel_rooms', 'hostel_rooms.id = hostel_allocations.room_id', 'left');
+        $this->db->join('hostel_beds', 'hostel_beds.id = hostel_allocations.bed_id', 'left');
         $this->db->where('hostel_fee_transactions.fk_branchID', $branchID);
         $this->db->where('hostel_fee_types.category', $category);
         if (!empty($filters['session_id'])) {

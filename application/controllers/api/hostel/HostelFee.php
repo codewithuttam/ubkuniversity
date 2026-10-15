@@ -93,6 +93,7 @@ class HostelFee extends MY_Controller
                 'student_id' => $this->input->get('student_id'),
                 'allocation_id' => $this->input->get('allocation_id'),
                 'status' => $this->input->get('status'),
+                'session_id' => $this->input->get('session_id'),
             ];
 
             $totalRows = $this->HostelFeeTransactionModel->countSearch($branchID, $filters);

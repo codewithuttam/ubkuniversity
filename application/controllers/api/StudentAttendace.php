@@ -115,6 +115,7 @@ class StudentAttendace extends MY_Controller
             $path = "attendance";
             $all_assigned = false;
             $return_arr = array();
+            $pushNotifications = array();
             foreach ($params['attendenceData'] as $val) {
                 if (empty($val['student_session_id'])) {
                     echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
@@ -133,6 +134,7 @@ class StudentAttendace extends MY_Controller
                     $attendance_id = $val['attendence_type_id'];
                 }
                 if (!in_array((string) $attendance_id, ['1', '2', '3', '4', 'EL'], true)) {
+                    $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
                     echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid attendance status', 'data' => []));
                     return;
                 }
@@ -162,7 +164,12 @@ class StudentAttendace extends MY_Controller
                     }
                     $token = $student_session[0]['device_token'];
                     if ($token != '') {
-                        pushnotification($title, $message_body, $token, $path, $branchID);
+                        $pushNotifications[] = array(
+                            'title' => $title,
+                            'message' => (string) $message_body,
+                            'path' => $path,
+                            'audience' => array('type' => 'tokens', 'tokens' => array((string) $token)),
+                        );
                     }
                     $notification_data = array(
                         "student_id" => $student_session[0]['student_id'],
@@ -177,6 +184,7 @@ class StudentAttendace extends MY_Controller
                     $all_assigned = false;
                 }
             }
+            $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
             if ($all_assigned) {
                 $arr = array('Status' => "Success", 'data' => [$return_arr], "msg" => "Student attendence added");
             } else {
@@ -377,5 +385,18 @@ class StudentAttendace extends MY_Controller
                 echo json_encode(array("status" => false, "message" => $e->getMessage()));
             }
         }
+    }
+
+    /**
+     * Queues the per-student attendance pushes collected by the attendance
+     * save loop as one notification.push job (one queue message per student).
+     */
+    private function queueAttendancePushes(int $branchID, array $notifications, string $createdBy): void
+    {
+        if (empty($notifications)) {
+            return;
+        }
+        $this->load->library('PushNotificationQueue');
+        $this->pushnotificationqueue->dispatchMany($branchID, $notifications, array('module' => 'student_attendance'), $createdBy);
     }
 }

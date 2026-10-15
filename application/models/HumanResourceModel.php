@@ -277,6 +277,14 @@ class HumanResourceModel extends CI_Model
         $this->db->where('staff.fk_roleid', $role);
         $this->db->where('staff.steps', 3);
         $this->db->where('staff.status', 'Active');
+        // No salary for months that start after the last working day
+        // (staff separation). 0000-00-00 (not set) is matched as
+        // "< 1000-01-01" because strict sql_mode rejects a zero-date literal.
+        $this->db->group_start();
+        $this->db->where('staff.date_of_leaving IS NULL', null, false);
+        $this->db->or_where('staff.date_of_leaving <', '1000-01-01');
+        $this->db->or_where('staff.date_of_leaving >=', date('Y-m-01', strtotime($year_month . '-01')));
+        $this->db->group_end();
         $this->db->join('roles', 'roles.id = staff.fk_roleid', 'left');
         $this->db->join('department', 'department.id = staff.department', 'left');
         $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');

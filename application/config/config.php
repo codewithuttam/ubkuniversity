@@ -624,6 +624,28 @@ $config['background_job_max_attempts'] = (int) env_or_default('BACKGROUND_JOB_MA
 
 /*
 |--------------------------------------------------------------------------
+| Push Notification Delivery
+|--------------------------------------------------------------------------
+|
+| Push notifications are queued as notification.push background jobs and
+| delivered by: php index.php worker jobs notification.push
+|
+| push_notification_fallback: what to do when a notification cannot be
+| queued (tenant without background_jobs tables, RabbitMQ unreachable):
+|   'sync' - deliver it inside the request, as before queueing existed (default)
+|   'none' - drop it and log to push_notifications.log
+| fcm_api_base_url / fcm_oauth_token_uri: FCM HTTP v1 host and OAuth token
+| endpoint; leave unset in every real environment - they exist only to point
+| tests at a local mock (an empty token URI means Google's own).
+|
+*/
+$config['push_notification_fallback'] = env_or_default('PUSH_NOTIFICATION_FALLBACK', 'sync');
+$config['push_notification_http_timeout'] = (int) env_or_default('PUSH_NOTIFICATION_HTTP_TIMEOUT', 10);
+$config['fcm_api_base_url'] = env_or_default('FCM_API_BASE_URL', 'https://fcm.googleapis.com');
+$config['fcm_oauth_token_uri'] = env_or_default('FCM_OAUTH_TOKEN_URI', '');
+
+/*
+|--------------------------------------------------------------------------
 | Payment Gateway Secure Storage
 |--------------------------------------------------------------------------
 |

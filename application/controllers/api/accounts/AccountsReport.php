@@ -98,6 +98,22 @@ final class AccountsReport extends MY_Controller
         }
     }
 
+    public function dayBookPrint(): void
+    {
+        $this->validateRequest('GET');
+
+        try {
+            [$branchId, $fromDate, $toDate] = $this->getDateRangeRequest();
+            $voucherType = $this->optionalVoucherTypeQueryParam('voucher_type');
+            $search = $this->optionalTrimmedQueryParam('search');
+
+            $report = $this->accountsReportService->getDayBookForPrint($branchId, $fromDate, $toDate, $voucherType, $search);
+            $this->load->view('accounts/day_book_print', ['report' => $report]);
+        } catch (Throwable $throwable) {
+            $this->jsonResponse(false, $throwable->getMessage(), []);
+        }
+    }
+
     public function cashBook(): void
     {
         $this->validateRequest('GET');

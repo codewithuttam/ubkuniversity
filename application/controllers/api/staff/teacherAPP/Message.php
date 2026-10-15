@@ -38,7 +38,8 @@ class Message extends MY_Controller
                     }),
                     'device_token'
                 );
-                pushnotificationCommunicationNew($params['title'], $params['message'], $studentToken, "Message", $branchID);
+                $this->load->library('PushNotificationQueue');
+                $this->pushnotificationqueue->dispatch((int) $branchID, (string) $params['title'], (string) $params['message'], 'Message', ['type' => 'tokens', 'tokens' => $studentToken], ['module' => 'teacher_message'], (string) $staffID);
                 $this->response(200, "Notification send successfully");
             } else {
                 $this->response(400, "Notification send failed", []);

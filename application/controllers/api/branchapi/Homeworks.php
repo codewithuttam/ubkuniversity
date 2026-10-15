@@ -50,11 +50,16 @@ class Homeworks extends MY_Controller
                 $section_ids = $params['section_id'];
                 $title = $params['title'];
                 $message = $params['description'];
-                $student_data = $this->NotificationModel->getpushNotificationBydeviceTokenByClassSection($branchID, $class_id, [$section_ids]);
-                $student_token = array_column($student_data, 'device_token');
-                if (count($student_token) > 0) {
-                    pushnotificationCommunicationNew($title, $message, $student_token, 'HomeWork', $branchID);
-                }
+                $this->load->library('PushNotificationQueue');
+                $this->pushnotificationqueue->dispatch(
+                    (int) $branchID,
+                    (string) $title,
+                    (string) $message,
+                    'HomeWork',
+                    ['type' => 'class_sections', 'class_id' => (int) $class_id, 'section_ids' => [(int) $section_ids]],
+                    ['module' => 'homework', 'id' => (int) $result],
+                    (string) $jwtData['ID']
+                );
                 $this->response(200,  HOMWORK_ADDED_SUCCESSFULL, $result,);
             } else {
                 $this->response(400,  PLEASE_TRY_AGAIN, []);

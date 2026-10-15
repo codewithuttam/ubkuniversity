@@ -774,6 +774,7 @@ class ComposerStaticInit8eb17581354e950e33d6e6c73ae5c316
         'PharIo\\Version\\VersionConstraintValue' => __DIR__ . '/..' . '/phar-io/version/src/VersionConstraintValue.php',
         'PharIo\\Version\\VersionNumber' => __DIR__ . '/..' . '/phar-io/version/src/VersionNumber.php',
         'PhpToken' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/PhpToken.php',
+        'PushNotificationHandler' => __DIR__ . '/../..' . '/application/jobs/handlers/PushNotificationHandler.php',
         'ReportCardGenerationHandler' => __DIR__ . '/../..' . '/application/jobs/handlers/ReportCardGenerationHandler.php',
         'Requests' => __DIR__ . '/..' . '/rmccue/requests/library/Requests.php',
         'RetryableJobException' => __DIR__ . '/../..' . '/application/jobs/RetryableJobException.php',

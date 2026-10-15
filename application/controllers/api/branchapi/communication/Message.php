@@ -70,7 +70,8 @@ class Message extends MY_Controller
                                     $this->sendBhashSmsWhatsappMessage($student_phone, $message);
                                 }
                                 if (count($student_token) > 0) {
-                                    pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
+                                    $this->load->library('PushNotificationQueue');
+                                    $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'student_ids', 'ids' => array_values((array) $params['student_ids'])], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
                                 }
                                 foreach ($params['student_ids'] as $val) {
                                     $roledata = array(
@@ -83,10 +84,8 @@ class Message extends MY_Controller
                                 }
                             } elseif ($params['is_individual'] == "1" && array_key_exists('staff_ids', $params)) {
                                 if (count($params['staff_ids']) > 0) {
-                                    $staff_token = $this->NotificationModel->pushNotificationByStaffIds($branchID, $params['staff_ids']);
-                                    if (count($staff_token) > 0) {
-                                        pushnotificationCommunicationNew($title, $message, $staff_token, 'NoticeBoard', $branchID);
-                                    }
+                                    $this->load->library('PushNotificationQueue');
+                                    $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'staff_ids', 'ids' => array_values((array) $params['staff_ids'])], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
                                 }
                                 foreach ($params['staff_ids'] as $val) {
                                     $roledata = array(
@@ -108,7 +107,8 @@ class Message extends MY_Controller
                                     $this->sendBhashSmsWhatsappMessage($student_phone, $message);
                                 }
                                 if (count($student_token) > 0) {
-                                    pushnotificationCommunicationNew($title, $message, $student_token, 'NoticeBoard', $branchID);
+                                    $this->load->library('PushNotificationQueue');
+                                    $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'class_sections', 'class_id' => (int) $class_id, 'section_ids' => array_values((array) $section_ids)], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
                                 }
 
 

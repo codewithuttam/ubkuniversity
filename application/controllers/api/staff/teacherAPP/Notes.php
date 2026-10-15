@@ -56,8 +56,9 @@ class Notes extends MY_Controller
                 if ($result = $this->CommonModel->data_insert('notes', $data)) {
                     $title = 'New Note Arrived!';
                     $message =  $params['title'];
-                    $student_token = $this->NotificationModel->getpushNotificationStudent($branchID);
-                    $student_notify = pushnotificationCommunicationNew($title, $message, $student_token, 'Download', $branchID);
+                    $this->load->library('PushNotificationQueue');
+                    $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, $title, (string) $message, 'Download', ['type' => 'branch_students'], ['module' => 'notes', 'id' => (int) $result], (string) $staffID);
+                    $student_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", "student_notify" => $student_notify);
                 } else {

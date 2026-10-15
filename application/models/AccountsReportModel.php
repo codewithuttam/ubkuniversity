@@ -136,16 +136,50 @@ final class AccountsReportModel extends CI_Model
         string $toDate,
         ?string $voucherType,
         ?string $search,
-        int $limit,
+        ?int $limit,
         int $offset
     ): array {
-        return $this->buildVouchersQuery($fromDate, $toDate, $voucherType, $search)
+        $builder = $this->buildVouchersQuery($fromDate, $toDate, $voucherType, $search)
             ->select(self::DEFAULT_VOUCHER_SELECT)
             ->order_by('transaction_date', 'ASC')
-            ->order_by('id', 'ASC')
-            ->limit($limit, $offset)
+            ->order_by('id', 'ASC');
+
+        // null limit = all rows (print view)
+        if ($limit !== null) {
+            $builder->limit($limit, $offset);
+        }
+
+        return $builder->get()->result_array();
+    }
+
+    public function getBranchName(int $branchId): string
+    {
+        $row = $this->db
+            ->select('branch_name')
+            ->where('branch_id', $branchId)
+            ->get('branch')
+            ->row_array();
+
+        return $row['branch_name'] ?? '';
+    }
+
+    public function getVoucherTotals(
+        string $fromDate,
+        string $toDate,
+        ?string $voucherType,
+        ?string $search
+    ): array {
+        $row = $this->buildVouchersQuery($fromDate, $toDate, $voucherType, $search)
+            ->select("COALESCE(SUM(CASE WHEN ve.entry_type = 'Dr' THEN ve.amount ELSE 0 END), 0) as total_debit", false)
+            ->select("COALESCE(SUM(CASE WHEN ve.entry_type = 'Cr' THEN ve.amount ELSE 0 END), 0) as total_credit", false)
+            ->join('voucher_entries ve', 've.voucher_id = account_vouchers.id')
             ->get()
-            ->result_array();
+            ->row_array();
+
+        return [
+            'total_debit' => round((float) ($row['total_debit'] ?? 0), 2),
+            'total_credit' => round((float) ($row['total_credit'] ?? 0), 2),
+        ];
     }
 
     public function getVoucherEntriesByVoucherIds(int $branchId, array $voucherIds): array

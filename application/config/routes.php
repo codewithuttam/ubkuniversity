@@ -115,6 +115,18 @@ $route['api/staff_attendance/payroll/department-register/export'] = 'api/staff_a
 
 $route['api/staff_attendance/report/generate'] = 'api/staff_attendance/AttendanceReportGenerate/generate';
 
+//=====Staff Leaving / Separation + Final Settlement API Routes---------->>
+// Controller: application/controllers/api/staff_separation/StaffSeparations.php
+// Docs: docs/api/STAFF_SEPARATION_API.md. Tables come from the manually
+// applied database/staff_separation_migration.sql (503 until it is run).
+$route['api/staff_separation/eligible-staff'] = 'api/staff_separation/StaffSeparations/eligibleStaff';
+$route['api/staff_separation/separations'] = 'api/staff_separation/StaffSeparations/index';
+$route['api/staff_separation/separations/(:num)'] = 'api/staff_separation/StaffSeparations/separation/$1';
+$route['api/staff_separation/separations/(:num)/settlement/calculate'] = 'api/staff_separation/StaffSeparations/action/$1/settlement-calculate';
+$route['api/staff_separation/separations/(:num)/settlement/approve'] = 'api/staff_separation/StaffSeparations/action/$1/settlement-approve';
+$route['api/staff_separation/separations/(:num)/settlement/pay'] = 'api/staff_separation/StaffSeparations/action/$1/settlement-pay';
+$route['api/staff_separation/separations/(:num)/(approve|reject|cancel|reopen|correct|finalize)'] = 'api/staff_separation/StaffSeparations/action/$1/$2';
+
 
 $route['api/background-jobs/(:any)/errors'] = 'api/BackgroundJobs/errors/$1';
 $route['api/background-jobs/(:any)'] = 'api/BackgroundJobs/status/$1';
@@ -151,3 +163,46 @@ $route['api/two-factor/setup'] = 'api/TwoFactor/setup';
 $route['api/two-factor/enable'] = 'api/TwoFactor/enable';
 $route['api/two-factor/disable'] = 'api/TwoFactor/disable';
 $route['api/two-factor/recovery-codes'] = 'api/TwoFactor/regenerateRecoveryCodes';
+//=====Certificate Management API Routes---------->>
+// Controllers: application/controllers/api/certificates/. Docs (frontend):
+// docs/api/CERTIFICATE_MANAGEMENT_API.md. Tables come from the separate,
+// manually executed package database/migrations/certificates/ - until it is
+// run for a tenant every route except /status answers 503
+// CERTIFICATE_MODULE_NOT_INSTALLED. Verb-ambiguous paths route to one
+// dispatcher method that branches on REQUEST_METHOD; literal sub-paths
+// (bulk-action, bulk-download) stay above the (:num) routes.
+$route['api/certificates/status'] = 'api/certificates/CertificateSettings/status';
+$route['api/certificates/settings'] = 'api/certificates/CertificateSettings/settings';
+$route['api/certificates/reports'] = 'api/certificates/CertificateSettings/reports';
+$route['api/certificates/audit-logs'] = 'api/certificates/CertificateSettings/auditLogs';
+$route['api/certificates/types'] = 'api/certificates/CertificateTypes/index';
+$route['api/certificates/types/(:num)'] = 'api/certificates/CertificateTypes/type/$1';
+$route['api/certificates/placeholders'] = 'api/certificates/CertificateTypes/placeholders';
+$route['api/certificates/templates'] = 'api/certificates/CertificateTemplates/index';
+$route['api/certificates/templates/(:num)'] = 'api/certificates/CertificateTemplates/template/$1';
+$route['api/certificates/templates/(:num)/duplicate'] = 'api/certificates/CertificateTemplates/duplicate/$1';
+$route['api/certificates/templates/(:num)/publish'] = 'api/certificates/CertificateTemplates/publish/$1';
+$route['api/certificates/templates/(:num)/versions'] = 'api/certificates/CertificateTemplates/versions/$1';
+$route['api/certificates/assets'] = 'api/certificates/CertificateAssets/index';
+$route['api/certificates/assets/(:num)'] = 'api/certificates/CertificateAssets/asset/$1';
+$route['api/certificates/entities'] = 'api/certificates/CertificateRequests/entities';
+$route['api/certificates/preview'] = 'api/certificates/CertificateRequests/preview';
+$route['api/certificates/generate'] = 'api/certificates/CertificateRequests/generate';
+$route['api/certificates/bulk-generate'] = 'api/certificates/CertificateRequests/bulkGenerate';
+$route['api/certificates/requests'] = 'api/certificates/CertificateRequests/index';
+$route['api/certificates/requests/bulk-action'] = 'api/certificates/CertificateRequests/bulkAction';
+$route['api/certificates/requests/(:num)'] = 'api/certificates/CertificateRequests/request/$1';
+$route['api/certificates/requests/(:num)/submit'] = 'api/certificates/CertificateRequests/submit/$1';
+$route['api/certificates/requests/(:num)/approve'] = 'api/certificates/CertificateRequests/approve/$1';
+$route['api/certificates/requests/(:num)/reject'] = 'api/certificates/CertificateRequests/reject/$1';
+$route['api/certificates/requests/(:num)/return'] = 'api/certificates/CertificateRequests/returnRequest/$1';
+$route['api/certificates/requests/(:num)/cancel'] = 'api/certificates/CertificateRequests/cancel/$1';
+$route['api/certificates/requests/(:num)/issue'] = 'api/certificates/CertificateRequests/issue/$1';
+$route['api/certificates/issued'] = 'api/certificates/CertificateIssued/index';
+$route['api/certificates/issued/bulk-download'] = 'api/certificates/CertificateIssued/bulkDownload';
+$route['api/certificates/issued/(:num)'] = 'api/certificates/CertificateIssued/show/$1';
+$route['api/certificates/issued/(:num)/download'] = 'api/certificates/CertificateIssued/download/$1';
+$route['api/certificates/issued/(:num)/reprint'] = 'api/certificates/CertificateIssued/reprint/$1';
+$route['api/certificates/issued/(:num)/history'] = 'api/certificates/CertificateIssued/history/$1';
+$route['api/certificates/(:num)/revoke'] = 'api/certificates/CertificateIssued/revoke/$1';
+$route['api/certificates/verify/(:any)'] = 'api/certificates/CertificateVerify/verify/$1';

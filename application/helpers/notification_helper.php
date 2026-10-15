@@ -73,72 +73,33 @@ if (!function_exists('pushnotification')) {
 
 
 if (!function_exists('pushnotificationCommunicationNew')) {
+	/**
+	 * Synchronous send to a list of device tokens. Delegates to
+	 * PushNotificationService (the same code the notification.push worker
+	 * uses). New code should queue instead: PushNotificationQueue::dispatch().
+	 *
+	 * Returns the tokens FCM rejected with HTTP 400, or the legacy JSON string
+	 * when the branch has no Firebase file. A non-array $target sends nothing
+	 * and returns [] - unchanged from the original foreach-based behaviour.
+	 */
 	function pushnotificationCommunicationNew($title, $message_body, $target, $path, $branchID)
 	{
-	
-		
+		if (!is_array($target)) {
+			return [];
+		}
+
 		$ci = get_instance();
-		$firebase_json = $ci->CommonModel->fetch_all_table_new('settings', array("fk_branchId" => $branchID));
-
-		
-
-		if (empty($firebase_json[0]['json_file'])) {
+		$ci->load->library('PushNotificationService');
+		try {
+			$result = $ci->pushnotificationservice->sendToTokens((int) $branchID, (string) $title, (string) $message_body, (string) $path, $target);
+		} catch (PushNotificationConfigException $exception) {
 			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
-		
-		}
-		if (!file_exists(FCPATH . 'uploads/firebase-token/' . $firebase_json[0]['json_file'])) {
-			return json_encode(array('status' => 200, 'data' => FIREBASE_JSON_FILE_NOT_UPLOADED));
-		
+		} catch (Throwable $throwable) {
+			$ci->pushnotificationservice->log('error', 'Synchronous push delivery failed', array('branch_id' => (int) $branchID, 'error' => $throwable->getMessage()));
+			return [];
 		}
 
-        $file_path=	FCPATH . 'uploads/firebase-token/' . $firebase_json[0]['json_file'];
-	    $firebase = json_decode(file_get_contents($file_path), true);
-
-		$credential = new ServiceAccountCredentials(
-			"https://www.googleapis.com/auth/firebase.messaging",
-			$firebase
-		);
-		$token = $credential->fetchAuthToken(HttpHandlerFactory::build());
-		$ch = curl_init("https://fcm.googleapis.com/v1/projects/" . $firebase['project_id'] . "/messages:send");
-		curl_setopt($ch, CURLOPT_HTTPHEADER, [
-			'Content-Type: application/json',
-			'Authorization: Bearer ' . $token['access_token']
-		]);
-		$ci = get_instance();
-		$ci->load->model('NotificationModel');
-
-		$datassss = [];
-		foreach ($target as $dt) {
-			$data = array(
-				'body' => $message_body,
-				'title' => $title,
-			);
-			$url = 'https://fcm.googleapis.com/v1/projects/' . $firebase['project_id'] . '/messages:send';
-			$fields = array();
-			$fields['message']['notification'] = $data;
-			$fields['message']['data'] = ['path'  => $path];
-			$fields['message']['token'] = $dt;
-			$fields['message']['webpush']['fcm_options'] = ['link' => "https://google.com"];
-
-			$headers = array(
-				'Content-Type:application/json',
-				'Authorization: Bearer ' . $token['access_token']
-			);
-			$ch = curl_init();
-			curl_setopt($ch, CURLOPT_URL, $url);
-			curl_setopt($ch, CURLOPT_POST, true);
-			curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-			curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-			curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-			curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($fields));
-			$result = curl_exec($ch);
-			$result = json_decode($result, true);
-			if (isset($result['error']['code']) && $result['error']['code'] == 400) {
-				$datassss[] = $dt;
-			}
-		}
-		return $datassss;
+		return $result['invalid_400'];
 	}
 }
 
