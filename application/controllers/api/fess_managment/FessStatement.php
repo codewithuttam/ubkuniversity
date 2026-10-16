@@ -298,7 +298,7 @@ class FessStatement extends MY_Controller
                             $monthlySummary_upcoming[$index]['group_name'] = $fee['fees_name'];
                         }
                         $monthlySummary_upcoming[$index]['children'][] = $fee;
-                        $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
+                        $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateFeeItemToken((array) $fee);
                         $monthlySummary_upcoming[$index]['count'] += 1;
                         $monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
                         if (!empty($latedata)&& $fee['due_amount']>0) {

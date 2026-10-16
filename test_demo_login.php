@@ -1,4 +1,9 @@
 <?php
+// Developer CLI script - never reachable over HTTP.
+if (PHP_SAPI !== "cli") {
+    http_response_code(404);
+    exit;
+}
 // Test Demo Login
 $url = 'http://localhost:8000/index.php/api/Branch/DemoLogin';
 $data = ['email' => 'test@branch.com'];

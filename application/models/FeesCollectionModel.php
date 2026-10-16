@@ -2270,4 +2270,23 @@ class FeesCollectionModel extends CI_Model
           }
           return $success;
      }
+
+     /**
+      * True when the receipt was issued to $studentId - directly
+      * (fee_receipt.fk_student_id) or through the fee / transport fee rows it
+      * paid (older receipts do not always carry fk_student_id).
+      */
+     public function receiptBelongsToStudent(int $receiptId, int $studentId): bool
+     {
+          if ($receiptId <= 0 || $studentId <= 0) {
+               return false;
+          }
+          $sql = "SELECT 1 FROM fee_receipt WHERE id = ? AND fk_student_id = ?
+                  UNION SELECT 1 FROM student_fees_master WHERE fk_receipt_id = ? AND student_id = ?
+                  UNION SELECT 1 FROM student_trasport_fees_master WHERE fk_receipt_id = ? AND fk_student_id = ?
+                  LIMIT 1";
+          $query = $this->db->query($sql, array($receiptId, $studentId, $receiptId, $studentId, $receiptId, $studentId));
+
+          return $query && $query->num_rows() > 0;
+     }
 }

@@ -930,7 +930,8 @@ class StudentModel extends CI_Model
     }
     public function siblingList($student_id)
     {
-        $query = $this->db->query("SELECT p.firstname,p.lastname,p.id as student_id,p.guardian_name,p.guardian_phone FROM students p JOIN student_sibling s ON (p.id = s.student_id OR p.id = s.sibling_student_id) WHERE (s.student_id = $student_id OR s.sibling_student_id = $student_id) AND p.id != $student_id;");
+        $student_id = (int) $student_id;
+        $query = $this->db->query("SELECT p.firstname,p.lastname,p.id as student_id,p.guardian_name,p.guardian_phone FROM students p JOIN student_sibling s ON (p.id = s.student_id OR p.id = s.sibling_student_id) WHERE (s.student_id = ? OR s.sibling_student_id = ?) AND p.id != ?", array($student_id, $student_id, $student_id));
         return  $query->result_array();
     }
     public function siblingListAll($studentids, $student_id)
@@ -944,7 +945,8 @@ class StudentModel extends CI_Model
     }
     public function siblingList_student_id($student_id)
     {
-        $query = $this->db->query("SELECT p.id as student_id FROM students p JOIN student_sibling s ON (p.id = s.student_id OR p.id = s.sibling_student_id) WHERE (s.student_id = $student_id OR s.sibling_student_id = $student_id) AND p.id != $student_id;");
+        $student_id = (int) $student_id;
+        $query = $this->db->query("SELECT p.id as student_id FROM students p JOIN student_sibling s ON (p.id = s.student_id OR p.id = s.sibling_student_id) WHERE (s.student_id = ? OR s.sibling_student_id = ?) AND p.id != ?", array($student_id, $student_id, $student_id));
         return  $query->result_array();
     }
     public function getNoteBookListRows(int $branchID, int $student_id, int $active_session)

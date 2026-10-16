@@ -414,7 +414,7 @@ class Public_data extends MY_Controller
             return;
         }
     }
-    public function getStudentFeesDetails($branchID, $student_id, $class, $academy_session_id)
+    protected function getStudentFeesDetails($branchID, $student_id, $class, $academy_session_id)
     {
         $fees_helper = new Feeshelper();
         $todayDate = Date("Y-m-d");

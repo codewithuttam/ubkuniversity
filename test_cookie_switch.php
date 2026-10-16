@@ -1,4 +1,9 @@
 <?php
+// Developer CLI script - never reachable over HTTP.
+if (PHP_SAPI !== "cli") {
+    http_response_code(404);
+    exit;
+}
 $url = 'http://localhost:8000/index.php/Test_db_switch';
 $schema = 'tenant_db_1';
 

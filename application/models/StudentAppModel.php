@@ -64,6 +64,19 @@ class StudentAppModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
+    /** Registered phone numbers of a student (students.id = users.user_id). */
+    public function studentContactPhones(int $studentId): array
+    {
+        $row = $this->db->select('mobileno, guardian_phone, father_phone, mother_phone')
+            ->from('students')
+            ->where('id', $studentId)
+            ->limit(1)
+            ->get()
+            ->row_array();
+
+        return $row ? array_values(array_filter($row, 'strlen')) : array();
+    }
+
     public function usernumbercheck($username)
     {
         $this->db->select('*');

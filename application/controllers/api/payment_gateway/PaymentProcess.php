@@ -307,7 +307,7 @@ class PaymentProcess extends My_Controller
             $orderencpData = [];
             foreach ($udf5 as $order_data) {
                 try {
-                    $decpt_orderdata = $this->objOfJwt->DecodeToken($order_data);
+                    $decpt_orderdata = $this->objOfJwt->DecodeFeeItemToken($order_data);
                     array_push($orderencpData, $decpt_orderdata);
                 } catch (Exception $e) {
                     writeLogFile('hdfcStage', ['order_id' => $order_id, 'error' => 'Order data token decode failed: ' . $e->getMessage()], 'ERROR=>' . $branchID);

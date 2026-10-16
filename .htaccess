@@ -1,5 +1,14 @@
 RewriteEngine On
 
+# Block direct HTTP access to internal folders, dotfiles (.env, .git, ...)
+# and developer scripts. Must run before the "serve existing files" rule below.
+RewriteRule ^\.well-known/ - [L]
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(application|system|secure|tests|database|docs|reports|coverage-html|scripts|vendor)(/|$) - [F,L,NC]
+RewriteRule ^(generate_token|verify_test|test_demo_login|test_cookie_switch|composer-setup)\.php$ - [F,L,NC]
+RewriteRule \.(log|sql|ini|env|pem|key|lock|properties|bak|md)$ - [F,L,NC]
+RewriteRule ^(error_log|phpinfo\.txt|composer\.json)$ - [F,L,NC]
+
 # ✅ Handle preflight (OPTIONS) request
 RewriteCond %{REQUEST_METHOD} OPTIONS
 RewriteRule ^(.*)$ $1 [R=200,L]

@@ -1,4 +1,9 @@
 <?php
+// Developer CLI script - never reachable over HTTP.
+if (PHP_SAPI !== "cli") {
+    http_response_code(404);
+    exit;
+}
 // Token from generate_token.php output (or generated fresh)
 $token = trim(shell_exec('php generate_token.php')); 
 

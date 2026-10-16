@@ -13,8 +13,17 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 
 $hook['post_controller_constructor'] = array(
-    'class'    => 'Db_switcher',
-    'function' => 'initialize',
-    'filename' => 'Db_switcher.php',
-    'filepath' => 'hooks'
+    // Route -> audience authorization (config/api_access.php). Must run first.
+    array(
+        'class'    => 'Api_access_gate',
+        'function' => 'enforce',
+        'filename' => 'Api_access_gate.php',
+        'filepath' => 'hooks'
+    ),
+    array(
+        'class'    => 'Db_switcher',
+        'function' => 'initialize',
+        'filename' => 'Db_switcher.php',
+        'filepath' => 'hooks'
+    ),
 );

@@ -94,9 +94,7 @@ class BranchAuthService
                 $menuData = array();
             }
         } else {
-           // echo 1111; exit;
             $menuData = $this->ci->MenuModel->getAdminPermissionMenu($branchId, $typeBranch);
-           // print_r($menuData);exit;
             if (is_array($menuData)) {
                 foreach ($menuData as $menuKey => $menu) {
                     if (!isset($menu['menu_id'])) {

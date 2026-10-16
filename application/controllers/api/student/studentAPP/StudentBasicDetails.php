@@ -234,13 +234,9 @@ class StudentBasicDetails extends MY_Controller
     {
         $this->validateRequest('GET');
         try {
-            $this->getJwtData();
-            $student_id = $this->input->get('student_id');
-            if ($all_sibling = $this->StudentModel->siblingList($student_id)) {
-                if (count($all_sibling) == 1) {
-                    $data = $this->StudentModel->siblingList($all_sibling[0]['student_id']);
-                    $all_sibling = array_merge($all_sibling, $data);
-                }
+            $jwtData = $this->getJwtData();
+            // Always the logged-in student; the student_id query param is ignored.
+            if ($all_sibling = $this->siblingsOf((int) $jwtData['ID'])) {
                 $arr = array(
                     'Status' => "Success",
                     'data' => $all_sibling
@@ -263,11 +259,23 @@ class StudentBasicDetails extends MY_Controller
         $params = $this->validateRequest('POST');
         try {
             $jwtData = $this->getJwtData();
-            $branchID = $jwtData['branchID'];
-            $student_id = $params['student_id'];
-            $sub_domain = isset($params['school_code']) ? trim($params['school_code']) : '';
-            if (!$schema_name = $this->StudentAppModel->getSchema($sub_domain)) {
-               $this->response(400,"School not found");die;
+            $student_id = (int) ($params['student_id'] ?? 0);
+            // The new token stays in the caller's school: schema comes from the
+            // signed token, never from the request (school_code is ignored).
+            $schema_name = (string) ($jwtData['schema_name'] ?? '');
+            if ($schema_name === '') {
+                $this->response(401, 'Unauthorized');
+                return;
+            }
+            $siblingIds = array_map('intval', array_column($this->siblingsOf((int) $jwtData['ID']), 'student_id'));
+            if ($student_id <= 0 || $student_id === (int) $jwtData['ID'] || !in_array($student_id, $siblingIds, true)) {
+                SecurityLog::write('sibling_switch_denied', array(
+                    'user_id' => $jwtData['ID'] ?? null,
+                    'target'  => $student_id,
+                    'schema'  => $schema_name,
+                ));
+                $this->response(403, 'Student is not a registered sibling');
+                return;
             }
             if ($data = $this->StudentAppModel->studentSiblingLogin($student_id)) {
                 $studentID = $data[0]['student_id'];
@@ -300,5 +308,22 @@ class StudentBasicDetails extends MY_Controller
             exit;
         }
         echo json_encode($arr);
+    }
+
+    /**
+     * Siblings visible to $studentId - the same set siblingList() returns,
+     * and the only students studentSiblingLogin() may switch to.
+     */
+    private function siblingsOf(int $studentId): array
+    {
+        if ($studentId <= 0) {
+            return array();
+        }
+        $all = $this->StudentModel->siblingList($studentId) ?: array();
+        if (count($all) == 1) {
+            $all = array_merge($all, $this->StudentModel->siblingList((int) $all[0]['student_id']) ?: array());
+        }
+
+        return $all;
     }
 }

@@ -33,8 +33,7 @@ class BranchMarksheet extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID  =$this->input->get('branchID');
+                $branchID = $this->requestBranchId($this->objOfJwt->DecodeToken($header['Authorization']));
                 if ($data = $this->AcademyModel->classdropdownlist($branchID)) {
                     http_response_code('200');
                     echo json_encode($data);
@@ -62,8 +61,7 @@ class BranchMarksheet extends MY_Controller
         } else {
             $header = $this->input->request_headers();
             try {
-                $this->objOfJwt->DecodeToken($header['Authorization']);
-                $branchID=$this->input->get('branchID');
+                $branchID = $this->requestBranchId($this->objOfJwt->DecodeToken($header['Authorization']));
                 $exam_menu = $this->ExamModel->getExamdropdownsuperadmin($branchID);
                 http_response_code('200');
                 echo json_encode($exam_menu);
@@ -71,7 +69,20 @@ class BranchMarksheet extends MY_Controller
             } catch (Exception $e) {
                $this->response(401, $e->getMessage());
             }
-            
+
         }
+    }
+
+    /**
+     * Only a superadmin may pick any branch via ?branchID=; every other
+     * login is pinned to the branch in its token.
+     */
+    private function requestBranchId(array $jwtData): int
+    {
+        if ($this->objOfJwt->audienceOf($jwtData) === CreatorJwt::AUD_SUPERADMIN) {
+            return (int) $this->input->get('branchID');
+        }
+
+        return (int) (($jwtData['role'] ?? '') === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
     }
 }

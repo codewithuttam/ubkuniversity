@@ -573,6 +573,15 @@ if (!$jwtKey && is_string($jwtKeyFile) && $jwtKeyFile !== '' && is_readable($jwt
 $config['jwt_key'] = is_string($jwtKey) ? trim($jwtKey) : '';
 $config['jwt_token_ttl'] = 86400;
 
+// Tokens issued before audience-scoped signing (no "aud" claim, signed with
+// the raw JWT_KEY). Keep TRUE during the migration window so nobody is
+// logged out; set JWT_ACCEPT_LEGACY_TOKENS=false once every app has
+// re-logged in (>= 30 days after deploy). See docs/security/rbac-audit-phase1.md.
+$jwtAcceptLegacy = getenv('JWT_ACCEPT_LEGACY_TOKENS');
+$config['jwt_accept_legacy_tokens'] = $jwtAcceptLegacy === false || $jwtAcceptLegacy === ''
+    ? true
+    : filter_var($jwtAcceptLegacy, FILTER_VALIDATE_BOOLEAN);
+
 /*
 |--------------------------------------------------------------------------
 | RabbitMQ Configuration

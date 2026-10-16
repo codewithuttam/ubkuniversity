@@ -210,7 +210,7 @@ class FeesDetails extends MY_Controller
                     $index = $monthMap[$monthKey];
                     @$monthlySummary_upcoming[$index]['group_name'] .=  $fee['fees_name'] . '-' . $fee['group_name'] . ', ';
                     $monthlySummary_upcoming[$index]['children'][] = $fee;
-                    $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateToken($fee);
+                    $monthlySummary_upcoming[$index]['childrenc'][] = $this->objOfJwt->GenerateFeeItemToken((array) $fee);
                     $monthlySummary_upcoming[$index]['count'] += 1;
                     $monthlySummary_upcoming[$index]['total_due_amount'] += $fee['due_amount'];
                     $monthlySummary_upcoming[$index]['total_late_fine'] = $fees_helper->checkfine($latedata[0]['fine_type'] ?? null, $fee['next_due_date'], $branchID);
@@ -249,6 +249,12 @@ class FeesDetails extends MY_Controller
                     'Status' => "Failed",
                     "msg" => PLEASE_TRY_AGAIN
                 );
+            } elseif (!$this->CommonModel->fetch_all_table_new('admission_details', array('id' => (int) $admission_id, 'student_id' => (int) $jwtData['ID']))) {
+                // Receipt belongs to another student.
+                SecurityLog::write('resource_forbidden', array('resource' => 'admission_details', 'id' => (int) $admission_id, 'user_id' => $jwtData['ID'] ?? null));
+                http_response_code('403');
+                echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => 'Receipt not found'));
+                return;
             } else {
                 if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetails($admission_id, $active_session)) {
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
@@ -287,6 +293,14 @@ class FeesDetails extends MY_Controller
                     'Status' => "Failed",
                     "msg" => REQUIRED_FIELD
                 ));
+                return;
+            }
+            if (!$this->FeesCollectionModel->receiptBelongsToStudent((int) $receipt_id, (int) $student_id)) {
+                // Receipt belongs to another student.
+                SecurityLog::write('resource_forbidden', array('resource' => 'fee_receipt', 'id' => (int) $receipt_id, 'user_id' => $student_id));
+                http_response_code('403');
+                echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => 'Receipt not found'));
+                return;
             }
                 $trsportFees = false;
                 if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsFeesMaster($receipt_id, $branchID, $active_session)) {

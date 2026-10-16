@@ -3,6 +3,9 @@
  
     class Login extends MY_Controller
     {
+        /** @var FirebaseIdTokenVerifier|null injectable for tests */
+        public $firebaseVerifier = null;
+
         public function __construct()
         {
             parent::__construct();
@@ -105,6 +108,53 @@
             }
         }
 
+        /**
+         * Requires school_code + firebase_id_token (Firebase phone-auth ID
+         * token from the OTP step). The verified phone must be one of the
+         * student's registered numbers.
+         *
+         * @return array{0:int,1:string}|null [http code, message] on failure
+         */
+        private function verifyPasswordResetOtp(array $params, int $studentId): ?array
+        {
+            $schoolCode = isset($params['school_code']) ? trim((string) $params['school_code']) : '';
+            $idToken = isset($params['firebase_id_token']) && is_string($params['firebase_id_token']) ? trim($params['firebase_id_token']) : '';
+            if ($studentId <= 0 || $schoolCode === '' || $idToken === '') {
+                return array(400, 'id, school_code and firebase_id_token are required');
+            }
+
+            $schemaName = $this->StudentAppModel->getSchema($schoolCode);
+            if (!$schemaName) {
+                return array(400, 'School not found');
+            }
+            if (!$this->StudentAppModel->connectTenantDatabase($schemaName)) {
+                return array(500, 'Unable to connect school database');
+            }
+
+            require_once APPPATH . 'libraries/FirebaseIdTokenVerifier.php';
+            $verifier = $this->firebaseVerifier instanceof FirebaseIdTokenVerifier
+                ? $this->firebaseVerifier
+                : new FirebaseIdTokenVerifier();
+            if (!$verifier->isConfigured()) {
+                return array(503, 'Password reset is not available. Please contact the school.');
+            }
+            try {
+                $claims = $verifier->verify($idToken);
+            } catch (Throwable $e) {
+                SecurityLog::write('password_reset_denied', array('reason' => 'otp_invalid', 'user_id' => $studentId, 'schema' => $schemaName));
+                return array(401, 'OTP verification failed');
+            }
+
+            $verifiedPhone = FirebaseIdTokenVerifier::normalizePhone($claims['phone_number'] ?? '');
+            $registered = array_map(array('FirebaseIdTokenVerifier', 'normalizePhone'), $this->StudentAppModel->studentContactPhones($studentId));
+            if ($verifiedPhone === '' || !in_array($verifiedPhone, $registered, true)) {
+                SecurityLog::write('password_reset_denied', array('reason' => 'phone_mismatch', 'user_id' => $studentId, 'schema' => $schemaName));
+                return array(403, 'Verified phone number is not registered for this student');
+            }
+
+            return null;
+        }
+
         public function forgotpassword()
         {
             $method = $this->input->server('REQUEST_METHOD');
@@ -118,7 +168,16 @@
                 $userID = isset($params['id']) ? $params['id'] : '';
                 $new_password = isset($params['newpassword']) ? $params['newpassword'] : '';
                 $new_password2 = isset($params['confirmpassword']) ? $params['confirmpassword'] : '';
-                
+
+                // Unauthenticated reset: the caller must prove control of the
+                // student's registered phone with a Firebase phone-auth ID token.
+                $otpError = $this->verifyPasswordResetOtp($params, (int) $userID);
+                if ($otpError !== null) {
+                    http_response_code($otpError[0]);
+                    echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => $otpError[1]));
+                    return;
+                }
+
                 if (empty($new_password) || empty($new_password2))
                 {
                     $arr= array(

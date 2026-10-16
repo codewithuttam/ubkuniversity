@@ -1,6 +1,8 @@
 <?php
 defined('BASEPATH') || exit('No direct script access allowed');
 
+require_once APPPATH . 'libraries/SecurityLog.php';
+
 /**
  * @property CI_Form_validation $form_validation
  * @property CI_DB_query_builder|CI_DB_driver|CI_DB_mysqli_driver $db

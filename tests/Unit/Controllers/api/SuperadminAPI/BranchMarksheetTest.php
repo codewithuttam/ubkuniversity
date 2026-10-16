@@ -133,7 +133,8 @@ final class BranchMarksheetTest extends BaseControllerTestCase
             'get' => ['branchID' => null],
             'AcademyModel_callbacks' => [
                 'classdropdownlist' => static function ($branchID) {
-                    \PHPUnit\Framework\Assert::assertNull($branchID);
+                    // superadmin + no ?branchID= -> 0 (branch ids are cast to int)
+                    \PHPUnit\Framework\Assert::assertSame(0, $branchID);
                     return false;
                 },
             ],
@@ -147,6 +148,28 @@ final class BranchMarksheetTest extends BaseControllerTestCase
         $this->assertSame('Failed', $decoded['Status']);
         $this->assertSame([], $decoded['data']);
         $this->assertSame(NO_DATA_FOUND, $decoded['msg']);
+    }
+
+    public function testNonSuperadminCannotChooseAnotherBranch(): void
+    {
+        $asked = [];
+        foreach ([
+            [['role' => 'school', 'ID' => 7, 'branchID' => 7], 7],
+            [['role' => 'staff', 'ID' => 31, 'branchID' => 8], 8],
+        ] as [$jwtData, $ownBranch]) {
+            $controller = $this->makeBranchMarksheetController([
+                'jwtData' => $jwtData,
+                'get' => ['branchID' => 999],
+                'AcademyModel_callbacks' => [
+                    'classdropdownlist' => static function ($branchID) use (&$asked) {
+                        $asked[] = $branchID;
+                        return false;
+                    },
+                ],
+            ]);
+            $this->invokeController($controller, 'classdropdownlist');
+            $this->assertSame($ownBranch, end($asked));
+        }
     }
 
     public function testClassdropdownlistReturnsClassListOnSuccess(): void

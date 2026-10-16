@@ -55,7 +55,7 @@ class SuperAdmin extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $jwtData = $this->objOfJwt->DecodeToken($header['Authorization']);
-                if ($jwtData['role'] = 'superadmin') {
+                if (in_array($this->objOfJwt->audienceOf($jwtData), array(CreatorJwt::AUD_SUPERADMIN, CreatorJwt::AUD_ADMIN, CreatorJwt::AUD_STAFF), true)) {
                     if ($states = $this->SuperAdminModel->fetch_all_as('states', 'id as value, name as label, country_id')) {
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $states);

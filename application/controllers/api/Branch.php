@@ -92,6 +92,9 @@ class Branch extends MY_Controller
             if ($schema_name = $this->CommonModel->getSchema($sub_domain)) {
                 if (!$this->CommonModel->connectTenantDatabase($schema_name)) {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => "Unable to connect school database");
+                } elseif (!$this->staffLoginPasswordMatches($email, $password)) {
+                    SecurityLog::write('login_failed', array('route' => 'api/branch::stafflogin', 'schema' => $schema_name));
+                    $arr = array('Status' => "Failed", 'data' => [], "msg" => "Invalid login credentials");
                 } else {
                     $this->load->library('TwoFactorService');
                     $school = $this->twofactorservice->findSchoolBySchema($schema_name);
@@ -107,13 +110,13 @@ class Branch extends MY_Controller
                     $userID = $arr['data'][0]['branch_id'];
                     $this->activitylog->save([
                         'user_id'     => $userID,
-                        'user_type'   => 'admin',
+                        'user_type'   => 'staff',
                         'module'      => 'Branch',
                         'action_type' => 'LOGIN',
                         'record_id'   => null,
                         'old_data'    => [],
                         'new_data'    => [],
-                        'remarks'     => 'Admin Login'
+                        'remarks'     => 'Staff Login'
                     ]);
                     echo json_encode($arr);
                     return;
@@ -186,6 +189,21 @@ class Branch extends MY_Controller
      * row rather than a staff member - staff rows carry a numeric role id in
      * type_branch (see BranchModel::BranchLogin).
      */
+    /**
+     * loginNow() issues the token for the first account row BranchLogin()
+     * returns, so the password must be checked against that same row.
+     */
+    private function staffLoginPasswordMatches(string $login, $password): bool
+    {
+        if (!is_string($password) || $password === '' || strlen($password) > 128) {
+            return false;
+        }
+        $rows = $this->BranchModel->BranchLogin($login);
+        $hash = isset($rows[0]['password']) ? (string) $rows[0]['password'] : '';
+
+        return $hash !== '' && password_verify($password, $hash);
+    }
+
     private function isBranchAdminAccount(string $login): bool
     {
         $rows = $this->BranchModel->BranchLogin($login);

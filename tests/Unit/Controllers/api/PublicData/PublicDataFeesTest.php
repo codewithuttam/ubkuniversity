@@ -84,7 +84,7 @@ final class PublicDataFeesTest extends BasePublicDataControllerTest
     public function testGetStudentFeesDetailsReturnsRequiredFieldFailure(): void
     {
         $controller = $this->makePublicDataController(Public_data::class, $this->baseOptions());
-        $result = $controller->getStudentFeesDetails(5, 0, 0, 0);
+        $result = $this->callFeesDetails($controller, 5, 0, 0, 0);
 
         $this->assertSame('Success', $result['Status']);
         $this->assertSame('Please enter all required fields', $result['msg']);
@@ -123,7 +123,7 @@ final class PublicDataFeesTest extends BasePublicDataControllerTest
         ];
 
         $controller = $this->makePublicDataController(Public_data::class, $options);
-        $result = $controller->getStudentFeesDetails(5, 101, 10, 2025);
+        $result = $this->callFeesDetails($controller, 5, 101, 10, 2025);
 
         $this->assertSame('Success', $result['Status']);
         $this->assertGreaterThan(0, $result['emi_data'][0]['late_fine']);
@@ -151,9 +151,18 @@ final class PublicDataFeesTest extends BasePublicDataControllerTest
         $GLOBALS['public_data_helper_results']['getStudentStudentPaidUpcomingFees'] = [];
 
         $controller = $this->makePublicDataController(Public_data::class, $options);
-        $result = $controller->getStudentFeesDetails(5, 101, 10, 2025);
+        $result = $this->callFeesDetails($controller, 5, 101, 10, 2025);
 
         $this->assertSame('failed', $result['Status']);
         $this->assertSame('No Data Found', $result['message']);
+    }
+
+    /** getStudentFeesDetails() is an internal helper - no longer a routable (public) URL. */
+    private function callFeesDetails(object $controller, ...$args)
+    {
+        $method = new ReflectionMethod($controller, 'getStudentFeesDetails');
+        $method->setAccessible(true);
+
+        return $method->invoke($controller, ...$args);
     }
 }

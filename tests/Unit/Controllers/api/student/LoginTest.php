@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 4) . "/Support/SecurityTestKit.php";
+
 require_once __DIR__ . '/BaseStudentControllerTest.php';
 require_once APPPATH . 'controllers/api/student/Login.php';
 
@@ -268,13 +270,86 @@ final class LoginTest extends ApiStudentControllerBase
         $this->assertSame(BAD_REQUEST, $decoded['message']);
     }
 
-    public function testForgotPasswordValidatesMissingPasswords(): void
+    /**
+     * forgotpassword is unauthenticated, so it must prove control of the
+     * student's registered phone with a Firebase phone-auth ID token.
+     */
+    private function forgotPasswordController(array $options, array $body, bool $asPostFallback = false, array $tokenOverrides = []): object
+    {
+        $pair = SecurityTestKit::rsaKeyPair();
+        if ($pair === null) {
+            $this->markTestSkipped('OpenSSL cannot generate RSA keys here (no openssl.cnf).');
+        }
+        [$privateKey, $publicKey] = $pair;
+
+        $body += [
+            'school_code' => 'school-one',
+            'firebase_id_token' => SecurityTestKit::firebaseIdToken($privateKey, $tokenOverrides),
+        ];
+        $options['server']['REQUEST_METHOD'] = 'POST';
+        if ($asPostFallback) {
+            $options['rawInput'] = '{bad-json';
+            $options['post'] = $body;
+        } else {
+            $options['rawInput'] = json_encode($body, JSON_THROW_ON_ERROR);
+        }
+        $options['StudentAppModel']['studentContactPhones'] = $options['StudentAppModel']['studentContactPhones'] ?? ['9876543210', ''];
+
+        $controller = $this->makeStudentController(Login::class, $options);
+        $controller->firebaseVerifier = new FirebaseIdTokenVerifier([
+            'project_ids' => ['test-project'],
+            'cert_fetcher' => static fn (): array => ['kid-1' => $publicKey],
+        ]);
+
+        return $controller;
+    }
+
+    public function testForgotPasswordRequiresSchoolCodeAndOtpToken(): void
     {
         $options = $this->baseOptions();
         $options['server']['REQUEST_METHOD'] = 'POST';
-        $options['rawInput'] = json_encode(['id' => 21], JSON_THROW_ON_ERROR);
+        $options['rawInput'] = json_encode([
+            'id' => 21,
+            'newpassword' => 'secret123',
+            'confirmpassword' => 'secret123',
+        ], JSON_THROW_ON_ERROR);
 
         [$output, $thrown] = $this->invokeController($this->makeStudentController(Login::class, $options), 'forgotpassword');
+        $decoded = $this->assertJsonResponse($output, $thrown, 'forgot password without otp');
+
+        $this->assertSame('Failed', $decoded['Status']);
+        $this->assertSame('id, school_code and firebase_id_token are required', $decoded['msg']);
+    }
+
+    public function testForgotPasswordRejectsInvalidOtpToken(): void
+    {
+        $controller = $this->forgotPasswordController($this->baseOptions(), [
+            'id' => 21, 'newpassword' => 'secret123', 'confirmpassword' => 'secret123',
+        ], false, ['aud' => 'other-project', 'iss' => 'https://securetoken.google.com/other-project']);
+
+        [$output, $thrown] = $this->invokeController($controller, 'forgotpassword');
+        $decoded = $this->assertJsonResponse($output, $thrown, 'forgot password bad otp');
+
+        $this->assertSame('OTP verification failed', $decoded['msg']);
+    }
+
+    public function testForgotPasswordRejectsOtpForAnotherPhone(): void
+    {
+        $controller = $this->forgotPasswordController($this->baseOptions(), [
+            'id' => 21, 'newpassword' => 'secret123', 'confirmpassword' => 'secret123',
+        ], false, ['phone_number' => '+911111111111']);
+
+        [$output, $thrown] = $this->invokeController($controller, 'forgotpassword');
+        $decoded = $this->assertJsonResponse($output, $thrown, 'forgot password other phone');
+
+        $this->assertSame('Verified phone number is not registered for this student', $decoded['msg']);
+    }
+
+    public function testForgotPasswordValidatesMissingPasswords(): void
+    {
+        $controller = $this->forgotPasswordController($this->baseOptions(), ['id' => 21]);
+
+        [$output, $thrown] = $this->invokeController($controller, 'forgotpassword');
         $decoded = $this->assertJsonResponse($output, $thrown, 'forgot password missing');
 
         $this->assertSame('Success', $decoded['Status']);
@@ -283,15 +358,13 @@ final class LoginTest extends ApiStudentControllerBase
 
     public function testForgotPasswordRejectsPasswordMismatch(): void
     {
-        $options = $this->baseOptions();
-        $options['server']['REQUEST_METHOD'] = 'POST';
-        $options['rawInput'] = json_encode([
+        $controller = $this->forgotPasswordController($this->baseOptions(), [
             'id' => 21,
             'newpassword' => 'secret123',
             'confirmpassword' => 'other456',
-        ], JSON_THROW_ON_ERROR);
+        ]);
 
-        [$output, $thrown] = $this->invokeController($this->makeStudentController(Login::class, $options), 'forgotpassword');
+        [$output, $thrown] = $this->invokeController($controller, 'forgotpassword');
         $decoded = $this->assertJsonResponse($output, $thrown, 'forgot password mismatch');
 
         $this->assertSame('Password not match', $decoded['msg']);
@@ -299,16 +372,13 @@ final class LoginTest extends ApiStudentControllerBase
 
     public function testForgotPasswordResetsPasswordSuccessfullyAndSupportsPostFallback(): void
     {
-        $options = $this->baseOptions();
-        $options['server']['REQUEST_METHOD'] = 'POST';
-        $options['rawInput'] = '{bad-json';
-        $options['post'] = [
+        $controller = $this->forgotPasswordController($this->baseOptions(), [
             'id' => 21,
             'newpassword' => 'secret123',
             'confirmpassword' => 'secret123',
-        ];
+        ], true);
 
-        [$output, $thrown] = $this->invokeController($this->makeStudentController(Login::class, $options), 'forgotpassword');
+        [$output, $thrown] = $this->invokeController($controller, 'forgotpassword');
         $decoded = $this->assertJsonResponse($output, $thrown, 'forgot password success');
 
         $this->assertSame('Success', $decoded['Status']);
@@ -317,28 +387,21 @@ final class LoginTest extends ApiStudentControllerBase
 
     public function testForgotPasswordHandlesChangeFailureAndDatabaseException(): void
     {
-        $options = $this->baseOptions();
-        $options['server']['REQUEST_METHOD'] = 'POST';
-        $options['rawInput'] = json_encode([
+        $body = [
             'id' => 21,
             'newpassword' => 'secret123',
             'confirmpassword' => 'secret123',
-        ], JSON_THROW_ON_ERROR);
+        ];
+        $options = $this->baseOptions();
         $options['StudentAppModel']['changepassword'] = false;
 
-        [$output, $thrown] = $this->invokeController($this->makeStudentController(Login::class, $options), 'forgotpassword');
+        [$output, $thrown] = $this->invokeController($this->forgotPasswordController($options, $body), 'forgotpassword');
         $decoded = $this->assertJsonResponse($output, $thrown, 'forgot password failure');
         $this->assertSame('sorry please try again', $decoded['msg']);
 
         $options = $this->baseOptions();
-        $options['server']['REQUEST_METHOD'] = 'POST';
-        $options['rawInput'] = json_encode([
-            'id' => 21,
-            'newpassword' => 'secret123',
-            'confirmpassword' => 'secret123',
-        ], JSON_THROW_ON_ERROR);
         $options['StudentAppModel_throws'] = ['changepassword' => 'forgot password failed'];
-        [$output, $thrown] = $this->invokeController($this->makeStudentController(Login::class, $options), 'forgotpassword');
+        [$output, $thrown] = $this->invokeController($this->forgotPasswordController($options, $body), 'forgotpassword');
         $this->assertNotNull($thrown);
         $this->assertSame('forgot password failed', $thrown->getMessage());
     }

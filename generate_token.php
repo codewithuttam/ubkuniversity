@@ -1,4 +1,9 @@
 <?php
+// Developer CLI script - never reachable over HTTP.
+if (PHP_SAPI !== "cli") {
+    http_response_code(404);
+    exit;
+}
 define('BASEPATH', 'system/');
 define('APPPATH', 'application/');
 define('ENVIRONMENT', 'development');

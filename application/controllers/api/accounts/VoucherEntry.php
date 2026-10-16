@@ -63,7 +63,8 @@ class VoucherEntry extends MY_Controller
                 'date_to' => $this->input->get('date_to'),
                 'ledger_id' => $this->input->get('ledger_id'),
                 'voucher_no' => $this->input->get('voucher_no'),
-                'branch_id' => $this->input->get('branch_id') ?: $branchId,
+                // Always the caller's own branch; a branch_id query param is ignored.
+                'branch_id' => $branchId,
                 'fiscal_year_id' => $this->input->get('fiscal_year_id'),
                 'search' => $this->input->get('search'),
                 'sort_by' => $this->input->get('sort_by'),
