@@ -125,8 +125,8 @@ class FessReports extends MY_Controller
                 $total_discount = 0;
                  $sessionDetails = $this->CommonModel->fetch_all_table_new('academy_years', array('id' => $academy_session_id));
                  $session_start = $sessionDetails[0]['start_date'];
-                 $session_end = (isset($sessionDetails[0]['end_date']) && $sessionDetails[0]['end_date'] > date('Y-m-d')) ?  date('Y-m-d'):$sessionDetails[0]['end_date'] ;
-                $upcoming_fees_data = $this->upcomingFees($students, $branchID, $session_start, $session_end, $academy_session_id);
+                // $session_end = (isset($sessionDetails[0]['end_date']) && $sessionDetails[0]['end_date'] > date('Y-m-d')) ?  date('Y-m-d'):$sessionDetails[0]['end_date'] ;
+                $upcoming_fees_data = $this->upcomingFees($students, $branchID, $session_start, date('Y-m-d'), $academy_session_id);
                 $upcoming_fees = $upcoming_fees_data['upcoming_fees'];
                 $total_upcoming = $upcoming_fees_data['total_upcoming'];
 

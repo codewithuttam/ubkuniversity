@@ -313,6 +313,9 @@ class Feeshelper
                                         } else {
                                                 $next_yearly_duedate = $fees_master['fees_start_date'];
                                         }
+                                        if ($next_yearly_duedate > $session_end) {
+                                                continue;
+                                        }
                                         $fees_master['fess_type'] = 'fess';
                                         $fees_master['next_due_date'] = $next_yearly_duedate;
                                         $fees_master['fees_index_id'] = $fees_index_id;
@@ -327,6 +330,9 @@ class Feeshelper
                                                 $next_yearly_duedate = $student_Admission_date;
                                         } else {
                                                 $next_yearly_duedate = $fees_master['fees_start_date'];
+                                        }
+                                        if ($next_yearly_duedate > $session_end) {
+                                                continue;
                                         }
                                         $fees_master['fess_type'] = 'fess';
                                         $fees_master['next_due_date'] = $next_yearly_duedate;
@@ -618,16 +624,16 @@ class Feeshelper
                 $ci->load->model('StudentModel');
                 $ci->load->model('FeesCollectionModel');
                 $fee_receipt_setting = $ci->CommonModel->fetch_all_table_new('fee_receipt_setting', array('fk_branchID' => $branchID));
-                $feestartfrom_studentadmission = $fee_receipt_setting[0]['feestartfrom_studentadmission'];
+                $feestartfrom_studentadmission = $fee_receipt_setting[0]['feestartfrom_studentadmission'] ?? 0;
                 $currentMonth = date('Y-m');
                 $next_upcomingDueDate = array();
                 $student_AdmissionDetails = $ci->StudentModel->getstudentAdmissionDetails($student_id);
                 $latedata = $ci->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
                 $todayDate =  Date("Y-m-d");
-                $student_Admission_date = $student_AdmissionDetails[0]['admission_date'];
-                $category_id = $student_AdmissionDetails[0]['category_id'];
+                $student_Admission_date = $student_AdmissionDetails[0]['admission_date'] ?? null;
+                $category_id = $student_AdmissionDetails[0]['category_id'] ?? null;
 
-                if ($searchDate < $student_Admission_date) {
+                if ($student_Admission_date && $searchDate < $student_Admission_date) {
                         $searchDate = $student_Admission_date;
                 }
 
