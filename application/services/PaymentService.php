@@ -200,8 +200,35 @@ class PaymentService
             throw new PaymentGatewayException('Order does not belong to this tenant.', 'ORDER_BRANCH_MISMATCH');
         }
 
+        // The gateway's own order_id must be the order being finalized - a
+        // SUCCESS for one order can never be booked against another.
+        if ((string) ($verified['order_id'] ?? '') !== $orderId) {
+            writeLogFile('paymentService', [
+                'step' => 'finalize',
+                'order_id' => $orderId,
+                'error' => 'ORDER_ID_MISMATCH',
+                'gateway_order_id' => $verified['order_id'] ?? null,
+            ], 'ERROR=>' . $branchID);
+            throw new PaymentGatewayException('Payment response does not belong to this order.', 'ORDER_ID_MISMATCH');
+        }
+
+        // udf3 carries the student id the order was created for (HDFC).
+        $gatewayStudent = $verified['student_ref'] ?? null;
+        if ($gatewayStudent !== null && $gatewayStudent !== '' && (string) $gatewayStudent !== (string) $before['student_id']) {
+            writeLogFile('paymentService', [
+                'step' => 'finalize',
+                'order_id' => $orderId,
+                'error' => 'ORDER_STUDENT_MISMATCH',
+                'gateway_student' => $gatewayStudent,
+                'staged_student' => $before['student_id'],
+            ], 'ERROR=>' . $branchID);
+            throw new PaymentGatewayException('Payment response does not belong to this student.', 'ORDER_STUDENT_MISMATCH');
+        }
+
+        // A missing amount is a failure, not a pass - a SUCCESS with no
+        // amount can't prove the full order value was paid.
         $gatewayAmount = $verified['amount'] ?? null;
-        if ($gatewayAmount !== null && round((float) $gatewayAmount, 2) !== round((float) $before['order_amount'], 2)) {
+        if ($gatewayAmount === null || round((float) $gatewayAmount, 2) !== round((float) $before['order_amount'], 2)) {
             writeLogFile('paymentService', [
                 'step' => 'finalize',
                 'order_id' => $orderId,

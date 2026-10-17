@@ -151,6 +151,14 @@ class PaymentWebhook extends My_Controller
                 $this->tenantdbswitcher->activate($this, $schemaName);
 
                 $paymentService = new PaymentService();
+
+                // The callback body (order_id/status/signature, signed by
+                // HDFC) must belong to the order in the URL path - rejects a
+                // CHARGED callback for one order replayed onto another
+                // order's return URL. Throws, so nothing is finalized.
+                $gateway = $paymentService->getGateway($branchID, 'hdfc_smartgateway');
+                $gateway->assertReturnParamsValid($orderId, $this->getHdfcCallbackParams());
+
                 // No staff/role available on an anonymous browser return -
                 // same "System" attribution the webhook uses. Idempotent:
                 // if the webhook already finalized this order, finalize()
@@ -195,6 +203,25 @@ class PaymentWebhook extends My_Controller
         echo '<html><body>Payment ' . htmlspecialchars($status, ENT_QUOTES)
             . '. Order: ' . htmlspecialchars($orderId, ENT_QUOTES)
             . '. You may close this window.</body></html>';
+    }
+
+    /**
+     * HDFC posts the result fields to return_url as a form body; a GET
+     * fallback is kept for redirect-style returns. Our own "redirect" (and
+     * legacy "branch_id") query params are not part of HDFC's signed
+     * payload, so they're excluded.
+     *
+     * @return array<string,mixed>
+     */
+    private function getHdfcCallbackParams(): array
+    {
+        $params = $this->input->post();
+        if (!is_array($params) || $params === []) {
+            $params = (array) $this->input->get();
+            unset($params['redirect'], $params['branch_id']);
+        }
+
+        return $params;
     }
 
     private function isSafeRedirectTarget(string $url): bool

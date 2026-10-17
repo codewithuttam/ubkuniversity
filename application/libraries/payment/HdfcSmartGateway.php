@@ -170,9 +170,23 @@ class HdfcSmartGateway implements PaymentGatewayInterface
         }
 
         $amount = self::prop($order, 'amount');
+        $returnedOrderId = (string) (self::prop($order, 'orderId') ?? '');
+
+        // The status we act on must be for the exact order we asked about -
+        // never fall back to the requested id, or a response for some other
+        // order could be booked against this one.
+        if ($returnedOrderId !== $transactionId) {
+            writeLogFile('hdfcgateway', [
+                'step' => 'orderStatus',
+                'error' => 'ORDER_ID_MISMATCH',
+                'requested' => $transactionId,
+                'returned' => $returnedOrderId,
+            ], 'ERROR');
+            throw new PaymentGatewayException('Gateway status does not belong to the requested order.', 'ORDER_ID_MISMATCH');
+        }
 
         $result = [
-            'order_id' => self::prop($order, 'orderId') ?? $transactionId,
+            'order_id' => $returnedOrderId,
             'status' => self::prop($order, 'status'),
             'amount' => $amount !== null ? (float) $amount : null,
             'txn_id' => self::prop($order, 'txnId'),
@@ -204,6 +218,91 @@ class HdfcSmartGateway implements PaymentGatewayInterface
             'branch_id' => $response['branch_id'] ?? null,
             'student_ref' => $response['student_ref'] ?? null,
         ];
+    }
+
+    /**
+     * Validates the parameters HDFC posts to return_url (order_id, status,
+     * status_id, signature, signature_algorithm) against the URL the order
+     * was created with. The tester's exploit (CyRAACS report, "Parameter
+     * Manipulation - Response Order ID") replayed a CHARGED callback for a
+     * cheap order onto the return URL of an expensive failed one, so:
+     *
+     *  - the order_id inside the callback body must equal the order_id in
+     *    the URL path; HDFC signs the body, so a swapped path no longer
+     *    matches it;
+     *  - when the tenant has HDFC's "Response Key" configured
+     *    (config.response_key), the HMAC-SHA256 signature over the body is
+     *    verified as well and an unsigned/forged callback is rejected.
+     *
+     * This never marks anything paid on its own - the caller still
+     * re-fetches authoritative status via getPaymentStatus().
+     *
+     * @param array<string,mixed> $params Callback params (POST, or GET fallback).
+     */
+    public function assertReturnParamsValid(string $expectedOrderId, array $params): void
+    {
+        $callbackOrderId = (string) ($params['order_id'] ?? '');
+        if ($callbackOrderId === '' || !hash_equals($expectedOrderId, $callbackOrderId)) {
+            writeLogFile('hdfcgateway', [
+                'step' => 'returnParams',
+                'error' => 'RETURN_ORDER_ID_MISMATCH',
+                'expected' => $expectedOrderId,
+                'callback' => $callbackOrderId,
+            ], 'ERROR');
+            throw new PaymentGatewayException('Return callback does not belong to this order.', 'RETURN_ORDER_ID_MISMATCH');
+        }
+
+        $responseKey = (string) ($this->config['response_key'] ?? '');
+        if ($responseKey === '') {
+            return;
+        }
+
+        if (!self::isValidReturnSignature($params, $responseKey)) {
+            writeLogFile('hdfcgateway', [
+                'step' => 'returnParams',
+                'error' => 'INVALID_RETURN_SIGNATURE',
+                'order_id' => $expectedOrderId,
+            ], 'ERROR');
+            throw new PaymentGatewayException('Return callback signature is invalid.', 'INVALID_RETURN_SIGNATURE');
+        }
+    }
+
+    /**
+     * Juspay/HDFC return_url signature: drop signature + signature_algorithm,
+     * urlencode each key/value, sort by key, join as k=v&k=v, urlencode the
+     * whole string, then base64(HMAC-SHA256(string, response_key)).
+     *
+     * @param array<string,mixed> $params
+     */
+    private static function isValidReturnSignature(array $params, string $responseKey): bool
+    {
+        $received = (string) ($params['signature'] ?? '');
+        $algorithm = strtoupper((string) ($params['signature_algorithm'] ?? ''));
+        if ($received === '' || $algorithm !== 'HMAC-SHA256') {
+            return false;
+        }
+
+        unset($params['signature'], $params['signature_algorithm']);
+
+        $encoded = [];
+        foreach ($params as $key => $value) {
+            if (is_array($value)) {
+                return false;
+            }
+            $encoded[urlencode((string) $key)] = urlencode((string) $value);
+        }
+        ksort($encoded);
+
+        $pairs = [];
+        foreach ($encoded as $key => $value) {
+            $pairs[] = $key . '=' . $value;
+        }
+
+        $expected = base64_encode(hash_hmac('sha256', urlencode(implode('&', $pairs)), $responseKey, true));
+
+        // Form decoding may already have turned the base64 '+' into a space.
+        return hash_equals($expected, $received)
+            || hash_equals($expected, str_replace(' ', '+', $received));
     }
 
     public function processWebhook(array $payload): array

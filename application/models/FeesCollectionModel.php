@@ -944,7 +944,7 @@ class FeesCollectionModel extends CI_Model
      }
      public function paymentHistory($admission_id, $branchID)
      {
-          $this->db->select('fee_receipt.id as recipt_id,fee_receipt.payment_status,fee_receipt.receipt_amount,fee_receipt.fees_discount,fee_receipt.due_amount,fee_receipt.receipt_date,fee_receipt.payment_mode');
+          $this->db->select('fee_receipt.id as recipt_id,fee_receipt.payment_status,fee_receipt.receipt_amount,fee_receipt.fees_discount,fee_receipt.due_amount,fee_receipt.receipt_date,fee_receipt.payment_mode,fee_receipt.receipt_no');
           $this->db->where("fee_receipt.addmission_id", $admission_id);
           $this->db->where("fee_receipt.fk_branchID", $branchID);
           $this->db->from('fee_receipt');
@@ -953,7 +953,7 @@ class FeesCollectionModel extends CI_Model
      }
      public function paymentHistoryFeesMaster($receipt_id, $branchID)
      {
-          $this->db->select('fee_receipt.id as recipt_id,fee_receipt.payment_status,fee_receipt.receipt_amount,fee_receipt.fees_discount,fee_receipt.due_amount,fee_receipt.receipt_date,fee_receipt.payment_mode');
+          $this->db->select('fee_receipt.id as recipt_id,fee_receipt.payment_status,fee_receipt.receipt_amount,fee_receipt.fees_discount,fee_receipt.due_amount,fee_receipt.receipt_date,fee_receipt.payment_mode,fee_receipt.receipt_no');
           $this->db->where("fee_receipt.id", $receipt_id);
           $this->db->or_where("fee_receipt.parent_recipt_id", $receipt_id);
           $this->db->where("fee_receipt.fk_branchID", $branchID);
@@ -1663,6 +1663,32 @@ class FeesCollectionModel extends CI_Model
                'fee_receipt.total_payable_amount',
                'fee_receipt.due_amount'
           ));
+          $query = $this->db->get();
+          return $query->result_array();
+     }
+
+     /**
+      * Library book late fine receipt, shaped like getReciptDetailsStore so the
+      * same receipt template can print it. One row per receipt: when a receipt
+      * covers several fines, book titles are comma-joined. libary_fine.fk_receipt_id
+      * only points at the latest payment, so older partial-payment receipts fall
+      * back to fee_receipt.Fees_info for the description.
+      */
+     public function getReciptDetailsLibraryFine($receipt_id, $branchID)
+     {
+          $this->db->select('students.id as student_id,students.firstname,students.lastname,students.father_name,students.guardian_phone,students.admission_no,students.roll_no,classes.class,sections.section,fee_receipt.id as receipt_id,fee_receipt.receipt_amount,fee_receipt.receipt_no,fee_receipt.receipt_date,fee_receipt.payment_mode,fee_receipt.receipt_amount as total_amount,fee_receipt.notes as remarks,fee_receipt.fees_discount as emi_discount,COALESCE(CONCAT("Library Book Late Fine - ", GROUP_CONCAT(DISTINCT books.book_title ORDER BY books.book_title SEPARATOR ", ")), fee_receipt.Fees_info) as Fees_info,"1" as quantity,fee_receipt.receipt_amount as emi_amount,fee_receipt.total_payable_amount,fee_receipt.due_amount,fee_receipt.fine_details,GROUP_CONCAT(DISTINCT books.book_title ORDER BY books.book_title SEPARATOR ", ") as book_title,MIN(book_issues.issue_date) as issue_date,MAX(book_issues.return_date) as return_date,MAX(book_issues.retured_by_user) as returned_on,SUM(libary_fine.fine_amount) as fine_amount,SUM(libary_fine.paid_amount) as fine_paid_amount,SUM(libary_fine.due_amount) as fine_due_amount', false);
+          $this->db->from('fee_receipt');
+          $this->db->join('students', 'students.id = fee_receipt.fk_student_id');
+          $this->db->join('student_session', 'student_session.student_id = students.id AND student_session.session_id = fee_receipt.academy_session_id', 'left');
+          $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
+          $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
+          $this->db->join('libary_fine', 'libary_fine.fk_receipt_id = fee_receipt.id', 'left');
+          $this->db->join('book_issues', 'book_issues.id = libary_fine.fk_bookIssed_id', 'left');
+          $this->db->join('books', 'books.id = book_issues.book_id', 'left');
+          $this->db->where('fee_receipt.id', $receipt_id);
+          $this->db->where('fee_receipt.fk_branchID', $branchID);
+          $this->db->where('fee_receipt.receipt_type', 'book_late_fine');
+          $this->db->group_by(array('fee_receipt.id', 'students.id', 'classes.class', 'sections.section'));
           $query = $this->db->get();
           return $query->result_array();
      }

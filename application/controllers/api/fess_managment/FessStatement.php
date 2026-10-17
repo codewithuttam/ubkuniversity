@@ -730,6 +730,40 @@ class FessStatement extends MY_Controller
              $this->response(401, $e->getMessage());
         }
     }
+    public function getReciptDetailsLibraryFine()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $receipt_id = $this->input->get('receipt_id');
+            if (empty($receipt_id) || empty($branchID)) {
+                http_response_code('400');
+                $arr = array(
+                    'Status' => "Failed",
+                    "msg" => REQUIRED_FIELD
+                );
+            } else {
+                if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsLibraryFine($receipt_id, $branchID)) {
+                    $total_receipt_amount = 0;
+                    foreach ($payment_recipt_data as $item) {
+                        $total_receipt_amount += $item['emi_amount'];
+                    }
+
+                    $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
+                    $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);
+                    http_response_code('200');
+                    $arr = array('Status' => "Success", "paymentInfo" => $payment_recipt_data, 'receipt_info' => $receipt_info, 'receipt_settings' => $receipt_settings, 'receipt_amount' => $total_receipt_amount);
+                } else {
+                    http_response_code('404');
+                    $arr = array('Status' => "failed", "msg" => "Library fine receipt not found", "data" => []);
+                }
+            }
+            echo json_encode($arr);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
     public function getaddmissionFees()
     {
         $this->validateRequest('GET');

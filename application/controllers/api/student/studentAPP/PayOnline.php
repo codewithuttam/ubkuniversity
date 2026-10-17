@@ -293,6 +293,18 @@ class PayOnline extends MY_Controller
             exit;
         }
     }
+    /**
+     * Called by the app after the gateway screen closes. It used to create
+     * the receipt itself from the order id / amount the app posted, with no
+     * check against the gateway - any logged-in student could mark any
+     * staged order (even a failed one) as paid. (CyRAACS report, "Parameter
+     * Manipulation - Response Order ID".)
+     *
+     * Receipts are now created only server-side, after the gateway confirms
+     * the payment (PaymentService::finalize() via sabReturn/sabwebhook,
+     * hdfcReturn/hdfcwebhook or api/payment/verify). This endpoint just
+     * reports the receipt for the caller's own order, if one exists.
+     */
     public function collectFessmasterPayment()
     {
         $this->validateRequest('POST');
@@ -300,87 +312,50 @@ class PayOnline extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $postData   = json_decode(file_get_contents('php://input'), true);
-            $txnid = $postData['sabpaisaTxnId'];
-            $clientTxnId = $postData['clientTxnId'];
+            $clientTxnId = (string) ($postData['clientTxnId'] ?? '');
             $branchID = $jwtData['branchID'];
             $student_id = $jwtData['ID'];
-            $payment_type = 'online';
-            $academy_session_id = $postData['session_id'];
-            if ((empty($payment_type) || empty($student_id) || empty($academy_session_id) || $postData['amount'] == 0)) {
+            writeLogFile('collectFessmasterPayment', ['order_id' => $clientTxnId, 'student_id' => $student_id], 'INFO=>' . $branchID);
+
+            if ($clientTxnId === '' || empty($student_id)) {
                 http_response_code('400');
-                $arr = array(
-                    'Status' => "Failed",
-                    "msg" => REQUIRED_FIELD
-                );
-                echo json_encode($arr);
-                exit;
-            } else {
-                $payment_reciept = array(
-                    'receipt_no' => receiptNumber($branchID),
-                    'Fees_info' => 'fess master payment',
-                    'fees_discount' => 0,
-                    'receipt_amount' => $postData['amount'],
-                    'total_payable_amount' => $postData['amount'],
-                    'receipt_date' => date('Y-m-d'),
-                    'fk_student_id' => $student_id,
-                    'fk_branchID' => $branchID,
-                    'receipt_type' => 'Fees_master',
-                    'payment_mode' => $payment_type,
-                    'recived_by' => $branchID,
-                    'role_type' => 'Parent',
-                    'payment_status' => 'paid',
-                    'academy_session_id' => $academy_session_id,
-                    'TxnId' => $txnid,
-                    'fk_emi_id' => 0
-                );
-
-                if ($paymentResult = $this->FeesCollectionModel->collectFessmasterPaymentOnlineDetails($student_id, $payment_reciept, $clientTxnId)) {
-                    $fees_recipt_id = (int) ($paymentResult['receipt_id'] ?? 0);
-                    $payment_reciept = (array) ($paymentResult['payment_receipt'] ?? $payment_reciept);
-                    $fees_data = (array) ($paymentResult['fees_data'] ?? []);
-
-                    $this->feesaccountingservice->createFeesMasterReceiptVoucher(
-                        (int) $branchID,
-                        (int) $student_id,
-                        (string) $payment_reciept['receipt_date'],
-                        [
-                            'payment_type' => $payment_type,
-                            'amount' => $postData['amount'],
-                            'emi_discount' => 0,
-                            'total_fine' => (float) ($payment_reciept['total_fine'] ?? 0),
-                            'notes' => '',
-                        ],
-                        (array) $payment_reciept,
-                        (array) $fees_data,
-                        (int) $fees_recipt_id
-                    );
-
-                    $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
-                    if (!empty($student_token)) {
-                        $payment_date = date('Y-m-d');
-                        $title = "Payment Successful";
-                        $message = "Dear Parents,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$payment_type} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
-                        $message .= $student_token[0]['branch_name'] ? $student_token[0]['branch_name'] : "Principal";
-                        pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'Fees', $branchID);
-                        $notification_data = array(
-                            "student_id" => $student_id,
-                            "fk_branchID" => $branchID,
-                            "type" => 'student',
-                            "message" => $message,
-                            "title" => $title
-                        );
-                        $this->CommonModel->data_insert('notification_table', $notification_data);
-                    }
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", "data" => $fees_recipt_id);
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
-                }
-
-                echo json_encode($arr);
+                echo json_encode(array('Status' => "Failed", "msg" => REQUIRED_FIELD));
                 exit;
             }
+
+            // Only the caller's own staged order, in the caller's own branch.
+            $before = $this->db->select('order_id, recipt_genrated')
+                ->from('before_paymentgateway')
+                ->where('order_id', $clientTxnId)
+                ->where('student_id', $student_id)
+                ->where('branch_id', $branchID)
+                ->limit(1)
+                ->get()
+                ->row_array();
+
+            $receipt = null;
+            if ($before && ($before['recipt_genrated'] ?? 'NO') === 'YES') {
+                $receipt = $this->db->select('id, receipt_no')
+                    ->from('fee_receipt')
+                    ->where('TxnId', $clientTxnId)
+                    ->where('fk_student_id', $student_id)
+                    ->where('fk_branchID', $branchID)
+                    ->limit(1)
+                    ->get()
+                    ->row_array();
+            }
+
+            if ($receipt) {
+                http_response_code('200');
+                $arr = array('Status' => "Success", "data" => (int) $receipt['id'], 'receipt_no' => $receipt['receipt_no']);
+            } else {
+                writeLogFile('collectFessmasterPayment', ['order_id' => $clientTxnId, 'result' => 'not verified by gateway'], 'RESULT=>' . $branchID);
+                http_response_code('400');
+                $arr = array('Status' => "failed", 'message' => 'Payment is not confirmed by the payment gateway yet.');
+            }
+
+            echo json_encode($arr);
+            exit;
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
