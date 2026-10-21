@@ -70,7 +70,7 @@ class Payment extends My_Controller
                 ->get()
                 ->row_array();
 
-            if (!$before) {
+            if (!$before || !$this->isOwnOrderForStudent($branchID, $orderId)) {
                 writeLogFile('hdfcCreate', ['error' => 'ORDER_NOT_STAGED', 'order_id' => $orderId], 'ERROR=>' . $branchID);
                 $this->respondFailure(404, 'No staged order found for this order_id.', 'ORDER_NOT_STAGED');
                 return;
@@ -136,6 +136,12 @@ class Payment extends My_Controller
                 return;
             }
 
+            if (!$this->isOwnOrderForStudent($branchID, $orderId)) {
+                writeLogFile('hdfcVerify', ['error' => 'ORDER_NOT_FOUND', 'order_id' => $orderId], 'ERROR=>' . $branchID);
+                $this->respondFailure(404, 'No order found for this order_id.', 'ORDER_NOT_FOUND');
+                return;
+            }
+
             $result = $this->paymentService->verifyAndFinalize($branchID, $staffID, $roleType, $gatewayKey, $orderId);
             writeLogFile('hdfcVerify', $result, 'RESULT=>' . $branchID);
 
@@ -168,6 +174,11 @@ class Payment extends My_Controller
                 return;
             }
 
+            if (!$this->isOwnOrderForStudent($branchID, $orderId)) {
+                $this->respondFailure(404, 'No order found for this order_id.', 'ORDER_NOT_FOUND');
+                return;
+            }
+
             $gatewayKey = (string) ($this->input->get('gateway') ?: 'hdfc_smartgateway');
 
             writeLogFile('hdfcStatus', ['order_id' => $orderId, 'gateway' => $gatewayKey], 'INFO=>' . $branchID);
@@ -197,7 +208,35 @@ class Payment extends My_Controller
             return [(int) $jwtData['ID'], (int) $jwtData['ID'], 'Admin'];
         }
 
+        if (($jwtData['role'] ?? null) === 'student') {
+            // Same attribution the old app flow used (PayOnline).
+            return [(int) $jwtData['branchID'], (int) $jwtData['ID'], 'Parent'];
+        }
+
         return [(int) $jwtData['branchID'], (int) $jwtData['ID'], 'Staff'];
+    }
+
+    /**
+     * A student-app token may only act on its own staged order; admin/staff
+     * may act on any order in their branch.
+     */
+    private function isOwnOrderForStudent(int $branchID, string $orderId): bool
+    {
+        $jwtData = $this->getJwtData();
+        if (($jwtData['role'] ?? null) !== 'student') {
+            return true;
+        }
+
+        $row = $this->db->select('order_id')
+            ->from('before_paymentgateway')
+            ->where('order_id', $orderId)
+            ->where('branch_id', $branchID)
+            ->where('student_id', (int) $jwtData['ID'])
+            ->limit(1)
+            ->get()
+            ->row_array();
+
+        return (bool) $row;
     }
 
     private function respondFailure(int $code, string $message, string $errorCode, array $data = []): void

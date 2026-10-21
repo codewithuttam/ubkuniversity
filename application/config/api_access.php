@@ -66,6 +66,9 @@ $config['rules'] = array(
     'api/branchapi/homeworks::uploadhomework' => $withStudent,
     'api/branchapi/student::uploadprofilepic' => $withStudent,
     'api/timetable::classtimetable' => $withStudent,
+    // HDFC checkout create/verify/status - Payment.php limits a student to
+    // their own staged orders.
+    'api/payment/payment' => $withStudent,
 
     // ---- Marketing app
     'api/marketing/' => array('marketing'),
