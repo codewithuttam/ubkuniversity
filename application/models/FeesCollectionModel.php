@@ -1313,6 +1313,7 @@ class FeesCollectionModel extends CI_Model
                FROM fee_receipt
                INNER JOIN ({$latestReceiptMapSql}) AS latest_map ON latest_map.root_id = fee_receipt.id
                INNER JOIN fee_receipt AS latest_receipt ON latest_receipt.id = latest_map.latest_id
+               ORDER BY latest_receipt.receipt_date DESC, latest_receipt.id DESC
           ";
 
           $query = $this->db->query($sql, $bindings);
