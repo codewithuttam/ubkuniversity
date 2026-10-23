@@ -59,7 +59,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->generalsettingsData('fee_receipt_info', $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees list");
@@ -81,7 +81,7 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-				$branchID = $jwtData['ID'];
+				$branchID = $jwtData['branchID'];
 				if ($this->input->post('late_absent_day') == null) {
 					$late_absent_day = 3;
 				} else {
@@ -296,7 +296,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID))) {
 				$manage_fine = $this->CommonModel->fetch_all_table_new('manage_fine', array('fk_branchID' => $branchID));
 				http_response_code('200');
@@ -316,7 +316,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->generalsettingsData('settings', $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
@@ -384,7 +384,7 @@ class GeneralSettings extends MY_Controller
 	{
 		$this->validateRequest('GET');
 		try {
-			 $this->getJwtData();
+			$this->getJwtData();
 			if ($data = $this->GeneralSettingModel->contrycodeDropdown()) {
 				http_response_code('200');
 				echo json_encode($data);
@@ -583,11 +583,7 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-				if ($jwtData['role'] == 'school') {
-					$branchID = $jwtData['ID'];
-				} else {
-					$branchID = $jwtData['branchID'];
-				}
+				$branchID = $jwtData['branchID'];
 				if ($data = $this->GeneralSettingModel->updateSession($session, $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
@@ -609,11 +605,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
 			$data = $this->CommonModel->fetch_all_table_new('academy_years', array('fk_branchID' => $branchID));
 			echo json_encode($data);
 		} catch (Exception $e) {
@@ -627,11 +619,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->currentsessionModel($branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
@@ -652,7 +640,7 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-			     $branchID = $jwtData['branchID'];
+				$branchID = $jwtData['branchID'];
 				$insert_array = array(
 					'title' => $params['title'],
 					'fk_branchID' => $branchID,
@@ -687,14 +675,14 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-			$branchID = $jwtData['branchID'];
-				
-					$insert_array = array(
-						'api_key' => $params['api_key'],
-						'url' => $params['url'],
-						'header_key' => $params['header_key'],
-					);
-				
+				$branchID = $jwtData['branchID'];
+
+				$insert_array = array(
+					'api_key' => $params['api_key'],
+					'url' => $params['url'],
+					'header_key' => $params['header_key'],
+				);
+
 				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
 					http_response_code('200');
 					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
@@ -715,7 +703,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->CommonModel->fetchalldropdown('alert_period', $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data,);
@@ -736,11 +724,8 @@ class GeneralSettings extends MY_Controller
 		} else {
 			try {
 				$jwtData = $this->getJwtData();
-				if ($jwtData['role'] == 'school') {
-					$branchID = $jwtData['ID'];
-				} else {
-					$branchID = $jwtData['branchID'];
-				}
+				$branchID = $jwtData['branchID'];
+
 				$insert_array = array(
 					'fk_fees_alert' => $params['fees'],
 					'fk_branchID' => $branchID,
@@ -766,11 +751,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->generalsettingsData('sms_alert_setting', $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
@@ -787,11 +768,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			if ($data = $this->GeneralSettingModel->generalsettingsData('sms_setting', $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
@@ -802,7 +780,6 @@ class GeneralSettings extends MY_Controller
 		} catch (Exception $e) {
 			$this->response(401, $e->getMessage());
 		}
-		
 	}
 	public function feesReceiptSetting()
 	{
@@ -810,7 +787,7 @@ class GeneralSettings extends MY_Controller
 		$params   = $params = $this->getJsonBody();
 		try {
 			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$branchID = $jwtData['branchID'];
 			$insert_array = array(
 				'fk_branchID' => $branchID,
 				'roll_number' =>  $params['rollnumber'],
@@ -823,15 +800,15 @@ class GeneralSettings extends MY_Controller
 				'previois_fees' =>  $params['previois_fees'],
 				'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
 				'payment_summary' =>  $params['payment_summary'],
-				'monthly_sort'=>$params['monthly_short'],
-				
+				'monthly_sort' => $params['monthly_short'],
+
 
 			);
 			//'payment_details'=>$params['payment_details'],
-				///'payment_details_text'=>$params['payment_details_text'],
-			if(isset($params['payment_details'])&&$params['payment_details']!=''){
-				$insert_array['payment_details_text']=$params['payment_details_text']??'';
-				$insert_array['payment_details']=$params['payment_details']??1;
+			///'payment_details_text'=>$params['payment_details_text'],
+			if (isset($params['payment_details']) && $params['payment_details'] != '') {
+				$insert_array['payment_details_text'] = $params['payment_details_text'] ?? '';
+				$insert_array['payment_details'] = $params['payment_details'] ?? 1;
 			}
 
 			// only written when sent, so it is safe before the column exists
@@ -853,7 +830,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			$branchID = $jwtData['ID'];
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->generalsettingsData('fee_receipt_setting', $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Settings list");
@@ -1015,13 +992,8 @@ class GeneralSettings extends MY_Controller
 		$id = $this->input->get('id');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			if ($data = $this->GeneralSettingModel->getshiftData($id, $branchID)) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Fees type data");
@@ -1034,7 +1006,7 @@ class GeneralSettings extends MY_Controller
 		echo json_encode($arr);
 	}
 
-	public function deleteshift($id)
+	public function deleteshift(int $id)
 	{
 		$this->validateRequest('DELETE');
 		try {
@@ -1045,10 +1017,10 @@ class GeneralSettings extends MY_Controller
 			} else {
 				$arr = array('Status' => "Failed", 'data' => [], "msg" => "sorry please try again");
 			}
+			echo json_encode($arr);
 		} catch (Exception $e) {
 			$this->response(401, $e->getMessage());
 		}
-		echo json_encode($arr);
 	}
 
 	public function shiftDropdown()
@@ -1056,11 +1028,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			if ($data = $this->GeneralSettingModel->fetchshiftdropdown($branchID)) {
 				http_response_code('200');
 				echo json_encode($data);
@@ -1081,11 +1050,8 @@ class GeneralSettings extends MY_Controller
 		$perPage = $this->input->get('per_page');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$totalRows = $this->CommonModel->getTotalRows("office_shifts", $branchID);
 			if ($totalRows == 0) {
 				$arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -1119,12 +1085,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
-
+			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->getlatefine($branchID)) {
 				http_response_code('200');
 				$arr = array(
@@ -1151,13 +1112,7 @@ class GeneralSettings extends MY_Controller
 			if (empty($params['late_fine'])) {
 				$arr = array('Status' => "failed", 'data' => [], "msg" => REQUIRED_FIELD);
 			} else {
-				if ($jwtData['role'] == 'school') {
-					$staffID = '';
-					$branchID = $jwtData['ID'];
-				} else {
-					$staffID = $jwtData['ID'];
-					$branchID = $jwtData['branchID'];
-				}
+				$branchID = $jwtData['branchID'];
 				$insert_array = array(
 					'fk_branchID' => $branchID,
 					'fine_amount' => $this->input->post('late_fine'),
@@ -1184,13 +1139,8 @@ class GeneralSettings extends MY_Controller
 		$params = $params = $this->getJsonBody();
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$insert_array = array(
 				'in_from' => $this->input->post('in_from'),
 				'in_to' => $this->input->post('late_fine'),
@@ -1247,13 +1197,7 @@ class GeneralSettings extends MY_Controller
 		$params = $this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
 			$data = array(
 				'terms_data' => $params['terms_data'],
 				'fk_branchID' => $branchID
@@ -1274,13 +1218,8 @@ class GeneralSettings extends MY_Controller
 		$params = $this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$data = array(
 				'privacy_data' => $params['privacy_data'],
 				'fk_branchID' => $branchID
@@ -1301,13 +1240,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$page_name = $this->input->get('page_name');
 			if ($data = $this->CommonModel->fetch_all_table_new($page_name, array('fk_branchID' => $branchID))) {
 				http_response_code('200');
@@ -1325,13 +1259,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$arr = array(
 				'fk_branchID' => $branchID,
 				'title' => $this->input->post('title'),
@@ -1355,13 +1284,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('POST');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$id = $this->input->post('id');
 			$arr = array(
 				'fk_branchID' => $branchID,
@@ -1386,13 +1310,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$page = $this->input->get('page');
 			$perPage = $this->input->get('per_page');
 			$totalRows = $this->CommonModel->getTotalRows("setting_payroll_allowances_dedection", $branchID);
@@ -1426,13 +1345,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$id = $this->input->get('id');
 			if ($data = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('id' => $id, 'fk_branchID' => $branchID,))) {
 				http_response_code('200');
@@ -1456,13 +1370,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			$Allowances = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Allowances'));
 			$Dedection = $this->CommonModel->fetch_all_table_new('setting_payroll_allowances_dedection', array('fk_branchID' => $branchID, 'type' => 'Dedection'));
 			http_response_code('200');
@@ -1540,15 +1449,15 @@ class GeneralSettings extends MY_Controller
 	public function assign_templete()
 	{
 
-	$prams=	$this->validateRequest('POST');
+		$prams =	$this->validateRequest('POST');
 		try {
 			$this->getJwtData();
-			$class_ids =$prams['class_id'];
+			$class_ids = $prams['class_id'];
 			$temp_id =  $prams['temp_id'];
 			$templete_type = $prams['templete_type'];
 			$ui_id = $prams['ui_id'];
 
-			if ($this->GeneralSettingModel->assign_templete($class_ids, $temp_id,$templete_type,$ui_id)) {
+			if ($this->GeneralSettingModel->assign_templete($class_ids, $temp_id, $templete_type, $ui_id)) {
 				$arr = array('Status' => "Success");
 			} else {
 				$arr = array('Status' => "failed");
@@ -1565,11 +1474,8 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$branchID = $jwtData['ID'];
-			} else {
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
+
 			if ($data = $this->GeneralSettingModel->getassign_templete($branchID)) {
 				$arr = array('Status' => "Success", 'data' => $data);
 			} else {
@@ -1587,13 +1493,7 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('GET');
 		try {
 			$jwtData = $this->getJwtData();
-			if ($jwtData['role'] == 'school') {
-				$staffID = '';
-				$branchID = $jwtData['ID'];
-			} else {
-				$staffID = $jwtData['ID'];
-				$branchID = $jwtData['branchID'];
-			}
+			$branchID = $jwtData['branchID'];
 			$class_id = $this->input->get('class_id');
 			if ($data = $this->GeneralSettingModel->gettemplateDetailsByClassId($branchID, $class_id)) {
 				$arr = array('Status' => "Success", 'data' => $data);
@@ -1623,7 +1523,7 @@ class GeneralSettings extends MY_Controller
 		}
 		echo json_encode($arr);
 	}
-	public function deletePayrollAllowncesDedection($id)
+	public function deletePayrollAllowncesDedection(int $id)
 	{
 		$this->validateRequest('DELETE');
 		try {
@@ -1632,9 +1532,9 @@ class GeneralSettings extends MY_Controller
 			} else {
 				$arr = array('Status' => "Failed",  "msg" => "sorry please try again");
 			}
+			echo json_encode($arr);
 		} catch (Exception $e) {
 			$this->response(401, $e->getMessage());
 		}
-		echo json_encode($arr);
 	}
 }
