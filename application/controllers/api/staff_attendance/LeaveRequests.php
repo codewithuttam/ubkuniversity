@@ -36,18 +36,18 @@ class LeaveRequests extends MY_Controller
         $this->validateRequest('GET');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
+      //  $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
 
         $page = max(1, (int) $this->input->get('page'));
         $limit = max(1, (int) ($this->input->get('limit') ?: 25));
 
-        $staffId = $staffID !== '' ? (int) $staffID : (int) $this->input->get('staff_id');
+        // $staffId = $staffID !== '' ? (int) $staffID : (int) $this->input->get('staff_id');
 
-        if ($staffId > 0) {
-            $result = $this->leaveservice->getLeaveHistory($branchID, $staffId, $page, $limit);
-        } else {
+        // if ($staffId > 0) {
+        //     $result = $this->leaveservice->getLeaveHistory($branchID, $staffId, $page, $limit);
+        // } else {
             $result = $this->getBranchLeaveHistory($branchID, $page, $limit);
-        }
+        //}
 
         $this->response(200, 'Leave requests fetched successfully.', [
             'items'      => $result['items'],
@@ -144,16 +144,16 @@ class LeaveRequests extends MY_Controller
     {
         $params = $this->validateRequest('POST');
         $jwtData = $this->requireJwtData();
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
+        // $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
 
-        if ($staffID !== '') {
-            $this->response(403, 'Only a branch administrator can approve leave requests.', null, [['field' => null, 'message' => 'Forbidden.']]);
+        // if ($staffID !== '') {
+        //     $this->response(403, 'Only a branch administrator can approve leave requests.', null, [['field' => null, 'message' => 'Forbidden.']]);
 
-            return;
-        }
+        //     return;
+        // }
 
         try {
-            $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+            $branchID = (int) $jwtData['branchID'];
             $this->leaveservice->approveLeaveRequest((int) $id, $branchID, $params['admin_remark'] ?? null);
             $this->response(200, 'Leave request approved successfully.', $params);
         } catch (InvalidArgumentException $exception) {
@@ -167,16 +167,16 @@ class LeaveRequests extends MY_Controller
     {
         $params = $this->validateRequest('POST');
         $jwtData = $this->requireJwtData();
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
+        // $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
 
-        if ($staffID !== '') {
-            $this->response(403, 'Only a branch administrator can reject leave requests.', null, [['field' => null, 'message' => 'Forbidden.']]);
+        // if ($staffID !== '') {
+        //     $this->response(403, 'Only a branch administrator can reject leave requests.', null, [['field' => null, 'message' => 'Forbidden.']]);
 
-            return;
-        }
+        //     return;
+        // }
 
         try {
-            $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
+            $branchID = (int) $jwtData['branchID'];
             $this->leaveservice->rejectLeaveRequest((int) $id, $branchID, $params['admin_remark'] ?? null);
             $this->response(200, 'Leave request rejected successfully.',$params);
         } catch (InvalidArgumentException $exception) {
