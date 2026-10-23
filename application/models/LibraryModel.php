@@ -356,6 +356,12 @@ class LibraryModel extends CI_Model
         return $months;
     }
 
+    public function isLibraryCardNoTaken($cardNo)
+    {
+        return $this->db->where('library_card_no', $cardNo)
+            ->count_all_results('libarary_members') > 0;
+    }
+
     public function libraryIDbyBarcode($barcode, $branchID)
     {
         $this->db->select('students.admission_no,students.firstname,students.lastname,students.id as student_id,libarary_members.library_card_no,libarary_members.member_id,libarary_members.member_type,students.mobileno');

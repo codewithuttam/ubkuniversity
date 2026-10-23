@@ -601,11 +601,11 @@ class HumanResourceModel extends CI_Model
             $this->db->select('staff_payslip.*,staff.pan_no,staff.adhar_no,staff.name,staff.name,staff.surname,staff.father_name, staff.employee_id,staff.date_of_joining,staff.date_of_joining,staff.epf_no,staff.address,department.department_name,staff_designation.designation');
             $this->db->from('staff_payslip');
             $this->db->join('staff', 'staff.id = staff_payslip.staff_id');
-            $this->db->join('department', 'department.id = staff.department');
-            $this->db->join('staff_designation', 'staff_designation.id = staff.designation');
+            $this->db->join('department', 'department.id = staff.department', 'left');
+            $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
             $this->db->where('staff_payslip.id', $payslip_id);
             $query = $this->db->get();
-            //echo $this->db->last_query(); exit;
+           // echo $this->db->last_query(); exit;
             $result = $query->num_rows();
             if ($result > 0) {
                 return $query->result_array();

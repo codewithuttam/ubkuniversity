@@ -85,6 +85,10 @@ $config['rules'] = array(
     'api/payment_gateway/paymentprocess::switchpaymentgateway' => array('admin'),
     'api/payment_gateway/paymentprocess::getpaymentconfig' => array('admin'),
     'api/staff_separation/' => array('admin'),
+    // Library card numbers. cardNumberConfig stays admin/staff (staff read
+    // the settings); its POST (save) checks for admin in the controller.
+    'api/branchapi/library::correctcardnumber' => array('admin'),
+    'api/branchapi/library::cardnumberaudit' => array('admin'),
 );
 
 unset($adminStaff, $withStudent);
