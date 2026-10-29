@@ -8,6 +8,7 @@ require_once APPPATH . '/core/MY_Controller.php';
  *
  * Endpoints:
  * - POST   /api/timetable/save
+ * - POST   /api/timetable/save_menual
  * - GET    /api/timetable/class/{class_id}/section/{section_id}
  * - GET    /api/timetable/teacher/{teacher_id}
  * - DELETE /api/timetable/delete/{class_id}/{section_id}
@@ -39,6 +40,31 @@ class Timetable extends MY_Controller
             $this->response(200, $result['message'] ?? 'Timetable saved successfully', $result['data'] ?? array());
         } catch (ConflictException $exception) {
             $this->response(200, $exception->getMessage());
+        } catch (ValidationException $exception) {
+            $this->response(200, $exception->getMessage());
+        } catch (Throwable $throwable) {
+            $errorId = bin2hex(random_bytes(8));
+            $this->logApiError('Timetable', $errorId, $throwable);
+            $this->response(500, $throwable->getMessage());
+        }
+    }
+
+    /**
+     * POST /api/timetable/save_menual
+     *
+     * Same payload as /save, but without class/teacher time-conflict checks
+     * (needed for college combined classes).
+     *
+     * @return void
+     */
+    public function saveManual()
+    {
+        $payload = $this->validateRequest('POST');
+        $jwtData = $this->requireJwtData();
+        try {
+            $payload['session_id'] = (int) $jwtData['active_session'];
+            $result = $this->service->saveManual((array) $payload);
+            $this->response(200, $result['message'] ?? 'Timetable saved successfully', $result['data'] ?? array());
         } catch (ValidationException $exception) {
             $this->response(200, $exception->getMessage());
         } catch (Throwable $throwable) {

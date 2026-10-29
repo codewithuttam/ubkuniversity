@@ -2730,8 +2730,8 @@ class ExamModel extends CI_Model
         $this->db->where('student_session.section_id', $section_id);
         $this->db->where('student_session.class_id', $class_id);
         $this->db->where('students.created_by', $branchID);
+        $this->db->where('student_session.current_status', 'Active');
         $this->db->where('students.is_active', 'yes');
-
         $this->db->order_by('students.firstname', 'asc');
         $query = $this->db->get();
         return $query->result_array();

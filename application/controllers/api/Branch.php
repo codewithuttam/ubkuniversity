@@ -22,6 +22,7 @@ class Branch extends MY_Controller
         $this->load->model('FrontofficeModel');
         $this->load->model('MenuModel');
         $this->load->model('CommonModel');
+          $this->load->helper('logs_helper');
     }
 
 
@@ -55,6 +56,16 @@ class Branch extends MY_Controller
                     }
                     $arr = $this->branchauthservice->loginNow($email, $tenantContext['schema_name']);
                     $userID = $arr['data'][0]['branch_id'];
+                        writeLogFile('Login', [
+                            'user_id'     => $userID,
+                            'user_type'   => 'admin',
+                            'module'      => 'Branch',
+                            'action_type' => 'LOGIN',
+                            'record_id'   => null,
+                            'old_data'    => [],
+                            'new_data'    => [],
+                            'remarks'     => 'Admin Login'
+                        ], 'INFO=>' . $userID);
                     $this->activitylog->save([
                         'user_id'     => $userID,
                         'user_type'   => 'admin',

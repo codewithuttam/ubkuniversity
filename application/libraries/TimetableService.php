@@ -36,6 +36,29 @@ class TimetableService
      */
     public function save(array $payload): array
     {
+        return $this->persistTimetable($payload, true);
+    }
+
+    /**
+     * Same as save() but skips class/teacher time-conflict checks, so colleges
+     * can record combined classes (one teacher, several classes, same slot).
+     * Payload shape/format validation still applies.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    public function saveManual(array $payload): array
+    {
+        return $this->persistTimetable($payload, false);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param bool $checkConflicts
+     * @return array<string, mixed>
+     */
+    private function persistTimetable(array $payload, bool $checkConflicts): array
+    {
         $data = $this->validateSavePayload($payload);
 
         $classId = $data['class_id'];
@@ -45,8 +68,10 @@ class TimetableService
 
         $masterId = $this->timetableModel->getOrCreateMaster($classId, $sectionId, $academicYear);
 
-        $this->validatePayloadConflicts($days);
-        $this->validateTeacherConflictsAgainstDatabase($days, $masterId);
+        if ($checkConflicts) {
+            $this->validatePayloadConflicts($days);
+            $this->validateTeacherConflictsAgainstDatabase($days, $masterId);
+        }
 
         $rows = $this->prepareDetailRows($masterId, $days);
 
