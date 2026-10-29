@@ -292,7 +292,41 @@ class StaffModel extends CI_Model
         if ($roleID !== null) {
             $this->db->where('staff.fk_roleid', $roleID);
         }
-        $this->db->where('staff.status', 'Active');
+       // $this->db->where('staff.status', 'Active');
+        $this->db->where('staff.fk_branchID', $branchID);
+        $this->db->where('roles.is_active', 1);
+        $this->db->join('staff_payroll', 'staff_payroll.fk_staffID = staff.id');
+        $this->db->join('roles', 'roles.id = staff.fk_roleid', 'left');
+        $this->db->join('department', 'department.id = staff.department', 'left');
+        $this->db->join('staff_designation', 'staff_designation.id = staff.designation', 'left');
+        if ($keyword !== null) {
+            $this->db->group_start();
+            $this->db->like('staff.name', $keyword, false);
+            $this->db->or_like('staff.surname', $keyword, false);
+            $this->db->or_like('staff_designation.designation', $keyword, false);
+            $this->db->or_like('department.department_name', $keyword, false);
+            $this->db->or_like('staff.contact_no', $keyword, false);
+            $this->db->or_like('staff.employee_id', $keyword, false);
+            $this->db->or_like('roles.name', $keyword, false);
+            $this->db->group_end();
+        }
+        $this->db->limit($perPage, $offset);
+        $query = $this->db->get();
+        $result = $query->num_rows();
+        if ($result > 0) {
+            return $query->result_array();
+        } else {
+            return false;
+        }
+    }
+    public function fetchstafftableAll($branchID, $offset, $perPage, $roleID = null, $keyword = null)
+    {
+        $this->db->select('staff.steps,staff.employee_id,staff.name,staff.surname,staff.contact_no,staff.id as id,roles.name as role,department.department_name as departments,staff_designation.designation as designations,staff.date_of_joining,staff_payroll.type,staff_payroll.salary_type ');
+        $this->db->from('staff');
+        if ($roleID !== null) {
+            $this->db->where('staff.fk_roleid', $roleID);
+        }
+       // $this->db->where('staff.status', 'Active');
         $this->db->where('staff.fk_branchID', $branchID);
         $this->db->where('roles.is_active', 1);
         $this->db->join('staff_payroll', 'staff_payroll.fk_staffID = staff.id');
@@ -397,6 +431,14 @@ class StaffModel extends CI_Model
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('fk_roleid', $roleID);
         $this->db->where('status', 'Active');
+        $this->db->from('staff');
+        $query = $this->db->get();
+        return $query->num_rows();
+    }
+     public function getTotalRowsofstaffAll($branchID, $roleID)
+    {
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where('fk_roleid', $roleID);
         $this->db->from('staff');
         $query = $this->db->get();
         return $query->num_rows();
@@ -791,11 +833,6 @@ class StaffModel extends CI_Model
         $this->db->where($condition);
         // Exclude staff who have already left; 0000-00-00 (not set) is matched as
         // "< 1000-01-01" because strict sql_mode rejects a zero-date literal.
-        $this->db->group_start();
-        $this->db->where('date_of_leaving IS NULL', null, false);
-        $this->db->or_where('date_of_leaving <', '1000-01-01');
-        $this->db->or_where('date_of_leaving >=', date('Y-m-d'));
-        $this->db->group_end();
         $query = $this->db->get();
         return $query->result_array();
     }

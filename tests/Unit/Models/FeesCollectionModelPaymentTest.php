@@ -172,6 +172,8 @@ final class FeesCollectionModelPaymentTest extends BaseModelTestCase
                         'order_amount' => 1000,
                         'total_fine' => 0,
                         'fine_details' => '',
+                        'due_amount' => 0,
+                        'discount_amount' => 0,
                         'order_data' => json_encode([
                             ['fess_type' => 'fess', 'id' => 1, 'session_id' => 1, 'due_amount' => 1000, 'next_due_date' => date('Y-m-d'), 'late_fine' => 0]
                         ])
@@ -181,12 +183,31 @@ final class FeesCollectionModelPaymentTest extends BaseModelTestCase
             'insert_sequence' => [true, true, true, true],
             'insert_id' => 201,
             'update' => true,
+            'affected_rows' => 1,
             'trans_status' => true
         ]);
 
         $result = $model->collectFessmasterPaymentOnlineDetails($studentId, $paymentReceipt, $clientTxnId);
         $this->assertIsArray($result);
         $this->assertSame(201, $result['receipt_id']);
+    }
+
+    public function testCollectFessmasterPaymentOnlineDetailsAlreadyClaimedWritesNothing(): void
+    {
+        // Another finalizer (webhook / return URL / verify) already claimed
+        // the order: the claim UPDATE matches 0 rows, so no receipt may be
+        // inserted - this is the duplicate-receipt race guard.
+        [$model, $db] = $this->makeModel([
+            'update' => true,
+            'affected_rows' => 0,
+            'trans_status' => true
+        ]);
+
+        $result = $model->collectFessmasterPaymentOnlineDetails(1, ['fk_branchID' => 1, 'receipt_amount' => 1000], 'TXN123456');
+
+        $this->assertFalse($result);
+        $this->assertTrue($this->hasCall($db, 'trans_rollback'));
+        $this->assertFalse($this->hasCall($db, 'insert'));
     }
 
     public function testPartiallyPaidSuccess(): void

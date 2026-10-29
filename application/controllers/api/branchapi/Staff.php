@@ -239,7 +239,7 @@ class Staff extends MY_Controller
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
-            $totalRows = $this->StaffModel->getTotalRowsofstaff($branchID, $role_id);
+            $totalRows = $this->StaffModel->getTotalRowsofstaffAll($branchID, $role_id);
             $totalPages = ceil($totalRows / $perPage);
             if ($totalRows == 0) {
                 $arr = array('Status' => "Failed", 'data' => [], 'msg' => NO_DATA_FOUND);
@@ -252,7 +252,7 @@ class Staff extends MY_Controller
                     );
                 } else {
                     $offset = ($page - 1) * $perPage;
-                    if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $role_id)) {
+                    if ($data = $this->StaffModel->fetchstafftableall($branchID, $offset, $perPage, $role_id)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",
@@ -298,7 +298,7 @@ class Staff extends MY_Controller
                     );
                 } else {
                     $offset = ($page - 1) * $perPage;
-                    if ($data = $this->StaffModel->fetchstafftable($branchID, $offset, $perPage, $role = null, $key)) {
+                    if ($data = $this->StaffModel->fetchstafftableall($branchID, $offset, $perPage, $role = null, $key)) {
                         http_response_code('200');
                         $arr = array(
                             'Status' => "Success",

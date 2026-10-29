@@ -157,6 +157,9 @@ class PaymentWebhook extends My_Controller
                 // CHARGED callback for one order replayed onto another
                 // order's return URL. Throws, so nothing is finalized.
                 $gateway = $paymentService->getGateway($branchID, 'hdfc_smartgateway');
+                if (!$gateway instanceof HdfcSmartGateway) {
+                    throw new RuntimeException('hdfc_smartgateway is not an HdfcSmartGateway instance.');
+                }
                 $gateway->assertReturnParamsValid($orderId, $this->getHdfcCallbackParams());
 
                 // No staff/role available on an anonymous browser return -

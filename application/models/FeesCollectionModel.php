@@ -385,14 +385,29 @@ class FeesCollectionModel extends CI_Model
           $this->db->trans_begin();
 
           try {
+               // Claim the staged order before writing anything. The UPDATE
+               // row-locks it until commit/rollback, so concurrent finalizers
+               // (return URL, app verify, webhook, double-click) serialize here
+               // and only the first one matches recipt_genrated = 'NO'; the
+               // rest get 0 affected rows and back out without a receipt.
+               // A rollback below releases the claim again.
+               $this->db->where('order_id', $clientTxnId);
+               $this->db->where('recipt_genrated', 'NO');
+               $this->db->where('branch_id', $payment_reciept['fk_branchID'] ?? null);
+               $this->db->update('before_paymentgateway', array('recipt_genrated' => 'YES'));
+               if ($this->db->affected_rows() !== 1) {
+                    $this->db->trans_rollback();
+                    return false;
+               }
+
                $this->db->select('*');
                $this->db->from('before_paymentgateway');
                $this->db->where('order_id', $clientTxnId);
-               $this->db->where('recipt_genrated', 'NO');
+               $this->db->where('branch_id', $payment_reciept['fk_branchID'] ?? null);
                $query = $this->db->get();
                $before_paymentgateway = $query->result_array();
 
-               if (!is_array($before_paymentgateway) || count($before_paymentgateway) === 0) {
+               if (!is_array($before_paymentgateway) || count($before_paymentgateway) !== 1) {
                     $this->db->trans_rollback();
                     return false;
                }
@@ -497,7 +512,6 @@ class FeesCollectionModel extends CI_Model
                     return false;
                }
 
-               $this->db->update('before_paymentgateway', array('recipt_genrated' => 'YES'), array('order_id' => $clientTxnId));
                if ($this->db->trans_status() === false) {
                     $this->db->trans_rollback();
                     return false;
@@ -1823,6 +1837,13 @@ class FeesCollectionModel extends CI_Model
      }
      public function storeHdfcbeforepaymentGateway($data)
      {
+          // order_id is client-generated; a second row reusing it would make
+          // settlement ambiguous (which student/amount the payment belongs to).
+          $exists = $this->db->where('order_id', $data['order_id'] ?? '')->count_all_results('before_paymentgateway');
+          if ($exists > 0) {
+               return false;
+          }
+
           if ($this->db->insert('before_paymentgateway', $data)) {
                return true;
           } else {
