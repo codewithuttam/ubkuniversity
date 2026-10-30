@@ -73,11 +73,12 @@ class TransportBulkTemplateWriter
         $workbook = new PHPExcel();
         $workbook->removeSheetByIndex(0);
 
-        $this->writeAssignmentSheet($workbook, $students);
+        $labels = TransportBulkExcelColumns::institutionLabels((int) $branchID);
+        $this->writeAssignmentSheet($workbook, $students, $labels);
         $routeRowCount = $this->writeRoutesSheet($workbook, $routes);
         $vehicleRowCount = $this->writeVehiclesSheet($workbook, $vehicles);
         $stopRowCount = $this->writeStopsSheet($workbook, $stops);
-        $this->writeInstructionsSheet($workbook);
+        $this->writeInstructionsSheet($workbook, $labels);
 
         $this->applyDropdowns($workbook, $routeRowCount, $vehicleRowCount, $stopRowCount);
 
@@ -96,12 +97,12 @@ class TransportBulkTemplateWriter
      *
      * @param array<int,array{id:int,first_name:string,last_name:string,class:?string,section:?string,route_title:?string,vehicle_no:?string,stop_name:?string,start_date:?string,transport_fee:?float}> $students
      */
-    private function writeAssignmentSheet(PHPExcel $workbook, array $students): void
+    private function writeAssignmentSheet(PHPExcel $workbook, array $students, array $labels = array()): void
     {
         $sheet = $workbook->createSheet(0);
         $sheet->setTitle('Transport Assignment');
 
-        $headers = TransportBulkExcelColumns::headers();
+        $headers = TransportBulkExcelColumns::headers($labels);
         foreach ($headers as $index => $label) {
             $sheet->setCellValueByColumnAndRow($index, 1, $label);
         }
@@ -170,14 +171,16 @@ class TransportBulkTemplateWriter
         return count($rows);
     }
 
-    private function writeInstructionsSheet(PHPExcel $workbook): void
+    private function writeInstructionsSheet(PHPExcel $workbook, array $labels = array()): void
     {
+        $classLabel = $labels[TransportBulkExcelColumns::STUDENT_CLASS] ?? 'Class';
+        $sectionLabel = $labels[TransportBulkExcelColumns::SECTION] ?? 'Section';
         $sheet = $workbook->createSheet(4);
         $sheet->setTitle('Instructions');
 
         $lines = array(
             'How to fill this template',
-            '1. Each row is one existing student, exported for you. student_id, first_name, last_name, Class and Section are filled in automatically - do not change student_id, it is the only field used to identify the student on import. Class and Section are for your reference only.',
+            '1. Each row is one existing student, exported for you. student_id, first_name, last_name, ' . $classLabel . ' and ' . $sectionLabel . ' are filled in automatically - do not change student_id, it is the only field used to identify the student on import. ' . $classLabel . ' and ' . $sectionLabel . ' are for your reference only.',
             '2. Enter the Route using its exact name from the Routes sheet, or pick it from the dropdown.',
             '3. Select the Vehicle (by Vehicle No or Vehicle Name) from the Vehicles sheet, or pick it from the dropdown.',
             '4. Select the Stop from the Stops sheet, or pick it from the dropdown. The Stop must belong to the Route you entered - check the "Route" column on the Stops sheet.',

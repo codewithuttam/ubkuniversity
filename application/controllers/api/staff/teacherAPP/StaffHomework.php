@@ -146,7 +146,7 @@ class StaffHomework extends MY_Controller
                 $this->objOfJwt->DecodeToken($header['authorization']);
                 if ($result = $this->CommonModel->data_remove('homework', array('id' => $id))) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework Deleted Successfully");
+                    $arr = array('Status' => "Success", 'data' => $result, "msg" => $this->institutionWord('homework') . " Deleted Successfully");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
@@ -293,7 +293,7 @@ class StaffHomework extends MY_Controller
 
                 if ($successCount > 0) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => array(), "msg" => "Homework marks updated successfully for $successCount items.");
+                    $arr = array('Status' => "Success", 'data' => array(), "msg" => $this->institutionWord('homework') . " marks updated successfully for $successCount items.");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => array(), "msg" => "Sorry, no updates were made. Please try again.");
                 }

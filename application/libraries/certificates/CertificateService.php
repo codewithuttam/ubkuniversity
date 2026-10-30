@@ -165,7 +165,7 @@ class CertificateService
     public function getType(array $user, int $id): array
     {
         $type = $this->presentType($this->requireType($user['branch_id'], $id), $this->settings($user['branch_id']));
-        $type['placeholders'] = CertificatePlaceholderCatalog::describe($type['placeholder_groups'], $type['field_definitions']);
+        $type['placeholders'] = CertificatePlaceholderCatalog::describe($type['placeholder_groups'], $type['field_definitions'], $this->institutionLabels($user['branch_id']));
 
         return $type;
     }
@@ -422,7 +422,28 @@ class CertificateService
     {
         $type = $this->presentType($this->requireType($user['branch_id'], $typeId), $this->settings($user['branch_id']));
 
-        return CertificatePlaceholderCatalog::describe($type['placeholder_groups'], $type['field_definitions']);
+        return CertificatePlaceholderCatalog::describe($type['placeholder_groups'], $type['field_definitions'], $this->institutionLabels($user['branch_id']));
+    }
+
+    /**
+     * Placeholder labels in the institution's own words (unchanged for a
+     * school: School, Class, Section, Class & section).
+     *
+     * @return array<string,string>
+     */
+    private function institutionLabels(int $branchID): array
+    {
+        $ci =& get_instance();
+        $ci->load->helper('institution');
+        $class = institution_term($branchID, 'class');
+        $section = institution_term($branchID, 'section');
+
+        return [
+            'school'                => institution_term($branchID, 'institution'),
+            'student.class'         => $class,
+            'student.section'       => $section,
+            'student.class_section' => $class . ' & ' . strtolower($section),
+        ];
     }
 
     // ==================================================================

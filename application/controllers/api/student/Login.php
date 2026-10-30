@@ -53,10 +53,12 @@
                             $tokenData['role'] = 'student';
                             $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
                             $jwtToken = $this->objOfJwt->GenerateToken($tokenData,true);
+                            $this->load->library('InstitutionProfileService');
                             $arr = array(
                                 'Status' => "Success",
                                 'data' => $data,
                                 'authToken' => $jwtToken,
+                                'institution' => $this->institutionprofileservice->profileFor((int) $branchID),
                                 "msg" => "Login Successful"
                             );
                         }
@@ -136,7 +138,7 @@
                 ? $this->firebaseVerifier
                 : new FirebaseIdTokenVerifier();
             if (!$verifier->isConfigured()) {
-                return array(503, 'Password reset is not available. Please contact the school.');
+                return array(503, 'Password reset is not available. Please contact the ' . strtolower($this->institutionWord('institution')) . '.');
             }
             try {
                 $claims = $verifier->verify($idToken);

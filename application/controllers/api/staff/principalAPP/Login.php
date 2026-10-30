@@ -45,10 +45,12 @@ class Login extends MY_Controller
                         $tokenData['active_session'] = $data[0]['session_id'];
                         $tokenData['timeStamp'] = Date('Y-m-d h:i:s');
                         $jwtToken = $this->objOfJwt->GenerateToken($tokenData);
+                        $this->load->library('InstitutionProfileService');
                         $arr = array(
                             'Status' => "Success",
                             'data' => $data,
                             'authToken' => $jwtToken,
+                            'institution' => $this->institutionprofileservice->profileFor((int) $data[0]['fk_branchID']),
                             "msg" => "Login Successful"
                         );
                     } else {

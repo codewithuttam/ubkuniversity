@@ -46,9 +46,13 @@ class StudentExportModel extends CI_Model
     /**
      * Every column the client may tick, in display order.
      *
+     * $labelOverrides replaces headings by key, e.g. the institution's own
+     * words for class / section ("Branch" / "Year" for a college).
+     *
+     * @param array<string,string> $labelOverrides
      * @return array<int,array{key:string,label:string}>
      */
-    public function getExportableColumns(): array
+    public function getExportableColumns(array $labelOverrides = []): array
     {
         $keys = array_values(array_filter(
             $this->db->list_fields('students'),
@@ -58,8 +62,8 @@ class StudentExportModel extends CI_Model
         ));
         $keys = array_merge($keys, array_keys(self::JOINED_COLUMNS));
 
-        return array_map(function (string $key): array {
-            return ['key' => $key, 'label' => $this->labelFor($key)];
+        return array_map(function (string $key) use ($labelOverrides): array {
+            return ['key' => $key, 'label' => $labelOverrides[$key] ?? $this->labelFor($key)];
         }, $keys);
     }
 

@@ -2585,17 +2585,16 @@ class ExamModel extends CI_Model
             return false;
         }
     }
-    public function assement_heading($assement_id)
+    public function assement_heading(int $assement_id)
     {
 
-        $this->db->select('assesment_type.id,assesment_type.title,assesment_type.max_marks');
+        $this->db->select('assesment_type.id,assesment_type.title,assesment_type.max_marks,assesment_type.sl_no');
         $this->db->from('assesment_type');
         $this->db->where('fk_assesment_id', $assement_id);
         $query = $this->db->get();
-        //echo $this->db->last_query(); exit;
         return $query->result_array();
     }
-    public function subject_assement_heading($assement_id)
+    public function subject_assement_heading(int $assement_id)
     {
 
         $this->db->select('subject_assessment.id,subject_assessment.language_title as title');
@@ -2605,7 +2604,7 @@ class ExamModel extends CI_Model
         return $query->result_array();
     }
 
-    public function templeteDetailsby_classid($class_id)
+    public function templeteDetailsby_classid(int $class_id)
     {
         $this->db->distinct();
         $this->db->select('template_details.*');

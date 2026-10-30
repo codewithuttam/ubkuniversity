@@ -257,6 +257,9 @@ class AttendenceSection extends MY_Controller
             $path = "notifiction";
             $branchName = $this->BranchModel->getBranchDetails($branchID);
             $branchName = $branchName[0]['branch_name'];
+            // "school" for schools (text unchanged), "college" for colleges.
+            $this->load->helper('institution');
+            $institutionWord = strtolower(institution_term((int) $branchID, 'institution'));
             $attendance_date = $date . ' ' . date('H:i:s');
             foreach ($attendanceData as $val) {
                 $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
@@ -264,8 +267,8 @@ class AttendenceSection extends MY_Controller
                 if ($val['attendence_type_id'] == '1') {
                     $message_body = "Dear Parents, Your child $student_name has attended today on $attendance_date ";
                 } elseif ($val['attendence_type_id'] == '4') {
-                    $message_body = "This is to inform you that your child, $student_name, was marked absent from school today, $attendance_date
-                    If your child was absent due to illness or any other valid reason, kindly inform the school and submit the necessary leave application, if applicable.
+                    $message_body = "This is to inform you that your child, $student_name, was marked absent from {$institutionWord} today, $attendance_date
+                    If your child was absent due to illness or any other valid reason, kindly inform the {$institutionWord} and submit the necessary leave application, if applicable.
                     Regards, $branchName";
                 pushnotification($title, $message_body, $token, $path, $branchID);
                 }

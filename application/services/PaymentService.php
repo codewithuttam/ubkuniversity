@@ -171,6 +171,7 @@ class PaymentService
             return [
                 'finalized' => false,
                 'status' => $verified['status'] ?? 'FAILED',
+                'raw_status' => $verified['raw_status'] ?? null,
                 'order_id' => $orderId,
             ];
         }

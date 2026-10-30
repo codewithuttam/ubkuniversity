@@ -179,7 +179,14 @@ class CertificatePlaceholderCatalog
      * @param list<array<string,mixed>> $fieldDefinitions
      * @return list<array<string,mixed>>
      */
-    public static function describe(array $groups, array $fieldDefinitions = []): array
+    /**
+     * $labels replaces display labels only (never keys or placeholders),
+     * by group name or "group.key" - e.g. the institution's own words
+     * ('school' => 'College', 'student.class' => 'Branch').
+     *
+     * @param array<string,string> $labels
+     */
+    public static function describe(array $groups, array $fieldDefinitions = [], array $labels = []): array
     {
         $out = [];
         foreach ($groups as $group) {
@@ -188,9 +195,9 @@ class CertificatePlaceholderCatalog
             }
             $items = [];
             foreach (self::GROUPS[$group]['keys'] as $key => [$label, $type, $sample]) {
-                $items[] = ['placeholder' => '{{' . $group . '.' . $key . '}}', 'key' => $group . '.' . $key, 'label' => $label, 'value_type' => $type, 'sample' => $sample];
+                $items[] = ['placeholder' => '{{' . $group . '.' . $key . '}}', 'key' => $group . '.' . $key, 'label' => $labels[$group . '.' . $key] ?? $label, 'value_type' => $type, 'sample' => $sample];
             }
-            $out[] = ['group' => $group, 'label' => self::GROUPS[$group]['label'], 'placeholders' => $items];
+            $out[] = ['group' => $group, 'label' => $labels[$group] ?? self::GROUPS[$group]['label'], 'placeholders' => $items];
         }
         if ($fieldDefinitions !== []) {
             $items = [];

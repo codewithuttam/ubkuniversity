@@ -30,10 +30,10 @@ class StudentExport extends MY_Controller
     public function exportColumns()
     {
         $this->validateRequest('GET');
-        $this->requireJwtData();
+        $jwtData = $this->requireJwtData();
 
         $this->response(200, 'Exportable student columns.', [
-            'columns' => $this->StudentExportModel->getExportableColumns(),
+            'columns' => $this->StudentExportModel->getExportableColumns($this->institutionLabels((int) $jwtData['branchID'])),
         ]);
     }
 
@@ -47,7 +47,7 @@ class StudentExport extends MY_Controller
         $jwtData = $this->requireJwtData();
         $branchID = (int) $jwtData['branchID'];
 
-        $allowed = array_column($this->StudentExportModel->getExportableColumns(), 'label', 'key');
+        $allowed = array_column($this->StudentExportModel->getExportableColumns($this->institutionLabels($branchID)), 'label', 'key');
         $requested = $params['columns'] ?? [];
         if (!is_array($requested) || empty($requested)) {
             $this->response(422, 'Validation failed.', null, [
@@ -81,5 +81,24 @@ class StudentExport extends MY_Controller
 
         $this->load->library('StudentExportExcelWriter');
         $this->studentexportexcelwriter->stream($columns, $rows, 'student-data-' . date('Y-m-d') . '.xlsx');
+    }
+
+    /**
+     * Column headings in the institution's own words (same as today for a
+     * school: Class, Section, Session ID, Roll No, Admission No).
+     *
+     * @return array<string,string>
+     */
+    private function institutionLabels(int $branchID): array
+    {
+        $this->load->helper('institution');
+
+        return [
+            'class'        => institution_term($branchID, 'class'),
+            'section'      => institution_term($branchID, 'section'),
+            'session_id'   => institution_term($branchID, 'academic_session') . ' ID',
+            'roll_no'      => institution_term($branchID, 'roll_no'),
+            'admission_no' => institution_term($branchID, 'admission_no'),
+        ];
     }
 }

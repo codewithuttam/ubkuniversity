@@ -156,7 +156,7 @@ class ReportCardExam extends MY_Controller
             return;
         }
 
-        $this->response(200, 'Classes attached successfully.', $classes, []);
+        $this->response(200, $this->institutionWord('class', true) . ' attached successfully.', $classes, []);
     }
 
     public function detachClass(int $id, int $classId): void
@@ -177,11 +177,11 @@ class ReportCardExam extends MY_Controller
         }
 
         if (!$removed) {
-            $this->response(404, 'Class was not attached to this exam.', null, [['field' => 'class_id', 'message' => 'Not found.']]);
+            $this->response(404, $this->institutionWord('class') . ' was not attached to this exam.', null, [['field' => 'class_id', 'message' => 'Not found.']]);
             return;
         }
 
-        $this->response(200, 'Class detached successfully.', null, []);
+        $this->response(200, $this->institutionWord('class') . ' detached successfully.', null, []);
     }
 
     public function readiness(int $id): void

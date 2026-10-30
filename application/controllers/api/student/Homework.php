@@ -183,7 +183,7 @@ class Homework extends MY_Controller
                     );
                     $data = $this->SuperAdminModel->common_insert('submitted_homework', $data1);
                 }
-                $arr = array('Status' => "success", 'data' => $data, 'msg' => "Homework submitted successfully");
+                $arr = array('Status' => "success", 'data' => $data, 'msg' => $this->institutionWord('homework') . " submitted successfully");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
@@ -279,7 +279,7 @@ class Homework extends MY_Controller
                 }
                 if ($result = $this->CommonModel->data_update('homework', $data, array('id' => $params['id']))) {
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework added Successfully");
+                    $arr = array('Status' => "Success", 'data' => $result, "msg" => $this->institutionWord('homework') . " added Successfully");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }
@@ -298,7 +298,7 @@ class Homework extends MY_Controller
             $id = $this->input->get('id');
             if ($result = $this->CommonModel->fetch_all_table_new('homework', array('id' => $id))) {
                 http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework added Successfully");
+                $arr = array('Status' => "Success", 'data' => $result, "msg" => $this->institutionWord('homework') . " added Successfully");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }
@@ -327,7 +327,7 @@ class Homework extends MY_Controller
             }
             if ($result = $this->CommonModel->data_remove('homework', array('id' => $id))) {
                 http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework Deleted Successfully");
+                $arr = array('Status' => "Success", 'data' => $result, "msg" => $this->institutionWord('homework') . " Deleted Successfully");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }

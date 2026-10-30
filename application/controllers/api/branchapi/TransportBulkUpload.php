@@ -875,12 +875,13 @@ class TransportBulkUpload extends MY_Controller
     {
         $rawRows = array();
         $rowNumber = 1;
+        $labels = TransportBulkExcelColumns::institutionLabels((int) $branchID);
         foreach ($excelRows as $excelRow) {
             $rowNumber++;
             if ($this->isBulkTransportRowEmpty($excelRow)) {
                 continue;
             }
-            $rawRows[] = $this->mapExcelRowToBulkAssignFields($excelRow, $rowNumber);
+            $rawRows[] = $this->mapExcelRowToBulkAssignFields($excelRow, $rowNumber, $labels);
         }
 
         if (empty($rawRows)) {
@@ -904,9 +905,9 @@ class TransportBulkUpload extends MY_Controller
      *
      * @param array<string,mixed> $excelRow
      */
-    private function mapExcelRowToBulkAssignFields(array $excelRow, int $rowNumber): array
+    private function mapExcelRowToBulkAssignFields(array $excelRow, int $rowNumber, array $labels = array()): array
     {
-        return array_merge(array('row' => $rowNumber), TransportBulkExcelColumns::mapRow($excelRow));
+        return array_merge(array('row' => $rowNumber), TransportBulkExcelColumns::mapRow($excelRow, $labels));
     }
 
     /**
@@ -981,7 +982,7 @@ class TransportBulkUpload extends MY_Controller
     {
         try {
             $requestBody = $this->validateRequest('POST');
-            $this->getJwtData();
+            $jwtData = $this->getJwtData();
 
             $rows = array_values(array_filter((array) ($requestBody['rows'] ?? []), 'is_array'));
             if (empty($rows)) {
@@ -990,7 +991,7 @@ class TransportBulkUpload extends MY_Controller
             }
 
             $this->load->library('TransportBulkErrorReportWriter');
-            $this->transportbulkerrorreportwriter->stream($rows);
+            $this->transportbulkerrorreportwriter->stream($rows, TransportBulkExcelColumns::institutionLabels((int) $jwtData['branchID']));
         } catch (Exception $e) {
             http_response_code('401');
             echo json_encode(array("status" => false, "message" => $e->getMessage()));

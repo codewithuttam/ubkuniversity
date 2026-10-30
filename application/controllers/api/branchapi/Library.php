@@ -619,7 +619,7 @@ class Library extends MY_Controller
             }
 
             if (!$this->isAdminToken($jwtData)) {
-                $this->response(403, 'Only the school administrator can change card number settings');
+                $this->response(403, 'Only the ' . strtolower($this->institutionWord('institution')) . ' administrator can change card number settings');
                 return;
             }
             $reason = trim((string) ($params['reason'] ?? ''));
@@ -707,7 +707,7 @@ class Library extends MY_Controller
             $this->requireCardNumberSchema();
 
             if (!$this->isAdminToken($jwtData)) {
-                $this->response(403, 'Only the school administrator can correct card numbers');
+                $this->response(403, 'Only the ' . strtolower($this->institutionWord('institution')) . ' administrator can correct card numbers');
                 return;
             }
             $membershipID = (int) ($params['membership_id'] ?? 0);
@@ -744,7 +744,7 @@ class Library extends MY_Controller
             $this->requireCardNumberSchema();
 
             if (!$this->isAdminToken($jwtData)) {
-                $this->response(403, 'Only the school administrator can view the card number history');
+                $this->response(403, 'Only the ' . strtolower($this->institutionWord('institution')) . ' administrator can view the card number history');
                 return;
             }
             $limit = (int) ($params['limit'] ?? $this->input->get('limit') ?? 50);
@@ -1124,7 +1124,7 @@ class Library extends MY_Controller
                 return;
             }
             if (!$this->isAdminToken($jwtData)) {
-                $this->response(403, 'Only the school administrator can change the card design');
+                $this->response(403, 'Only the ' . strtolower($this->institutionWord('institution')) . ' administrator can change the card design');
                 return;
             }
             [$errors, $design] = $this->LibraryCardModel->validateDesign($params, $current);

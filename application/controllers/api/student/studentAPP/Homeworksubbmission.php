@@ -92,7 +92,7 @@ class Homeworksubbmission extends MY_Controller
                             $data = $this->CommonModel->data_insert('submitted_homework', $data1);
                         }
                         $homework = $this->HomeworkModel->gethomeworkdetails($homeworkID);
-                        $title = 'Homework Submission';
+                        $title = $this->institutionWord('homework') . ' Submission';
                         if (!empty($homework)) {
                             $message = "Dear {$homework[0]['staff_name']},\n\n Your homework with title {$homework[0]['title']}, has been submitted successfully by " . $studentData[0]['firstname'] . ' ' . $studentData[0]['lastname'] . "from class: " . $studentData[0]['Class_name'] . "(" . $studentData[0]['section'] . ")";
                             if (!empty($homework[0]['device_token'])) {
@@ -100,7 +100,7 @@ class Homeworksubbmission extends MY_Controller
                             }
                         }
                         http_response_code('200');
-                        $arr = array('Status' => "success", 'data' => $data, 'msg' => "Homework submitted successfully");
+                        $arr = array('Status' => "success", 'data' => $data, 'msg' => $this->institutionWord('homework') . " submitted successfully");
                     } else {
                         $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                     }
@@ -138,7 +138,7 @@ class Homeworksubbmission extends MY_Controller
                 if ($result = $this->HomeworkModel->gethomeworkFullDetails($id)) {
 
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework Details");
+                    $arr = array('Status' => "Success", 'data' => $result, "msg" => $this->institutionWord('homework') . " Details");
                 } else {
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
                 }

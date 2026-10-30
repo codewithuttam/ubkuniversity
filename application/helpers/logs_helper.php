@@ -19,7 +19,7 @@ if (!function_exists('write_log_file')) {
         $logDirectory = config_item('log_path') . 'custom' . DIRECTORY_SEPARATOR;
 
         if (!is_dir($logDirectory)) {
-            mkdir($logDirectory, 0755, true);
+            mkdir($logDirectory, 0775, true);
         }
 
         $logPath = $logDirectory . $fileName . '-' . date('Y-m-d') . '.log';

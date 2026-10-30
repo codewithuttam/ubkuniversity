@@ -120,7 +120,6 @@ class Assesment extends MY_Controller
             $result = '';
             $insert_array = array(
                 'name' => $params['name'],
-                //'description' => $params['description'],
                 'fk_branchId' => $branchID,
             );
 
@@ -137,6 +136,7 @@ class Assesment extends MY_Controller
                         $data = array(
                             'title' => $assesments['type'],
                             'max_marks' => $assesments['marks'],
+                             'sl_no' => $assesments['sl_no'],
                         );
                         if (($assesments['id']) != null) {
                             $this->CommonModel->data_update('assesment_type', $data, array('id' => $assesments['id']));

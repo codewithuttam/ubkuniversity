@@ -199,6 +199,29 @@ class MY_Controller extends CI_Controller
     }
 
     /**
+     * The current institution's word for a term (see
+     * config/institution_profiles.php), for API messages: "Section" for a
+     * school, "Year" for a college. Falls back to the school word when the
+     * request has no valid token.
+     */
+    protected function institutionWord(string $key, bool $plural = false): string
+    {
+        if (!class_exists('InstitutionProfileService', false)) {
+            require_once APPPATH . 'libraries/InstitutionProfileService.php';
+        }
+        try {
+            $jwtData = (array) $this->getJwtData();
+            if (!function_exists('institution_term')) {
+                require_once APPPATH . 'helpers/institution_helper.php';
+            }
+
+            return institution_term((int) ($jwtData['branchID'] ?? 0), $key, $plural);
+        } catch (Throwable $throwable) {
+            return InstitutionProfileService::schoolTerm($key, $plural);
+        }
+    }
+
+    /**
      * Build a pagination metadata block for list endpoints.
      *
      * @return array<string,int>

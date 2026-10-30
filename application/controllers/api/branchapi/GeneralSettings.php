@@ -449,7 +449,7 @@ class GeneralSettings extends MY_Controller
 				if ($data = $this->CommonModel->data_insert('academy_years', $insert_array)) {
 					$insert_array['id'] = $data;
 					http_response_code('200');
-					$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
+					$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => $this->institutionWord('academic_session') . " added Successfully");
 				} else {
 					http_response_code('500');
 					$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
@@ -485,14 +485,14 @@ class GeneralSettings extends MY_Controller
 						$this->CommonModel->data_update('settings', array('session_id' => $data), array('fk_branchId' => $branchID));
 						$insert_array['id'] = $data;
 						http_response_code('200');
-						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
+						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => $this->institutionWord('academic_session') . " added Successfully");
 					} else {
 						http_response_code('500');
 						$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 					}
 				} else {
 					if ($data = $this->CommonModel->data_update('academy_years', $insert_array, array('id' => $params['session_id']))) {
-						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Session added Successfully");
+						$arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => $this->institutionWord('academic_session') . " added Successfully");
 					} else {
 						$arr = array('Status' => "Success", 'data' => [], "msg" => "Already updated ");
 					}
@@ -525,7 +525,7 @@ class GeneralSettings extends MY_Controller
 					$arr = array(
 						'Status' => "Success",
 						'data' => [$insert_array],
-						"msg" => "Session updated Successfully"
+						"msg" => $this->institutionWord('academic_session') . " updated Successfully"
 					);
 				} else {
 					http_response_code('500');
@@ -586,7 +586,7 @@ class GeneralSettings extends MY_Controller
 				$branchID = $jwtData['branchID'];
 				if ($data = $this->GeneralSettingModel->updateSession($session, $branchID)) {
 					http_response_code('200');
-					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
+					$arr = array('Status' => "Success", 'data' => $data, "msg" => $this->institutionWord('academic_session') . " set Successfully");
 				} else {
 					http_response_code('500');
 					$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
@@ -622,7 +622,7 @@ class GeneralSettings extends MY_Controller
 			$branchID = $jwtData['branchID'];
 			if ($data = $this->GeneralSettingModel->currentsessionModel($branchID)) {
 				http_response_code('200');
-				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session set Successfully");
+				$arr = array('Status' => "Success", 'data' => $data, "msg" => $this->institutionWord('academic_session') . " set Successfully");
 			} else {
 				$arr = array('failed' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 			}
@@ -652,7 +652,7 @@ class GeneralSettings extends MY_Controller
 				);
 				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
 					http_response_code('200');
-					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
+					$arr = array('Status' => "Success", 'data' => $data, "msg" => $this->institutionWord('academic_session') . " added Successfully");
 				} else {
 					$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
@@ -685,7 +685,7 @@ class GeneralSettings extends MY_Controller
 
 				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {
 					http_response_code('200');
-					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
+					$arr = array('Status' => "Success", 'data' => $data, "msg" => $this->institutionWord('academic_session') . " added Successfully");
 				} else {
 					$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
@@ -734,7 +734,7 @@ class GeneralSettings extends MY_Controller
 				);
 				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_alert_setting', $insert_array, $branchID)) {
 					http_response_code('200');
-					$arr = array('Status' => "Success", 'data' => $data, "msg" => "Session added Successfully");
+					$arr = array('Status' => "Success", 'data' => $data, "msg" => $this->institutionWord('academic_session') . " added Successfully");
 				} else {
 					$arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
 				}
@@ -1498,7 +1498,7 @@ class GeneralSettings extends MY_Controller
 			if ($data = $this->GeneralSettingModel->gettemplateDetailsByClassId($branchID, $class_id)) {
 				$arr = array('Status' => "Success", 'data' => $data);
 			} else {
-				$arr = array('Status' => "failed", 'data' => [], 'message' => 'Please Assign the Marksheet template the  Selected Class First');
+				$arr = array('Status' => "failed", 'data' => [], 'message' => 'Please Assign the Marksheet template the  Selected ' . $this->institutionWord('class') . ' First');
 			}
 			http_response_code('200');
 			echo json_encode($arr);

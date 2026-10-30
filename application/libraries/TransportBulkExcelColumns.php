@@ -46,10 +46,44 @@ class TransportBulkExcelColumns
      */
     private const REQUIRED_KEYS = array(self::STUDENT_ID, self::ROUTE, self::VEHICLE, self::STOP, self::START_DATE, self::TRANSPORT_FEE);
 
-    /** @return string[] the Excel header row, in column order */
-    public static function headers(): array
+    /**
+     * @param array<string,string> $labels display labels for the Class /
+     *   Section columns (the institution's own words, see institutionLabels())
+     * @return string[] the Excel header row, in column order
+     */
+    public static function headers(array $labels = array()): array
     {
-        return array_values(self::HEADERS);
+        return array_values(self::labelled($labels));
+    }
+
+    /**
+     * The institution's words for the two display-only columns ("Class" /
+     * "Section" for a school, "Branch" / "Year" for a college).
+     *
+     * @return array<string,string>
+     */
+    public static function institutionLabels(int $branchId): array
+    {
+        $ci =& get_instance();
+        $ci->load->helper('institution');
+
+        return array(
+            self::STUDENT_CLASS => institution_term($branchId, 'class'),
+            self::SECTION => institution_term($branchId, 'section'),
+        );
+    }
+
+    /** HEADERS with the display-only labels replaced; required labels never change. */
+    private static function labelled(array $labels): array
+    {
+        $headers = self::HEADERS;
+        foreach (array(self::STUDENT_CLASS, self::SECTION) as $key) {
+            if (isset($labels[$key]) && is_string($labels[$key]) && $labels[$key] !== '') {
+                $headers[$key] = $labels[$key];
+            }
+        }
+
+        return $headers;
     }
 
     /** @return string[] the header labels the import treats as required */
@@ -64,14 +98,18 @@ class TransportBulkExcelColumns
      * using the exact header labels export writes - so a row read back from
      * an unmodified exported file always maps cleanly.
      *
+     * Accepts the default label too, so a file exported before the
+     * institution's words changed still maps.
+     *
      * @param array<string,mixed> $excelRow
+     * @param array<string,string> $labels same labels the export used
      * @return array<string,mixed>
      */
-    public static function mapRow(array $excelRow): array
+    public static function mapRow(array $excelRow, array $labels = array()): array
     {
         $mapped = array();
-        foreach (self::HEADERS as $key => $label) {
-            $mapped[$key] = $excelRow[$label] ?? '';
+        foreach (self::labelled($labels) as $key => $label) {
+            $mapped[$key] = $excelRow[$label] ?? $excelRow[self::HEADERS[$key]] ?? '';
         }
         return $mapped;
     }

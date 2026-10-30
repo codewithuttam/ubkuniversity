@@ -111,7 +111,7 @@ class Notes extends MY_Controller
             $id = $this->input->get('id');
             if ($result = $this->CommonModel->fetch_all_table_new('notes', array('id' => $id))) {
                 http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $result, "msg" => "Homework added Successfully");
+                $arr = array('Status' => "Success", 'data' => $result, "msg" => $this->institutionWord('homework') . " added Successfully");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
             }

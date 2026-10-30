@@ -66,6 +66,7 @@ $config['rules'] = array(
     'api/branchapi/homeworks::uploadhomework' => $withStudent,
     'api/branchapi/student::uploadprofilepic' => $withStudent,
     'api/timetable::classtimetable' => $withStudent,
+    'api/institutionprofile::profile' => $withStudent,   // college/school words, refreshed after login
     // HDFC checkout create/verify/status - Payment.php limits a student to
     // their own staged orders.
     'api/payment/payment' => $withStudent,
@@ -84,7 +85,10 @@ $config['rules'] = array(
     'api/payment_gateway/paymentprocess::savegatewayconfig' => array('admin'),
     'api/payment_gateway/paymentprocess::switchpaymentgateway' => array('admin'),
     'api/payment_gateway/paymentprocess::getpaymentconfig' => array('admin'),
+    'api/payment/paymentreconcile' => array('admin'),   // missed txn enquiry (SabPaisa / HDFC) + receipt
     'api/staff_separation/' => array('admin'),
+    // Institution words / features: settings and saving (profile is above).
+    'api/institutionprofile' => array('admin'),
     // Library card numbers. cardNumberConfig stays admin/staff (staff read
     // the settings); its POST (save) checks for admin in the controller.
     'api/branchapi/library::correctcardnumber' => array('admin'),

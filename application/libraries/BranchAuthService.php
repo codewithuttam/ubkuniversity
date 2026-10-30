@@ -15,6 +15,7 @@ class BranchAuthService
         $this->ci->load->model('CommonModel');
         $this->ci->load->model('MenuModel');
         $this->ci->load->model('AdminModel');
+        $this->ci->load->library('InstitutionProfileService');
     }
 
     public function loginNow(string $email, ?string $schemaName = null): array
@@ -119,6 +120,7 @@ class BranchAuthService
             'genrall_settings' => $generalSettings,
             'receipt_info' => $receiptInfo,
             'academy_session' => $academySession,
+            'institution' => $this->ci->institutionprofileservice->profileFor($branchId),
             'msg' => 'Login Successful',
         );
     }

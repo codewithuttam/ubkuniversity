@@ -151,7 +151,7 @@ class Academy extends MY_Controller
                         'remarks'     => 'Subject updated Successfully'
                     ]);
                     http_response_code('200');
-                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "Section updated Successfully");
+                    $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => $this->institutionWord('section') . " updated Successfully");
                 } else {
                     http_response_code('500');
                     $arr = array('Status' => "Failed", 'data' => [], "msg" => PLEASE_TRY_AGAIN);
@@ -219,10 +219,10 @@ class Academy extends MY_Controller
                         'section' => $params['section'],
                         'fk_branchID' => $branchID
                     ),
-                    "msg" => "Section added Successfully"
+                    "msg" => $this->institutionWord('section') . " added Successfully"
                 );
             } else {
-                $arr = array('Status' => "Failed", 'data' => [], "msg" => "Section already Exist");
+                $arr = array('Status' => "Failed", 'data' => [], "msg" => $this->institutionWord('section') . " already Exist");
             }
             echo json_encode($arr);
         } catch (Exception $e) {
@@ -256,7 +256,7 @@ class Academy extends MY_Controller
             if (!$oldSectionData) {
                 echo json_encode([
                     'Status' => 'Failed',
-                    'msg' => 'Section not found'
+                    'msg' => $this->institutionWord('section') . ' not found'
                 ]);
                 return;
             }
@@ -447,7 +447,7 @@ class Academy extends MY_Controller
             $branchID = $jwtData['branchID'];
             if ($data = $this->CommonModel->showalldata('sections', $params['id'], $branchID)) {
                 http_response_code('200');
-                $arr = array('Status' => "Success", 'data' => $data, "msg" => "Section data");
+                $arr = array('Status' => "Success", 'data' => $data, "msg" => $this->institutionWord('section') . " data");
             } else {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => NO_DATA_FOUND);
             }
@@ -481,7 +481,7 @@ class Academy extends MY_Controller
                     }
                     $this->response(200, "class added successfully", $classsectionResponse);
                 } else {
-                    $this->response(500, "Class Name Already Exist");
+                    $this->response(500, $this->institutionWord('class') . " Name Already Exist");
                 }
             }
         } catch (Exception $e) {
@@ -536,7 +536,7 @@ class Academy extends MY_Controller
             if ($this->AcademyModel->updateclassSection($updatedSections, $id)) {
                 $classsectiondata['id'] = $id;
 
-                $this->response(200, "Class updated Successfully", [$classsectiondata]);
+                $this->response(200, $this->institutionWord('class') . " updated Successfully", [$classsectiondata]);
             } else {
                 $this->response(500, "something is wrong");
             }
@@ -1285,7 +1285,7 @@ class Academy extends MY_Controller
                             );
                         }
                     } else {
-                        $arr = array('Status' => "Failed", 'data' => [], "msg" => "Class teacher already present in this class");
+                        $arr = array('Status' => "Failed", 'data' => [], "msg" => ucfirst(strtolower($this->institutionWord('class_teacher'))) . " already present in this " . strtolower($this->institutionWord('class')));
                         echo json_encode($arr);
                     }
                 } else {

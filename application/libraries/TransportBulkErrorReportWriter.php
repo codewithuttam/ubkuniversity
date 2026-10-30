@@ -23,7 +23,7 @@ class TransportBulkErrorReportWriter
     /**
      * @param array<int,array<string,mixed>> $rows rows in the shape TransportBulkAssignService::validateRows()/importRows() returns
      */
-    public function stream(array $rows): void
+    public function stream(array $rows, array $labels = array()): void
     {
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment;filename="transport-bulk-upload-errors.xlsx"');
@@ -32,8 +32,8 @@ class TransportBulkErrorReportWriter
         // See PhpExcelOutputGuard's docblock: the Excel2007 writer raises
         // PHP 8.2 deprecation notices this dev environment would otherwise
         // echo into the binary response and corrupt it.
-        PhpExcelOutputGuard::run(function () use ($rows) {
-            $workbook = $this->buildWorkbook($rows);
+        PhpExcelOutputGuard::run(function () use ($rows, $labels) {
+            $workbook = $this->buildWorkbook($rows, $labels);
             $writer = PHPExcel_IOFactory::createWriter($workbook, 'Excel2007');
             $writer->save('php://output');
         });
@@ -44,13 +44,13 @@ class TransportBulkErrorReportWriter
     /**
      * @param array<int,array<string,mixed>> $rows
      */
-    private function buildWorkbook(array $rows): PHPExcel
+    private function buildWorkbook(array $rows, array $labels = array()): PHPExcel
     {
         $workbook = new PHPExcel();
         $sheet = $workbook->getActiveSheet();
         $sheet->setTitle('Upload Errors');
 
-        $headers = array_merge(array('Excel Row'), TransportBulkExcelColumns::headers(), array('Error'));
+        $headers = array_merge(array('Excel Row'), TransportBulkExcelColumns::headers($labels), array('Error'));
         foreach ($headers as $index => $label) {
             $sheet->setCellValueByColumnAndRow($index, 1, $label);
         }

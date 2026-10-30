@@ -103,6 +103,9 @@ class StudentAttendace extends MY_Controller
             $attendanceTimestamp = strtotime($attendance_date);
             $branchName = $this->BranchModel->getBranchDetails($branchID);
             $branchName = $branchName[0]['branch_name'];
+            // "school" for schools (text unchanged), "college" for colleges.
+            $this->load->helper('institution');
+            $institutionWord = strtolower(institution_term((int) $branchID, 'institution'));
 
             if (date('Y-m-d', $attendanceTimestamp) > date('Y-m-d')) {
                 $this->response(400,  'Future date attendance is not allowed', []);
@@ -158,8 +161,8 @@ class StudentAttendace extends MY_Controller
                     if ($attendance_id == '1') {
                         $message_body = "Dear Parents, Your child  $student_name has attended today on $current_data_time Regards, $branchName";
                     } elseif ($attendance_id == '4') {
-                        $message_body = "This is to inform you that your child, $student_name, was marked absent from school today, $attendance_date
-                                       If your child was absent due to illness or any other valid reason, kindly inform the school and submit the necessary leave application, if applicable.
+                        $message_body = "This is to inform you that your child, $student_name, was marked absent from {$institutionWord} today, $attendance_date
+                                       If your child was absent due to illness or any other valid reason, kindly inform the {$institutionWord} and submit the necessary leave application, if applicable.
                                        Regards, $branchName";
                     }
                     $token = $student_session[0]['device_token'];
