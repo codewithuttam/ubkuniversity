@@ -10,6 +10,7 @@ class HostelFee extends MY_Controller
         parent::__construct();
         $this->load->model('CommonModel');
         $this->load->model('HostelFeeTransactionModel');
+        $this->load->model('HostelFeeReceiptModel');
         $this->load->library('HostelFeeService');
         $this->load->helper('hostel_helper');
     }
@@ -53,9 +54,73 @@ class HostelFee extends MY_Controller
                 (int) ($params['id'] ?? 0),
                 (float) ($params['amount'] ?? 0),
                 $params['payment_mode'] ?? null,
-                $params['payment_date'] ?? null
+                $params['payment_date'] ?? null,
+                [
+                    'type' => $user['type'],
+                    'reference_no' => $params['reference_no'] ?? null,
+                    'remarks' => $params['remarks'] ?? null,
+                ]
             );
             $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // GET /api/hostel/HostelFee/receipt?id=  (or ?receipt_no=HST/000001)
+    public function receipt()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $id = (int) $this->input->get('id');
+            $receiptNo = trim((string) $this->input->get('receipt_no'));
+            if ($id <= 0 && $receiptNo === '') {
+                $this->response(400, REQUIRED_FIELD, []);
+            }
+
+            $data = $this->hostelfeeservice->buildReceipt($branchID, $id, $receiptNo);
+            if (!$data) {
+                $this->response(404, NO_DATA_FOUND, []);
+            }
+            $this->response(200, 'Fee receipt', $data);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // GET /api/hostel/HostelFee/receipts?page=1&per_page=10&fee_transaction_id=&student_id=&session_id=&from_date=&to_date=
+    public function receipts()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $page = (int) ($this->input->get('page') ?: 1);
+            $perPage = (int) ($this->input->get('per_page') ?: 10);
+            $filters = [
+                'fee_transaction_id' => $this->input->get('fee_transaction_id'),
+                'student_id' => $this->input->get('student_id'),
+                'session_id' => $this->input->get('session_id'),
+                'from_date' => $this->input->get('from_date'),
+                'to_date' => $this->input->get('to_date'),
+            ];
+
+            $totalRows = $this->HostelFeeReceiptModel->countSearch($branchID, $filters);
+            $totalPages = $totalRows > $perPage ? (int) ceil($totalRows / $perPage) : 1;
+            if ($totalRows === 0) {
+                $this->response(200, NO_DATA_FOUND, []);
+            }
+            if ($page <= 0 || $page > $totalPages) {
+                $this->response(400, INVALID_PAGE_NUMBER, []);
+            }
+            $offset = ($page - 1) * $perPage;
+            $data = $this->HostelFeeReceiptModel->search($branchID, $filters, $offset, $perPage);
+            $this->response(200, 'Fee receipt list', [
+                'data' => $data,
+                'pagination' => ['current_page' => $page, 'total_pages' => $totalPages, 'total_rows' => $totalRows],
+            ]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
@@ -80,7 +145,7 @@ class HostelFee extends MY_Controller
         }
     }
 
-    // GET /api/hostel/HostelFee/list?page=1&per_page=10&student_id=&allocation_id=&status=
+    // GET /api/hostel/HostelFee/list?page=1&per_page=10&student_id=&allocation_id=&status=&session_id=&class_id=&section_id=&student_name=
     public function list()
     {
         $this->validateRequest('GET');
@@ -94,6 +159,9 @@ class HostelFee extends MY_Controller
                 'allocation_id' => $this->input->get('allocation_id'),
                 'status' => $this->input->get('status'),
                 'session_id' => $this->input->get('session_id'),
+                'class_id' => $this->input->get('class_id'),
+                'section_id' => $this->input->get('section_id'),
+                'student_name' => $this->input->get('student_name'),
             ];
 
             $totalRows = $this->HostelFeeTransactionModel->countSearch($branchID, $filters);

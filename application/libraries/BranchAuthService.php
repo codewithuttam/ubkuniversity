@@ -116,6 +116,7 @@ class BranchAuthService
             'authToken' => $jwtToken['access_token'],
             'refreshToken' => $jwtToken['refresh_token'],
             'expires_in' => $jwtToken['expires_in'],
+            'Module' => $this->ci->BranchModel->getModules($branchId),
             'menu_permission' => $menuData,
             'genrall_settings' => $generalSettings,
             'receipt_info' => $receiptInfo,

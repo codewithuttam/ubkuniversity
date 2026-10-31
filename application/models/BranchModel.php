@@ -418,4 +418,25 @@ class BranchModel extends CI_Model
         return $row && (int) $row['fk_admin_id'] > 0 ? (int) $row['fk_admin_id'] : null;
     }
 
+    /**
+     * Product modules (ERP, LMS, OBE, NBA, ANALYTICS) provisioned for a
+     * branch, from master "tenant_modules" - tenant_id there is the same
+     * id as schools.id / the tenant's branch_id. schema_name, config and
+     * last_error are left out on purpose: this is returned to the client
+     * at login.
+     */
+    public function getModules(int $branchID): array
+    {
+        if ($branchID <= 0) {
+            return array();
+        }
+
+        return $this->masterdb->select('module, status, version, activated_at')
+            ->from('tenant_modules')
+            ->where('tenant_id', $branchID)
+            ->order_by('id', 'ASC')
+            ->get()
+            ->result_array();
+    }
+
 }

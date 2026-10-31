@@ -73,11 +73,13 @@ class HostelFeeTransactionModel extends CI_Model
     private function applyFilters(int $branchID, array $filters): void
     {
         $this->db->select('hostel_fee_transactions.*, hostel_fee_types.name as fee_type_name, hostel_fee_types.category,
-            students.firstname, students.lastname, students.admission_no,
-            student_session.class_id, classes.class as class_name, student_session.section_id, sections.section as section_name,
+            students.firstname, students.lastname, CONCAT_WS(" ", students.firstname, students.lastname) as student_name,
+            students.admission_no, students.roll_no, students.ec_no, students.gender, students.father_name,
+            students.mobileno, students.guardian_phone, students.image as student_image,
+            student_session.id as student_session_id, student_session.class_id, classes.class as class_name, student_session.section_id, sections.section as section_name,
             hostel_allocations.hostel_id, hostels.name as hostel_name, hostel_buildings.name as building_name,
             hostel_floors.name as floor_name, hostel_allocations.room_id, hostel_rooms.room_number,
-            hostel_allocations.bed_id, hostel_beds.bed_number');
+            hostel_allocations.bed_id, hostel_beds.bed_number', false);
         $this->db->from('hostel_fee_transactions');
         $this->db->join('hostel_fee_types', 'hostel_fee_types.id = hostel_fee_transactions.fee_type_id', 'left');
         $this->db->join('students', 'students.id = hostel_fee_transactions.student_id', 'left');
@@ -108,6 +110,21 @@ class HostelFeeTransactionModel extends CI_Model
         }
         if (!empty($filters['status'])) {
             $this->db->where('hostel_fee_transactions.status', $filters['status']);
+        }
+        if (!empty($filters['class_id'])) {
+            $this->db->where('student_session.class_id', (int) $filters['class_id']);
+        }
+        if (!empty($filters['section_id'])) {
+            $this->db->where('student_session.section_id', (int) $filters['section_id']);
+        }
+        if (!empty($filters['student_name'])) {
+            $name = $this->db->escape_like_str(trim($filters['student_name']));
+            $this->db->where(
+                "(CONCAT_WS(' ', students.firstname, students.lastname) LIKE '%{$name}%' ESCAPE '!'"
+                . " OR students.admission_no LIKE '%{$name}%' ESCAPE '!')",
+                null,
+                false
+            );
         }
     }
 }

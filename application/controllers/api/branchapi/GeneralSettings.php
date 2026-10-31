@@ -801,8 +801,9 @@ class GeneralSettings extends MY_Controller
 				'dynamic_qr_code_device' =>  $params['dynamic_qr_code_device'],
 				'payment_summary' =>  $params['payment_summary'],
 				'monthly_sort' => $params['monthly_short'],
-
-
+				'sections'=> $params['sections'],
+				'class'=> $params['class_id'],
+				'admission_no'=> $params['admission_no'],
 			);
 			//'payment_details'=>$params['payment_details'],
 			///'payment_details_text'=>$params['payment_details_text'],
