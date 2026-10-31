@@ -64,6 +64,7 @@ class Income extends MY_Controller
                     'note' => $params['description'],
                     'amount' => $params['amount'],
                     'documents' => $params['doc'],
+                    'payment_mode'=>$params['payment_mode'],
                     'fk_branchID' => $branchID,
                     'is_active' => 'yes'
                 );

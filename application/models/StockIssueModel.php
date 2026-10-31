@@ -221,7 +221,7 @@ class StockIssueModel extends CI_Model
 
     public function listIssues(int $branchID, array $filters, int $offset, int $limit): array
     {
-        $this->db->select('s.*, av.voucher_no, ' . $this->createdByNameSql(), false)
+        $this->db->select('s.*, av.voucher_no, ' . $this->returnTotalsSql() . ', ' . $this->createdByNameSql(), false)
             ->from('stock_issue s')
             ->join('account_vouchers av', 'av.id = s.voucher_id', 'left')
             ->join('staff cb', "cb.id = s.created_by AND s.created_by_role = 'Employee'", 'left');
@@ -232,7 +232,7 @@ class StockIssueModel extends CI_Model
 
     public function getIssue(int $branchID, int $issueID): ?array
     {
-        $row = $this->db->select('s.*, av.voucher_no, ' . $this->createdByNameSql(), false)
+        $row = $this->db->select('s.*, av.voucher_no, ' . $this->returnTotalsSql() . ', ' . $this->createdByNameSql(), false)
             ->from('stock_issue s')
             ->join('account_vouchers av', 'av.id = s.voucher_id', 'left')
             ->join('staff cb', "cb.id = s.created_by AND s.created_by_role = 'Employee'", 'left')
@@ -244,7 +244,8 @@ class StockIssueModel extends CI_Model
 
     public function getIssueItems(int $issueID): array
     {
-        return $this->db->select('i.*, el.name AS expense_ledger_name, il.name AS inventory_ledger_name')
+        return $this->db->select('i.*, (i.quantity - i.returned_quantity) AS outstanding_quantity,'
+            . ' el.name AS expense_ledger_name, il.name AS inventory_ledger_name', false)
             ->from('stock_issue_items i')
             ->join('account_ledgers el', 'el.id = i.expense_ledger_id', 'left')
             ->join('account_ledgers il', 'il.id = i.inventory_ledger_id', 'left')
@@ -262,7 +263,8 @@ class StockIssueModel extends CI_Model
         $this->db->select(
             's.id AS issue_id, s.issue_no, s.issue_date, s.issue_to_type, s.issue_to_id, s.issue_to_name,'
             . ' s.notes, s.voucher_id, av.voucher_no, i.product_id, i.product_name, i.item_type, i.unit_name,'
-            . ' i.quantity, i.cost_price, i.total_cost, i.expense_ledger_id, el.name AS expense_ledger_name, '
+            . ' i.quantity, i.returned_quantity, (i.quantity - i.returned_quantity) AS outstanding_quantity,'
+            . ' i.cost_price, i.total_cost, i.expense_ledger_id, el.name AS expense_ledger_name, '
             . $this->createdByNameSql(),
             false
         )
@@ -288,7 +290,8 @@ class StockIssueModel extends CI_Model
         $this->db->select(
             's.issue_to_id AS department_id, MAX(s.issue_to_name) AS department_name, i.product_id,'
             . ' MAX(i.product_name) AS product_name, MAX(i.unit_name) AS unit_name,'
-            . ' SUM(i.quantity) AS quantity, SUM(i.total_cost) AS total_cost',
+            . ' SUM(i.quantity) AS quantity, SUM(i.returned_quantity) AS returned_quantity,'
+            . ' SUM(i.quantity - i.returned_quantity) AS outstanding_quantity, SUM(i.total_cost) AS total_cost',
             false
         )
             ->from('stock_issue_items i')
@@ -322,18 +325,20 @@ class StockIssueModel extends CI_Model
     }
 
     /**
-     * Opening / Purchase(IN) / Sale / Stock Issue / Adjustment /
-     * Closing per product. Opening, IN and total OUT come from
-     * stock_transactions exactly as the existing stock ledger report
-     * computes them, so closing reconciles with that report; sale and
-     * issue quantities are split out of total OUT using their own
-     * source tables, and the remainder is shown as adjustment.
+     * Opening / Purchase(IN) / Stock Return / Sale / Stock Issue /
+     * Adjustment / Closing per product. Opening, IN and total OUT come
+     * from stock_transactions exactly as the existing stock ledger
+     * report computes them, so closing reconciles with that report;
+     * stock returns are split out of IN, sale and issue quantities out
+     * of total OUT, using their own source tables, and the remainder of
+     * OUT is shown as adjustment.
      */
     public function stockMovement(int $branchID, string $fromDate, string $toDate, int $productID = 0): array
     {
         $sql = "SELECT p.id AS product_id, p.name AS product_name, p.item_type,
                 COALESCE(st.opening, 0) AS opening,
-                COALESCE(st.inward, 0) AS purchase,
+                COALESCE(st.inward, 0) AS total_in,
+                COALESCE(sr.return_in, 0) AS stock_return,
                 COALESCE(sp.sale_out, 0) AS sale,
                 COALESCE(si.issue_out, 0) AS stock_issue,
                 COALESCE(st.total_out, 0) AS total_out
@@ -356,9 +361,16 @@ class StockIssueModel extends CI_Model
                 WHERE s.fk_branchID = ? AND s.status = 'issued' AND s.issue_date >= ? AND s.issue_date <= ?
                 GROUP BY i.product_id
             ) si ON si.product_id = p.id
+            LEFT JOIN (
+                SELECT i.product_id, SUM(i.quantity) AS return_in
+                FROM stock_return_items i JOIN stock_return r ON r.id = i.stock_return_id
+                WHERE r.fk_branchID = ? AND r.status = 'returned' AND r.return_date >= ? AND r.return_date <= ?
+                GROUP BY i.product_id
+            ) sr ON sr.product_id = p.id
             WHERE (p.fk_branchID = ? OR p.fk_branchID = 0)";
         $binds = [
             $fromDate, $fromDate, $toDate, $fromDate, $toDate,
+            $branchID, $fromDate, $toDate,
             $branchID, $fromDate, $toDate,
             $branchID, $fromDate, $toDate,
             $branchID,
@@ -371,12 +383,21 @@ class StockIssueModel extends CI_Model
 
         $rows = $this->db->query($sql, $binds)->result_array();
         foreach ($rows as &$row) {
-            foreach (['opening', 'purchase', 'sale', 'stock_issue', 'total_out'] as $key) {
+            foreach (['opening', 'total_in', 'stock_return', 'sale', 'stock_issue', 'total_out'] as $key) {
                 $row[$key] = (int) $row[$key];
             }
-            $row['adjustment'] = $row['total_out'] - $row['sale'] - $row['stock_issue'];
-            $row['closing'] = $row['opening'] + $row['purchase'] - $row['total_out'];
-            unset($row['total_out']);
+            $row = [
+                'product_id' => $row['product_id'],
+                'product_name' => $row['product_name'],
+                'item_type' => $row['item_type'],
+                'opening' => $row['opening'],
+                'purchase' => $row['total_in'] - $row['stock_return'],
+                'stock_return' => $row['stock_return'],
+                'sale' => $row['sale'],
+                'stock_issue' => $row['stock_issue'],
+                'adjustment' => $row['total_out'] - $row['sale'] - $row['stock_issue'],
+                'closing' => $row['opening'] + $row['total_in'] - $row['total_out'],
+            ];
         }
         unset($row);
         return $rows;
@@ -401,6 +422,16 @@ class StockIssueModel extends CI_Model
         if (!empty($filters['issue_no'])) {
             $this->db->where('s.issue_no', $filters['issue_no']);
         }
+    }
+
+    /**
+     * issued_quantity / returned_quantity per issue header, so list and
+     * view can show whether the issue is partly or fully returned.
+     */
+    private function returnTotalsSql(): string
+    {
+        return '(SELECT COALESCE(SUM(ri.quantity), 0) FROM stock_issue_items ri WHERE ri.stock_issue_id = s.id) AS issued_quantity,'
+            . ' (SELECT COALESCE(SUM(ri.returned_quantity), 0) FROM stock_issue_items ri WHERE ri.stock_issue_id = s.id) AS returned_quantity';
     }
 
     private function createdByNameSql(): string

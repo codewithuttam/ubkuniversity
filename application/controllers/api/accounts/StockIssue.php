@@ -126,6 +126,10 @@ class StockIssue extends MY_Controller
             $data = $totalRows > 0
                 ? $this->StockIssueModel->listIssues($branchID, $filters, ($page - 1) * $perPage, $perPage)
                 : [];
+            foreach ($data as &$row) {
+                $row['return_status'] = $this->returnStatus($row);
+            }
+            unset($row);
             $this->response(200, $totalRows > 0 ? 'Stock issues' : NO_DATA_FOUND, [
                 'data' => $data,
                 'pagination' => [
@@ -149,6 +153,7 @@ class StockIssue extends MY_Controller
             if ($issue === null) {
                 $this->response(404, NO_DATA_FOUND);
             }
+            $issue['return_status'] = $this->returnStatus($issue);
             $issue['items'] = $this->StockIssueModel->getIssueItems((int) $issue['id']);
             $this->response(200, 'Stock issue', $issue);
         } catch (Exception $e) {
@@ -198,9 +203,13 @@ class StockIssue extends MY_Controller
                     'product_name' => $row['product_name'],
                     'unit_name' => $row['unit_name'],
                     'quantity' => 0,
+                    'returned_quantity' => 0,
+                    'outstanding_quantity' => 0,
                     'total_cost' => 0.0,
                 ];
                 $byProduct[$key]['quantity'] += (int) $row['quantity'];
+                $byProduct[$key]['returned_quantity'] += (int) $row['returned_quantity'];
+                $byProduct[$key]['outstanding_quantity'] += (int) $row['outstanding_quantity'];
                 $byProduct[$key]['total_cost'] = round($byProduct[$key]['total_cost'] + (float) $row['total_cost'], 2);
             }
 
@@ -344,11 +353,31 @@ class StockIssue extends MY_Controller
     private function sumRows(array $rows): array
     {
         $quantity = 0;
+        $returned = 0;
         $cost = 0.0;
         foreach ($rows as $row) {
             $quantity += (int) $row['quantity'];
+            $returned += (int) ($row['returned_quantity'] ?? 0);
             $cost += (float) $row['total_cost'];
         }
-        return ['quantity' => $quantity, 'total_cost' => round($cost, 2)];
+        return [
+            'quantity' => $quantity,
+            'returned_quantity' => $returned,
+            'outstanding_quantity' => $quantity - $returned,
+            'total_cost' => round($cost, 2),
+        ];
+    }
+
+    /**
+     * none | partial | full, from the issued_quantity / returned_quantity
+     * totals that listIssues / getIssue select.
+     */
+    private function returnStatus(array $issue): string
+    {
+        $returned = (int) ($issue['returned_quantity'] ?? 0);
+        if ($returned <= 0) {
+            return 'none';
+        }
+        return $returned >= (int) ($issue['issued_quantity'] ?? 0) ? 'full' : 'partial';
     }
 }

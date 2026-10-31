@@ -20,7 +20,8 @@ if (!class_exists('StockIssueException', false)) {
  *     Dr  <product expense ledger>     (default EXP-STN Stationery Expense)
  *         Cr  <product inventory ledger>   (default INV-STORE Store Inventory)
  *
- * at COST price. Unlike AssetAccountingService / the Student Sale voucher,
+ * at COST price, and reverses it for consumables taken back by Stock
+ * Return. Unlike AssetAccountingService / the Student Sale voucher,
  * this does NOT swallow errors: the caller runs it inside the same DB
  * transaction as the stock deduction, and any failure must roll both back.
  */
@@ -29,6 +30,7 @@ final class StockIssueAccountingService
     public const DEFAULT_EXPENSE_LEDGER_CODE = 'EXP-STN';
     public const DEFAULT_INVENTORY_LEDGER_CODE = 'INV-STORE';
     public const REFERENCE_MODULE = 'stock_issue';
+    public const RETURN_REFERENCE_MODULE = 'stock_return';
 
     private CI_Controller $ci;
     private $issueModel;
@@ -101,6 +103,51 @@ final class StockIssueAccountingService
         string $issuedToLabel,
         array $lines
     ): ?int {
+        return $this->postJournal($branchID, $createdBy, $issueDate, self::REFERENCE_MODULE, $issueID, $lines, [
+            'debit_side' => 'expense_ledger_id',
+            'credit_side' => 'inventory_ledger_id',
+            'debit_narration' => 'Consumables issued (' . $issueNo . ')',
+            'credit_narration' => 'Store stock issued (' . $issueNo . ')',
+            'narration' => 'Stock issue ' . $issueNo . ' to ' . $issuedToLabel,
+        ]);
+    }
+
+    /**
+     * Reverses the issue entry for the returned consumable lines, at the
+     * cost and ledgers stored on the original issue line:
+     *
+     *     Dr  <inventory ledger>
+     *         Cr  <expense ledger>
+     *
+     * @param array $lines each: expense_ledger_id, inventory_ledger_id, total_cost, product_name
+     * @return int|null voucher id, or null when there is nothing to post
+     * @throws StockIssueException when the voucher cannot be created
+     */
+    public function createConsumableReturnVoucher(
+        int $branchID,
+        int $createdBy,
+        string $returnDate,
+        int $returnID,
+        string $returnNo,
+        string $issueNo,
+        string $returnedByLabel,
+        array $lines
+    ): ?int {
+        return $this->postJournal($branchID, $createdBy, $returnDate, self::RETURN_REFERENCE_MODULE, $returnID, $lines, [
+            'debit_side' => 'inventory_ledger_id',
+            'credit_side' => 'expense_ledger_id',
+            'debit_narration' => 'Store stock returned (' . $returnNo . ')',
+            'credit_narration' => 'Consumables returned (' . $returnNo . ')',
+            'narration' => 'Stock return ' . $returnNo . ' from ' . $returnedByLabel . ' against ' . $issueNo,
+        ]);
+    }
+
+    /**
+     * @param array $spec debit_side / credit_side (line keys holding the ledger ids), debit_narration,
+     *                    credit_narration, narration
+     */
+    private function postJournal(int $branchID, int $createdBy, string $date, string $module, int $referenceID, array $lines, array $spec): ?int
+    {
         $debits = [];
         $credits = [];
         $productNames = [];
@@ -109,10 +156,10 @@ final class StockIssueAccountingService
             if ($amount <= 0) {
                 continue;
             }
-            $expenseID = (int) $line['expense_ledger_id'];
-            $inventoryID = (int) $line['inventory_ledger_id'];
-            $debits[$expenseID] = round(($debits[$expenseID] ?? 0) + $amount, 2);
-            $credits[$inventoryID] = round(($credits[$inventoryID] ?? 0) + $amount, 2);
+            $debitID = (int) $line[$spec['debit_side']];
+            $creditID = (int) $line[$spec['credit_side']];
+            $debits[$debitID] = round(($debits[$debitID] ?? 0) + $amount, 2);
+            $credits[$creditID] = round(($credits[$creditID] ?? 0) + $amount, 2);
             $productNames[] = (string) ($line['product_name'] ?? '');
         }
         if ($debits === []) {
@@ -125,7 +172,7 @@ final class StockIssueAccountingService
                 'ledger_id' => $ledgerID,
                 'amount' => $amount,
                 'entry_type' => 'Dr',
-                'line_narration' => 'Consumables issued (' . $issueNo . ')',
+                'line_narration' => $spec['debit_narration'],
             ];
         }
         foreach ($credits as $ledgerID => $amount) {
@@ -133,12 +180,12 @@ final class StockIssueAccountingService
                 'ledger_id' => $ledgerID,
                 'amount' => $amount,
                 'entry_type' => 'Cr',
-                'line_narration' => 'Store stock issued (' . $issueNo . ')',
+                'line_narration' => $spec['credit_narration'],
             ];
         }
 
         $productNames = array_values(array_unique(array_filter($productNames)));
-        $narration = 'Stock issue ' . $issueNo . ' to ' . $issuedToLabel;
+        $narration = $spec['narration'];
         if ($productNames !== []) {
             $narration .= ' - Items: ' . implode(', ', array_slice($productNames, 0, 5));
         }
@@ -146,11 +193,11 @@ final class StockIssueAccountingService
         try {
             $voucherID = $this->accountingService->createVoucher([
                 'voucher_type' => 'Journal',
-                'date' => $issueDate,
+                'date' => $date,
                 'branch_id' => $branchID,
                 'created_by' => $createdBy,
-                'reference_module' => self::REFERENCE_MODULE,
-                'reference_id' => $issueID,
+                'reference_module' => $module,
+                'reference_id' => $referenceID,
                 'narration' => $narration,
                 'entries' => $entries,
             ]);

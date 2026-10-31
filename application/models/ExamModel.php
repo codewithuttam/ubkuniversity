@@ -2585,9 +2585,11 @@ class ExamModel extends CI_Model
             return false;
         }
     }
-    public function assement_heading(int $assement_id)
+    public function assement_heading(?int $assement_id)
     {
-
+        if (empty($assement_id)) {
+            return [];
+        }
         $this->db->select('assesment_type.id,assesment_type.title,assesment_type.max_marks,assesment_type.sl_no');
         $this->db->from('assesment_type');
         $this->db->where('fk_assesment_id', $assement_id);
