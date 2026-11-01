@@ -134,7 +134,7 @@ class SabPaisaGateway implements PaymentGatewayInterface
     /**
      * Normalizes all three payload shapes: browser return / S2S webhook
      * (snake_case, amount in rupees) and the enquiry API (camelCase,
-     * paidAmount in rupees, amountPaise in paise).
+     * requestAmount/paidAmount in rupees, amountPaise in paise).
      */
     public function verifyPayment(array $response): array
     {
@@ -143,6 +143,15 @@ class SabPaisaGateway implements PaymentGatewayInterface
         $amount = null;
         if (isset($response['amount'])) {
             $amount = (float) $response['amount'];
+        } elseif (isset($response['requestAmount'])) {
+            // Enquiry: paidAmount = requestAmount + convenience/platform fee
+            // charged to the payer, so the order is matched on requestAmount.
+            // A paidAmount below it means a short payment - pass that through
+            // so finalize() rejects it as AMOUNT_MISMATCH.
+            $amount = (float) $response['requestAmount'];
+            if (isset($response['paidAmount']) && round((float) $response['paidAmount'], 2) < round($amount, 2)) {
+                $amount = (float) $response['paidAmount'];
+            }
         } elseif (isset($response['paidAmount'])) {
             $amount = (float) $response['paidAmount'];
         } elseif (isset($response['amountPaise'])) {
