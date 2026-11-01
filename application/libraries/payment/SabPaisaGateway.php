@@ -65,7 +65,8 @@ class SabPaisaGateway implements PaymentGatewayInterface
             'merchantTxnId' => $transactionId,
         ]);
 
-        $curl = curl_init($this->resolveBaseUrl() . '/api/v2/payments/enquiry');
+        $url = $this->resolveBaseUrl() . '/api/v2/payments/enquiry';
+        $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $body,
@@ -86,6 +87,18 @@ class SabPaisaGateway implements PaymentGatewayInterface
         $curlError = curl_error($curl);
         curl_close($curl);
 
+        // Response bodies carry no credentials; logged so a rejected enquiry
+        // can be diagnosed from the server (which host, what SabPaisa said).
+        if (function_exists('writeLogFile')) {
+            writeLogFile('sabpaisaEnquiry', [
+                'url' => $url,
+                'merchant_txn_id' => $transactionId,
+                'http_code' => $httpCode,
+                'curl_error' => $curlError,
+                'raw' => is_string($raw) ? substr($raw, 0, 4000) : $raw,
+            ]);
+        }
+
         if ($raw === false) {
             throw new PaymentGatewayException('SabPaisa enquiry request failed: ' . $curlError, 'GATEWAY_UNREACHABLE');
         }
@@ -95,9 +108,22 @@ class SabPaisaGateway implements PaymentGatewayInterface
             throw new PaymentGatewayException('SabPaisa enquiry returned an invalid response (HTTP ' . $httpCode . ').', 'INVALID_GATEWAY_RESPONSE');
         }
 
-        if ($httpCode < 200 || $httpCode >= 300 || ($response['success'] ?? false) !== true) {
+        // Transaction fields may come at the top level or wrapped in "data".
+        if (!isset($response['merchantTxnId']) && !isset($response['status']) && isset($response['data']) && is_array($response['data'])) {
+            $response = array_merge($response, $response['data']);
+        }
+
+        // "success" may be a bool, "true"/"false" or absent on a 2xx; only an
+        // explicit false is a rejection. Order id and amount are re-checked
+        // in PaymentService::finalize(), so a 2xx body is safe to pass on.
+        $success = array_key_exists('success', $response)
+            ? filter_var($response['success'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+            : null;
+        $hasTxn = isset($response['merchantTxnId']) || isset($response['status']);
+
+        if ($httpCode < 200 || $httpCode >= 300 || $success === false || ($success === null && !$hasTxn)) {
             throw new PaymentGatewayException(
-                (string) ($response['errorMessage'] ?? ('SabPaisa enquiry failed (HTTP ' . $httpCode . ').')),
+                (string) ($response['errorMessage'] ?? $response['message'] ?? ('SabPaisa enquiry failed (HTTP ' . $httpCode . ').')),
                 (string) ($response['errorCode'] ?? 'ENQUIRY_FAILED')
             );
         }
@@ -168,8 +194,11 @@ class SabPaisaGateway implements PaymentGatewayInterface
             return rtrim($override, '/');
         }
 
-        $env = strtolower((string) ($this->config['env'] ?? 'staging'));
+        // Same "env" field the app reads via getPaymentConfig(); accept the
+        // common spellings so a "prod"/"live"/"Production " config never
+        // silently falls back to staging.
+        $env = strtolower(trim((string) ($this->config['env'] ?? $this->config['environment'] ?? 'staging')));
 
-        return self::BASE_URLS[$env === 'production' ? 'production' : 'staging'];
+        return self::BASE_URLS[in_array($env, ['production', 'prod', 'live'], true) ? 'production' : 'staging'];
     }
 }
