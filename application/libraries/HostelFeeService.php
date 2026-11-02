@@ -18,6 +18,7 @@ final class HostelFeeService
 {
     private const CATEGORIES = ['admission', 'recurring', 'mess', 'other'];
     private const FREQUENCIES = ['one_time', 'monthly', 'quarterly', 'half_yearly', 'annual', 'custom'];
+    public const OPENING_BALANCE_FEE_TYPE = 'Opening Balance';
 
     private CI_Controller $ci;
 
@@ -230,24 +231,32 @@ final class HostelFeeService
      * both pass the "exceeds due" check, and the receipt number is taken
      * inside the same transaction.
      *
-     * @param array{type?:string, reference_no?:?string, remarks?:?string} $options
+     * An optional discount can be given in the same collection: it is added
+     * to the fee row's discount_amount and recorded on the receipt. With
+     * amount = 0 and a discount, only the discount is applied (no receipt,
+     * no voucher - nothing was received).
+     *
+     * @param array{type?:string, reference_no?:?string, remarks?:?string, discount_amount?:float, discount_remarks?:?string} $options
      */
     public function collectPayment(int $branchID, int $userID, int $feeTransactionID, float $amount, ?string $paymentMode, ?string $paymentDate = null, array $options = []): array
     {
-        if ($amount <= 0 || $feeTransactionID <= 0) {
+        $discount = round((float) ($options['discount_amount'] ?? 0), 2);
+        if ($feeTransactionID <= 0 || $amount < 0 || $discount < 0 || ($amount <= 0 && $discount <= 0)) {
             return $this->fail(REQUIRED_FIELD);
+        }
+        if ($amount <= 0) {
+            return $this->applyDiscountOnly($branchID, $userID, $feeTransactionID, $discount, $options['discount_remarks'] ?? null);
         }
         $receiptDate = $paymentDate ?: date('Y-m-d');
         if (!$this->isValidDate($receiptDate)) {
             return $this->fail('Invalid payment_date, expected YYYY-MM-DD');
         }
 
+        /** @var CI_DB_driver $db */
         $db = $this->ci->db;
         $db->trans_begin();
         try {
-            $transaction = $db
-                ->query('SELECT * FROM hostel_fee_transactions WHERE id = ? AND fk_branchID = ? FOR UPDATE', [$feeTransactionID, $branchID])
-                ->row_array();
+            $transaction = $this->lockTransaction($branchID, $feeTransactionID);
             if (!$transaction) {
                 $db->trans_rollback();
                 return $this->fail(NO_DATA_FOUND, 404);
@@ -257,15 +266,21 @@ final class HostelFeeService
                 return $this->fail("Fee is already '{$transaction['status']}'");
             }
 
-            $due = round((float) $transaction['amount'] - (float) $transaction['paid_amount'], 2);
-            if ($amount > $due + 0.001) {
+            $due = $this->dueOf($transaction);
+            if ($amount + $discount > $due + 0.001) {
                 $db->trans_rollback();
-                return $this->fail('Payment exceeds due amount');
+                return $this->fail($discount > 0 ? 'Payment plus discount exceeds due amount' : 'Payment exceeds due amount');
             }
 
             $newPaid = round((float) $transaction['paid_amount'] + $amount, 2);
-            $status = $newPaid >= (float) $transaction['amount'] ? 'paid' : 'partial';
-            $this->ci->HostelFeeTransactionModel->updatePayment($feeTransactionID, $newPaid, $status);
+            $newDiscount = round((float) $transaction['discount_amount'] + $discount, 2);
+            $status = $this->resolveStatus((float) $transaction['amount'], $newPaid, $newDiscount);
+            $this->ci->HostelFeeTransactionModel->updatePayment(
+                $feeTransactionID,
+                $newPaid,
+                $status,
+                $discount > 0 ? $this->discountAudit($userID, $newDiscount, $options['discount_remarks'] ?? null) : []
+            );
 
             $sequence = $this->ci->HostelFeeReceiptModel->nextSequence($branchID);
             $receiptNo = $this->ci->HostelFeeReceiptModel->formatReceiptNo($sequence);
@@ -278,7 +293,8 @@ final class HostelFeeService
                 'student_id' => (int) $transaction['student_id'],
                 'session_id' => (int) $transaction['session_id'],
                 'amount' => $amount,
-                'balance_after' => round((float) $transaction['amount'] - $newPaid, 2),
+                'discount_amount' => $discount,
+                'balance_after' => round((float) $transaction['amount'] - $newPaid - $newDiscount, 2),
                 'payment_mode' => $paymentMode,
                 'payment_date' => $receiptDate,
                 'reference_no' => $options['reference_no'] ?? null,
@@ -319,12 +335,262 @@ final class HostelFeeService
         return $this->ok('Payment recorded successfully', [
             'id' => $feeTransactionID,
             'paid_amount' => $newPaid,
+            'discount_amount' => $newDiscount,
+            'due_amount' => round((float) $transaction['amount'] - $newPaid - $newDiscount, 2),
             'status' => $status,
             'voucher_id' => $voucherID,
             'receipt_id' => $receiptID,
             'receipt_no' => $receiptNo,
             'receipt' => $this->buildReceipt($branchID, $receiptID),
         ]);
+    }
+
+    // ----------------------------------------------------------------
+    // Discount
+    // ----------------------------------------------------------------
+
+    /**
+     * Sets the total discount on a fee row (replaces, not adds - send 0 to
+     * remove it). It can never exceed what is still unpaid
+     * (amount - paid_amount), and the status is recomputed from it.
+     */
+    public function updateDiscount(int $branchID, int $userID, int $feeTransactionID, float $discountAmount, ?string $remarks): array
+    {
+        $discountAmount = round($discountAmount, 2);
+        if ($feeTransactionID <= 0 || $discountAmount < 0) {
+            return $this->fail(REQUIRED_FIELD);
+        }
+
+        /** @var CI_DB_driver $db */
+        $db = $this->ci->db;
+        $db->trans_begin();
+        try {
+            $transaction = $this->lockTransaction($branchID, $feeTransactionID);
+            if (!$transaction) {
+                $db->trans_rollback();
+                return $this->fail(NO_DATA_FOUND, 404);
+            }
+            if ($transaction['status'] === 'cancelled') {
+                $db->trans_rollback();
+                return $this->fail("Fee is already 'cancelled'");
+            }
+            $maxDiscount = round((float) $transaction['amount'] - (float) $transaction['paid_amount'], 2);
+            if ($discountAmount > $maxDiscount + 0.001) {
+                $db->trans_rollback();
+                return $this->fail('Discount cannot exceed unpaid amount (' . number_format($maxDiscount, 2, '.', '') . ')');
+            }
+
+            $status = $this->resolveStatus((float) $transaction['amount'], (float) $transaction['paid_amount'], $discountAmount);
+            $this->ci->HostelFeeTransactionModel->updatePayment(
+                $feeTransactionID,
+                (float) $transaction['paid_amount'],
+                $status,
+                $this->discountAudit($userID, $discountAmount, $remarks)
+            );
+            if ($db->trans_status() === false) {
+                $db->trans_rollback();
+                return $this->fail(PLEASE_TRY_AGAIN, 500);
+            }
+            $db->trans_commit();
+        } catch (Throwable $throwable) {
+            $db->trans_rollback();
+            log_message('error', 'HostelFeeService::updateDiscount Error: ' . $throwable->getMessage());
+            return $this->fail(PLEASE_TRY_AGAIN, 500);
+        }
+
+        return $this->ok('Discount updated successfully', $this->feeSummary($branchID, $feeTransactionID));
+    }
+
+    /**
+     * Discount given from the collect screen with no money received: added
+     * on top of the fee's existing discount.
+     */
+    private function applyDiscountOnly(int $branchID, int $userID, int $feeTransactionID, float $discount, ?string $remarks): array
+    {
+        $rows = $this->ci->CommonModel->showalldata('hostel_fee_transactions', $feeTransactionID, $branchID);
+        if (!$rows) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        if (in_array($rows[0]['status'], ['paid', 'waived', 'cancelled'], true)) {
+            return $this->fail("Fee is already '{$rows[0]['status']}'");
+        }
+        if ($discount > $this->dueOf($rows[0]) + 0.001) {
+            return $this->fail('Discount exceeds due amount');
+        }
+        $result = $this->updateDiscount($branchID, $userID, $feeTransactionID, (float) $rows[0]['discount_amount'] + $discount, $remarks);
+        if ($result['success']) {
+            $result['message'] = 'Discount applied successfully';
+            $result['data'] += ['receipt_id' => null, 'receipt_no' => null, 'receipt' => null, 'voucher_id' => null];
+        }
+        return $result;
+    }
+
+    // ----------------------------------------------------------------
+    // Opening balance (previous dues carried in at allocation)
+    // ----------------------------------------------------------------
+
+    /**
+     * Creates or updates the allocation's single opening-balance fee row.
+     * It is an ordinary hostel_fee_transactions row (fee type "Opening
+     * Balance", category 'other', entry_type 'opening_balance'), so it
+     * shows in the pending fee list and is collected/discounted like any
+     * other fee. Must run inside the caller's db transaction.
+     *
+     * On update the amount cannot go below what is already paid +
+     * discounted; amount 0 on a row with nothing settled cancels it.
+     */
+    public function saveOpeningBalance(int $branchID, int $userID, array $allocation, float $amount, ?string $remarks, ?string $dueDate = null): array
+    {
+        $amount = round($amount, 2);
+        if ($amount < 0) {
+            return $this->fail('Opening balance cannot be negative');
+        }
+        $dueDate = $dueDate ?: (string) $allocation['allocation_date'];
+        if (!$this->isValidDate($dueDate)) {
+            return $this->fail('Invalid opening_balance_due_date, expected YYYY-MM-DD');
+        }
+        $remarks = trim((string) $remarks) !== '' ? mb_substr(trim((string) $remarks), 0, 500) : null;
+
+        $existing = $this->ci->HostelFeeTransactionModel->openingBalanceForAllocation($branchID, (int) $allocation['id']);
+        if (!$existing) {
+            if ($amount <= 0) {
+                return $this->ok('No opening balance', null);
+            }
+            $feeTypeID = $this->openingBalanceFeeTypeID($branchID, $userID);
+            if ($feeTypeID <= 0) {
+                return $this->fail(PLEASE_TRY_AGAIN, 500);
+            }
+            $id = $this->ci->HostelFeeTransactionModel->insertTransaction([
+                'fk_branchID' => $branchID,
+                'allocation_id' => (int) $allocation['id'],
+                'student_id' => (int) $allocation['student_id'],
+                'session_id' => (int) $allocation['session_id'],
+                'fee_type_id' => $feeTypeID,
+                'fee_structure_id' => null,
+                'entry_type' => 'opening_balance',
+                'billing_period_start' => (string) $allocation['allocation_date'],
+                'billing_period_end' => null,
+                'due_date' => $dueDate,
+                'amount' => $amount,
+                'paid_amount' => 0,
+                'discount_amount' => 0,
+                'status' => 'pending',
+                'remarks' => $remarks,
+                'created_by' => $userID,
+            ]);
+            if ($id <= 0) {
+                return $this->fail(PLEASE_TRY_AGAIN, 500);
+            }
+            return $this->ok('Opening balance added successfully', $this->feeSummary($branchID, $id));
+        }
+
+        $settled = round((float) $existing['paid_amount'] + (float) $existing['discount_amount'], 2);
+        if ($amount + 0.001 < $settled) {
+            return $this->fail('Opening balance cannot be less than amount already paid/discounted (' . number_format($settled, 2, '.', '') . ')');
+        }
+        $status = $amount <= 0 ? 'cancelled' : $this->resolveStatus($amount, (float) $existing['paid_amount'], (float) $existing['discount_amount']);
+        $this->ci->CommonModel->data_update('hostel_fee_transactions', [
+            'amount' => $amount,
+            'status' => $status,
+            'due_date' => $dueDate,
+            'remarks' => $remarks ?? $existing['remarks'],
+        ], ['id' => (int) $existing['id']]);
+
+        return $this->ok('Opening balance updated successfully', $this->feeSummary($branchID, (int) $existing['id']));
+    }
+
+    public function openingBalanceSummary(int $branchID, int $allocationID): ?array
+    {
+        $rows = $this->ci->HostelFeeTransactionModel->search($branchID, ['allocation_id' => $allocationID, 'entry_type' => 'opening_balance'], 0, 1);
+        return $rows ? $this->summaryFromRow($rows[0]) : null;
+    }
+
+    private function openingBalanceFeeTypeID(int $branchID, int $userID): int
+    {
+        $feeType = $this->ci->HostelFeeTypeModel->findByName($branchID, self::OPENING_BALANCE_FEE_TYPE);
+        if ($feeType) {
+            return (int) $feeType['id'];
+        }
+        return (int) $this->ci->CommonModel->data_insert('hostel_fee_types', [
+            'fk_branchID' => $branchID,
+            'name' => self::OPENING_BALANCE_FEE_TYPE,
+            'category' => 'other',
+            'frequency' => 'one_time',
+            'status' => 'active',
+            'created_by' => $userID,
+        ]);
+    }
+
+    // ----------------------------------------------------------------
+    // Shared helpers
+    // ----------------------------------------------------------------
+
+    private function lockTransaction(int $branchID, int $feeTransactionID): ?array
+    {
+        /** @var CI_DB_driver $db */
+        $db = $this->ci->db;
+        $row = $db
+            ->query('SELECT * FROM hostel_fee_transactions WHERE id = ? AND fk_branchID = ? FOR UPDATE', [$feeTransactionID, $branchID])
+            ->row_array();
+        return $row ?: null;
+    }
+
+    private function dueOf(array $transaction): float
+    {
+        return round((float) $transaction['amount'] - (float) $transaction['paid_amount'] - (float) ($transaction['discount_amount'] ?? 0), 2);
+    }
+
+    /**
+     * Fully settled with no money received = 'waived'; otherwise paid /
+     * partial / pending by what is left.
+     */
+    private function resolveStatus(float $amount, float $paid, float $discount): string
+    {
+        if ($paid + $discount + 0.001 >= $amount) {
+            return $paid <= 0 && $discount > 0 ? 'waived' : 'paid';
+        }
+        return $paid > 0 || $discount > 0 ? 'partial' : 'pending';
+    }
+
+    private function discountAudit(int $userID, float $totalDiscount, ?string $remarks): array
+    {
+        $audit = [
+            'discount_amount' => $totalDiscount,
+            'discount_by' => $userID,
+            'discount_at' => date('Y-m-d H:i:s'),
+        ];
+        // No new remark keeps the previous one; removing the discount clears it.
+        $remarks = trim((string) $remarks);
+        if ($remarks !== '') {
+            $audit['discount_remarks'] = mb_substr($remarks, 0, 255);
+        } elseif ($totalDiscount <= 0) {
+            $audit['discount_remarks'] = null;
+        }
+        return $audit;
+    }
+
+    private function feeSummary(int $branchID, int $feeTransactionID): array
+    {
+        $rows = $this->ci->CommonModel->showalldata('hostel_fee_transactions', $feeTransactionID, $branchID);
+        return $rows ? $this->summaryFromRow($rows[0]) : ['id' => $feeTransactionID];
+    }
+
+    private function summaryFromRow(array $row): array
+    {
+        return [
+            'id' => (int) $row['id'],
+            'allocation_id' => (int) $row['allocation_id'],
+            'student_id' => (int) $row['student_id'],
+            'entry_type' => $row['entry_type'],
+            'amount' => (float) $row['amount'],
+            'paid_amount' => (float) $row['paid_amount'],
+            'discount_amount' => (float) $row['discount_amount'],
+            'due_amount' => $this->dueOf($row),
+            'status' => $row['status'],
+            'due_date' => $row['due_date'],
+            'discount_remarks' => $row['discount_remarks'],
+            'remarks' => $row['remarks'],
+        ];
     }
 
     /**
@@ -337,8 +603,10 @@ final class HostelFeeService
             return null;
         }
 
-        $settings = $this->ci->db->select('name, address, logo')->from('settings')->where('fk_branchId', $branchID)->limit(1)->get()->row_array() ?: [];
-        $branch = $this->ci->db->select('branch_name, email, conatct_number')->from('branch')->where('branch_id', $branchID)->limit(1)->get()->row_array() ?: [];
+        /** @var CI_DB_query_builder $db */
+        $db = $this->ci->db;
+        $settings = $db->select('name, address, logo')->from('settings')->where('fk_branchId', $branchID)->limit(1)->get()->row_array() ?: [];
+        $branch = $db->select('branch_name, email, conatct_number')->from('branch')->where('branch_id', $branchID)->limit(1)->get()->row_array() ?: [];
 
         $amount = (float) $row['amount'];
         $rupees = (int) floor($amount);
@@ -364,6 +632,7 @@ final class HostelFeeService
                 'reference_no' => $row['reference_no'],
                 'remarks' => $row['remarks'],
                 'amount' => $amount,
+                'discount_amount' => (float) $row['discount_amount'],
                 'amount_in_words' => $words . ' Only',
                 'balance_after' => (float) $row['balance_after'],
                 'voucher_id' => $row['voucher_id'] !== null ? (int) $row['voucher_id'] : null,
@@ -395,11 +664,14 @@ final class HostelFeeService
                 'fee_transaction_id' => (int) $row['fee_transaction_id'],
                 'fee_type_name' => $row['fee_type_name'],
                 'category' => $row['category'],
+                'entry_type' => $row['entry_type'],
                 'billing_period_start' => $row['billing_period_start'],
                 'billing_period_end' => $row['billing_period_end'],
                 'due_date' => $row['due_date'],
                 'total_amount' => (float) $row['fee_amount'],
                 'total_paid' => (float) $row['fee_paid_amount'],
+                'total_discount' => (float) $row['fee_discount_amount'],
+                'due_amount' => round((float) $row['fee_amount'] - (float) $row['fee_paid_amount'] - (float) $row['fee_discount_amount'], 2),
                 'status' => $row['fee_status'],
             ],
         ];

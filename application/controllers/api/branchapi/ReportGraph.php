@@ -580,6 +580,88 @@ class ReportGraph extends MY_Controller
         echo json_encode($arr);
     }
 
+    /*----------------Hostel / Asset / Store / Certificate graphs START HERE---------------------------------*/
+    // GET .../reportGraph/<name>?session_id=  (session_id optional; ignored by the asset graphs)
+
+    public function hostelFeeCollectionMonthlyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->hostelFeeCollection($b, $sess, 'monthly'));
+    }
+
+    public function hostelFeeCollectionWeeklyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->hostelFeeCollection($b, $sess, 'weekly'));
+    }
+
+    public function hostelAdmissionvsExitMonthlyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->hostelAdmissionVsExit($b, $sess, 'monthly'));
+    }
+
+    public function hostelAdmissionvsExitWeeklyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->hostelAdmissionVsExit($b, $sess, 'weekly'));
+    }
+
+    public function assetPurchaseMonthlyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b) => $s->assetPurchase($b, 'monthly'));
+    }
+
+    public function assetPurchaseWeeklyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b) => $s->assetPurchase($b, 'weekly'));
+    }
+
+    public function assetMaintenanceMonthlyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b) => $s->assetMaintenance($b, 'monthly'));
+    }
+
+    public function assetMaintenanceWeeklyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b) => $s->assetMaintenance($b, 'weekly'));
+    }
+
+    public function storeIssuevsReturnMonthlyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->storeIssueVsReturn($b, $sess, 'monthly'));
+    }
+
+    public function storeIssuevsReturnWeeklyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->storeIssueVsReturn($b, $sess, 'weekly'));
+    }
+
+    public function certificateIssuedvsRevokedMonthlyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->certificateIssuedVsRevoked($b, $sess, 'monthly'));
+    }
+
+    public function certificateIssuedvsRevokedWeeklyReportgraph()
+    {
+        $this->moduleGraph(fn ($s, $b, $sess) => $s->certificateIssuedVsRevoked($b, $sess, 'weekly'));
+    }
+
+    private function moduleGraph(callable $build)
+    {
+        $this->validateRequest('GET');
+        $this->load->library('ModuleReportGraphService');
+        $arr = ModuleReportGraphService::emptyGraph();
+        try {
+            $jwtData = $this->getJwtData();
+            $branch_id = (int) $jwtData['branchID'];
+            $session_id = (int) $this->input->get('session_id') ?: null;
+            $arr = $build($this->modulereportgraphservice, $branch_id, $session_id);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        } catch (Throwable $e) {
+            log_message('error', 'ReportGraph::moduleGraph Error: ' . $e->getMessage());
+        }
+        echo json_encode($arr);
+    }
+    /*----------------Hostel / Asset / Store / Certificate graphs END HERE---------------------------------*/
+
     public function productsellVSbuyBarChartforweek()
     {
         $this->validateRequest('GET');

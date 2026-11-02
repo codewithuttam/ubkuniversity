@@ -59,7 +59,35 @@ class HostelFee extends MY_Controller
                     'type' => $user['type'],
                     'reference_no' => $params['reference_no'] ?? null,
                     'remarks' => $params['remarks'] ?? null,
+                    'discount_amount' => (float) ($params['discount_amount'] ?? 0),
+                    'discount_remarks' => $params['discount_remarks'] ?? null,
                 ]
+            );
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // POST /api/hostel/HostelFee/updateDiscount  {id, discount_amount, discount_remarks}
+    public function updateDiscount()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $user = resolveHostelUserContext($jwtData);
+            $params = $this->getJsonBody();
+            if (!isset($params['discount_amount']) || !is_numeric($params['discount_amount'])) {
+                $this->response(400, REQUIRED_FIELD, []);
+            }
+
+            $result = $this->hostelfeeservice->updateDiscount(
+                $branchID,
+                $user['id'],
+                (int) ($params['id'] ?? 0),
+                (float) $params['discount_amount'],
+                $params['discount_remarks'] ?? null
             );
             $this->response($result['code'], $result['message'], $result['data']);
         } catch (Exception $e) {
@@ -145,7 +173,8 @@ class HostelFee extends MY_Controller
         }
     }
 
-    // GET /api/hostel/HostelFee/list?page=1&per_page=10&student_id=&allocation_id=&status=&session_id=&class_id=&section_id=&student_name=
+    // GET /api/hostel/HostelFee/list?page=1&per_page=10&student_id=&allocation_id=&status=&entry_type=&session_id=&class_id=&section_id=&student_name=
+    // status=due returns pending + partial; entry_type = fee | opening_balance
     public function list()
     {
         $this->validateRequest('GET');
@@ -158,6 +187,7 @@ class HostelFee extends MY_Controller
                 'student_id' => $this->input->get('student_id'),
                 'allocation_id' => $this->input->get('allocation_id'),
                 'status' => $this->input->get('status'),
+                'entry_type' => $this->input->get('entry_type'),
                 'session_id' => $this->input->get('session_id'),
                 'class_id' => $this->input->get('class_id'),
                 'section_id' => $this->input->get('section_id'),

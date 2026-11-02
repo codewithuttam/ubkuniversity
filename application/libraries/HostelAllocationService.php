@@ -27,6 +27,7 @@ final class HostelAllocationService
         $this->ci->load->model('HostelAllocationModel');
         $this->ci->load->model('HostelRoomModel');
         $this->ci->load->library('HostelApplicationService');
+        $this->ci->load->library('HostelFeeService');
     }
 
     /**
@@ -68,9 +69,17 @@ final class HostelAllocationService
             }
         }
 
+        // Optional previous dues carried into the hostel account.
+        $openingBalance = $params['opening_balance'] ?? null;
+        if ($openingBalance !== null && $openingBalance !== '' && (!is_numeric($openingBalance) || (float) $openingBalance < 0)) {
+            return $this->fail('opening_balance must be a number >= 0');
+        }
+        $openingBalance = (float) ($openingBalance ?: 0);
+        $allocationDate = (string) ($params['allocation_date'] ?? date('Y-m-d'));
+
         /** @var CI_DB_driver $db */
         $db = $this->ci->db;
-        $db->trans_start();
+        $db->trans_begin();
 
         $allocationID = $this->applyAllocation(
             $branchID,
@@ -78,19 +87,177 @@ final class HostelAllocationService
             $studentID,
             $sessionID,
             $bed,
-            (string) ($params['allocation_date'] ?? date('Y-m-d')),
+            $allocationDate,
             $params['expected_exit_date'] ?? null,
             trim((string) ($params['remarks'] ?? '')) ?: null,
             $applicationID
         );
 
-        $db->trans_complete();
-        if ($db->trans_status() === false) {
-            return $this->fail(PLEASE_TRY_AGAIN, 500);
+        $openingResult = ['data' => null];
+        if ($openingBalance > 0) {
+            $openingResult = $this->ci->hostelfeeservice->saveOpeningBalance(
+                $branchID,
+                $userID,
+                ['id' => $allocationID, 'student_id' => $studentID, 'session_id' => $sessionID, 'allocation_date' => $allocationDate],
+                $openingBalance,
+                $params['opening_balance_remarks'] ?? null,
+                $params['opening_balance_due_date'] ?? null
+            );
+            if (!$openingResult['success']) {
+                $db->trans_rollback();
+                return $openingResult;
+            }
         }
 
+        if ($db->trans_status() === false) {
+            $db->trans_rollback();
+            return $this->fail(PLEASE_TRY_AGAIN, 500);
+        }
+        $db->trans_commit();
+
         $created = $this->ci->CommonModel->showalldata('hostel_allocations', $allocationID, $branchID);
-        return $this->ok('Bed allocated successfully', $created ? $created[0] : ['id' => $allocationID]);
+        $data = $created ? $created[0] : ['id' => $allocationID];
+        $data['opening_balance'] = $openingResult['data'];
+        return $this->ok('Bed allocated successfully', $data);
+    }
+
+    /**
+     * Edits an admission that is already done: allocation_date,
+     * expected_exit_date, remarks and (optionally) the opening balance.
+     * Only the fields sent are changed. The bed is not changed here - use
+     * HostelTransfer for that. allocation_date can only change while no
+     * rate-card fee has been generated, since billing periods are aligned
+     * to it.
+     */
+    public function update(int $branchID, int $userID, array $params): array
+    {
+        $allocationID = (int) ($params['allocation_id'] ?? 0);
+        if ($allocationID <= 0) {
+            return $this->fail(REQUIRED_FIELD);
+        }
+        $rows = $this->ci->CommonModel->showalldata('hostel_allocations', $allocationID, $branchID);
+        if (!$rows) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        $allocation = $rows[0];
+        if ($allocation['status'] !== 'active') {
+            return $this->fail("Only an active allocation can be edited (current status: {$allocation['status']})");
+        }
+
+        $set = [];
+        if (array_key_exists('allocation_date', $params)) {
+            $allocationDate = (string) $params['allocation_date'];
+            if (!$this->isValidDate($allocationDate)) {
+                return $this->fail('Invalid allocation_date, expected YYYY-MM-DD');
+            }
+            if ($allocationDate !== $allocation['allocation_date']) {
+                if ($this->ci->HostelFeeTransactionModel->countGeneratedFees($branchID, $allocationID) > 0) {
+                    return $this->fail('allocation_date cannot be changed after hostel fees are generated');
+                }
+                $set['allocation_date'] = $allocationDate;
+            }
+        }
+        if (array_key_exists('expected_exit_date', $params)) {
+            $exitDate = trim((string) $params['expected_exit_date']);
+            if ($exitDate !== '' && !$this->isValidDate($exitDate)) {
+                return $this->fail('Invalid expected_exit_date, expected YYYY-MM-DD');
+            }
+            $set['expected_exit_date'] = $exitDate !== '' ? $exitDate : null;
+        }
+        if (array_key_exists('remarks', $params)) {
+            $set['remarks'] = trim((string) $params['remarks']) !== '' ? mb_substr(trim((string) $params['remarks']), 0, 500) : null;
+        }
+        $effectiveStart = $set['allocation_date'] ?? $allocation['allocation_date'];
+        $effectiveExit = array_key_exists('expected_exit_date', $set) ? $set['expected_exit_date'] : $allocation['expected_exit_date'];
+        if ($effectiveExit !== null && $effectiveExit < $effectiveStart) {
+            return $this->fail('expected_exit_date cannot be before allocation_date');
+        }
+
+        $editOpening = array_key_exists('opening_balance', $params);
+        if ($editOpening && ($params['opening_balance'] === '' || $params['opening_balance'] === null)) {
+            $params['opening_balance'] = 0;
+        }
+        if ($editOpening && (!is_numeric($params['opening_balance']) || (float) $params['opening_balance'] < 0)) {
+            return $this->fail('opening_balance must be a number >= 0');
+        }
+        if (!$set && !$editOpening) {
+            return $this->fail('Nothing to update');
+        }
+
+        /** @var CI_DB_driver $db */
+        $db = $this->ci->db;
+        $db->trans_begin();
+        if ($set) {
+            $this->ci->CommonModel->data_update('hostel_allocations', $set, ['id' => $allocationID]);
+        }
+        if ($editOpening) {
+            $openingResult = $this->ci->hostelfeeservice->saveOpeningBalance(
+                $branchID,
+                $userID,
+                array_merge($allocation, $set),
+                (float) $params['opening_balance'],
+                $params['opening_balance_remarks'] ?? null,
+                $params['opening_balance_due_date'] ?? null
+            );
+            if (!$openingResult['success']) {
+                $db->trans_rollback();
+                return $openingResult;
+            }
+        }
+        if ($db->trans_status() === false) {
+            $db->trans_rollback();
+            return $this->fail(PLEASE_TRY_AGAIN, 500);
+        }
+        $db->trans_commit();
+
+        $updated = $this->ci->CommonModel->showalldata('hostel_allocations', $allocationID, $branchID);
+        $data = $updated ? $updated[0] : ['id' => $allocationID];
+        $data['opening_balance'] = $this->ci->hostelfeeservice->openingBalanceSummary($branchID, $allocationID);
+        return $this->ok('Allocation updated successfully', $data);
+    }
+
+    private function isValidDate(string $date): bool
+    {
+        $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
+    }
+
+    /**
+     * Adds or changes the opening balance of an existing allocation (e.g.
+     * a student allocated before the opening-balance option existed).
+     */
+    public function saveOpeningBalance(int $branchID, int $userID, array $params): array
+    {
+        $allocationID = (int) ($params['allocation_id'] ?? 0);
+        $amount = $params['opening_balance'] ?? null;
+        if ($allocationID <= 0 || $amount === null || $amount === '' || !is_numeric($amount)) {
+            return $this->fail(REQUIRED_FIELD);
+        }
+        $rows = $this->ci->CommonModel->showalldata('hostel_allocations', $allocationID, $branchID);
+        if (!$rows) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        if (in_array($rows[0]['status'], ['cancelled'], true)) {
+            return $this->fail('Allocation is cancelled');
+        }
+
+        /** @var CI_DB_driver $db */
+        $db = $this->ci->db;
+        $db->trans_begin();
+        $result = $this->ci->hostelfeeservice->saveOpeningBalance(
+            $branchID,
+            $userID,
+            $rows[0],
+            (float) $amount,
+            $params['opening_balance_remarks'] ?? null,
+            $params['opening_balance_due_date'] ?? null
+        );
+        if (!$result['success'] || $db->trans_status() === false) {
+            $db->trans_rollback();
+            return $result['success'] ? $this->fail(PLEASE_TRY_AGAIN, 500) : $result;
+        }
+        $db->trans_commit();
+        return $result;
     }
 
     /**

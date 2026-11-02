@@ -11,6 +11,7 @@ class HostelAllocation extends MY_Controller
         $this->load->model('CommonModel');
         $this->load->model('HostelAllocationModel');
         $this->load->library('HostelAllocationService');
+        $this->load->library('HostelFeeService');
         $this->load->helper('hostel_helper');
     }
 
@@ -44,7 +45,42 @@ class HostelAllocation extends MY_Controller
             if (!$data) {
                 $this->response(404, NO_DATA_FOUND, []);
             }
+            $data[0]['opening_balance'] = $this->hostelfeeservice->openingBalanceSummary($branchID, $id);
             $this->response(200, 'Allocation detail', $data[0]);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // POST /api/hostel/HostelAllocation/update  {allocation_id, allocation_date?, expected_exit_date?, remarks?, opening_balance?, opening_balance_remarks?, opening_balance_due_date?}
+    public function update()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $user = resolveHostelUserContext($jwtData);
+            $params = $this->getJsonBody();
+
+            $result = $this->hostelallocationservice->update($branchID, $user['id'], $params);
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // POST /api/hostel/HostelAllocation/openingBalance  {allocation_id, opening_balance, opening_balance_remarks, opening_balance_due_date}
+    public function openingBalance()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $user = resolveHostelUserContext($jwtData);
+            $params = $this->getJsonBody();
+
+            $result = $this->hostelallocationservice->saveOpeningBalance($branchID, $user['id'], $params);
+            $this->response($result['code'], $result['message'], $result['data']);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }

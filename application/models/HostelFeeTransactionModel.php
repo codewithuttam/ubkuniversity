@@ -27,20 +27,47 @@ class HostelFeeTransactionModel extends CI_Model
         return (int) $this->db->insert_id();
     }
 
-    public function updatePayment(int $id, float $paidAmount, string $status): void
+    public function updatePayment(int $id, float $paidAmount, string $status, array $extra = []): void
     {
         $this->db->where('id', $id);
-        $this->db->update('hostel_fee_transactions', ['paid_amount' => $paidAmount, 'status' => $status]);
+        $this->db->update('hostel_fee_transactions', ['paid_amount' => $paidAmount, 'status' => $status] + $extra);
+    }
+
+    /** Regular (rate-card) fees already generated for an allocation, ignoring cancelled ones. */
+    public function countGeneratedFees(int $branchID, int $allocationID): int
+    {
+        $this->db->select('id');
+        $this->db->from('hostel_fee_transactions');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where('allocation_id', $allocationID);
+        $this->db->where('entry_type', 'fee');
+        $this->db->where('status !=', 'cancelled');
+        return $this->db->get()->num_rows();
     }
 
     /**
-     * Sums outstanding (amount - paid_amount) for an allocation, grouped by
+     * The allocation's opening-balance row, locked FOR UPDATE (call inside
+     * a transaction).
+     */
+    public function openingBalanceForAllocation(int $branchID, int $allocationID): ?array
+    {
+        $row = $this->db
+            ->query(
+                "SELECT * FROM hostel_fee_transactions WHERE fk_branchID = ? AND allocation_id = ? AND entry_type = 'opening_balance' LIMIT 1 FOR UPDATE",
+                [$branchID, $allocationID]
+            )
+            ->row_array();
+        return $row ?: null;
+    }
+
+    /**
+     * Sums outstanding (amount - paid_amount - discount_amount) for an allocation, grouped by
      * fee category ('recurring'/'mess'/'admission'/'other'), for
      * settlement computation.
      */
     public function outstandingByCategoryForAllocation(int $branchID, int $allocationID): array
     {
-        $this->db->select('hostel_fee_types.category, SUM(hostel_fee_transactions.amount - hostel_fee_transactions.paid_amount) as outstanding', false);
+        $this->db->select('hostel_fee_types.category, SUM(hostel_fee_transactions.amount - hostel_fee_transactions.paid_amount - hostel_fee_transactions.discount_amount) as outstanding', false);
         $this->db->from('hostel_fee_transactions');
         $this->db->join('hostel_fee_types', 'hostel_fee_types.id = hostel_fee_transactions.fee_type_id', 'left');
         $this->db->where('hostel_fee_transactions.fk_branchID', $branchID);
@@ -73,6 +100,7 @@ class HostelFeeTransactionModel extends CI_Model
     private function applyFilters(int $branchID, array $filters): void
     {
         $this->db->select('hostel_fee_transactions.*, hostel_fee_types.name as fee_type_name, hostel_fee_types.category,
+            (hostel_fee_transactions.amount - hostel_fee_transactions.paid_amount - hostel_fee_transactions.discount_amount) as due_amount,
             students.firstname, students.lastname, CONCAT_WS(" ", students.firstname, students.lastname) as student_name,
             students.admission_no, students.roll_no, students.ec_no, students.gender, students.father_name,
             students.mobileno, students.guardian_phone, students.image as student_image,
@@ -109,7 +137,15 @@ class HostelFeeTransactionModel extends CI_Model
             $this->db->where('hostel_fee_transactions.allocation_id', (int) $filters['allocation_id']);
         }
         if (!empty($filters['status'])) {
-            $this->db->where('hostel_fee_transactions.status', $filters['status']);
+            // 'due' = everything still owed (pending + partial).
+            if ($filters['status'] === 'due') {
+                $this->db->where_in('hostel_fee_transactions.status', ['pending', 'partial']);
+            } else {
+                $this->db->where('hostel_fee_transactions.status', $filters['status']);
+            }
+        }
+        if (!empty($filters['entry_type'])) {
+            $this->db->where('hostel_fee_transactions.entry_type', $filters['entry_type']);
         }
         if (!empty($filters['class_id'])) {
             $this->db->where('student_session.class_id', (int) $filters['class_id']);

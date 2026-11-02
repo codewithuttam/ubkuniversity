@@ -81,6 +81,7 @@ class HostelFeeReceiptModel extends CI_Model
     {
         $this->db->select('hostel_fee_receipts.*,
             hostel_fee_transactions.amount as fee_amount, hostel_fee_transactions.paid_amount as fee_paid_amount,
+            hostel_fee_transactions.discount_amount as fee_discount_amount, hostel_fee_transactions.entry_type,
             hostel_fee_transactions.status as fee_status, hostel_fee_transactions.billing_period_start,
             hostel_fee_transactions.billing_period_end, hostel_fee_transactions.due_date,
             hostel_fee_types.name as fee_type_name, hostel_fee_types.category,

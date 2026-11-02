@@ -23,6 +23,16 @@ class HostelFeeTypeModel extends CI_Model
         return $this->db->get()->num_rows() > 0;
     }
 
+    public function findByName(int $branchID, string $name): ?array
+    {
+        $this->db->from('hostel_fee_types');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where('LOWER(name)', strtolower($name));
+        $this->db->limit(1);
+        $row = $this->db->get()->row_array();
+        return $row ?: null;
+    }
+
     public function search(int $branchID, array $filters, int $offset, int $perPage): array
     {
         $this->applyFilters($branchID, $filters);

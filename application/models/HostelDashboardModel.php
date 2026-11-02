@@ -142,7 +142,7 @@ class HostelDashboardModel extends CI_Model
 
     public function pendingFeesTotal(int $branchID, int $sessionID): float
     {
-        $this->db->select('SUM(amount - paid_amount) as due', false);
+        $this->db->select('SUM(amount - paid_amount - discount_amount) as due', false);
         $this->db->from('hostel_fee_transactions');
         $this->db->where('fk_branchID', $branchID);
         $this->db->where('session_id', $sessionID);

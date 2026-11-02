@@ -74,6 +74,7 @@ class HostelReportModel extends CI_Model
     public function feeReport(int $branchID, string $category, array $filters): array
     {
         $this->db->select('hostel_fee_transactions.*, students.firstname, students.lastname, students.admission_no, hostel_fee_types.name as fee_type_name,
+            (hostel_fee_transactions.amount - hostel_fee_transactions.paid_amount - hostel_fee_transactions.discount_amount) as due_amount,
             student_session.class_id, classes.class as class_name, student_session.section_id, sections.section as section_name,
             hostel_allocations.hostel_id, hostels.name as hostel_name, hostel_buildings.name as building_name,
             hostel_floors.name as floor_name, hostel_allocations.room_id, hostel_rooms.room_number,
