@@ -219,6 +219,25 @@ class AttendaceModel extends CI_Model
         $query = $this->db->get();
         return $query->result_array();
     }
+    public function searchAttendenceByEcNo($branchID, $date, $ec_no, $active_session)
+    {
+        $subquery = $this->db->select('student_session.id, student_session.student_id, IFnull(student_attendences.date, "") as date, student_attendences.remark, IFnull(student_attendences.intime, 0) as intime, IFnull(student_attendences.outtime, 0) as outtime,student_attendences.bus_in,student_attendences.bus_out, IFnull(student_attendences.id, 0) as attendence_id, student_attendences.attendence_type_id')
+            ->from('student_session')
+            ->join('student_attendences', 'student_attendences.student_session_id = student_session.id and student_attendences.date = ' . $this->db->escape($date), 'left')
+            ->where('student_session.session_id', $active_session);
+        $subquery = $this->db->get_compiled_select();
+        $this->db->select('students.ec_no as ecno ,students.id,student_sessions.attendence_id, student_sessions.intime, student_sessions.outtime, student_sessions.bus_in, student_sessions.bus_out, student_sessions.remark, CONCAT(students.firstname, " ", students.lastname) as full_name, students.admission_no, student_sessions.date, students.roll_no, student_sessions.attendence_type_id, student_sessions.id as student_session_id')
+            ->from('students')
+            ->join("($subquery) as student_sessions", 'student_sessions.student_id = students.id', 'inner')
+            ->where('students.created_by', $branchID)
+            ->where('students.ec_no', $ec_no)
+            ->where('students.Profile_status', 'Completed')
+            ->where('students.is_active', 'yes')
+            ->where('DATE(students.admission_date) <=', DATE($date))
+            ->order_by('students.firstname', 'ASC');
+        $query = $this->db->get();
+        return $query->result_array();
+    }
     public function studentlist($branchID, $date, $class_id, $active_session)
     {
         $subquery = $this->db->select('student_session.id, student_session.student_id, IFnull(student_attendences.date, "") as date, student_attendences.remark, IFnull(student_attendences.intime, 0) as intime, IFnull(student_attendences.outtime, 0) as outtime, IFnull(student_attendences.id, 0) as attendence_id, student_attendences.attendence_type_id')

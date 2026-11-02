@@ -256,6 +256,39 @@ class StudentModel extends CI_Model
             return false;
         }
     }
+    public function getstudentTotalRowsByEcNo($branchID, $ecNo, $activeSession)
+    {
+        $this->db->from('students');
+        $this->db->join('student_session', 'student_session.student_id = students.id');
+        $this->db->where('students.created_by', $branchID);
+        $this->db->where('students.ec_no', $ecNo);
+        $this->db->where('student_session.session_id', $activeSession);
+        $this->db->where('students.is_active', 'yes');
+        return $this->db->count_all_results();
+    }
+
+    public function fetchstudentByEcNo($branchID, $offset, $perPage, $ecNo, $activeSession)
+    {
+        $this->db->select('students.guardian_phone,students.guardian_name,students.admission_no,students.ec_no,students.image,students.roll_no,students.firstname,students.lastname,students.id as id,classes.class,sections.section,students.father_name,students.dob,students.gender,students.mobileno,categories.category,students.steps,students.Profile_status,student_session.current_status');
+        $this->db->from('students');
+        $this->db->join('student_session', 'student_session.student_id = students.id');
+        $this->db->join('classes', 'classes.id = student_session.class_id', 'left');
+        $this->db->join('sections', 'sections.id = student_session.section_id', 'left');
+        $this->db->join('categories', 'categories.id = students.category_id', 'left');
+        $this->db->where('students.created_by', $branchID);
+        $this->db->where('students.ec_no', $ecNo);
+        $this->db->where('student_session.session_id', $activeSession);
+        $this->db->where('students.is_active', 'yes');
+        $this->db->limit($perPage, $offset);
+        $this->db->order_by('students.firstname', 'ASC');
+        $query = $this->db->get();
+        if ($query->num_rows() > 0) {
+            return $query->result_array();
+        } else {
+            return false;
+        }
+    }
+
     public function exportStudentdata($branchID, $section_id = '', $class_id = '')
     {
         $this->db->select('students.*,classes.class,sections.section,categories.category,courses.courses_name,courses.Courses_fees');

@@ -83,6 +83,37 @@ class StudentAttendace extends MY_Controller
         echo json_encode($arr);
     }
 
+    public function studentlistforBranchbyEcNo()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->getJwtData();
+            $branchID = $jwtData['branchID'];
+            $active_session = $jwtData['active_session'];
+            $ec_no = trim((string) $this->input->get('ec_no'));
+            $date = $this->input->get('date');
+            if ($ec_no === '' || empty($date) || empty($active_session)) {
+                echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+                return;
+            }
+
+            $data = array();
+            if ($data['student'] = $this->AttendaceModel->searchAttendenceByEcNo($branchID, $date, $ec_no, $active_session)) {
+                $data['sunday'] = weekdaysoff($date, $branchID);
+                $data['holiday'] = $this->AttendaceModel->holidayForErp($date, $active_session, $branchID);
+                http_response_code('200');
+                $arr = $data;
+            } else {
+                $arr = array();
+            }
+        } catch (Exception $e) {
+            http_response_code(401);
+            echo json_encode(array('status' => false, 'message' => INVALID_TOKEN));
+            return;
+        }
+        echo json_encode($arr);
+    }
+
     public function addattendencebyBranch()
     {
         $params = $this->validateRequest('POST');
