@@ -1266,7 +1266,7 @@ class ExamModel extends CI_Model
     }
     public function getexamSceduleDetailsdetails($branchID, $exam, $studentID, $class, $section)
     {
-        $this->db->select("exam_schedules.is_active as is_active1, exam_schedules.*,subjects.name as subject, subjects.subject_type");
+        $this->db->select("exam_schedules.*,subjects.name as subject, subjects.subject_type");
         $this->db->from('exam_schedules');
         $this->db->join('subjects', 'subjects.id = exam_schedules.subjects_id');
         $this->db->where('exam_schedules.exam_id', $exam);
