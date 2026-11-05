@@ -85,6 +85,7 @@ $config['rules'] = array(
     'api/payment_gateway/paymentprocess::savegatewayconfig' => array('admin'),
     'api/payment_gateway/paymentprocess::switchpaymentgateway' => array('admin'),
     'api/payment_gateway/paymentprocess::getpaymentconfig' => array('admin'),
+    'api/hostel/hostelfee::delete' => array('admin'),                  // delete generated hostel fees
     'api/payment/paymentreconcile' => array('admin'),   // missed txn enquiry (SabPaisa / HDFC) + receipt
     'api/staff_separation/' => array('admin'),
     // Institution words / features: settings and saving (profile is above).
@@ -93,6 +94,57 @@ $config['rules'] = array(
     // the settings); its POST (save) checks for admin in the controller.
     'api/branchapi/library::correctcardnumber' => array('admin'),
     'api/branchapi/library::cardnumberaudit' => array('admin'),
+    // Online Admission. Public form endpoints need no token (the school
+    // comes from the school_code in the URL). D8: staff are view-only, so
+    // every endpoint that changes something is admin-only.
+    'api/admission/admissionpublic' => 'public',
+    'api/admission/admissionapply' => 'public',   // applicant OTP token checked in the controller
+    'api/admission/admissionsettings::save' => array('admin'),
+    'api/admission/admissionsettings::classes' => array('admin'),
+    'api/admission/admissionsettings::toggle' => array('admin'),
+    'api/admission/admissionlink::code' => array('admin'),
+    'api/admission/admissionlink::status' => array('admin'),
+    'api/admission/admissionform::savedraft' => array('admin'),
+    'api/admission/admissionform::resetdraft' => array('admin'),
+    'api/admission/admissionform::publish' => array('admin'),
+    'api/admission/admissionform::assign' => array('admin'),
+    // Applications (Phase 5): GET = admin + staff (view), every change = admin
+    'api/admission/admissionapplication::status' => array('admin'),
+    'api/admission/admissionapplication::bulkstatus' => array('admin'),
+    'api/admission/admissionapplication::remark' => array('admin'),
+    'api/admission/admissionapplication::update' => array('admin'),
+    'api/admission/admissionapplication::inviteenquiry' => array('admin'),
+    // Documents, rounds, shortlist (Phase 6): GET = admin + staff, changes = admin
+    'api/admission/admissiondocuments::verify' => array('admin'),
+    'api/admission/admissionrounds::save' => array('admin'),
+    'api/admission/admissionrounds::delete' => array('admin'),
+    'api/admission/admissionshortlist::shortlist' => array('admin'),
+    'api/admission/admissionshortlist::remove' => array('admin'),
+    'api/admission/admissionshortlist::assign' => array('admin'),
+    // Interviews, entrance exams, merit + selection (Phase 7): GET = admin + staff, changes = admin
+    'api/admission/admissioninterview::schedule' => array('admin'),
+    'api/admission/admissioninterview::reschedule' => array('admin'),
+    'api/admission/admissioninterview::result' => array('admin'),
+    'api/admission/admissioninterview::cancel' => array('admin'),
+    'api/admission/admissionentranceexam::save' => array('admin'),
+    'api/admission/admissionentranceexam::delete' => array('admin'),
+    'api/admission/admissionentranceexam::assign' => array('admin'),
+    'api/admission/admissionentranceexam::unassign' => array('admin'),
+    'api/admission/admissionentranceexam::marks' => array('admin'),
+    'api/admission/admissionselection::generatemerit' => array('admin'),
+    'api/admission/admissionselection::publishmerit' => array('admin'),
+    'api/admission/admissionselection::deletemerit' => array('admin'),
+    'api/admission/admissionselection::select' => array('admin'),
+    'api/admission/admissionselection::waitlist' => array('admin'),
+    'api/admission/admissionselection::promote' => array('admin'),
+    // Payments (Phase 8) + conversion (Phase 9): GET = admin + staff, changes = admin
+    'api/admission/admissionpayment::requestfee' => array('admin'),
+    'api/admission/admissionpayment::recordoffline' => array('admin'),
+    'api/admission/admissionpayment::waive' => array('admin'),
+    'api/admission/admissionpayment::refund' => array('admin'),
+    'api/admission/admissionpayment::recheck' => array('admin'),
+    'api/admission/admissionconversion::convert' => array('admin'),
+    'api/admission/admissionconversion::resendlogin' => array('admin'),
 );
 
 unset($adminStaff, $withStudent);

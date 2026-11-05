@@ -69,6 +69,30 @@ class HostelFee extends MY_Controller
         }
     }
 
+    // POST /api/hostel/HostelFee/delete  {ids: [31, 32]}  (or {id: 31}) - admin login only
+    public function delete()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $user = resolveHostelUserContext($jwtData);
+            if ($user['type'] !== 'admin') {
+                $this->response(403, 'Only admin can delete hostel fees', []);
+            }
+            $params = $this->getJsonBody();
+            $ids = $params['ids'] ?? (isset($params['id']) ? [$params['id']] : []);
+            if (!is_array($ids)) {
+                $this->response(400, REQUIRED_FIELD, []);
+            }
+
+            $result = $this->hostelfeeservice->deleteFees($branchID, $user['id'], $ids);
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
     // POST /api/hostel/HostelFee/updateDiscount  {id, discount_amount, discount_remarks}
     public function updateDiscount()
     {

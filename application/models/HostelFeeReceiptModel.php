@@ -38,6 +38,14 @@ class HostelFeeReceiptModel extends CI_Model
         return (int) $this->db->insert_id();
     }
 
+    public function countForFee(int $feeTransactionID): int
+    {
+        $this->db->select('id');
+        $this->db->from('hostel_fee_receipts');
+        $this->db->where('fee_transaction_id', $feeTransactionID);
+        return $this->db->get()->num_rows();
+    }
+
     public function setVoucher(int $receiptID, int $voucherID): void
     {
         $this->db->where('id', $receiptID);

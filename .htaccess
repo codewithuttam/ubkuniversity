@@ -25,5 +25,5 @@ RewriteRule ^(.*)$ index.php/$1 [L,QSA]
 # CORS headers
 Header always set Access-Control-Allow-Origin "*"
 Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
-Header always set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With, X-OTP-Code"
+Header always set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With, X-OTP-Code, X-Applicant-Token"
 Header always set Access-Control-Allow-Credentials "true"

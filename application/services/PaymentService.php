@@ -161,6 +161,15 @@ class PaymentService
             throw new PaymentGatewayException('Missing order_id for payment finalization.', 'MISSING_ORDER_ID');
         }
 
+        // Online admission orders ("ADM...") are staged in admission_payments,
+        // not before_paymentgateway, and settle an admission fee, not a
+        // student fee receipt. Same verification rules, own finalizer.
+        // Every other order continues below unchanged.
+        if (strncmp($orderId, 'ADM', 3) === 0) {
+            require_once APPPATH . 'libraries/admission/AdmissionPaymentService.php';
+            return (new AdmissionPaymentService())->finalizeGateway($branchID, $orderId, $verified);
+        }
+
         if (($verified['status'] ?? null) !== 'SUCCESS') {
             writeLogFile('paymentService', [
                 'step' => 'finalize',

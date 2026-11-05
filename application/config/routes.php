@@ -211,3 +211,30 @@ $route['api/certificates/issued/(:num)/reprint'] = 'api/certificates/Certificate
 $route['api/certificates/issued/(:num)/history'] = 'api/certificates/CertificateIssued/history/$1';
 $route['api/certificates/(:num)/revoke'] = 'api/certificates/CertificateIssued/revoke/$1';
 $route['api/certificates/verify/(:any)'] = 'api/certificates/CertificateVerify/verify/$1';
+
+// Online Admission - public (no login) endpoints. The school comes only from
+// {school_code}; see docs/Online Admssion/README.md.
+$route['api/admission/public/(:any)/school'] = 'api/admission/AdmissionPublic/school/$1';
+$route['api/admission/public/(:any)/form'] = 'api/admission/AdmissionPublic/form/$1';
+// Applicant (OTP token in X-Applicant-Token) - AdmissionApply.
+$route['api/admission/public/(:any)/otp/send'] = 'api/admission/AdmissionApply/otpSend/$1';
+$route['api/admission/public/(:any)/otp/verify'] = 'api/admission/AdmissionApply/otpVerify/$1';
+$route['api/admission/public/(:any)/logout'] = 'api/admission/AdmissionApply/logout/$1';
+$route['api/admission/public/(:any)/track'] = 'api/admission/AdmissionApply/track/$1';
+$route['api/admission/public/(:any)/invite'] = 'api/admission/AdmissionApply/invite/$1';
+$route['api/admission/public/(:any)/applications']['GET'] = 'api/admission/AdmissionApply/mine/$1';
+$route['api/admission/public/(:any)/applications']['POST'] = 'api/admission/AdmissionApply/create/$1';
+$route['api/admission/public/(:any)/applications/(:num)'] = 'api/admission/AdmissionApply/show/$1/$2';
+$route['api/admission/public/(:any)/applications/(:num)/save'] = 'api/admission/AdmissionApply/save/$1/$2';
+$route['api/admission/public/(:any)/applications/(:num)/documents'] = 'api/admission/AdmissionApply/upload/$1/$2';
+$route['api/admission/public/(:any)/applications/(:num)/documents/(:num)'] = 'api/admission/AdmissionApply/download/$1/$2/$3';
+$route['api/admission/public/(:any)/applications/(:num)/documents/(:num)/delete'] = 'api/admission/AdmissionApply/deleteDocument/$1/$2/$3';
+$route['api/admission/public/(:any)/applications/(:num)/submit'] = 'api/admission/AdmissionApply/submit/$1/$2';
+$route['api/admission/public/(:any)/applications/(:num)/acknowledgement'] = 'api/admission/AdmissionApply/acknowledgement/$1/$2';
+// Phase 8 payments + Phase 9 selection letter (applicant)
+$route['api/admission/public/(:any)/applications/(:num)/payments'] = 'api/admission/AdmissionApply/payments/$1/$2';
+$route['api/admission/public/(:any)/applications/(:num)/payments/status'] = 'api/admission/AdmissionApply/paymentStatus/$1/$2';
+$route['api/admission/public/(:any)/applications/(:num)/payments/(:num)/receipt'] = 'api/admission/AdmissionApply/paymentReceipt/$1/$2/$3';
+$route['api/admission/public/(:any)/applications/(:num)/pay'] = 'api/admission/AdmissionApply/pay/$1/$2';
+$route['api/admission/public/(:any)/applications/(:num)/letter'] = 'api/admission/AdmissionApply/letter/$1/$2';
+$route['api/admission/public/(:any)/payment-return'] = 'api/admission/AdmissionApply/paymentReturn/$1';

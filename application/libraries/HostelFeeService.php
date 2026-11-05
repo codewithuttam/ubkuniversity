@@ -346,6 +346,79 @@ final class HostelFeeService
     }
 
     // ----------------------------------------------------------------
+    // Delete (admin only - enforced by the controller and api_access)
+    // ----------------------------------------------------------------
+
+    /**
+     * Hard-deletes generated fee rows (regular fees or an opening balance)
+     * that have no money collected against them: paid_amount = 0 and no
+     * receipt. Anything with a payment is skipped, because its receipts
+     * and accounting vouchers would be orphaned. Deleting frees the
+     * billing period, so the fee can be generated again.
+     *
+     * Rows that can be deleted are deleted; the rest come back in
+     * 'skipped' with a reason. All deletes run in one transaction.
+     *
+     * @param int[] $ids
+     */
+    public function deleteFees(int $branchID, int $userID, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id) => $id > 0)));
+        if (!$ids) {
+            return $this->fail(REQUIRED_FIELD);
+        }
+        if (count($ids) > 500) {
+            return $this->fail('Maximum 500 fees can be deleted at once');
+        }
+
+        /** @var CI_DB_driver $db */
+        $db = $this->ci->db;
+        $deleted = [];
+        $skipped = [];
+        $db->trans_begin();
+        try {
+            foreach ($ids as $id) {
+                $row = $this->lockTransaction($branchID, $id);
+                if (!$row) {
+                    $skipped[] = ['id' => $id, 'reason' => 'Fee not found'];
+                    continue;
+                }
+                if ((float) $row['paid_amount'] > 0 || $this->ci->HostelFeeReceiptModel->countForFee($id) > 0) {
+                    $skipped[] = ['id' => $id, 'reason' => 'Payment already collected - cannot delete'];
+                    continue;
+                }
+                $this->ci->CommonModel->data_remove('hostel_fee_transactions', ['id' => $id, 'fk_branchID' => $branchID]);
+                $deleted[] = [
+                    'id' => $id,
+                    'allocation_id' => (int) $row['allocation_id'],
+                    'student_id' => (int) $row['student_id'],
+                    'entry_type' => $row['entry_type'],
+                    'amount' => (float) $row['amount'],
+                    'billing_period_start' => $row['billing_period_start'],
+                ];
+            }
+            if ($db->trans_status() === false) {
+                $db->trans_rollback();
+                return $this->fail(PLEASE_TRY_AGAIN, 500);
+            }
+            $db->trans_commit();
+        } catch (Throwable $throwable) {
+            $db->trans_rollback();
+            log_message('error', 'HostelFeeService::deleteFees Error: ' . $throwable->getMessage());
+            return $this->fail(PLEASE_TRY_AGAIN, 500);
+        }
+
+        if ($deleted) {
+            log_message('info', 'Hostel fees deleted by admin ' . $userID . ' (branch ' . $branchID . '): ' . json_encode($deleted));
+        }
+        $data = ['deleted' => $deleted, 'skipped' => $skipped, 'deleted_count' => count($deleted), 'skipped_count' => count($skipped)];
+        if (!$deleted) {
+            return ['success' => false, 'code' => 400, 'message' => 'No fee deleted - ' . $skipped[0]['reason'], 'data' => $data];
+        }
+        return $this->ok(count($deleted) . ' fee(s) deleted' . ($skipped ? ', ' . count($skipped) . ' skipped' : ''), $data);
+    }
+
+    // ----------------------------------------------------------------
     // Discount
     // ----------------------------------------------------------------
 
