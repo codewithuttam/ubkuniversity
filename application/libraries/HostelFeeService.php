@@ -283,7 +283,7 @@ final class HostelFeeService
             );
 
             $sequence = $this->ci->HostelFeeReceiptModel->nextSequence($branchID);
-            $receiptNo = $this->ci->HostelFeeReceiptModel->formatReceiptNo($sequence);
+            $receiptNo = $this->ci->HostelFeeReceiptModel->formatReceiptNo($sequence, $branchID);
             $receiptID = $this->ci->HostelFeeReceiptModel->insertReceipt([
                 'fk_branchID' => $branchID,
                 'receipt_seq' => $sequence,
@@ -325,7 +325,8 @@ final class HostelFeeService
             $amount,
             $category,
             $paymentMode,
-            $feeTransactionID
+            $feeTransactionID,
+            $receiptNo
         );
         if ($voucherID !== null) {
             $this->ci->CommonModel->data_update('hostel_fee_transactions', ['voucher_id' => $voucherID], ['id' => $feeTransactionID]);

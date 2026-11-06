@@ -483,6 +483,9 @@ class FessStatement extends MY_Controller
                     echo json_encode($arr);
                     return;
                 } else {
+                    if (!$this->validateSelectedLedgers($postData)) {
+                        return;
+                    }
                     $due_amount = $postData['main_amount'] - ($postData['amount'] + $postData['emi_discount']);
                     if ($due_amount == 0) {
                         $payment_status = 'paid';
@@ -711,10 +714,10 @@ class FessStatement extends MY_Controller
                 );
             } else {
                 if ($payment_recipt_data = $this->FeesCollectionModel->getReciptDetailsStore($receipt_id, $branchID)) {
-                     $total_receipt_amount = 0;
-                    foreach ($payment_recipt_data as $item) {
-                        $total_receipt_amount += $item['emi_amount'];
-                    }
+                   //  $total_receipt_amount = 0;
+                    //foreach ($payment_recipt_data as $item) {
+                       $total_receipt_amount = $payment_recipt_data[0]['receipt_amount'];
+                    //}
                     
                     $receipt_info = $this->CommonModel->fetch_all_table_new('fee_receipt_info', array('fk_branchID' => $branchID));
                     $receipt_settings = $this->FeesCollectionModel->receipt_settings($branchID);
@@ -831,6 +834,9 @@ class FessStatement extends MY_Controller
                 echo json_encode($arr);
                 return;
             } else {
+                if (!$this->validateSelectedLedgers($postData)) {
+                    return;
+                }
                 if ($due_amount == 0) {
                     $payment_status = 'paid';
                 } else {
@@ -880,6 +886,29 @@ class FessStatement extends MY_Controller
         }
     }
 
+    /**
+     * Checks the Income / Cash-Bank ledgers picked on the collection screen
+     * (arg.ledger_id, arg.payment_ledger_id) before any payment is saved.
+     * Both are optional - when absent the voucher uses the default ledgers.
+     * Sends a 400 and returns false when a given ledger is not valid.
+     */
+    private function validateSelectedLedgers(array $postData): bool
+    {
+        $this->load->library('IncomeExpenseAccountingService');
+        try {
+            $this->incomeexpenseaccountingservice->resolveOptionalLedgers(
+                IncomeExpenseAccountingService::TYPE_INCOME,
+                $postData['ledger_id'] ?? 0,
+                $postData['payment_ledger_id'] ?? 0
+            );
+        } catch (InvalidArgumentException $e) {
+            http_response_code('400');
+            echo json_encode(array('Status' => "Failed", 'msg' => $e->getMessage()));
+            return false;
+        }
+        return true;
+    }
+
     private function createAdmissionDueAccountingVoucher(
         int $branchID,
         int $staffId,
@@ -914,6 +943,14 @@ class FessStatement extends MY_Controller
 
             $isCash = strtolower($paymentType) === 'cash';
             $paymentLedgerId = $isCash ? $cashLedgerId : $bankLedgerId;
+
+            // Ledgers picked on the collection screen (checked by validateSelectedLedgers).
+            if ((int) ($postData['ledger_id'] ?? 0) > 0) {
+                $admissionFeeLedgerId = (int) $postData['ledger_id'];
+            }
+            if ((int) ($postData['payment_ledger_id'] ?? 0) > 0) {
+                $paymentLedgerId = (int) $postData['payment_ledger_id'];
+            }
 
             $receivedAmount = (float) ($postData['amount'] ?? 0);
             $receivedAmount = round(max(0.0, $receivedAmount), 2);
@@ -1022,6 +1059,9 @@ class FessStatement extends MY_Controller
                 echo json_encode($arr);
                 return;
             } else {
+                if (!$this->validateSelectedLedgers($postData)) {
+                    return;
+                }
                 $amount_raw = isset($postData['amount']) ? $postData['amount'] : 0;
                 $amount = is_numeric($amount_raw) ? floatval($amount_raw) : 0.0;
                 if ($amount < 0) {
@@ -1135,6 +1175,14 @@ class FessStatement extends MY_Controller
 
             $isCash = strtolower($paymentType) === 'cash';
             $paymentLedgerId = $isCash ? $cashLedgerId : $bankLedgerId;
+
+            // Ledgers picked on the collection screen (checked by validateSelectedLedgers).
+            if ((int) ($postData['ledger_id'] ?? 0) > 0) {
+                $tuitionFeeLedgerId = (int) $postData['ledger_id'];
+            }
+            if ((int) ($postData['payment_ledger_id'] ?? 0) > 0) {
+                $paymentLedgerId = (int) $postData['payment_ledger_id'];
+            }
 
             $receivedAmount = (float) ($postData['amount'] ?? 0);
             $receivedAmount = round(max(0.0, $receivedAmount), 2);

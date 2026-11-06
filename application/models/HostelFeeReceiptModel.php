@@ -27,9 +27,34 @@ class HostelFeeReceiptModel extends CI_Model
         return $row ? (int) $row['receipt_seq'] + 1 : 1;
     }
 
-    public function formatReceiptNo(int $sequence): string
+    /** hostel_fee_receipts.receipt_no column size */
+    private const RECEIPT_NO_MAX_LENGTH = 30;
+
+    /**
+     * School prefix (fee_receipt_info.receipt_prefix) + HST/ + sequence,
+     * e.g. UBK/2026/HST/000013. Without a school prefix: HST/000013.
+     */
+    public function formatReceiptNo(int $sequence, int $branchID): string
     {
-        return self::RECEIPT_PREFIX . str_pad((string) $sequence, 6, '0', STR_PAD_LEFT);
+        $hostelNo = self::RECEIPT_PREFIX . str_pad((string) $sequence, 6, '0', STR_PAD_LEFT);
+
+        $row = $this->db
+            ->select('receipt_prefix')
+            ->where('fk_branchID', $branchID)
+            ->limit(1)
+            ->get('fee_receipt_info')
+            ->row_array();
+        $schoolPrefix = rtrim(trim((string) ($row['receipt_prefix'] ?? '')), '/');
+        if ($schoolPrefix === '') {
+            return $hostelNo;
+        }
+
+        $receiptNo = $schoolPrefix . '/' . $hostelNo;
+        if (mb_strlen($receiptNo) > self::RECEIPT_NO_MAX_LENGTH) {
+            log_message('error', "HostelFeeReceiptModel: receipt prefix '{$schoolPrefix}' too long for receipt_no, using {$hostelNo}");
+            return $hostelNo;
+        }
+        return $receiptNo;
     }
 
     public function insertReceipt(array $data): int

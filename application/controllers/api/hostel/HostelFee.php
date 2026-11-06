@@ -119,7 +119,7 @@ class HostelFee extends MY_Controller
         }
     }
 
-    // GET /api/hostel/HostelFee/receipt?id=  (or ?receipt_no=HST/000001)
+    // GET /api/hostel/HostelFee/receipt?id=  (or ?receipt_no=UBK/2026/HST/000001)
     public function receipt()
     {
         $this->validateRequest('GET');
@@ -197,8 +197,9 @@ class HostelFee extends MY_Controller
         }
     }
 
-    // GET /api/hostel/HostelFee/list?page=1&per_page=10&student_id=&allocation_id=&status=&entry_type=&session_id=&class_id=&section_id=&student_name=
-    // status=due returns pending + partial; entry_type = fee | opening_balance
+    // GET /api/hostel/HostelFee/list?page=1&per_page=10&fee_transaction_id=&student_id=&allocation_id=&status=&entry_type=&session_id=
+    //     &class_id=&section_id=&student_name=&fee_type_id=&category=&hostel_id=&room_id=&from_date=&to_date=
+    // status=due returns pending + partial; entry_type = fee | opening_balance; from_date/to_date filter due_date
     public function list()
     {
         $this->validateRequest('GET');
@@ -216,7 +217,19 @@ class HostelFee extends MY_Controller
                 'class_id' => $this->input->get('class_id'),
                 'section_id' => $this->input->get('section_id'),
                 'student_name' => $this->input->get('student_name'),
+                'fee_transaction_id' => $this->input->get('fee_transaction_id'),
+                'fee_type_id' => $this->input->get('fee_type_id'),
+                'category' => $this->input->get('category'),
+                'hostel_id' => $this->input->get('hostel_id'),
+                'room_id' => $this->input->get('room_id'),
+                'from_date' => $this->input->get('from_date'),
+                'to_date' => $this->input->get('to_date'),
             ];
+            foreach (['from_date', 'to_date'] as $dateKey) {
+                if (!empty($filters[$dateKey]) && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $filters[$dateKey])) {
+                    $this->response(400, "{$dateKey} must be YYYY-MM-DD", []);
+                }
+            }
 
             $totalRows = $this->HostelFeeTransactionModel->countSearch($branchID, $filters);
             $totalPages = $totalRows > $perPage ? (int) ceil($totalRows / $perPage) : 1;

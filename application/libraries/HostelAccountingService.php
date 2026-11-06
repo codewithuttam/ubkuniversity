@@ -48,11 +48,17 @@ final class HostelAccountingService
         float $amount,
         string $feeCategory,
         ?string $paymentMode,
-        int $feeTransactionId
+        int $feeTransactionId,
+        ?string $receiptNo = null
     ): ?int {
         if ($amount <= 0) {
             return null;
         }
+
+        $receiptNo = trim((string) $receiptNo);
+        $narration = $receiptNo !== ''
+            ? 'Hostel fee receipt ' . $receiptNo
+            : 'Hostel fee receipt #' . $feeTransactionId;
 
         try {
             $incomeCode = $this->incomeLedgerCodeForCategory($feeCategory);
@@ -66,7 +72,7 @@ final class HostelAccountingService
                 'created_by' => $createdBy,
                 'reference_module' => 'hostel_fee',
                 'reference_id' => $feeTransactionId,
-                'narration' => 'Hostel fee receipt #' . $feeTransactionId,
+                'narration' => $narration,
                 'entries' => [$debitEntry, $creditEntry],
             ]);
         } catch (Throwable $throwable) {

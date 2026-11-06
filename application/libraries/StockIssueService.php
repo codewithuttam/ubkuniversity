@@ -11,7 +11,7 @@ require_once APPPATH . 'libraries/StockIssueAccountingService.php';
  * (Product::sellproduct / StoreModel::sell_product), which it never calls.
  *
  * Everything that writes - issue header, lines, stock deduction, stock
- * ledger rows and the accounting voucher - runs in ONE transaction, so it
+ * ledger rows - runs in ONE transaction, so it
  * is all-or-nothing.
  */
 final class StockIssueService
@@ -24,7 +24,6 @@ final class StockIssueService
     private CI_Controller $ci;
     private $db;
     private $issueModel;
-    private StockIssueAccountingService $accounting;
 
     public function __construct(array $params = [])
     {
@@ -37,8 +36,6 @@ final class StockIssueService
             $this->ci->load->model('StockIssueModel');
             $this->issueModel = $this->ci->StockIssueModel;
         }
-
-        $this->accounting = $params['accounting'] ?? new StockIssueAccountingService(['issueModel' => $this->issueModel]);
     }
 
     /**
@@ -174,14 +171,11 @@ final class StockIssueService
                 continue;
             }
 
+            // Cost is kept for the consumption reports only. An issue is an internal
+            // hand-over (nobody pays), so it posts no accounting voucher and needs no
+            // ledger mapping: store purchases are already booked through Payment vouchers.
             $costPrice = round((float) ($product['cost_price'] ?? 0), 2);
             $ledgers = ['expense_ledger_id' => null, 'inventory_ledger_id' => null, 'expense_ledger_name' => null];
-            if ($itemType === 'consumable') {
-                if ($costPrice <= 0) {
-                    throw new StockIssueException("Cost price is not set for consumable product '{$name}'");
-                }
-                $ledgers = $this->accounting->resolveConsumableLedgers($product);
-            }
 
             $lines[] = [
                 'product_id' => $productID,
@@ -262,25 +256,8 @@ final class StockIssueService
             }
         }
 
-        $voucherID = null;
-        if ($expenseAmount > 0) {
-            $consumableLines = array_values(array_filter($lines, static fn(array $l): bool => $l['item_type'] === 'consumable'));
-            $voucherID = $this->accounting->createConsumableIssueVoucher(
-                $branchID,
-                (int) $user['id'],
-                $request['issue_date'],
-                $issueID,
-                $issueNo,
-                $recipientLabel,
-                $consumableLines
-            );
-            if ($voucherID !== null && !$this->issueModel->setVoucher($issueID, $voucherID)) {
-                throw new RuntimeException('Could not link voucher to stock issue');
-            }
-        }
-
         $header['id'] = $issueID;
-        $header['voucher_id'] = $voucherID;
+        $header['voucher_id'] = null;
         $header['items'] = $lines;
         return $header;
     }

@@ -153,6 +153,9 @@ final class AccountsReport extends MY_Controller
         $branchId = $this->getBranchIdFromJwt();
         $fromDate = $this->requireDateQueryParam('from_date');
         $toDate = $this->requireDateQueryParam('to_date');
+        if ($fromDate > $toDate) {
+            throw new InvalidArgumentException('from_date cannot be after to_date.');
+        }
 
         return [$branchId, $fromDate, $toDate];
     }

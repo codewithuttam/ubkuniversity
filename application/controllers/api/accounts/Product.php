@@ -302,6 +302,21 @@ class Product extends MY_Controller
                 );
                 echo json_encode($arr);
             } else {
+                // Income / Cash-Bank ledgers picked on the sale screen (optional):
+                // checked before anything is saved, same rules as Add Income.
+                $this->load->library('IncomeExpenseAccountingService');
+                try {
+                    $this->incomeexpenseaccountingservice->resolveOptionalLedgers(
+                        IncomeExpenseAccountingService::TYPE_INCOME,
+                        $postData['ledger_id'] ?? 0,
+                        $postData['payment_ledger_id'] ?? 0
+                    );
+                } catch (InvalidArgumentException $e) {
+                    http_response_code('400');
+                    echo json_encode(array('Status' => "Failed", 'msg' => $e->getMessage()));
+                    return;
+                }
+
                 $payment_reciept = array(
                     'receipt_no' => receiptNumber($branchID),
                     'Fees_info' => 'Store Product',
@@ -379,6 +394,14 @@ class Product extends MY_Controller
             $is_cash = strtolower($payment_type) === 'cash';
             $payment_ledger_id = $is_cash ? $cash_ledger_id : $bank_ledger_id;
 
+            // Ledgers picked on the sale screen (validated in sellproduct).
+            if ((int) ($postData['ledger_id'] ?? 0) > 0) {
+                $product_sales_ledger_id = (int) $postData['ledger_id'];
+            }
+            if ((int) ($postData['payment_ledger_id'] ?? 0) > 0) {
+                $payment_ledger_id = (int) $postData['payment_ledger_id'];
+            }
+
             $discount = round(max(0.0, (float) ($postData['discount'] ?? 0)), 2);
 
             $computedGrossTotal = 0.0;
@@ -387,7 +410,9 @@ class Product extends MY_Controller
                     continue;
                 }
                 $price = (float) ($row['price'] ?? 0);
-                $qty = (float) ($row['quantity'] ?? 0);
+                // min_quantity is the sold qty (same field StoreModel::sell_product uses);
+                // 'quantity' on the row is the product's stock on hand, not the sale qty.
+                $qty = (float) ($row['min_quantity'] ?? 0);
                 if ($price <= 0 || $qty <= 0) {
                     continue;
                 }

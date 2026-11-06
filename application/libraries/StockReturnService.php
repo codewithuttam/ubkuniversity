@@ -292,8 +292,10 @@ final class StockReturnService
             }
         }
 
+        // Issues no longer post a voucher, so there is nothing to reverse. Only an
+        // old issue that still carries a voucher gets its expense reversed.
         $voucherID = null;
-        if ($expenseReversed > 0) {
+        if ($expenseReversed > 0 && !empty($issue['voucher_id'])) {
             $consumableLines = array_values(array_filter($lines, static fn(array $l): bool => $l['item_type'] === 'consumable'));
             $voucherID = $this->accounting->createConsumableReturnVoucher(
                 $branchID,

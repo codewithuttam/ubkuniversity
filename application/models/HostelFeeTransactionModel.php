@@ -130,6 +130,9 @@ class HostelFeeTransactionModel extends CI_Model
         if (!empty($filters['session_id'])) {
             $this->db->where('hostel_fee_transactions.session_id', (int) $filters['session_id']);
         }
+        if (!empty($filters['fee_transaction_id'])) {
+            $this->db->where('hostel_fee_transactions.id', (int) $filters['fee_transaction_id']);
+        }
         if (!empty($filters['student_id'])) {
             $this->db->where('hostel_fee_transactions.student_id', (int) $filters['student_id']);
         }
@@ -147,6 +150,25 @@ class HostelFeeTransactionModel extends CI_Model
         if (!empty($filters['entry_type'])) {
             $this->db->where('hostel_fee_transactions.entry_type', $filters['entry_type']);
         }
+        if (!empty($filters['fee_type_id'])) {
+            $this->db->where('hostel_fee_transactions.fee_type_id', (int) $filters['fee_type_id']);
+        }
+        if (!empty($filters['category'])) {
+            $this->db->where('hostel_fee_types.category', $filters['category']);
+        }
+        if (!empty($filters['hostel_id'])) {
+            $this->db->where('hostel_allocations.hostel_id', (int) $filters['hostel_id']);
+        }
+        if (!empty($filters['room_id'])) {
+            $this->db->where('hostel_allocations.room_id', (int) $filters['room_id']);
+        }
+        // Date range is on due_date (the fee's due date), not on payment date.
+        if (!empty($filters['from_date'])) {
+            $this->db->where('hostel_fee_transactions.due_date >=', $filters['from_date']);
+        }
+        if (!empty($filters['to_date'])) {
+            $this->db->where('hostel_fee_transactions.due_date <=', $filters['to_date']);
+        }
         if (!empty($filters['class_id'])) {
             $this->db->where('student_session.class_id', (int) $filters['class_id']);
         }
@@ -157,7 +179,9 @@ class HostelFeeTransactionModel extends CI_Model
             $name = $this->db->escape_like_str(trim($filters['student_name']));
             $this->db->where(
                 "(CONCAT_WS(' ', students.firstname, students.lastname) LIKE '%{$name}%' ESCAPE '!'"
-                . " OR students.admission_no LIKE '%{$name}%' ESCAPE '!')",
+                . " OR students.admission_no LIKE '%{$name}%' ESCAPE '!'"
+                . " OR students.roll_no LIKE '%{$name}%' ESCAPE '!'"
+                . " OR students.ec_no LIKE '%{$name}%' ESCAPE '!')",
                 null,
                 false
             );

@@ -244,7 +244,8 @@ class StockIssue extends MY_Controller
     }
 
     // GET /api/accounts/StockIssue/expenseReport?from_date=&to_date=&staff_id=&department_id=&product_id=
-    // Consumable lines only; 'reconciliation' compares them to the posted vouchers.
+    // Consumable lines only (internal consumption at cost). Issues post no
+    // voucher, so there is nothing to reconcile; key kept for API compatibility.
     public function expenseReport()
     {
         $this->validateRequest('GET');
@@ -254,24 +255,12 @@ class StockIssue extends MY_Controller
             $filters = $this->reportFilters();
             $filters['item_type'] = 'consumable';
             $rows = $this->StockIssueModel->itemReport($branchID, $filters);
-            $totals = $this->sumRows($rows);
-
-            $reconciliation = null;
-            // Voucher totals are per issue, so they are only comparable when no line-level filter is applied.
-            if (empty($filters['product_id']) && empty($filters['issue_to_type'])) {
-                $voucherTotal = $this->StockIssueModel->voucherExpenseTotal($branchID, $filters['from_date'], $filters['to_date']);
-                $reconciliation = [
-                    'report_expense' => $totals['total_cost'],
-                    'voucher_expense' => $voucherTotal,
-                    'difference' => round($totals['total_cost'] - $voucherTotal, 2),
-                ];
-            }
 
             $this->response(200, $rows ? 'Consumable expense report' : NO_DATA_FOUND, [
                 'filters' => $filters,
                 'rows' => $rows,
-                'totals' => $totals,
-                'reconciliation' => $reconciliation,
+                'totals' => $this->sumRows($rows),
+                'reconciliation' => null,
             ]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());

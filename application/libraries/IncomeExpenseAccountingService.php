@@ -132,6 +132,41 @@ final class IncomeExpenseAccountingService
     }
 
     /**
+     * Ledgers picked on another collection screen (e.g. fee collection),
+     * where both are optional: 0/empty means "use the module's default".
+     * A ledger that is given must pass the same checks as validate().
+     *
+     * @return array{ledger_id: ?int, payment_ledger_id: ?int}
+     * @throws InvalidArgumentException with a user-facing message
+     */
+    public function resolveOptionalLedgers(string $type, $ledgerId, $paymentLedgerId): array
+    {
+        $config = $this->config($type);
+        $label = $type === self::TYPE_INCOME ? 'Income ledger' : 'Expense ledger';
+        $ledgerId = is_numeric($ledgerId) ? (int) $ledgerId : 0;
+        $paymentLedgerId = is_numeric($paymentLedgerId) ? (int) $paymentLedgerId : 0;
+
+        if ($ledgerId > 0) {
+            $ledger = $this->findActiveLedger($ledgerId);
+            if ($ledger === null || $ledger['nature'] !== $config['nature']) {
+                throw new InvalidArgumentException($label . ' is invalid or inactive.');
+            }
+        }
+
+        if ($paymentLedgerId > 0) {
+            $paymentLedger = $this->findActiveLedger($paymentLedgerId);
+            if ($paymentLedger === null || !in_array((int) $paymentLedger['group_id'], $this->paymentGroupIds(), true)) {
+                throw new InvalidArgumentException('Cash/Bank ledger is invalid or inactive.');
+            }
+        }
+
+        return [
+            'ledger_id' => $ledgerId > 0 ? $ledgerId : null,
+            'payment_ledger_id' => $paymentLedgerId > 0 ? $paymentLedgerId : null,
+        ];
+    }
+
+    /**
      * Creates the voucher for an income/expense row, or rewrites the one
      * already linked to it, and stores the ledger + voucher ids on the row.
      *

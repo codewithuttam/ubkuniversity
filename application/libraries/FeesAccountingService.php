@@ -63,6 +63,14 @@ final class FeesAccountingService
             $isCash = strtolower($paymentType) === 'cash';
             $paymentLedgerId = $isCash ? $cashLedgerId : $bankLedgerId;
 
+            // Ledgers picked on the collection screen (validated by the controller
+            // via IncomeExpenseAccountingService::resolveOptionalLedgers).
+            $selectedIncomeLedgerId = (int) ($postData['ledger_id'] ?? 0);
+            $selectedPaymentLedgerId = (int) ($postData['payment_ledger_id'] ?? 0);
+            if ($selectedPaymentLedgerId > 0) {
+                $paymentLedgerId = $selectedPaymentLedgerId;
+            }
+
             $receivedAmount = (float) ($postData['amount'] ?? ($paymentReceipt['receipt_amount'] ?? 0));
             $totalFine = (float) ($postData['total_fine'] ?? ($paymentReceipt['total_fine'] ?? 0));
             $discount = (float) ($postData['emi_discount'] ?? ($paymentReceipt['fees_discount'] ?? 0));
@@ -91,7 +99,17 @@ final class FeesAccountingService
 
             $fineReceived = min($totalFine, $receivedAmount);
             $feeTarget = round($receivedAmount - $fineReceived, 2);
-            $feeCreditLines = $this->fitCreditLinesToAmount($feeCreditLines, $feeTarget, $tuitionFeeLedgerId);
+            if ($selectedIncomeLedgerId > 0) {
+                // The user chose the income ledger: the whole fee part goes there.
+                $feeCreditLines = $feeTarget > 0 ? [[
+                    'ledger_id' => $selectedIncomeLedgerId,
+                    'amount' => $feeTarget,
+                    'entry_type' => 'Cr',
+                    'line_narration' => 'Fees income',
+                ]] : [];
+            } else {
+                $feeCreditLines = $this->fitCreditLinesToAmount($feeCreditLines, $feeTarget, $tuitionFeeLedgerId);
+            }
 
             $creditEntries = $feeCreditLines;
             if ($fineReceived > 0) {
