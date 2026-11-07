@@ -304,14 +304,20 @@ final class HostelFeeService
             ]);
 
             if ($db->trans_status() === false || $receiptID <= 0) {
+                $dbError = $db->error();
                 $db->trans_rollback();
-                return $this->fail(PLEASE_TRY_AGAIN, 500);
+                return $this->failWithDetail(
+                    'HostelFeeService::collectPayment',
+                    'DB error [' . ($dbError['code'] ?? '') . '] ' . ($dbError['message'] ?? '') . ' | receipt_id=' . $receiptID . ' | last_query=' . $db->last_query()
+                );
             }
             $db->trans_commit();
         } catch (Throwable $throwable) {
             $db->trans_rollback();
-            log_message('error', 'HostelFeeService::collectPayment Error: ' . $throwable->getMessage());
-            return $this->fail(PLEASE_TRY_AGAIN, 500);
+            return $this->failWithDetail(
+                'HostelFeeService::collectPayment',
+                get_class($throwable) . ': ' . $throwable->getMessage() . ' in ' . $throwable->getFile() . ':' . $throwable->getLine()
+            );
         }
 
         // category lives on the fee type, not on the transaction row.
@@ -773,5 +779,21 @@ final class HostelFeeService
     private function fail(string $message, int $code = 400): array
     {
         return ['success' => false, 'code' => $code, 'message' => $message, 'data' => []];
+    }
+
+    /**
+     * Logs the real failure and returns the generic 500. Outside production
+     * the detail is also returned in data.error so it can be seen directly.
+     */
+    private function failWithDetail(string $context, string $detail): array
+    {
+        log_message('error', $context . ' Error: ' . $detail);
+        // log_threshold is 0 in config.php, so also write to PHP's error log.
+        error_log($context . ' Error: ' . $detail);
+        $result = $this->fail(PLEASE_TRY_AGAIN, 500);
+        if (ENVIRONMENT !== 'production') {
+            $result['data'] = ['error' => $detail];
+        }
+        return $result;
     }
 }
