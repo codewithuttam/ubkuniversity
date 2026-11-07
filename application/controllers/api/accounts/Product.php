@@ -317,46 +317,75 @@ class Product extends MY_Controller
                     return;
                 }
 
-                $payment_reciept = array(
-                    'receipt_no' => receiptNumber($branchID),
-                    'Fees_info' => 'Store Product',
-                    'fees_discount' => $postData['discount'],
-                    'receipt_amount' => $postData['amount'] - $postData['discount'],
-                    'total_payable_amount' => $postData['total_payable_amount'],
-                    'receipt_date' => date('Y-m-d'),
-                    'fee_receipt' => $postData['attchement'],
-                    'fk_student_id' => $student_id,
-                    'fk_branchID' => $branchID,
-                    'receipt_type' => 'store_payment',
-                    'payment_mode' => $postData['payment_type'],
-                    'recived_by' => $staffID,
-                    'role_type' => $role_type,
-                    'payment_status' => 'paid',
-                    'academy_session_id' => $academy_session_id,
-                    'fk_emi_id' => 0
-                );
-                if ($fees_recipt_id = $this->StoreModel->sell_product($student_id, $payment_reciept, $product_data)) {
-                    $this->createStoreSalesAccountingVoucher(
-                        (int)$branchID,
-                        (int)$staffID,
-                        (string)$payment_reciept['receipt_date'],
-                        (array)$postData,
-                        (array)$payment_reciept,
-                        (array)$product_data,
-                        (int)$fees_recipt_id
-                    );
-                    http_response_code('200');
-                    $arr = array('Status' => "Success", "data" => $fees_recipt_id);
-                } else {
-                    http_response_code('400');
-                    $arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
+                // The same sale can arrive twice (double click on a slow network,
+                // proxy/browser retry). Serialize sales per student and, if an
+                // identical one was just saved, return it instead of saving again.
+                $saleLock = 'store_sale_' . md5($this->db->database . '_' . $branchID . '_' . $student_id);
+                if ((int) ($this->db->query('SELECT GET_LOCK(?, 10) AS l', [$saleLock])->row()->l ?? 0) !== 1) {
+                    http_response_code('409');
+                    echo json_encode(array('Status' => "Failed", 'msg' => 'Another sale for this student is in progress, please try again.'));
+                    return;
                 }
-
-                echo json_encode($arr);
+                try {
+                    $duplicateReceiptId = $this->StoreModel->findRecentDuplicateStoreSale(
+                        $branchID,
+                        $student_id,
+                        $postData['amount'] - $postData['discount'],
+                        $product_data
+                    );
+                    if ($duplicateReceiptId) {
+                        http_response_code('200');
+                        echo json_encode(array('Status' => "Success", "data" => $duplicateReceiptId, 'duplicate' => true));
+                        return;
+                    }
+                    $this->saveStoreSale($branchID, $staffID, $role_type, $academy_session_id, $student_id, $postData, $product_data);
+                } finally {
+                    $this->db->query('SELECT RELEASE_LOCK(?)', [$saleLock]);
+                }
             }
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }
+    }
+
+    private function saveStoreSale($branchID, $staffID, $role_type, $academy_session_id, $student_id, array $postData, $product_data)
+    {
+        $payment_reciept = array(
+            'receipt_no' => receiptNumber($branchID),
+            'Fees_info' => 'Store Product',
+            'fees_discount' => $postData['discount'],
+            'receipt_amount' => $postData['amount'] - $postData['discount'],
+            'total_payable_amount' => $postData['total_payable_amount'],
+            'receipt_date' => date('Y-m-d'),
+            'fee_receipt' => $postData['attchement'],
+            'fk_student_id' => $student_id,
+            'fk_branchID' => $branchID,
+            'receipt_type' => 'store_payment',
+            'payment_mode' => $postData['payment_type'],
+            'recived_by' => $staffID,
+            'role_type' => $role_type,
+            'payment_status' => 'paid',
+            'academy_session_id' => $academy_session_id,
+            'fk_emi_id' => 0
+        );
+        if ($fees_recipt_id = $this->StoreModel->sell_product($student_id, $payment_reciept, $product_data)) {
+            $this->createStoreSalesAccountingVoucher(
+                (int)$branchID,
+                (int)$staffID,
+                (string)$payment_reciept['receipt_date'],
+                (array)$postData,
+                (array)$payment_reciept,
+                (array)$product_data,
+                (int)$fees_recipt_id
+            );
+            http_response_code('200');
+            $arr = array('Status' => "Success", "data" => $fees_recipt_id);
+        } else {
+            http_response_code('400');
+            $arr = array('Status' => "failed", 'message' => '!ohh someting went Wrong please try Again');
+        }
+
+        echo json_encode($arr);
     }
 
     private function createStoreSalesAccountingVoucher(

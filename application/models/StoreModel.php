@@ -119,6 +119,49 @@ class StoreModel extends CI_Model
             return false;
         }
     }
+    /**
+     * Finds a store sale for the same student/branch/amount with the exact same
+     * product+qty lines created in the last $windowSeconds — i.e. a repeated
+     * submit (double click, proxy/browser retry) of a sale already saved.
+     * Returns the existing fee_receipt id, or null.
+     */
+    public function findRecentDuplicateStoreSale($branchID, $student_id, $receipt_amount, $product_data, $windowSeconds = 30)
+    {
+        $wanted = [];
+        foreach ((array) $product_data as $product) {
+            if (is_array($product) && isset($product['id'])) {
+                $wanted[] = (int) $product['id'] . ':' . (float) ($product['min_quantity'] ?? 0);
+            }
+        }
+        sort($wanted);
+
+        $candidates = $this->db->select('id')
+            ->from('fee_receipt')
+            ->where('fk_branchID', $branchID)
+            ->where('fk_student_id', $student_id)
+            ->where('receipt_type', 'store_payment')
+            ->where('receipt_amount', round((float) $receipt_amount, 2))
+            ->where('created_at >=', 'NOW() - INTERVAL ' . (int) $windowSeconds . ' SECOND', false)
+            ->order_by('id', 'DESC')
+            ->get()->result_array();
+
+        foreach ($candidates as $candidate) {
+            $lines = $this->db->select('product_id, quantity')
+                ->from('sell_product')
+                ->where('fk_receipt_id', $candidate['id'])
+                ->get()->result_array();
+            $existing = [];
+            foreach ($lines as $line) {
+                $existing[] = (int) $line['product_id'] . ':' . (float) $line['quantity'];
+            }
+            sort($existing);
+            if ($existing === $wanted) {
+                return (int) $candidate['id'];
+            }
+        }
+        return null;
+    }
+
     public function sell_product($student_id, $payment_reciept, $product_data)
     {
         $this->db->trans_start();
