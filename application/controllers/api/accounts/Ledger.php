@@ -114,8 +114,14 @@ class Ledger extends MY_Controller
             if (!$ledger) {
                 $this->response(404, 'Account ledger not found');
             }
+            // System ledgers are looked up by code by the posting services, so only
+            // name, group and opening balance may change; code/status stay locked.
             if ($ledger['is_system']) {
-                $this->response(403, 'Cannot update system account ledger');
+                foreach (['code', 'status'] as $locked) {
+                    if (isset($payload[$locked]) && (string) $payload[$locked] !== (string) $ledger[$locked]) {
+                        $this->response(403, "Cannot change {$locked} of a system account ledger");
+                    }
+                }
             }
 
             $update_data = [];

@@ -791,9 +791,10 @@ final class HostelFeeService
         // log_threshold is 0 in config.php, so also write to PHP's error log.
         error_log($context . ' Error: ' . $detail);
         $result = $this->fail(PLEASE_TRY_AGAIN, 500);
-        if (ENVIRONMENT !== 'production') {
-            $result['data'] = ['error' => $detail];
-        }
+        // TEMP DEBUG: returned in every environment to diagnose the live
+        // HostelFee/collect failure. Restore the ENVIRONMENT !== 'production'
+        // guard once fixed - this exposes SQL in the API response.
+        $result['data'] = ['error' => $detail];
         return $result;
     }
 }
