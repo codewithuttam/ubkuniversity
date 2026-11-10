@@ -236,7 +236,10 @@ final class HostelFeeService
      * amount = 0 and a discount, only the discount is applied (no receipt,
      * no voucher - nothing was received).
      *
-     * @param array{type?:string, reference_no?:?string, remarks?:?string, discount_amount?:float, discount_remarks?:?string} $options
+     * payment_ledger_id is the Cash/Bank ledger picked on the screen (e.g.
+     * HDFC Bank), validated by the controller; 0 uses the payment mode's default.
+     *
+     * @param array{type?:string, reference_no?:?string, remarks?:?string, discount_amount?:float, discount_remarks?:?string, payment_ledger_id?:int} $options
      */
     public function collectPayment(int $branchID, int $userID, int $feeTransactionID, float $amount, ?string $paymentMode, ?string $paymentDate = null, array $options = []): array
     {
@@ -332,7 +335,8 @@ final class HostelFeeService
             $category,
             $paymentMode,
             $feeTransactionID,
-            $receiptNo
+            $receiptNo,
+            (int) ($options['payment_ledger_id'] ?? 0)
         );
         if ($voucherID !== null) {
             $this->ci->CommonModel->data_update('hostel_fee_transactions', ['voucher_id' => $voucherID], ['id' => $feeTransactionID]);

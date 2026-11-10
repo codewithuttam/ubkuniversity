@@ -48,6 +48,20 @@ class HostelFee extends MY_Controller
             $user = resolveHostelUserContext($jwtData);
             $params = $this->getJsonBody();
 
+            // Cash/Bank ledger picked on the screen (e.g. HDFC Bank) - optional,
+            // same rules as Add Income / fee collection.
+            $this->load->library('IncomeExpenseAccountingService');
+            try {
+                $ledgers = $this->incomeexpenseaccountingservice->resolveOptionalLedgers(
+                    IncomeExpenseAccountingService::TYPE_INCOME,
+                    0,
+                    $params['payment_ledger_id'] ?? 0
+                );
+            } catch (InvalidArgumentException $e) {
+                $this->response(400, $e->getMessage());
+                return;
+            }
+
             $result = $this->hostelfeeservice->collectPayment(
                 $branchID,
                 $user['id'],
@@ -61,6 +75,7 @@ class HostelFee extends MY_Controller
                     'remarks' => $params['remarks'] ?? null,
                     'discount_amount' => (float) ($params['discount_amount'] ?? 0),
                     'discount_remarks' => $params['discount_remarks'] ?? null,
+                    'payment_ledger_id' => (int) ($ledgers['payment_ledger_id'] ?? 0),
                 ]
             );
             $this->response($result['code'], $result['message'], $result['data']);

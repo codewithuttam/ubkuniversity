@@ -22,6 +22,26 @@ class HostelInventoryModel extends CI_Model
         return (int) ($row['quantity'] ?? 0);
     }
 
+    // Item master with how many units are currently out (issued) and still available.
+    public function itemList(int $branchID, int $hostelID = 0): array
+    {
+        $this->db->select('i.*, COALESCE(SUM(CASE WHEN a.status = \'issued\' THEN a.quantity ELSE 0 END), 0) AS issued_quantity', false);
+        $this->db->from('hostel_inventory_items i');
+        $this->db->join('hostel_inventory_assignments a', 'a.item_id = i.id AND a.fk_branchID = i.fk_branchID', 'left');
+        $this->db->where('i.fk_branchID', $branchID);
+        if ($hostelID > 0) {
+            $this->db->where('i.hostel_id', $hostelID);
+        }
+        $this->db->group_by('i.id');
+        $this->db->order_by('i.name', 'asc');
+        $rows = $this->db->get()->result_array();
+        foreach ($rows as &$row) {
+            $row['issued_quantity'] = (int) $row['issued_quantity'];
+            $row['available_quantity'] = max(0, (int) $row['total_quantity'] - $row['issued_quantity']);
+        }
+        return $rows;
+    }
+
     public function pendingForAllocation(int $branchID, int $allocationID): array
     {
         $this->db->select('hostel_inventory_assignments.*, hostel_inventory_items.name as item_name');

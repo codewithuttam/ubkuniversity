@@ -49,7 +49,8 @@ final class HostelAccountingService
         string $feeCategory,
         ?string $paymentMode,
         int $feeTransactionId,
-        ?string $receiptNo = null
+        ?string $receiptNo = null,
+        int $paymentLedgerId = 0
     ): ?int {
         if ($amount <= 0) {
             return null;
@@ -62,7 +63,7 @@ final class HostelAccountingService
 
         try {
             $incomeCode = $this->incomeLedgerCodeForCategory($feeCategory);
-            $debitEntry = $this->buildCashOrBankEntry($paymentMode, $amount, 'Dr', 'Hostel fee receipt');
+            $debitEntry = $this->buildCashOrBankEntry($paymentMode, $amount, 'Dr', 'Hostel fee receipt', $paymentLedgerId);
             $creditEntry = $this->buildEntry($incomeCode, $amount, 'Cr', 'Hostel fee income');
 
             return $this->accountingService->createVoucher([
@@ -218,16 +219,31 @@ final class HostelAccountingService
         return $row ?: null;
     }
 
-    private function buildCashOrBankEntry(?string $paymentMode, float $amount, string $entryType, string $narration): array
+    /**
+     * $paymentLedgerId is the Cash/Bank ledger picked on the collection
+     * screen (already validated by the controller); 0 falls back to the
+     * default ledger for the payment mode.
+     */
+    private function buildCashOrBankEntry(?string $paymentMode, float $amount, string $entryType, string $narration, int $paymentLedgerId = 0): array
     {
+        if ($paymentLedgerId > 0) {
+            return [
+                'ledger_id' => $paymentLedgerId,
+                'amount' => round($amount, 2),
+                'entry_type' => $entryType,
+                'line_narration' => $narration,
+            ];
+        }
+
         $mode = strtolower(trim((string) $paymentMode));
         $names = ($mode === 'bank' || $mode === 'cheque' || $mode === 'online' || $mode === 'upi')
             ? ['Main Bank Account', 'State Bank of India', 'Bank Account']
             : ['Main Cash Account', 'Cash Account'];
 
+        // Second argument is the account group nature, not a module name.
         $ledger = null;
         foreach ($names as $name) {
-            $ledger = $this->accountModel->get_ledger_by_name($name, 'hostel');
+            $ledger = $this->accountModel->get_ledger_by_name($name, 'asset');
             if (is_array($ledger) && !empty($ledger)) {
                 break;
             }

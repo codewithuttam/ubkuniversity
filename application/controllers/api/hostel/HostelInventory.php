@@ -85,6 +85,23 @@ class HostelInventory extends MY_Controller
         }
     }
 
+    // GET /api/hostel/HostelInventory/items?hostel_id=
+    // Item master (what addItem saves). list() returns issued assignments, not items.
+    public function items()
+    {
+        $this->validateRequest('GET');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $hostelID = (int) $this->input->get('hostel_id');
+
+            $data = $this->HostelInventoryModel->itemList($branchID, $hostelID);
+            $this->response(200, 'Inventory item list', $data);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
     // GET /api/hostel/HostelInventory/pendingForAllocation?allocation_id=
     public function pendingForAllocation()
     {
