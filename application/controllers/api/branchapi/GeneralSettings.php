@@ -231,6 +231,7 @@ class GeneralSettings extends MY_Controller
 					'school_Code' => $params['school_Code'],
 					'school_no' => $params['school_no'],
 					'affliated_number' => $params['affiliation_no'],
+					'website' => $params['website'],
 					'affliated_description' => $params['affiliation_desc'],
 					'udise_code' => $params['udise_code'],
 					'stamp' => $params['stamp'],

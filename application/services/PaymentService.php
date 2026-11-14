@@ -270,6 +270,7 @@ class PaymentService
             'recived_by' => $staffID,
             'role_type' => $roleType,
             'academy_session_id' => $before['session_id'],
+            'notes' => $before['notes'],
             'fk_emi_id' => 0,
             'TxnId' => $orderId,
         ];

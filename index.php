@@ -70,7 +70,7 @@ if (file_exists(__DIR__ . '/vendor/autoload.php')) {
 }
 
 date_default_timezone_set("Asia/Kolkata");
-define('ENVIRONMENT', 'production');
+define('ENVIRONMENT', 'development');
 //isset($_ENV['CI_ENV']) ? $_ENV['CI_ENV'] : (isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] :
 
 /*

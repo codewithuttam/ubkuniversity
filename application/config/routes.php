@@ -39,6 +39,14 @@ $route['api/branchapi/transport/assignTransportRoutesManualBulk'] = 'api/brancha
 // Dynamic student Excel export (pick columns via checkboxes) - see docs/api/student-export-excel.md
 $route['api/branchapi/student/export-columns'] = 'api/branchapi/StudentExport/exportColumns';
 $route['api/branchapi/student/export-excel'] = 'api/branchapi/StudentExport/exportExcel';
+// Complete fees collection with head (fee-group-wise) + Excel - see docs/api/Complete-fees-collection-Withhead.md
+$route['api/branchapi/fees-collection-head/report'] = 'api/branchapi/FeesCollectionHeadReport/report';
+$route['api/branchapi/fees-collection-head/export'] = 'api/branchapi/FeesCollectionHeadReport/exportExcel';
+// Report > Student Report (student details, filters, Excel/PDF) - see docs/api/student-report.md
+$route['api/branchapi/student-report/filter-options'] = 'api/branchapi/StudentReport/filterOptions';
+$route['api/branchapi/student-report/list'] = 'api/branchapi/StudentReport/list';
+$route['api/branchapi/student-report/export-excel'] = 'api/branchapi/StudentReport/exportExcel';
+$route['api/branchapi/student-report/export-pdf'] = 'api/branchapi/StudentReport/exportPdf';
 // $route['404_override'] = '';
 // $route['translate_uri_dashes'] = FALSE;
 

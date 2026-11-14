@@ -337,6 +337,7 @@ class PaymentProcess extends My_Controller
                     'total_fine' => $total_fine,
                     'due_amount' => $postData['dueamount'],
                     'discount_amount' => $postData['discount'],
+                    'notes' => $postData['remarks'],
                     'fine_details' => $fine_details,
                     'branch_id' => $branchID,
                 );
