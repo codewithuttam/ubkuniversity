@@ -258,6 +258,7 @@ class FeesCollection extends MY_Controller
                 'due_date' => $params['date'],
                 'amount'   =>  $params['amount'],
                 'fees_group_id' => $params['fees_group'],
+                'feetype_id' => $params['feetype_id'],
             );
             if ($this->CommonModel->data_update('fee_groups_feetype', $insert_array, array('id' => $id))) {
                 $insert_array['id'] = $id;
