@@ -46,7 +46,6 @@ class StaffHomework extends MY_Controller
                     'document' => $params['file'],
                     'status' => $params['status'],
                 );
-               // print_r($data);exit;
                 if ($result = $this->CommonModel->data_insert('homework', $data)) {
                     $class_id = $params['class_id'];
                     $section_ids = $params['section_id'];

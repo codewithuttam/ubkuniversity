@@ -294,8 +294,27 @@ class FeesCollection extends MY_Controller
     {
         $this->validateRequest('DELETE');
         try {
-            $this->getJwtData();
-            if ($data = $this->CommonModel->data_remove('fee_groups_feetype', array("id" => $id))) {
+            $jwtData = $this->getJwtData();
+            $feesMaster = $this->db->get_where('fee_groups_feetype', array('id' => $id, 'fk_branchID' => $jwtData['branchID']))->row_array();
+            if (empty($feesMaster)) {
+                $this->response(404, "Fees master not found");
+                return;
+            }
+            // Collected fees and extra-curricular assignments reference this row (FK, NO ACTION).
+            $collected = $this->db->where('fee_session_group_id', $id)->count_all_results('student_fees_master');
+            $assigned = $this->db->where('fk_fee_groups_feetype_id', $id)->count_all_results('assign_extracurricular');
+            if ($collected > 0 || $assigned > 0) {
+                $parts = array();
+                if ($collected > 0) {
+                    $parts[] = $collected . " fee collection record(s)";
+                }
+                if ($assigned > 0) {
+                    $parts[] = $assigned . " extra-curricular assignment(s)";
+                }
+                $this->response(400, "This fees master cannot be deleted because it is used in " . implode(" and ", $parts) . ".");
+                return;
+            }
+            if ($data = $this->CommonModel->data_remove('fee_groups_feetype', array("id" => $id, 'fk_branchID' => $jwtData['branchID']))) {
                 $this->response(200, "Data deleted Successfully", $data);
             } else {
                 $this->response(400, PLEASE_TRY_AGAIN);

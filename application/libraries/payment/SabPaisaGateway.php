@@ -132,30 +132,36 @@ class SabPaisaGateway implements PaymentGatewayInterface
     }
 
     /**
-     * Normalizes all three payload shapes: browser return / S2S webhook
-     * (snake_case, amount in rupees) and the enquiry API (camelCase,
+     * Normalizes all three payload shapes: browser return (amount in
+     * rupees), S2S webhook (snake_case request_amount/paid_amount in rupees,
+     * amount_paise in paise) and the enquiry API (camelCase
      * requestAmount/paidAmount in rupees, amountPaise in paise).
      */
     public function verifyPayment(array $response): array
     {
         $status = strtoupper((string) ($response['status'] ?? ''));
 
+        $requestAmount = $response['requestAmount'] ?? $response['request_amount'] ?? null;
+        $paidAmount = $response['paidAmount'] ?? $response['paid_amount'] ?? null;
+        $amountPaise = $response['amountPaise'] ?? $response['amount_paise'] ?? null;
+
         $amount = null;
         if (isset($response['amount'])) {
             $amount = (float) $response['amount'];
-        } elseif (isset($response['requestAmount'])) {
-            // Enquiry: paidAmount = requestAmount + convenience/platform fee
-            // charged to the payer, so the order is matched on requestAmount.
-            // A paidAmount below it means a short payment - pass that through
-            // so finalize() rejects it as AMOUNT_MISMATCH.
-            $amount = (float) $response['requestAmount'];
-            if (isset($response['paidAmount']) && round((float) $response['paidAmount'], 2) < round($amount, 2)) {
-                $amount = (float) $response['paidAmount'];
+        } elseif ($requestAmount !== null) {
+            // Webhook/enquiry: paid amount = request amount + convenience/
+            // platform fee charged to the payer, so the order is matched on
+            // the request amount. A paid amount below it means a short
+            // payment - pass that through so finalize() rejects it as
+            // AMOUNT_MISMATCH.
+            $amount = (float) $requestAmount;
+            if ($paidAmount !== null && round((float) $paidAmount, 2) < round($amount, 2)) {
+                $amount = (float) $paidAmount;
             }
-        } elseif (isset($response['paidAmount'])) {
-            $amount = (float) $response['paidAmount'];
-        } elseif (isset($response['amountPaise'])) {
-            $amount = ((int) $response['amountPaise']) / 100;
+        } elseif ($paidAmount !== null) {
+            $amount = (float) $paidAmount;
+        } elseif ($amountPaise !== null) {
+            $amount = ((int) $amountPaise) / 100;
         }
 
         return [

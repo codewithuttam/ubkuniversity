@@ -958,6 +958,29 @@ class Student extends MY_Controller
         }
     }
 
+    /**
+     * DELETE api/branchapi/student/permanentDeleteStudent/{id}
+     * Removes the student and all of their data for good. Branch admin only, and the
+     * student must already be deactivated via deleteStudent.
+     */
+    public function permanentDeleteStudent(int $id)
+    {
+        $this->validateRequest('DELETE');
+        $jwtData = $this->requireJwtData();
+        if (($jwtData['role'] ?? '') !== 'school') {
+            $this->response(403, 'Only the branch admin can permanently delete a student');
+        }
+
+        $this->load->library('StudentPermanentDeleteService');
+        try {
+            $result = $this->studentpermanentdeleteservice->delete($id, (int) $jwtData['ID'], (int) $jwtData['ID'], 'admin');
+        } catch (RuntimeException $e) {
+            $code = in_array($e->getCode(), [404, 409], true) ? $e->getCode() : 500;
+            $this->response($code, $e->getMessage());
+        }
+        $this->response(200, 'Student permanently deleted', $result);
+    }
+
     public function studentdataforStep1()
     {
         $this->validateRequest('POST');
