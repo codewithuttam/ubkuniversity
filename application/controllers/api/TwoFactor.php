@@ -75,6 +75,11 @@ class TwoFactor extends MY_Controller
         } catch (DomainException $e) {
             $this->response(409, $e->getMessage());
             return;
+        } catch (Throwable $throwable) {
+            $errorId = uniqid('2fa_', true);
+            $this->logApiError('TwoFactor::enable', $errorId, $throwable);
+            $this->response(500, 'Unable to enable two-factor authentication (ref ' . $errorId . ')');
+            return;
         }
 
         $this->auditLog($schoolId, 'TWO_FACTOR_ENABLED', 'Google Authenticator enabled');

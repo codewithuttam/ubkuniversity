@@ -30,6 +30,37 @@ class HostelInventory extends MY_Controller
         }
     }
 
+    // POST /api/hostel/HostelInventory/editItem
+    public function editItem()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $params = $this->getJsonBody();
+
+            $result = $this->hostelinventoryservice->updateItem($branchID, (int) ($params['id'] ?? 0), $params);
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // DELETE /api/hostel/HostelInventory/deleteItem/:id
+    public function deleteItem(int $id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+
+            $result = $this->hostelinventoryservice->deleteItem($branchID, $id);
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
     // POST /api/hostel/HostelInventory/issue
     public function issue()
     {
@@ -41,6 +72,37 @@ class HostelInventory extends MY_Controller
             $params = $this->getJsonBody();
 
             $result = $this->hostelinventoryservice->issueItem($branchID, $user['id'], $params);
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // POST /api/hostel/HostelInventory/editIssue
+    public function editIssue()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $params = $this->getJsonBody();
+
+            $result = $this->hostelinventoryservice->updateIssue($branchID, (int) ($params['id'] ?? 0), $params);
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+    // DELETE /api/hostel/HostelInventory/deleteIssue/:id
+    public function deleteIssue(int $id)
+    {
+        $this->validateRequest('DELETE');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+
+            $result = $this->hostelinventoryservice->deleteIssue($branchID, $id);
             $this->response($result['code'], $result['message'], $result['data']);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());

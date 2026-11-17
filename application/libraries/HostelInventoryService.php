@@ -42,6 +42,51 @@ final class HostelInventoryService
         return $this->ok('Inventory item added successfully', $insert);
     }
 
+    public function updateItem(int $branchID, int $itemID, array $params): array
+    {
+        $rows = $this->ci->CommonModel->showalldata('hostel_inventory_items', $itemID, $branchID);
+        if (!$rows) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        $existing = $rows[0];
+
+        $name = trim((string) ($params['name'] ?? $existing['name']));
+        $totalQuantity = array_key_exists('total_quantity', $params) ? (int) $params['total_quantity'] : (int) $existing['total_quantity'];
+        $status = (string) ($params['status'] ?? $existing['status']);
+        if ($name === '' || $totalQuantity < 0 || !in_array($status, ['active', 'inactive'], true)) {
+            return $this->fail(REQUIRED_FIELD);
+        }
+        $issued = $this->ci->HostelInventoryModel->issuedQuantityForItem($branchID, $itemID);
+        if ($totalQuantity < $issued) {
+            return $this->fail("Total quantity cannot be less than {$issued} unit(s) currently issued");
+        }
+
+        $update = [
+            'hostel_id' => array_key_exists('hostel_id', $params) ? ((int) $params['hostel_id'] ?: null) : $existing['hostel_id'],
+            'name' => $name,
+            'category' => array_key_exists('category', $params) ? (trim((string) $params['category']) ?: null) : $existing['category'],
+            'unit' => array_key_exists('unit', $params) ? (trim((string) $params['unit']) ?: null) : $existing['unit'],
+            'total_quantity' => $totalQuantity,
+            'status' => $status,
+        ];
+        $this->ci->CommonModel->data_update('hostel_inventory_items', $update, ['id' => $itemID]);
+        $update['id'] = $itemID;
+        return $this->ok('Inventory item updated successfully', $update);
+    }
+
+    // An item with issue history cannot be deleted - mark it inactive instead.
+    public function deleteItem(int $branchID, int $itemID): array
+    {
+        if (!$this->ci->CommonModel->showalldata('hostel_inventory_items', $itemID, $branchID)) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        if ($this->ci->HostelInventoryModel->hasAssignments($branchID, $itemID)) {
+            return $this->fail('Item has issue records and cannot be deleted. Mark it inactive instead');
+        }
+        $this->ci->CommonModel->data_remove('hostel_inventory_items', ['id' => $itemID, 'fk_branchID' => $branchID]);
+        return $this->ok(DELETE_SUCCESSFULL, []);
+    }
+
     public function issueItem(int $branchID, int $userID, array $params): array
     {
         $itemID = (int) ($params['item_id'] ?? 0);
@@ -85,6 +130,62 @@ final class HostelInventoryService
         }
         $insert['id'] = $id;
         return $this->ok('Inventory issued successfully', $insert);
+    }
+
+    // Only an assignment that is still 'issued' can be edited; returned/lost/damaged rows are history.
+    public function updateIssue(int $branchID, int $assignmentID, array $params): array
+    {
+        $rows = $this->ci->CommonModel->showalldata('hostel_inventory_assignments', $assignmentID, $branchID);
+        if (!$rows) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        $existing = $rows[0];
+        if ($existing['status'] !== 'issued') {
+            return $this->fail("Item is already '{$existing['status']}' and cannot be edited");
+        }
+
+        $itemID = (int) $existing['item_id'];
+        $quantity = array_key_exists('quantity', $params) ? (int) $params['quantity'] : (int) $existing['quantity'];
+        $issueDate = trim((string) ($params['issue_date'] ?? $existing['issue_date']));
+        $condition = (string) ($params['condition_at_issue'] ?? $existing['condition_at_issue']);
+        if ($quantity <= 0 || $issueDate === '' || !in_array($condition, self::CONDITIONS, true)) {
+            return $this->fail(REQUIRED_FIELD);
+        }
+
+        $itemRows = $this->ci->CommonModel->showalldata('hostel_inventory_items', $itemID, $branchID);
+        if (!$itemRows) {
+            return $this->fail('Invalid inventory item');
+        }
+        $item = $itemRows[0];
+        // The issued total already includes this row's old quantity.
+        $issuedByOthers = $this->ci->HostelInventoryModel->issuedQuantityForItem($branchID, $itemID) - (int) $existing['quantity'];
+        if ($issuedByOthers + $quantity > (int) $item['total_quantity']) {
+            $available = (int) $item['total_quantity'] - $issuedByOthers;
+            return $this->fail("Only {$available} unit(s) of '{$item['name']}' available");
+        }
+
+        $update = [
+            'room_id' => array_key_exists('room_id', $params) ? ((int) $params['room_id'] ?: null) : $existing['room_id'],
+            'student_id' => array_key_exists('student_id', $params) ? ((int) $params['student_id'] ?: null) : $existing['student_id'],
+            'allocation_id' => array_key_exists('allocation_id', $params) ? ((int) $params['allocation_id'] ?: null) : $existing['allocation_id'],
+            'quantity' => $quantity,
+            'issue_date' => $issueDate,
+            'condition_at_issue' => $condition,
+            'remarks' => array_key_exists('remarks', $params) ? (trim((string) $params['remarks']) ?: null) : $existing['remarks'],
+        ];
+        $this->ci->CommonModel->data_update('hostel_inventory_assignments', $update, ['id' => $assignmentID]);
+        $update['id'] = $assignmentID;
+        $update['item_id'] = $itemID;
+        return $this->ok('Inventory issue updated successfully', $update);
+    }
+
+    public function deleteIssue(int $branchID, int $assignmentID): array
+    {
+        if (!$this->ci->CommonModel->showalldata('hostel_inventory_assignments', $assignmentID, $branchID)) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        $this->ci->CommonModel->data_remove('hostel_inventory_assignments', ['id' => $assignmentID, 'fk_branchID' => $branchID]);
+        return $this->ok(DELETE_SUCCESSFULL, []);
     }
 
     public function returnItem(int $branchID, int $assignmentID, string $conditionAtReturn, string $returnDate = '', string $damageNotes = ''): array

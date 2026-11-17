@@ -22,6 +22,14 @@ class HostelInventoryModel extends CI_Model
         return (int) ($row['quantity'] ?? 0);
     }
 
+    public function hasAssignments(int $branchID, int $itemID): bool
+    {
+        $this->db->from('hostel_inventory_assignments');
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where('item_id', $itemID);
+        return $this->db->count_all_results() > 0;
+    }
+
     // Item master with how many units are currently out (issued) and still available.
     public function itemList(int $branchID, int $hostelID = 0): array
     {
