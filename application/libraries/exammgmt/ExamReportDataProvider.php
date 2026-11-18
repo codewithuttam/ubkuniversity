@@ -26,6 +26,18 @@ require_once __DIR__ . '/ExamCalculationEngine.php';
  * field = obtained (default) | max | percentage | grade | pass.
  * Columns are expanded from the live exam structure at generation time,
  * so adding a component or an exam to the tree needs no template edit.
+ *
+ * Which subjects become rows (default: every subject of the report exam):
+ *   "subjectType": "major" | "minor"   only subjects saved with that type
+ *   "subjectsFrom": "MINOR1"           only subjects configured in that
+ *                                      exam's subtree
+ * Both may be combined. "footerRows" is read by the renderer itself.
+ *
+ * Besides "tables", the report data carries:
+ *   componentTables.CODE  every entry exam's per-subject component marks
+ *                         (subjectComponentsTable element)
+ *   ptm                   the parent-teacher meeting record (dataListTable)
+ *   coScholastic[].category and coScholasticCategories
  */
 class ExamReportDataProvider
 {
@@ -42,6 +54,7 @@ class ExamReportDataProvider
         $this->ci->load->model('exammgmt/ExamMgmtGradingModel', 'ExamMgmtGradingModel');
         $this->ci->load->model('exammgmt/ExamMgmtCoScholasticModel', 'ExamMgmtCoScholasticModel');
         $this->ci->load->model('exammgmt/ExamMgmtAttendanceModel', 'ExamMgmtAttendanceModel');
+        $this->ci->load->model('exammgmt/ExamMgmtPtmModel', 'ExamMgmtPtmModel');
     }
 
     /**
@@ -98,6 +111,16 @@ class ExamReportDataProvider
 
         $school = $this->ci->reportcarddataservice->resolveSchool($branchId, (int) $exam['session_id']);
         $ranks = $engine->ranks($examId, $rankPool);
+        $ptm = $this->ptmRows($examId, $branchId, $studentIds);
+        $issueDate = !empty($exam['report_issue_date']) && strtotime((string) $exam['report_issue_date']) !== false
+            ? strtotime((string) $exam['report_issue_date'])
+            : null;
+        $categories = [];
+        foreach ($this->ci->ExamMgmtCoScholasticModel->areasForClass($branchId, (int) $exam['class_id']) as $area) {
+            if (($area['category_name'] ?? null) !== null && !in_array((string) $area['category_name'], $categories, true)) {
+                $categories[] = (string) $area['category_name'];
+            }
+        }
         $gradingScale = $this->gradingLegend($loaded['tree'][$examId]['fk_grading_scale_id'] ?? null, $loaded['bands']);
         $coScholastic = $this->coScholasticRows($exam, $branchId, $studentIds, $loaded['tree']);
         $notes = $this->ci->ExamMgmtCoScholasticModel->notesForExam($examId, $studentIds);
@@ -117,14 +140,31 @@ class ExamReportDataProvider
                 $tables[$key] = $this->fillTable($plan, $engine, $subjects, $subjectNames, $studentId);
             }
 
+            $componentTables = [];
+            foreach ($loaded['tree'] as $nodeId => $node) {
+                if ($node['node_type'] === 'entry') {
+                    $componentTables[(string) $node['code']] = $this->componentTable($nodeId, $engine, $subjectNames, $studentId);
+                }
+            }
+
             $remark = (string) ($notes[$studentId]['remarks'] ?? '');
 
             $result[$studentId] = [
-                'student' => $this->ci->reportcarddataservice->resolveStudent($studentId),
+                'student' => $this->ci->reportcarddataservice->resolveStudent($studentId, $branchId),
                 'school' => $school,
-                'exam' => ['name' => (string) $exam['name'], 'code' => (string) $exam['code'], 'examType' => (string) $exam['code']],
+                'exam' => [
+                    'name' => (string) $exam['name'],
+                    'code' => (string) $exam['code'],
+                    'examType' => (string) $exam['code'],
+                    'issueDate' => $issueDate !== null ? date('d-m-Y', $issueDate) : '',
+                    'issueDateSlash' => $issueDate !== null ? date('d/m/Y', $issueDate) : '',
+                    'generatedOn' => date('d-m-Y')
+                ],
                 'tables' => $tables,
+                'componentTables' => $componentTables,
+                'ptm' => $ptm[$studentId] ?? [],
                 'coScholastic' => $coScholastic[$studentId] ?? [],
+                'coScholasticCategories' => $categories,
                 'gradingScale' => $gradingScale,
                 'remarks' => $remark,
                 'nodes' => $this->nodeTotals($loaded['tree'], $engine, $nodeRanks, $studentId),
@@ -165,6 +205,19 @@ class ExamReportDataProvider
         foreach ((array) ($config['groups'] ?? []) as $group) {
             $groups[(string) $group['id']] = ['id' => (string) $group['id'], 'title' => (string) ($group['title'] ?? '')];
         }
+
+        $subjectType = (string) ($config['subjectType'] ?? '');
+        if ($subjectType !== '' && !in_array($subjectType, ['major', 'minor'], true)) {
+            throw new InvalidArgumentException(sprintf('The template\'s subjectType must be "major" or "minor", not "%s".', $subjectType));
+        }
+        $subjectsFrom = null;
+        if ((string) ($config['subjectsFrom'] ?? '') !== '') {
+            $subjectsFrom = $this->nodeFor(['nodeCode' => (string) $config['subjectsFrom']], $codeToNode, $rootId);
+        }
+        $rowFilter = [
+            'subject_type' => $subjectType !== '' ? $subjectType : null,
+            'subject_ids' => $subjectsFrom !== null ? array_keys($engine->subjects($subjectsFrom)) : null
+        ];
 
         foreach ((array) ($config['columns'] ?? []) as $spec) {
             $type = (string) ($spec['type'] ?? '');
@@ -265,7 +318,7 @@ class ExamReportDataProvider
             }
         }
 
-        return ['columns' => $columns, 'groups' => array_values($groups)];
+        return ['columns' => $columns, 'groups' => array_values($groups), 'rowFilter' => $rowFilter];
     }
 
     /**
@@ -410,8 +463,16 @@ class ExamReportDataProvider
     private function fillTable(array $plan, ExamCalculationEngine $engine, array $subjects, array $subjectNames, int $studentId): array
     {
         $rows = [];
+        $filter = $plan['rowFilter'] ?? ['subject_type' => null, 'subject_ids' => null];
 
-        foreach (array_keys($subjects) as $subjectId) {
+        foreach ($subjects as $subjectId => $attrs) {
+            if ($filter['subject_type'] !== null && ($attrs['subject_type'] ?? 'major') !== $filter['subject_type']) {
+                continue;
+            }
+            if ($filter['subject_ids'] !== null && !in_array($subjectId, $filter['subject_ids'], true)) {
+                continue;
+            }
+
             $values = [];
             foreach ($plan['columns'] as $column) {
                 if ($column['type'] === 'value') {
@@ -490,6 +551,84 @@ class ExamReportDataProvider
 
                 return $this->number($result['obtained']);
         }
+    }
+
+    /**
+     * One entry exam's marks broken down by component, per subject, in
+     * subject order - the data behind a subjectComponentsTable element
+     * (e.g. CBSE "Details of Internal Assessment": one box per subject,
+     * one row per skill, then the subject total).
+     *
+     * @param array<int,string> $subjectNames
+     * @return array<int,array<string,mixed>>
+     */
+    private function componentTable(int $nodeId, ExamCalculationEngine $engine, array $subjectNames, int $studentId): array
+    {
+        $subjects = [];
+
+        foreach ($engine->subjects($nodeId) as $subjectId => $attrs) {
+            $result = $engine->subjectResult($nodeId, $subjectId, $studentId);
+            $rows = [];
+
+            foreach ($result['parts'] as $part) {
+                if ($part['status'] === 'absent') {
+                    $value = 'AB';
+                } elseif ($part['status'] === 'exempt') {
+                    $value = '-';
+                } else {
+                    $value = $part['obtained'] === null ? '' : $this->number((float) $part['obtained']);
+                }
+
+                $rows[] = [
+                    'name' => (string) $part['name'],
+                    'max' => $this->number((float) $part['max']),
+                    'obtained' => $value,
+                    'bonus' => (bool) ($part['bonus'] ?? false),
+                    'included' => (bool) ($part['included'] ?? true)
+                ];
+            }
+
+            $subjects[] = [
+                'subjectId' => $subjectId,
+                'subject' => $subjectNames[$subjectId] ?? ('Subject ' . $subjectId),
+                'subjectType' => (string) ($attrs['subject_type'] ?? 'major'),
+                'rows' => $rows,
+                'obtained' => $result['max'] <= 0 && $result['flags']['exempt'] ? '-' : $this->number($result['obtained']),
+                'max' => $this->number($result['max']),
+                'grade' => $result['grade']
+            ];
+        }
+
+        return $subjects;
+    }
+
+    /**
+     * @param array<int,int> $studentIds
+     * @return array<int,array<int,array{date:string,dateYmd:string,title:string,attended:string}>> studentId => rows
+     */
+    private function ptmRows(int $examId, int $branchId, array $studentIds): array
+    {
+        $meetings = $this->ci->ExamMgmtPtmModel->meetingsForExam($examId, $branchId);
+        if ($meetings === []) {
+            return [];
+        }
+
+        $attendance = $this->ci->ExamMgmtPtmModel->attendance(array_column($meetings, 'id'), $studentIds);
+
+        $rows = [];
+        foreach ($studentIds as $studentId) {
+            foreach ($meetings as $meeting) {
+                $attended = $attendance[$studentId][$meeting['id']] ?? null;
+                $rows[$studentId][] = [
+                    'date' => date('d/m/Y', (int) strtotime($meeting['meeting_date'])),
+                    'dateYmd' => $meeting['meeting_date'],
+                    'title' => (string) ($meeting['title'] ?? ''),
+                    'attended' => $attended === null ? '' : ($attended ? 'YES' : 'NO')
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -608,7 +747,7 @@ class ExamReportDataProvider
         foreach ($studentIds as $studentId) {
             foreach ($areas as $area) {
                 $resolver = new ExamGradeResolver($bands[(int) $area['fk_scale_id']] ?? []);
-                $row = ['area' => (string) $area['name'], 'grade' => ''];
+                $row = ['area' => (string) $area['name'], 'grade' => '', 'category' => (string) ($area['category_name'] ?? '')];
                 $any = false;
 
                 foreach ($tree as $nodeId => $node) {

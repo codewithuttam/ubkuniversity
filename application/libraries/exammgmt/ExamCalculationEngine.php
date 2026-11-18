@@ -13,7 +13,9 @@ require_once __DIR__ . '/ExamGradeResolver.php';
  * Node kinds
  *  - entry:     marks are entered against components. A subject's
  *               obtained = sum of the included components' marks, max =
- *               sum of the included components' max.
+ *               sum of the included components' max. A bonus component
+ *               (is_bonus) adds to obtained but not to max, and the
+ *               subject's obtained is then capped at max.
  *  - composite: combines its children per subject, using combine_rule
  *               (sum / average / best_n). Each child's result can first
  *               be rescaled to a fixed number of marks (link.scale_to):
@@ -34,7 +36,7 @@ require_once __DIR__ . '/ExamGradeResolver.php';
  *    'fk_grading_scale_id','pass_percentage','fail_on_subject_fail','rounding_decimals',
  *    'children'   => [['child_id','scale_to','label'], ...] (already ordered),
  *    'subjects'   => [subjectId => ['subject_type','include_in_total','pass_marks']],
- *    'components' => [subjectId => [['id','name','max_marks','pass_marks','include_in_total'], ...]]
+ *    'components' => [subjectId => [['id','name','max_marks','pass_marks','include_in_total','is_bonus'?], ...]]
  *  ]
  *  $marks[studentId][componentId] = ['value' => ?float, 'status' => 'present'|'absent'|'exempt']
  *  $bands[scaleId] = [['grade_label','min_value'], ...]
@@ -265,12 +267,14 @@ class ExamCalculationEngine
         $flags = ['absent' => false, 'missing' => false, 'exempt' => false];
         $ruleCount = 0;
         $ruleFailed = false;
+        $hasBonus = false;
 
         foreach ((array) ($node['components'][$subjectId] ?? []) as $component) {
             $mark = $this->marks[$studentId][(int) $component['id']] ?? ['value' => null, 'status' => 'present'];
             $status = (string) ($mark['status'] ?? 'present');
             $value = $mark['value'] !== null ? (float) $mark['value'] : null;
             $included = (bool) ($component['include_in_total'] ?? true);
+            $bonus = (bool) ($component['is_bonus'] ?? false);
             $componentMax = (float) $component['max_marks'];
             $counted = $status === 'exempt' ? null : ($status === 'absent' ? 0.0 : ($value ?? 0.0));
 
@@ -291,7 +295,11 @@ class ExamCalculationEngine
 
             if ($included && $status !== 'exempt') {
                 $obtained += (float) $counted;
-                $max += $componentMax;
+                if ($bonus) {
+                    $hasBonus = true;
+                } else {
+                    $max += $componentMax;
+                }
             }
 
             $parts[] = [
@@ -301,8 +309,13 @@ class ExamCalculationEngine
                 'obtained' => $counted,
                 'status' => $status,
                 'included' => $included,
+                'bonus' => $bonus,
                 'pass' => $componentPass
             ];
+        }
+
+        if ($hasBonus && $obtained > $max) {
+            $obtained = $max;
         }
 
         $pass = null;

@@ -48,13 +48,21 @@ class ReportCardRenderer
         $widthMm = $this->pxToMm((float) ($page['width'] ?? 2480), $dpi);
         $heightMm = $this->pxToMm((float) ($page['height'] ?? 3508), $dpi);
 
-        $elementsHtml = '';
-        foreach ((array) ($tempJson['elements'] ?? []) as $element) {
-            if (($element['visible'] ?? true) === false) {
-                continue;
+        $pagesHtml = '';
+        foreach ($this->pageElements($tempJson) as $index => $elements) {
+            $elementsHtml = '';
+            foreach ($elements as $element) {
+                if (($element['visible'] ?? true) === false) {
+                    continue;
+                }
+
+                $elementsHtml .= $this->renderElement((array) $element, $tempJson, $reportData, $dpi);
             }
 
-            $elementsHtml .= $this->renderElement((array) $element, $tempJson, $reportData, $dpi);
+            // Page 1 keeps the exact markup single-page templates always had.
+            $pagesHtml .= $index === 0
+                ? '<div class="rc-page">' . $elementsHtml . '</div>'
+                : '<div class="rc-page" style="page-break-before:always;">' . $elementsHtml . '</div>';
         }
 
         $borderColor = $this->cssColor($theme['borderColor'] ?? '#444444');
@@ -66,15 +74,63 @@ class ReportCardRenderer
             . '<style>@page { size: ' . $widthMm . 'mm ' . $heightMm . 'mm; margin: 0; }'
             . ' * { box-sizing: border-box; font-family: ' . $fontFamily . '; }'
             . ' body { margin: 0; padding: 0; }'
-            . ' .rc-page { position: relative; width: ' . $widthMm . 'mm; height: ' . $heightMm . 'mm; }'
+            . ' .rc-page { position: relative; width: ' . $widthMm . 'mm; height: ' . $heightMm . 'mm; overflow: hidden; }'
             . ' .rc-el { position: absolute; overflow: hidden; }'
             . ' table.rc-table { border-collapse: collapse; width: 100%; height: 100%; table-layout: fixed; }'
             . ' table.rc-table th, table.rc-table td { border: 0.3mm solid ' . $borderColor . '; padding: 1mm; text-align: center;'
             . ' font-size: 7pt; word-wrap: break-word; overflow-wrap: break-word; }'
             . ' table.rc-table thead th { background: ' . $headerBg . '; color: ' . $headerFg . '; }'
             . '</style></head><body>'
-            . '<div class="rc-page">' . $elementsHtml . '</div>'
+            . $pagesHtml
             . '</body></html>';
+    }
+
+    /**
+     * Splits a template into pages. Two authoring shapes, combinable:
+     *
+     *  - tempJson.pages = [{elements: [...]}, ...]  one entry per page
+     *  - an element's own "page": 2 (1-based) on the top-level elements
+     *    list, or "page": "all" to repeat it on every page (border,
+     *    watermark, header strip)
+     *
+     * A top-level element without "page" is on page 1, so every existing
+     * single-page template renders exactly as before.
+     *
+     * @param array<string,mixed> $tempJson
+     * @return array<int,array<int,array<string,mixed>>> zero-based page => elements
+     */
+    private function pageElements(array $tempJson): array
+    {
+        $pages = [];
+        foreach (array_values((array) ($tempJson['pages'] ?? [])) as $index => $page) {
+            $pages[$index] = array_values((array) (((array) $page)['elements'] ?? []));
+        }
+
+        $repeated = [];
+        foreach ((array) ($tempJson['elements'] ?? []) as $element) {
+            $element = (array) $element;
+            $page = $element['page'] ?? 1;
+
+            if ($page === 'all') {
+                $repeated[] = $element;
+                continue;
+            }
+
+            $pageIndex = max(1, (int) $page) - 1;
+            $pages[$pageIndex][] = $element;
+        }
+
+        if ($pages === []) {
+            $pages[0] = [];
+        }
+
+        $count = max(array_keys($pages)) + 1;
+        $result = [];
+        for ($i = 0; $i < $count; $i++) {
+            $result[$i] = array_merge($repeated, $pages[$i] ?? []);
+        }
+
+        return $result;
     }
 
     /**
@@ -90,6 +146,9 @@ class ReportCardRenderer
             'text' => $this->renderStaticText($element, $reportData, $dpi),
             'dynamicField' => $this->renderDynamicField($element, $reportData, $dpi),
             'schoolLogo' => $this->renderSchoolLogo($element, $reportData, $dpi),
+            'studentPhoto' => $this->renderStudentPhoto($element, $reportData, $dpi),
+            'subjectComponentsTable' => $this->renderSubjectComponentsTable($element, $tempJson, $reportData, $dpi),
+            'dataListTable' => $this->renderDataListTable($element, $tempJson, $reportData, $dpi),
             'dynamicTable' => $this->renderDynamicTable($element, $tempJson, $reportData, $dpi),
             'gradeTable', 'gradingScaleTable', 'gradeSubjectTable' => $this->renderGradingTable($element, $tempJson, $reportData, $dpi),
             default => ''
@@ -187,6 +246,193 @@ class ReportCardRenderer
         return '<div class="rc-el" style="' . $position . '">'
             . '<img src="' . $dataUri . '" style="width:100%;height:100%;object-fit:contain;">'
             . '</div>';
+    }
+
+    /**
+     * The student's profile photo (reportData.student.photo, a full URL
+     * or a path under FCPATH). Blank box when the student has none, so
+     * the frame the designer drew around it still prints.
+     */
+    private function renderStudentPhoto(array $element, array $reportData, float $dpi): string
+    {
+        $position = $this->positionStyle($element, $dpi);
+        $dataUri = $this->imageToDataUri((string) ($reportData['student']['photo'] ?? ''));
+        $fit = in_array($element['fit'] ?? 'cover', ['cover', 'contain', 'fill'], true) ? (string) ($element['fit'] ?? 'cover') : 'cover';
+
+        if ($dataUri === null) {
+            return '<div class="rc-el" style="' . $position . '"></div>';
+        }
+
+        return '<div class="rc-el" style="' . $position . '">'
+            . '<img src="' . $dataUri . '" style="width:100%;height:100%;object-fit:' . $fit . ';">'
+            . '</div>';
+    }
+
+    /**
+     * One subject's component marks as a small vertical table - CBSE
+     * "Details of Internal Assessment": the subject name as a caption, one
+     * row per skill ("Listening Skill (5) | 5"), then "Total ( 30 ) | 29".
+     * Data: reportData.componentTables[nodeCode] (ExamReportDataProvider).
+     *
+     * Element keys:
+     *   nodeCode        entry exam code, e.g. "IA1" (required)
+     *   subjectIndex    0-based position among that exam's subjects, or
+     *   subject         the subject's name (case-insensitive)
+     *   subjectType     "major" | "minor": count subjectIndex within that type only
+     *   title           caption; {{subject}} is the subject name (default "{{subject}}"),
+     *                   "" hides the caption
+     *   componentLabel / marksLabel   header titles
+     *   showMax         append " (5)" to each skill name (default true)
+     *   showTotal       print the total row (default true)
+     *   totalLabel      default "Total ( {{max}} )"; {{obtained}} also works
+     */
+    private function renderSubjectComponentsTable(array $element, array $tempJson, array $reportData, float $dpi): string
+    {
+        $subjects = array_values((array) ($reportData['componentTables'][(string) ($element['nodeCode'] ?? '')] ?? []));
+
+        $subjectType = (string) ($element['subjectType'] ?? '');
+        if ($subjectType !== '') {
+            $subjects = array_values(array_filter($subjects, static fn (array $s): bool => ($s['subjectType'] ?? 'major') === $subjectType));
+        }
+
+        $subject = null;
+        if (isset($element['subject']) && trim((string) $element['subject']) !== '') {
+            $wanted = mb_strtolower(trim((string) $element['subject']));
+            foreach ($subjects as $candidate) {
+                if (mb_strtolower(trim((string) $candidate['subject'])) === $wanted) {
+                    $subject = $candidate;
+                    break;
+                }
+            }
+        } else {
+            $subject = $subjects[(int) ($element['subjectIndex'] ?? 0)] ?? null;
+        }
+
+        if ($subject === null) {
+            return '<div class="rc-el" style="' . $this->positionStyle($element, $dpi) . '"></div>';
+        }
+
+        $vars = ['subject' => (string) $subject['subject'], 'max' => (string) $subject['max'], 'obtained' => (string) $subject['obtained']];
+        $title = array_key_exists('title', $element) ? (string) $element['title'] : '{{subject}}';
+        $title = trim($this->substituteTokens($title, $vars));
+        $showMax = ($element['showMax'] ?? true) !== false;
+
+        $columns = [
+            ['id' => 'name', 'title' => (string) ($element['componentLabel'] ?? 'SKILL/COMPETENCIES')],
+            ['id' => 'marks', 'title' => (string) ($element['marksLabel'] ?? 'MARKS')]
+        ];
+        $rows = array_map(static fn (array $row): array => [
+            'name' => $row['name'] . ($showMax ? ' (' . $row['max'] . ')' : ''),
+            'marks' => $row['obtained']
+        ], (array) $subject['rows']);
+
+        $footer = [];
+        if (($element['showTotal'] ?? true) !== false) {
+            $footer[] = [
+                'name' => $this->substituteTokens((string) ($element['totalLabel'] ?? 'Total ( {{max}} )'), $vars),
+                'marks' => (string) $subject['obtained']
+            ];
+        }
+
+        return $this->renderListElement($element, $tempJson, $dpi, $columns, $rows, $title, $footer);
+    }
+
+    /**
+     * A plain list table bound to any list in the report data - e.g. the
+     * parent-teacher meeting record:
+     *   {"type": "dataListTable", "dataKey": "ptm",
+     *    "columns": [{"key": "date", "label": "DATE"}, {"key": "attended", "label": "Attended (YES/NO)"}]}
+     * dataKey is a dotted path into reportData; each list item is an
+     * object read by column key. "minRows" pads with blank rows so a
+     * fixed-size box still prints its grid when there is less data.
+     */
+    private function renderDataListTable(array $element, array $tempJson, array $reportData, float $dpi): string
+    {
+        $items = $reportData;
+        foreach (explode('.', (string) ($element['dataKey'] ?? '')) as $segment) {
+            $items = is_array($items) && $segment !== '' && array_key_exists($segment, $items) ? $items[$segment] : [];
+        }
+
+        $columns = array_values(array_map(static fn (array $c): array => [
+            'id' => (string) ($c['key'] ?? $c['id'] ?? ''),
+            'title' => (string) ($c['label'] ?? $c['title'] ?? '')
+        ], (array) ($element['columns'] ?? [])));
+
+        $rows = [];
+        foreach (is_array($items) ? array_values($items) : [] as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $row = [];
+            foreach ($columns as $column) {
+                $value = $item[$column['id']] ?? '';
+                $row[$column['id']] = is_scalar($value) ? (string) $value : '';
+            }
+            $rows[] = $row;
+        }
+
+        for ($i = count($rows); $i < (int) ($element['minRows'] ?? 0); $i++) {
+            $rows[] = [];
+        }
+
+        return $this->renderListElement($element, $tempJson, $dpi, $columns, $rows, trim((string) ($element['title'] ?? '')));
+    }
+
+    /**
+     * Shared box/caption/header/body/footer rendering for the inline-styled
+     * list elements above, sized like gradeSubjectTable: grows to fit the
+     * real rows, never shrinks below the box the designer drew.
+     *
+     * @param array<int,array{id:string,title:string}> $columns
+     * @param array<int,array<string,string>> $rows
+     * @param array<int,array<string,string>> $footer bold rows after the body
+     */
+    private function renderListElement(array $element, array $tempJson, float $dpi, array $columns, array $rows, string $title, array $footer = []): string
+    {
+        $schema = $this->resolveTableSchema($tempJson, $element);
+        if ($schema === []) {
+            $schema = $this->styleAsSchema((array) ($element['style'] ?? []));
+        }
+
+        $sizingSchema = $schema;
+        $sizingSchema['headerHeight'] ??= isset($element['headerHeight']) ? (float) $element['headerHeight'] : $this->mmToPx(5.5, $dpi);
+        $sizingSchema['rowHeight'] ??= isset($element['rowHeight']) ? (float) $element['rowHeight'] : $this->mmToPx(5.5, $dpi);
+
+        $originalHeight = (float) ($element['height'] ?? 0);
+        $element = $this->autoSizeHeight($element, $sizingSchema, count($rows) + count($footer), $columns, $title !== '' ? 1 : 0);
+        $element['height'] = max($originalHeight, (float) $element['height']);
+
+        $style = (array) ($element['style'] ?? []);
+        $containerStyle = $this->positionStyle($element, $dpi)
+            . 'border:' . $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi) . 'mm solid ' . $this->cssColor($style['stroke'] ?? '#000000') . ';'
+            . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';'
+            . 'border-radius:' . (float) ($style['radius'] ?? 0) . 'px;';
+
+        $captionRow = '';
+        if ($title !== '') {
+            $captionRow = '<tr><th colspan="' . max(count($columns), 1) . '"' . $this->headerCellStyleAttr($schema, $dpi) . '>'
+                . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</th></tr>';
+        }
+
+        $body = $this->renderStaticTableBody($columns, $rows, $schema, $dpi);
+        if ($footer !== []) {
+            $footerHtml = '';
+            foreach ($footer as $row) {
+                $footerHtml .= '<tr>';
+                foreach ($columns as $column) {
+                    $footerHtml .= '<td' . $this->bodyCellStyleAttr($schema, $dpi, 0, true) . '>'
+                        . htmlspecialchars((string) ($row[$column['id']] ?? ''), ENT_QUOTES, 'UTF-8') . '</td>';
+                }
+                $footerHtml .= '</tr>';
+            }
+            $body = substr($body, 0, -strlen('</tbody>')) . $footerHtml . '</tbody>';
+        }
+
+        return '<div class="rc-el" style="' . $containerStyle . '">'
+            . '<table class="rc-table">'
+            . $this->renderTableHeader($columns, [], $schema, $dpi, $captionRow)
+            . $body
+            . '</table></div>';
     }
 
     /**
@@ -348,7 +594,8 @@ class ReportCardRenderer
         }
 
         $rows = (array) ($tableData['rows'] ?? []);
-        $element = $this->autoSizeHeight($element, $schema, count($rows), $visibleColumns);
+        $footerRows = array_values(array_filter((array) ($tableConfig['footerRows'] ?? []), 'is_array'));
+        $element = $this->autoSizeHeight($element, $schema, count($rows) + count($footerRows), $visibleColumns);
 
         $style = (array) ($element['style'] ?? []);
         $position = $this->positionStyle($element, $dpi);
@@ -362,8 +609,63 @@ class ReportCardRenderer
         return '<div class="rc-el" style="' . $containerStyle . '">'
             . '<table class="rc-table">'
             . $this->renderTableHeader($visibleColumns, $groupTitleById, $schema, $dpi)
-            . $this->renderTableBody($visibleColumns, $rows, $schema, $dpi)
+            . $this->renderTableBody($visibleColumns, $rows, $schema, $dpi, $this->renderFooterRows($visibleColumns, $footerRows, $reportData, $schema, $dpi))
             . '</table></div>';
+    }
+
+    /**
+     * tableConfigs[key].footerRows - bold summary rows printed inside the
+     * marks table, under the subjects. Each row:
+     *
+     *   {"label": "TOTAL MARKS", "cells": {"total": "{{overall.obtained}}"}}
+     *       label goes in the first column, cells are keyed by column id
+     *       (give the column an explicit "id" in the template)
+     *   {"label": "TOTAL : {{overall.obtained}} ({{overall.percentage}} %)", "labelSpan": 6,
+     *    "cells": {"grade": "{{overall.grade}}"}}
+     *       the label spans the first N columns
+     *   {"text": "..."}    one cell across the whole row
+     *
+     * Every string may use the same {{tokens}} as text elements.
+     *
+     * @param array<int,array<string,mixed>> $columns visible columns
+     * @param array<int,array<string,mixed>> $footerRows
+     * @param array<string,mixed> $reportData
+     * @param array<string,mixed> $schema
+     */
+    private function renderFooterRows(array $columns, array $footerRows, array $reportData, array $schema, float $dpi): string
+    {
+        $html = '';
+        $count = count($columns);
+
+        foreach ($footerRows as $footer) {
+            $cellStyle = $this->bodyCellStyleAttr($schema, $dpi, 0, ($footer['bold'] ?? true) !== false);
+
+            if (isset($footer['text']) && !isset($footer['cells'])) {
+                $html .= '<tr><td colspan="' . max($count, 1) . '"' . $cellStyle . '>'
+                    . htmlspecialchars($this->substituteTokens((string) $footer['text'], $reportData), ENT_QUOTES, 'UTF-8') . '</td></tr>';
+                continue;
+            }
+
+            $cells = (array) ($footer['cells'] ?? []);
+            $span = max(1, min($count, (int) ($footer['labelSpan'] ?? 1)));
+            $html .= '<tr>';
+            $i = 0;
+            while ($i < $count) {
+                if ($i === 0) {
+                    $html .= '<td' . ($span > 1 ? ' colspan="' . $span . '"' : '') . $cellStyle . '>'
+                        . htmlspecialchars($this->substituteTokens((string) ($footer['label'] ?? ''), $reportData), ENT_QUOTES, 'UTF-8') . '</td>';
+                    $i += $span;
+                    continue;
+                }
+
+                $value = (string) ($cells[(string) ($columns[$i]['id'] ?? '')] ?? '');
+                $html .= '<td' . $cellStyle . '>' . htmlspecialchars($this->substituteTokens($value, $reportData), ENT_QUOTES, 'UTF-8') . '</td>';
+                $i++;
+            }
+            $html .= '</tr>';
+        }
+
+        return $html;
     }
 
     /**
@@ -456,6 +758,21 @@ class ReportCardRenderer
                 ))
                 : [['id' => 'area', 'title' => 'Area'], ['id' => 'grade', 'title' => 'Grade']];
 
+            // "category" (a name) or "categoryIndex" (0-based, in the
+            // order of reportData.coScholasticCategories) keeps only that
+            // category's areas - one box per CBSE heading.
+            $coScholastic = (array) ($reportData['coScholastic'] ?? []);
+            $category = isset($element['category']) ? trim((string) $element['category']) : null;
+            if (($category === null || $category === '') && isset($element['categoryIndex'])) {
+                $category = (string) (((array) ($reportData['coScholasticCategories'] ?? []))[(int) $element['categoryIndex']] ?? "\0");
+            }
+            if ($category !== null && $category !== '') {
+                $coScholastic = array_values(array_filter(
+                    $coScholastic,
+                    static fn (array $row): bool => mb_strtolower(trim((string) ($row['category'] ?? ''))) === mb_strtolower($category)
+                ));
+            }
+
             // A column whose key names a row key - "grade", or an exam code
             // such as "TERM1" (exammgmt rows carry one grade per exam in
             // the reported exam's tree) - reads that value; any other key
@@ -471,7 +788,7 @@ class ReportCardRenderer
                         : ($positional[$index] ?? '');
                 }
                 return $row;
-            }, (array) ($reportData['coScholastic'] ?? []));
+            }, $coScholastic);
         } elseif ($type === 'gradingScaleTable') {
             // Unlike legacy gradeTable's vertical (Grade, Range) row-per-
             // band list below, this type's own UI is transposed: one
@@ -795,7 +1112,7 @@ class ReportCardRenderer
      * @param array<int,array{subject:string,columns:array<string,mixed>}> $rows
      * @param array<string,mixed> $schema
      */
-    private function renderTableBody(array $columns, array $rows, array $schema = [], float $dpi = 300): string
+    private function renderTableBody(array $columns, array $rows, array $schema = [], float $dpi = 300, string $footerHtml = ''): string
     {
         $body = '';
         $rowIndex = 0;
@@ -815,7 +1132,7 @@ class ReportCardRenderer
             $rowIndex++;
         }
 
-        return '<tbody>' . $body . '</tbody>';
+        return '<tbody>' . $body . $footerHtml . '</tbody>';
     }
 
     /**
@@ -885,10 +1202,10 @@ class ReportCardRenderer
      *
      * @param array<string,mixed> $schema
      */
-    private function bodyCellStyleAttr(array $schema, float $dpi, int $rowIndex): string
+    private function bodyCellStyleAttr(array $schema, float $dpi, int $rowIndex, bool $bold = false): string
     {
         if ($schema === []) {
-            return '';
+            return $bold ? ' style="font-weight:bold;"' : '';
         }
 
         $declarations = [];
@@ -908,7 +1225,9 @@ class ReportCardRenderer
         if (isset($schema['fontSize'])) {
             $declarations[] = 'font-size:' . $this->pxToPt((float) $schema['fontSize'], $dpi) . 'pt';
         }
-        if (isset($schema['fontWeight'])) {
+        if ($bold) {
+            $declarations[] = 'font-weight:bold';
+        } elseif (isset($schema['fontWeight'])) {
             $declarations[] = 'font-weight:' . (string) $schema['fontWeight'];
         }
         if (isset($schema['align'])) {

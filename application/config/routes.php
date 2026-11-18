@@ -220,6 +220,12 @@ $route['api/certificates/issued/(:num)/history'] = 'api/certificates/Certificate
 $route['api/certificates/(:num)/revoke'] = 'api/certificates/CertificateIssued/revoke/$1';
 $route['api/certificates/verify/(:any)'] = 'api/certificates/CertificateVerify/verify/$1';
 
+// Report Card Studio - template designer storage.
+// See docs/api/REPORT_CARD_DESIGNER_TEMPLATE_API.md
+$route['api/reportcard/designer/templates'] = 'api/reportcard/ReportCardDesignerTemplates/templates';
+$route['api/reportcard/designer/templates/(:any)/duplicate'] = 'api/reportcard/ReportCardDesignerTemplates/duplicate/$1';
+$route['api/reportcard/designer/templates/(:any)'] = 'api/reportcard/ReportCardDesignerTemplates/template/$1';
+
 // Online Admission - public (no login) endpoints. The school comes only from
 // {school_code}; see docs/Online Admssion/README.md.
 $route['api/admission/public/(:any)/school'] = 'api/admission/AdmissionPublic/school/$1';

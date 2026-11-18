@@ -57,7 +57,7 @@ class ExamStructureService
                 'include_in_total' => $row === null ? true : (bool) $row['include_in_total'],
                 'pass_marks' => $row !== null && $row['pass_marks'] !== null ? (float) $row['pass_marks'] : null,
                 'max_marks' => array_sum(array_map(
-                    static fn (array $c): float => $c['include_in_total'] ? $c['max_marks'] : 0.0,
+                    static fn (array $c): float => $c['include_in_total'] && !$c['is_bonus'] ? $c['max_marks'] : 0.0,
                     $components[$subject['id']] ?? []
                 )),
                 'components' => $components[$subject['id']] ?? []
@@ -142,7 +142,7 @@ class ExamStructureService
      * component in place (keeping its marks); rows without one are new;
      * omitted existing components are deleted - refused if they have marks.
      *
-     * @param array<int,array<string,mixed>> $rows id?, name, max_marks, pass_marks?, include_in_total?, sort_order?
+     * @param array<int,array<string,mixed>> $rows id?, name, max_marks, pass_marks?, include_in_total?, is_bonus?, sort_order?
      * @return array<int,array<string,mixed>>
      */
     public function saveComponents(int $examId, int $branchId, int $subjectId, array $rows): array
@@ -168,6 +168,8 @@ class ExamStructureService
 
         $names = [];
         $keptIds = [];
+        $hasBonus = false;
+        $hasCounted = false;
         foreach ($rows as $row) {
             $name = trim((string) ($row['name'] ?? ''));
             if ($name === '') {
@@ -188,12 +190,25 @@ class ExamStructureService
                 }
             }
 
+            if (!empty($row['is_bonus'])) {
+                if (array_key_exists('include_in_total', $row) && !$row['include_in_total']) {
+                    throw new InvalidArgumentException(sprintf('Component "%s": a bonus component must count in the total (include_in_total cannot be false).', $name));
+                }
+                $hasBonus = true;
+            } elseif (($row['include_in_total'] ?? true)) {
+                $hasCounted = true;
+            }
+
             if (isset($row['id'])) {
                 if (!isset($existing[(int) $row['id']])) {
                     throw new InvalidArgumentException(sprintf('Component %d does not belong to this exam and subject.', (int) $row['id']));
                 }
                 $keptIds[(int) $row['id']] = true;
             }
+        }
+
+        if ($hasBonus && !$hasCounted) {
+            throw new InvalidArgumentException('A subject with a bonus component needs at least one ordinary component that counts in the total - the bonus is capped at their maximum.');
         }
 
         $removedWithMarks = array_diff(array_keys($existing), array_keys($keptIds));
@@ -244,6 +259,7 @@ class ExamStructureService
             'max_marks' => (float) $row['max_marks'],
             'pass_marks' => $row['pass_marks'] !== null ? (float) $row['pass_marks'] : null,
             'include_in_total' => (bool) $row['include_in_total'],
+            'is_bonus' => (bool) ($row['is_bonus'] ?? false),
             'is_default' => (bool) $row['is_default'],
             'sort_order' => (int) $row['sort_order']
         ];

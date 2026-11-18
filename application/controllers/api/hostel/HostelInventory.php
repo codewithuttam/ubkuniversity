@@ -180,7 +180,8 @@ class HostelInventory extends MY_Controller
         }
     }
 
-    // GET /api/hostel/HostelInventory/list?page=1&per_page=10&room_id=&student_id=&status=
+    // GET /api/hostel/HostelInventory/list?page=1&per_page=10&session_id=&hostel_id=&building_id=&room_id=&student_id=&item_id=&status=
+    // session_id only picks which class/section to show for the student; it does not filter issues.
     public function list()
     {
         $this->validateRequest('GET');
@@ -190,8 +191,12 @@ class HostelInventory extends MY_Controller
             $page = (int) ($this->input->get('page') ?: 1);
             $perPage = (int) ($this->input->get('per_page') ?: 10);
             $filters = [
+                'session_id' => (int) ($this->input->get('session_id') ?: ($jwtData['active_session'] ?? 0)),
+                'hostel_id' => $this->input->get('hostel_id'),
+                'building_id' => $this->input->get('building_id'),
                 'room_id' => $this->input->get('room_id'),
                 'student_id' => $this->input->get('student_id'),
+                'item_id' => $this->input->get('item_id'),
                 'status' => $this->input->get('status'),
             ];
 

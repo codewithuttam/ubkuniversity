@@ -78,6 +78,17 @@ class Exams extends MY_Controller
         $this->respond('Exams::update', 'Exam updated successfully.', fn () => $this->examtreeservice->update($id, $tenant['branch_id'], $params));
     }
 
+    /**
+     * Print-only settings (report_issue_date), editable at any status.
+     */
+    public function reportSettings(int $id): void
+    {
+        $params = $this->validateRequest('PUT');
+        $tenant = $this->tenant();
+
+        $this->respond('Exams::reportSettings', 'Report settings saved.', fn () => $this->examtreeservice->updateReportSettings($id, $tenant['branch_id'], $params));
+    }
+
     public function delete(int $id): void
     {
         $this->validateRequest('DELETE');

@@ -203,6 +203,7 @@ class StudentPermanentDeleteService
         $this->remove('exammgmt_marks', 'student_id', $sid);
         $this->remove('exammgmt_co_scholastic_marks', 'student_id', $sid);
         $this->remove('exammgmt_remarks', 'student_id', $sid);
+        $this->remove('exammgmt_ptm_attendance', 'student_id', $sid);
         $this->remove('student_exam_remarks', 'fk_student_id', $sid);
         $this->remove('report_card_snapshots', 'student_id', $sid);
         $this->remove('report_card_generations', 'student_id', $sid);

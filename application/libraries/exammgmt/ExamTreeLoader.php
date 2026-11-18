@@ -106,7 +106,8 @@ class ExamTreeLoader
                         'name' => (string) $component['name'],
                         'max_marks' => (float) $component['max_marks'],
                         'pass_marks' => $component['pass_marks'] !== null ? (float) $component['pass_marks'] : null,
-                        'include_in_total' => (bool) $component['include_in_total']
+                        'include_in_total' => (bool) $component['include_in_total'],
+                        'is_bonus' => (bool) ($component['is_bonus'] ?? false)
                     ];
                 }
             }

@@ -77,7 +77,7 @@ class ExamMgmtStructureModel extends CI_Model
     public function componentsForExam(int $examId): array
     {
         return $this->db
-            ->select('id, fk_exam_id, subject_id, name, max_marks, pass_marks, include_in_total, is_default, sort_order')
+            ->select('id, fk_exam_id, subject_id, name, max_marks, pass_marks, include_in_total, is_bonus, is_default, sort_order')
             ->from('exammgmt_exam_components')
             ->where('fk_exam_id', $examId)
             ->order_by('subject_id', 'ASC')
@@ -104,7 +104,7 @@ class ExamMgmtStructureModel extends CI_Model
     public function findComponent(int $componentId): ?array
     {
         $row = $this->db
-            ->select('id, fk_exam_id, subject_id, name, max_marks, pass_marks, include_in_total, is_default, sort_order')
+            ->select('id, fk_exam_id, subject_id, name, max_marks, pass_marks, include_in_total, is_bonus, is_default, sort_order')
             ->from('exammgmt_exam_components')
             ->where('id', $componentId)
             ->limit(1)
@@ -115,7 +115,7 @@ class ExamMgmtStructureModel extends CI_Model
     }
 
     /**
-     * @param array<int,array<string,mixed>> $rows id?, name, max_marks, pass_marks?, include_in_total?, is_default?, sort_order?
+     * @param array<int,array<string,mixed>> $rows id?, name, max_marks, pass_marks?, include_in_total?, is_bonus?, is_default?, sort_order?
      * @return array<int,int> ids of components removed by this sync
      */
     public function syncComponents(int $examId, int $subjectId, array $rows): array
@@ -132,6 +132,7 @@ class ExamMgmtStructureModel extends CI_Model
                 'max_marks' => (float) $row['max_marks'],
                 'pass_marks' => isset($row['pass_marks']) && $row['pass_marks'] !== '' ? (float) $row['pass_marks'] : null,
                 'include_in_total' => ($row['include_in_total'] ?? true) ? 1 : 0,
+                'is_bonus' => !empty($row['is_bonus']) ? 1 : 0,
                 'is_default' => !empty($row['is_default']) ? 1 : 0,
                 'sort_order' => (int) ($row['sort_order'] ?? $index)
             ];

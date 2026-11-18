@@ -139,7 +139,11 @@ class ReportCardDataService
     /**
      * @return array{name:string,admissionNo:string,rollNo:string,motherName:string,fatherName:string,dob:string,class:string,section:string}
      */
-    public function resolveStudent(int $studentId): array
+    /**
+     * $branchId is only needed for "photo" (the image server path is
+     * per school); 0 leaves it blank.
+     */
+    public function resolveStudent(int $studentId, int $branchId = 0): array
     {
         $rows = $this->ci->StudentModel->studentDetailsMarksheet($studentId);
         $row = $rows[0] ?? null;
@@ -148,17 +152,44 @@ class ReportCardDataService
             throw new InvalidArgumentException(sprintf('Student %d not found.', $studentId));
         }
 
+        $dob = !empty($row['dob']) && strtotime((string) $row['dob']) !== false ? strtotime((string) $row['dob']) : null;
+
         return [
             'name' => trim(($row['firstname'] ?? '') . ' ' . ($row['lastname'] ?? '')),
             'admissionNo' => (string) ($row['admission_no'] ?? ''),
             'rollNo' => (string) ($row['roll_no'] ?? ''),
             'motherName' => (string) ($row['mother_name'] ?? ''),
             'fatherName' => (string) ($row['father_name'] ?? ''),
-            'dob' => !empty($row['dob']) ? date('d-m-Y', strtotime((string) $row['dob'])) : '',
+            'dob' => $dob !== null ? date('d-m-Y', $dob) : '',
+            'dobYmd' => $dob !== null ? date('Y-m-d', $dob) : '',
+            'dobSlash' => $dob !== null ? date('d/m/Y', $dob) : '',
             'class' => (string) ($row['Class_name'] ?? ''),
             'className' => (string) ($row['Class_name'] ?? ''),
-            'section' => (string) ($row['section'] ?? '')
+            'section' => (string) ($row['section'] ?? ''),
+            'classSection' => trim((string) ($row['Class_name'] ?? '') . (($row['section'] ?? '') !== '' ? '(' . $row['section'] . ')' : '')),
+            'gender' => (string) ($row['gender'] ?? ''),
+            'aadhaarNo' => (string) ($row['aadhaar_number'] ?? ''),
+            'bloodGroup' => (string) ($row['blood_group'] ?? ''),
+            'photo' => $branchId > 0 ? $this->studentPhotoUrl($branchId, (string) ($row['image'] ?? '')) : ''
         ];
+    }
+
+    /**
+     * Same location rule as LibraryCardModel::photoUrl() - profile photos
+     * live on the remote image server under the school's folder.
+     */
+    private function studentPhotoUrl(int $branchId, string $image): string
+    {
+        $image = trim($image);
+        if ($image === '') {
+            return '';
+        }
+        if (preg_match('#^https?://#i', $image) === 1) {
+            return $image;
+        }
+
+        return rtrim((string) $this->ci->config->item('image_base_url'), '/')
+            . '/uploads/school_' . $branchId . '/student/profile/' . rawurlencode(basename($image));
     }
 
     /**

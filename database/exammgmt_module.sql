@@ -458,3 +458,73 @@ SET @sql := IF(@has_col = 0,
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+-- ---------------------------------------------------------
+-- 13. Report extras: bonus components, issue date, PTM record
+-- ---------------------------------------------------------
+-- exammgmt_exam_components.is_bonus: the component's marks are added to
+-- the subject's obtained total but its max_marks is not added to the
+-- subject's maximum, and the subject total is capped at that maximum
+-- (CBSE "Reading Bonus (4)" on a "Total (30)" internal assessment).
+-- exammgmt_exams.report_issue_date: printed as {{exam.issueDate}};
+-- editable at any status (Exams/reportSettings).
+-- exammgmt_ptm_meetings / exammgmt_ptm_attendance: the "Record of
+-- Parent Teachers Meeting" box - meeting dates per reportable exam and
+-- a YES/NO per student.
+
+SET @has_col := (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'exammgmt_exam_components' AND column_name = 'is_bonus'
+);
+SET @sql := IF(@has_col = 0,
+    'ALTER TABLE exammgmt_exam_components ADD COLUMN is_bonus TINYINT(1) NOT NULL DEFAULT 0 AFTER include_in_total',
+    'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @has_col := (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'exammgmt_exams' AND column_name = 'report_issue_date'
+);
+SET @sql := IF(@has_col = 0,
+    'ALTER TABLE exammgmt_exams ADD COLUMN report_issue_date DATE NULL AFTER attendance_to',
+    'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+CREATE TABLE IF NOT EXISTS exammgmt_ptm_meetings (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+    fk_branch_id INT NOT NULL,
+    fk_exam_id BIGINT UNSIGNED NOT NULL,
+
+    meeting_date DATE NOT NULL,
+    title VARCHAR(100) NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+
+    KEY idx_exmptm_exam (fk_exam_id, sort_order),
+
+    CONSTRAINT fk_exmptm_exam FOREIGN KEY (fk_exam_id)
+        REFERENCES exammgmt_exams (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS exammgmt_ptm_attendance (
+    fk_meeting_id BIGINT UNSIGNED NOT NULL,
+    student_id INT NOT NULL,
+
+    attended TINYINT(1) NOT NULL,
+
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (fk_meeting_id, student_id),
+
+    CONSTRAINT fk_exmptma_meeting FOREIGN KEY (fk_meeting_id)
+        REFERENCES exammgmt_ptm_meetings (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

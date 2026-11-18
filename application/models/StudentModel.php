@@ -637,7 +637,7 @@ class StudentModel extends CI_Model
     }
     public function studentDetailsMarksheet($student_id)
     {
-        $this->db->select('classes.class as Class_name,classes.id as Class_id,sections.section,categories.category as student_cat,students.firstname,students.lastname,students.image,students.gender,students.father_name,students.mother_name,students.mother_name,students.signature,students.height,students.weight,students.dob,students.admission_no,students.roll_no,students.religion');
+        $this->db->select('classes.class as Class_name,classes.id as Class_id,sections.section,categories.category as student_cat,students.firstname,students.lastname,students.image,students.gender,students.father_name,students.mother_name,students.mother_name,students.signature,students.height,students.weight,students.dob,students.admission_no,students.roll_no,students.religion,students.aadhaar_number,students.blood_group');
         $this->db->join('student_session', 'student_session.student_id = students.id');
         $this->db->join('classes', 'classes.id = student_session.class_id');
         $this->db->join('sections', 'sections.id = student_session.section_id', 'left');

@@ -72,7 +72,7 @@ class ExamTreeService
             $errors[] = ['field' => 'rounding_decimals', 'message' => 'rounding_decimals must be between 0 and 4.'];
         }
 
-        foreach (['exam_date_start', 'exam_date_end', 'attendance_from', 'attendance_to'] as $field) {
+        foreach (['exam_date_start', 'exam_date_end', 'attendance_from', 'attendance_to', 'report_issue_date'] as $field) {
             if (!empty($params[$field]) && strtotime((string) $params[$field]) === false) {
                 $errors[] = ['field' => $field, 'message' => $field . ' is not a valid date.'];
             }
@@ -144,6 +144,7 @@ class ExamTreeService
             'attendance_mode' => $params['attendance_mode'] ?? 'none',
             'attendance_from' => $this->nullableString($params['attendance_from'] ?? null),
             'attendance_to' => $this->nullableString($params['attendance_to'] ?? null),
+            'report_issue_date' => $this->nullableString($params['report_issue_date'] ?? null),
             'created_by' => $createdBy
         ]);
 
@@ -171,7 +172,7 @@ class ExamTreeService
         $fields = array_intersect_key($params, array_flip([
             'name', 'code', 'fk_grading_scale_id', 'pass_percentage', 'fail_on_subject_fail',
             'rounding_decimals', 'is_reportable', 'fk_template_id', 'exam_date_start', 'exam_date_end',
-            'attendance_mode', 'attendance_from', 'attendance_to'
+            'attendance_mode', 'attendance_from', 'attendance_to', 'report_issue_date'
         ]));
 
         if ($exam['node_type'] === 'composite') {
@@ -200,7 +201,7 @@ class ExamTreeService
         if (array_key_exists('pass_percentage', $fields)) {
             $fields['pass_percentage'] = $this->nullableFloat($fields['pass_percentage']);
         }
-        foreach (['attendance_from', 'attendance_to'] as $date) {
+        foreach (['attendance_from', 'attendance_to', 'report_issue_date'] as $date) {
             if (array_key_exists($date, $fields)) {
                 $fields[$date] = $this->nullableString($fields[$date]);
             }
@@ -213,6 +214,35 @@ class ExamTreeService
 
         $this->ci->ExamMgmtExamModel->updateFields($examId, $branchId, $fields);
         $this->demoteIfReady($examId, $branchId);
+
+        return $this->detail($examId, $branchId);
+    }
+
+    /**
+     * Print-only settings that do not change any result, so unlike
+     * update() they can be changed at any status - a school usually fixes
+     * the issue date after publishing, just before printing.
+     *
+     * @param array<string,mixed> $params report_issue_date (Y-m-d, null/"" clears)
+     * @return array<string,mixed>
+     */
+    public function updateReportSettings(int $examId, int $branchId, array $params): array
+    {
+        $this->requireExam($examId, $branchId);
+
+        if (!array_key_exists('report_issue_date', $params)) {
+            throw new InvalidArgumentException('Nothing to update: send report_issue_date.');
+        }
+
+        $date = $this->nullableString($params['report_issue_date']);
+        if ($date !== null) {
+            $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+            if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+                throw new InvalidArgumentException('report_issue_date must be a date in YYYY-MM-DD format.');
+            }
+        }
+
+        $this->ci->ExamMgmtExamModel->updateFields($examId, $branchId, ['report_issue_date' => $date]);
 
         return $this->detail($examId, $branchId);
     }

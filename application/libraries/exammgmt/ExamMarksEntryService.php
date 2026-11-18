@@ -167,7 +167,7 @@ class ExamMarksEntryService
     }
 
     /**
-     * @return array<int,array{id:int,name:string,max_marks:float,pass_marks:?float,include_in_total:bool}>
+     * @return array<int,array{id:int,name:string,max_marks:float,pass_marks:?float,include_in_total:bool,is_bonus:bool}>
      */
     private function componentsFor(int $examId, int $subjectId): array
     {
@@ -182,7 +182,8 @@ class ExamMarksEntryService
             'name' => (string) $row['name'],
             'max_marks' => (float) $row['max_marks'],
             'pass_marks' => $row['pass_marks'] !== null ? (float) $row['pass_marks'] : null,
-            'include_in_total' => (bool) $row['include_in_total']
+            'include_in_total' => (bool) $row['include_in_total'],
+            'is_bonus' => (bool) ($row['is_bonus'] ?? false)
         ], $components);
     }
 }
