@@ -10,7 +10,8 @@ defined('BASEPATH') || exit('No direct script access allowed');
 class ExamTreeService
 {
     public const COMBINE_RULES = ['sum', 'average', 'best_n'];
-    public const ATTENDANCE_MODES = ['none', 'auto', 'manual'];
+    // lecture = subject-wise attendance (needs database/subject_wise_attendance_migration.sql)
+    public const ATTENDANCE_MODES = ['none', 'auto', 'manual', 'lecture'];
 
     /** @var CI_Controller */
     private $ci;

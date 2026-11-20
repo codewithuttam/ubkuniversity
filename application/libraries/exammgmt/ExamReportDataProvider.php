@@ -124,7 +124,10 @@ class ExamReportDataProvider
         $gradingScale = $this->gradingLegend($loaded['tree'][$examId]['fk_grading_scale_id'] ?? null, $loaded['bands']);
         $coScholastic = $this->coScholasticRows($exam, $branchId, $studentIds, $loaded['tree']);
         $notes = $this->ci->ExamMgmtCoScholasticModel->notesForExam($examId, $studentIds);
-        $attendance = $this->attendance($exam, $branchId, $studentIds, $notes);
+        $lectureAttendance = ($exam['attendance_mode'] ?? 'none') === 'lecture'
+            ? $this->lectureAttendance($exam, $branchId, $studentIds)
+            : [];
+        $attendance = $this->attendance($exam, $branchId, $studentIds, $notes, $lectureAttendance);
 
         $nodeRanks = [];
         foreach (array_keys($loaded['tree']) as $nodeId) {
@@ -169,6 +172,7 @@ class ExamReportDataProvider
                 'remarks' => $remark,
                 'nodes' => $this->nodeTotals($loaded['tree'], $engine, $nodeRanks, $studentId),
                 'attendance' => $attendance[$studentId] ?? ['presentDays' => '', 'workingDays' => '', 'percentage' => ''],
+                'lectureAttendance' => $lectureAttendance[$studentId]['subjects'] ?? [],
                 'computed' => [
                     'promotedToClass' => (string) ($notes[$studentId]['promoted_to'] ?? ''),
                     'overallGrade' => $overall['grade'],
@@ -793,14 +797,17 @@ class ExamReportDataProvider
      * attendance_mode: none = blank, manual = the figures typed in with the
      * remark, auto = counted from the attendance register over
      * attendance_from..attendance_to (defaults: session start ..
-     * exam_date_end, else session end; never past today).
+     * exam_date_end, else session end; never past today), lecture = lectures
+     * attended / lectures held from subject-wise attendance over the same
+     * period (presentDays = attended, workingDays = held).
      *
      * @param array<string,mixed> $exam
      * @param array<int,int> $studentIds
      * @param array<int,array<string,mixed>> $notes
+     * @param array<int,array{attended:int,held:int,subjects:list<array<string,mixed>>}> $lecture
      * @return array<int,array{presentDays:string,workingDays:string,percentage:string}>
      */
-    private function attendance(array $exam, int $branchId, array $studentIds, array $notes): array
+    private function attendance(array $exam, int $branchId, array $studentIds, array $notes, array $lecture = []): array
     {
         $mode = (string) ($exam['attendance_mode'] ?? 'none');
         $figures = [];
@@ -808,6 +815,12 @@ class ExamReportDataProvider
         if ($mode === 'manual') {
             foreach ($studentIds as $studentId) {
                 $figures[$studentId] = [$notes[$studentId]['days_present'] ?? null, $notes[$studentId]['working_days'] ?? null];
+            }
+        } elseif ($mode === 'lecture') {
+            foreach ($studentIds as $studentId) {
+                $figures[$studentId] = isset($lecture[$studentId]) && $lecture[$studentId]['held'] > 0
+                    ? [$lecture[$studentId]['attended'], (float) $lecture[$studentId]['held']]
+                    : [null, null];
             }
         } elseif ($mode === 'auto') {
             [$from, $to] = $this->attendancePeriod($exam, $branchId);
@@ -830,6 +843,68 @@ class ExamReportDataProvider
                     ? $this->number(((float) $present / (float) $working) * 100)
                     : ''
             ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Subject-wise (lecture) attendance for attendance_mode = 'lecture', over
+     * the same period as 'auto'. {{lectureAttendance}} is one row per subject:
+     * {subjectId, subject, held, attended, percentage}.
+     *
+     * @param array<string,mixed> $exam
+     * @param array<int,int> $studentIds
+     * @return array<int,array{attended:int,held:int,subjects:list<array<string,mixed>>}>
+     */
+    private function lectureAttendance(array $exam, int $branchId, array $studentIds): array
+    {
+        [$from, $to] = $this->attendancePeriod($exam, $branchId);
+        if ($from === null || $to === null || $from > $to) {
+            return [];
+        }
+        require_once APPPATH . 'libraries/subject_attendance/SubjectAttendanceCalculator.php';
+        $this->ci->load->model('SubjectAttendanceModel');
+        $this->ci->config->load('subject_attendance', true);
+        $calculator = new SubjectAttendanceCalculator(
+            (array) $this->ci->config->item('statuses', 'subject_attendance')
+        );
+
+        $counts = [];
+        $subjectIds = [];
+        $rows = $this->ci->SubjectAttendanceModel->studentStatusCounts(
+            $branchId,
+            (int) $exam['session_id'],
+            array_map('intval', $studentIds),
+            $from,
+            $to
+        );
+        foreach ($rows as $row) {
+            $counts[$row['student_id']][$row['subject_id']][$row['status']] = $row['total'];
+            $subjectIds[$row['subject_id']] = true;
+        }
+        $names = $this->ci->SubjectAttendanceModel->subjectNames(array_keys($subjectIds));
+
+        $result = [];
+        foreach ($counts as $studentId => $bySubject) {
+            $held = 0;
+            $attended = 0;
+            $subjects = [];
+            foreach ($bySubject as $subjectId => $statusCounts) {
+                $total = $calculator->totals($statusCounts);
+                $held += $total['held'];
+                $attended += $total['attended'];
+                $percent = $calculator->percent($total['attended'], $total['held']);
+                $subjects[] = [
+                    'subjectId' => $subjectId,
+                    'subject' => $names[$subjectId] ?? ('Subject ' . $subjectId),
+                    'held' => (string) $total['held'],
+                    'attended' => (string) $total['attended'],
+                    'percentage' => $percent === null ? '' : $this->number($percent)
+                ];
+            }
+            usort($subjects, static fn (array $a, array $b): int => strcmp($a['subject'], $b['subject']));
+            $result[$studentId] = ['attended' => $attended, 'held' => $held, 'subjects' => $subjects];
         }
 
         return $result;

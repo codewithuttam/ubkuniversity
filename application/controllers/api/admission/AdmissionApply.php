@@ -175,16 +175,20 @@ class AdmissionApply extends MY_Controller
         });
     }
 
-    // POST /api/admission/public/{code}/applications/{id}/pay  {fee_type}
+    // POST /api/admission/public/{code}/applications/{id}/pay  {fee_type, gateway?}
     public function pay(string $code = '', $id = 0)
     {
-        $this->handle('POST', $code, true, fn (array $p, array $a) => ['Payment started. Open checkout_url to pay.', $this->paymentService()->startOnline(
-            $this->portal['school_id'],
-            $a['mobile'],
-            (int) $id,
-            (string) ($p['fee_type'] ?? 'application'),
-            (string) $this->portal['school_code']
-        )]);
+        $this->handle('POST', $code, true, fn (array $p, array $a) => [
+            'Payment started.',
+            $this->paymentService()->startOnline(
+                $this->portal['school_id'],
+                $a['mobile'],
+                (int) $id,
+                (string) ($p['fee_type'] ?? 'application'),
+                (string) $this->portal['school_code'],
+                (string) ($p['gateway'] ?? '')
+            ),
+        ]);
     }
 
     // GET /api/admission/public/{code}/applications/{id}/payments/status?order_id=
@@ -229,6 +233,31 @@ class AdmissionApply extends MY_Controller
         } catch (Throwable $throwable) {
             header('Content-Type: text/html; charset=utf-8');
             echo '<html><body>Payment finished. Please go back to the admission page and check your application.</body></html>';
+            exit;
+        }
+    }
+
+    // GET /api/admission/public/{code}/payment-return/sabpaisa?merchant_txn_id=&status=&signature=...
+    // SabPaisa's browser return (the callbackUrl given by `pay`). The signed
+    // result is verified and finalized in AdmissionPaymentService, then the
+    // browser goes back to the public admission page.
+    public function paymentReturnSabPaisa(string $code = '')
+    {
+        try {
+            $portal = (new AdmissionPortalService())->resolveAndActivate($code);
+            $params = (array) $this->input->get();
+            $target = $this->paymentService()->sabPaisaReturn(
+                (int) $portal['school_id'],
+                (string) $portal['school_code'],
+                $params
+            );
+            header('Location: ' . $target, true, 302);
+            exit;
+        } catch (Throwable $throwable) {
+            log_message('error', 'Admission SabPaisa return: ' . $throwable->getMessage());
+            header('Content-Type: text/html; charset=utf-8');
+            echo '<html><body>Payment finished. Please go back to the admission page '
+                . 'and check your application.</body></html>';
             exit;
         }
     }

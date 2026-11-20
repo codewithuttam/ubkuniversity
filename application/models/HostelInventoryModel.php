@@ -22,6 +22,62 @@ class HostelInventoryModel extends CI_Model
         return (int) ($row['quantity'] ?? 0);
     }
 
+    public function findAssignment(int $branchID, int $assignmentID): ?array
+    {
+        $this->db->select('a.*, i.name AS item_name, i.unit AS item_unit');
+        $this->db->from('hostel_inventory_assignments a');
+        $this->db->join('hostel_inventory_items i', 'i.id = a.item_id', 'left');
+        $this->db->where('a.fk_branchID', $branchID);
+        $this->db->where('a.id', $assignmentID);
+        $row = $this->db->get()->row_array();
+        return $row ?: null;
+    }
+
+    // Closes a whole issue. Only a row that is still 'issued' changes, so two quick returns
+    // cannot both succeed; false means another request closed it first.
+    public function closeIssue(int $branchID, int $assignmentID, array $set): bool
+    {
+        $this->db->where('id', $assignmentID);
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where('status', 'issued');
+        $this->db->update('hostel_inventory_assignments', $set);
+        return $this->db->affected_rows() === 1;
+    }
+
+    // Partial return: the issue keeps the remaining units and the returned units become
+    // their own closed row, so stock and history stay correct. Returns the new row id, or 0.
+    public function splitReturn(int $branchID, array $issue, int $quantity, array $set): int
+    {
+        $this->db->trans_start();
+        $this->db->set('quantity', 'quantity - ' . $quantity, false);
+        $this->db->where('id', (int) $issue['id']);
+        $this->db->where('fk_branchID', $branchID);
+        $this->db->where('status', 'issued');
+        $this->db->where('quantity >', $quantity);
+        $this->db->update('hostel_inventory_assignments');
+        if ($this->db->affected_rows() !== 1) {
+            $this->db->trans_complete();
+            return 0;
+        }
+
+        $row = array_merge([
+            'fk_branchID' => $branchID,
+            'item_id' => $issue['item_id'],
+            'room_id' => $issue['room_id'],
+            'student_id' => $issue['student_id'],
+            'allocation_id' => $issue['allocation_id'],
+            'quantity' => $quantity,
+            'issue_date' => $issue['issue_date'],
+            'condition_at_issue' => $issue['condition_at_issue'],
+            'created_by' => $issue['created_by'],
+        ], $set);
+        $this->db->insert('hostel_inventory_assignments', $row);
+        $newID = (int) $this->db->insert_id();
+        $this->db->trans_complete();
+
+        return $this->db->trans_status() ? $newID : 0;
+    }
+
     public function hasAssignments(int $branchID, int $itemID): bool
     {
         $this->db->from('hostel_inventory_assignments');

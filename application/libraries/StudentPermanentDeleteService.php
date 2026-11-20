@@ -240,6 +240,7 @@ class StudentPermanentDeleteService
         // ---- attendance, transport, communication, misc ----
         $this->remove('student_attendences', 'student_session_id', $sessionIds);
         $this->remove('sub_wise_attendance', 'student_id', $sid);
+        $this->remove('subject_attendance_details', 'student_id', $sid);
         $this->remove('student_transport_routes', 'id', $routeIds);
         $this->remove('assign_extracurricular', 'fk_student_id', $sid);
         $this->remove('individual_message', 'student_id', $sid);

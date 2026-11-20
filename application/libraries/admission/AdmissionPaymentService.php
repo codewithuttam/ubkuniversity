@@ -13,11 +13,14 @@ require_once __DIR__ . '/AdmissionPortalService.php';
  * Dues (admission_fee_dues): the application fee (from the class row, made
  * on first use) and the registration / admission fee the admin requests
  * after selection. Each due is paid in full, by:
- *  - ONLINE: the existing gateway through PaymentService (HDFC SmartGateway).
+ *  - ONLINE: any gateway the school has Active (Settings -> Payment
+ *    Gateway; several may be Active, the parent picks one), through
+ *    PaymentService. Supported here: HDFC SmartGateway and SabPaisa.
  *    Orders are "ADM..." and are finalized ONLY by PaymentService::finalize()
- *    -> finalizeGateway() here, after the gateway was re-queried server-side
- *    (status CHARGED, same order id, same udf3, same amount as staged).
- *    The browser / frontend "success" is never trusted.
+ *    -> finalizeGateway() here: HDFC after a server-side status query,
+ *    SabPaisa after its signed browser return / webhook or the enquiry API
+ *    (same order id, same amount as staged). An unsigned browser / frontend
+ *    "success" is never trusted.
  *  - OFFLINE (pay at school): the admin records cash / cheque / DD / UPI /
  *    bank transfer / card with a receipt.
  * The admin switches each option on / off per session (Admission Settings:
@@ -32,9 +35,13 @@ final class AdmissionPaymentService
 
     public const FEE_TYPES = ['application' => 'Application fee', 'registration' => 'Registration fee', 'admission' => 'Admission fee'];
     public const OFFLINE_METHODS = ['cash', 'cheque', 'dd', 'upi', 'bank_transfer', 'card'];
-    public const GATEWAY = 'hdfc_smartgateway';
-    /** Gateway statuses that are final failures (NEW / PENDING are not). */
-    private const FAILED_RAW = ['AUTHENTICATION_FAILED', 'AUTHORIZATION_FAILED', 'JUSPAY_DECLINED', 'AUTO_REFUNDED', 'CAPTURE_FAILED', 'VOID_FAILED', 'FAILED'];
+    /** Gateways admission can use (payment_gateway.gateway keys => label), in display order. */
+    public const GATEWAYS = ['hdfc_smartgateway' => 'HDFC SmartGateway', 'sabpaisa' => 'SabPaisa'];
+    /** Gateway statuses that are final failures (NEW / PENDING are not). HDFC + SabPaisa. */
+    private const FAILED_RAW = [
+        'AUTHENTICATION_FAILED', 'AUTHORIZATION_FAILED', 'JUSPAY_DECLINED', 'AUTO_REFUNDED', 'CAPTURE_FAILED',
+        'VOID_FAILED', 'FAILED', 'ABORTED', 'CANCELLED', 'EXPIRED', 'TIMEOUT', 'REJECTED',
+    ];
     private const REQUEST_FROM = ['selected', 'admission_fee_pending'];
 
     private CI_Controller $ci;
@@ -85,18 +92,48 @@ final class AdmissionPaymentService
     public function options(int $branchID, array $setting): array
     {
         $online = (bool) ($setting['payment_online_enabled'] ?? true);
-        $gatewayReady = false;
-        if ($online) {
-            $row = $this->db()->select('status')->from('payment_gateway')->where('fk_branchID', $branchID)->where('gateway', self::GATEWAY)->limit(1)->get()->row_array();
-            $gatewayReady = $row !== null && $row['status'] === 'Active';
-        }
+        $gateways = $online ? $this->onlineGateways($branchID) : [];
         return [
-            'online' => $online && $gatewayReady,
+            'online' => $gateways !== [],
             'online_switched_on' => $online,
-            'online_gateway_ready' => $gatewayReady,
+            'online_gateway_ready' => $gateways !== [],
+            // Default (first) gateway; the parent may pick any of online_gateways.
+            'online_gateway' => $gateways[0]['gateway'] ?? null,
+            'online_gateways' => $gateways,
             'offline' => (bool) ($setting['payment_offline_enabled'] ?? true),
             'offline_instructions' => $setting['offline_payment_instructions'] ?? null,
         ];
+    }
+
+    /**
+     * Every gateway the school has Active (same payment_gateway rows and
+     * credentials as fee collection) that admission supports and whose
+     * credentials can be read, as [{gateway, label}]. Several may be Active.
+     */
+    public function onlineGateways(int $branchID): array
+    {
+        $rows = $this->db()->select('gateway')->from('payment_gateway')->where('fk_branchID', $branchID)
+            ->where('status', 'Active')->get()->result_array();
+        $active = array_map(static fn (array $r): string => strtolower((string) $r['gateway']), $rows);
+        require_once APPPATH . 'services/PaymentGatewayConfigService.php';
+        $usable = [];
+        foreach (self::GATEWAYS as $key => $label) {
+            if (!in_array($key, $active, true)) {
+                continue;
+            }
+            try {
+                $config = (new PaymentGatewayConfigService())->getConfig($branchID, $key);
+            } catch (Throwable $throwable) {
+                log_message('error', "Admission: {$key} config unreadable for branch {$branchID}: " . $throwable->getMessage());
+                continue;
+            }
+            $required = $key === 'sabpaisa' ? ['merchantId', 'secretKey'] : ['merchant_id'];
+            if (count(array_filter($required, static fn (string $f): bool => empty($config[$f]))) === 0) {
+                $usable[] = ['gateway' => $key, 'label' => $label];
+            }
+        }
+
+        return $usable;
     }
 
     /** Creates the application-fee due the first time it is needed. */
@@ -398,7 +435,15 @@ final class AdmissionPaymentService
     // Applicant: start online payment, check status, return
     // ----------------------------------------------------------------
 
-    public function startOnline(int $branchID, string $mobile, int $appID, string $feeType, string $schoolCode): array
+    /** $gateway: one of options.online_gateways; '' = the first (default) one. */
+    public function startOnline(
+        int $branchID,
+        string $mobile,
+        int $appID,
+        string $feeType,
+        string $schoolCode,
+        string $gateway = ''
+    ): array
     {
         $this->assertInstalled();
         $app = $this->apps->detail($branchID, $mobile, $appID); // ownership check (404 for others)
@@ -426,20 +471,28 @@ final class AdmissionPaymentService
             throw new AdmissionException(429, 'Too many payment attempts. Please try again later.');
         }
 
+        $gateway = strtolower(trim($gateway)) ?: (string) $options['online_gateway'];
+        if (!in_array($gateway, array_column($options['online_gateways'], 'gateway'), true)) {
+            throw new AdmissionException(400, 'This payment option is not available. Choose one of: '
+                . implode(', ', array_column($options['online_gateways'], 'label')));
+        }
         $orderID = 'ADM' . $branchID . '-' . $appID . '-' . strtoupper(bin2hex(random_bytes(5)));
         $this->db()->insert('admission_payments', [
             'fk_branchID' => $branchID, 'application_id' => $appID, 'due_id' => (int) $due['id'], 'fee_type' => $feeType,
-            'mode' => 'online', 'gateway' => self::GATEWAY, 'payment_method' => 'online', 'order_id' => $orderID,
+            'mode' => 'online', 'gateway' => $gateway, 'payment_method' => 'online', 'order_id' => $orderID,
             'amount' => (float) $due['amount'], 'status' => 'created',
         ]);
         $paymentID = (int) $this->db()->insert_id();
+        $returnUrl = rtrim(base_url(), '/') . '/api/admission/public/' . rawurlencode($schoolCode) . '/payment-return';
+        require_once APPPATH . 'services/PaymentService.php';
+        if ($gateway === 'sabpaisa') {
+            return $this->startSabPaisa($branchID, $row, $app, $due, $paymentID, $orderID, $returnUrl . '/sabpaisa');
+        }
         // HDFC returns the browser to PaymentWebhook::hdfcReturn (finalizes),
         // which forwards it (same host) to our paymentReturn, which redirects
         // to the public admission page.
-        $returnUrl = rtrim(base_url(), '/') . '/api/admission/public/' . rawurlencode($schoolCode) . '/payment-return';
-        require_once APPPATH . 'services/PaymentService.php';
         try {
-            $session = (new PaymentService())->createPayment($branchID, self::GATEWAY, [
+            $session = (new PaymentService())->createPayment($branchID, $gateway, [
                 'order_id' => $orderID,
                 'amount' => (float) $due['amount'],
                 'customer_id' => 'adm' . $branchID . 'x' . $appID,
@@ -459,9 +512,76 @@ final class AdmissionPaymentService
             'order_id' => $orderID,
             'fee_type' => $feeType,
             'amount' => (float) $due['amount'],
+            'gateway' => $gateway,
             'checkout_url' => $session['checkout_url'],
+            'sabpaisa' => null,
             'application_no' => $app['application_no'],
         ];
+    }
+
+    /**
+     * SabPaisa has no server-created payment page: the admission page opens
+     * SabPaisa's checkout itself with these signed fields (checksum made here,
+     * secretKey never leaves the server). SabPaisa sends the browser back to
+     * callback_url (sabPaisaReturn below), and its webhook still reaches
+     * api/payment/sabwebhook/{branch}.
+     */
+    private function startSabPaisa(int $branchID, array $row, array $app, array $due, int $paymentID, string $orderID, string $callbackUrl): array
+    {
+        $amount = (float) $due['amount'];
+        try {
+            $gateway = (new PaymentService())->getGateway($branchID, 'sabpaisa');
+            $fields = $gateway->checkoutFields($orderID, (int) round($amount * 100));
+        } catch (Throwable $throwable) {
+            $this->db()->update('admission_payments', [
+                'status' => 'failed', 'gateway_status' => 'SESSION_FAILED', 'remark' => mb_substr($throwable->getMessage(), 0, 500),
+            ], ['id' => $paymentID]);
+            log_message('error', 'Admission SabPaisa checkout failed: ' . $throwable->getMessage());
+            throw new AdmissionException(502, 'The payment gateway is not responding. Please try again in a few minutes.');
+        }
+
+        return [
+            'order_id' => $orderID,
+            'fee_type' => $due['fee_type'],
+            'amount' => $amount,
+            'gateway' => 'sabpaisa',
+            'checkout_url' => null,
+            'sabpaisa' => $fields + [
+                'callbackUrl' => $callbackUrl,
+                'payerName' => (string) $row['student_name'],
+                'payerMobile' => (string) $row['mobile'],
+                'payerEmail' => (string) ($row['email'] ?? ''),
+            ],
+            'application_no' => $app['application_no'],
+        ];
+    }
+
+    /**
+     * SabPaisa browser return for an admission order. Only a correctly signed
+     * return is passed on to PaymentService (which finalizes "ADM" orders
+     * through finalizeGateway()); anything else is ignored and the page asks
+     * the gateway itself via payments/status. Returns the URL to redirect to.
+     */
+    public function sabPaisaReturn(int $branchID, string $schoolCode, array $params): string
+    {
+        $orderID = (string) ($params['merchant_txn_id'] ?? '');
+        $status = 'PENDING';
+        if (preg_match('/^ADM' . $branchID . '-\d+-[A-F0-9]{10}$/', $orderID) === 1) {
+            require_once APPPATH . 'services/PaymentService.php';
+            try {
+                $service = new PaymentService();
+                if ($service->getGateway($branchID, 'sabpaisa')->isValidReturnSignature($params)) {
+                    $result = $service->handleWebhook($branchID, 'sabpaisa', $params);
+                    $status = (string) ($result['status'] ?? 'PENDING');
+                } else {
+                    log_message('error', 'Admission SabPaisa return with an invalid signature: ' . $orderID);
+                }
+            } catch (Throwable $throwable) {
+                log_message('error', 'Admission SabPaisa return ' . $orderID . ': ' . $throwable->getMessage());
+            }
+        }
+
+        return $this->returnTarget($schoolCode, $orderID, $status);
     }
 
     /** Status of the applicant's own order; asks the gateway while it is still open. */
@@ -516,7 +636,7 @@ final class AdmissionPaymentService
             }
             if (($verified['status'] ?? null) !== 'SUCCESS') {
                 $raw = (string) ($verified['raw_status'] ?? '');
-                if (in_array($raw, self::FAILED_RAW, true)) {
+                if (in_array(strtoupper($raw), self::FAILED_RAW, true)) {
                     $this->db()->update('admission_payments', ['status' => 'failed', 'gateway_status' => $raw], ['id' => (int) $pay['id']]);
                 } elseif ($raw !== '') {
                     $this->db()->update('admission_payments', ['gateway_status' => $raw], ['id' => (int) $pay['id']]);

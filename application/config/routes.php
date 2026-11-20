@@ -17,6 +17,40 @@ $route['api/timetable/class/(:num)/section/(:num)'] = 'api/Timetable/classTimeta
 $route['api/timetable/teacher/(:num)'] = 'api/Timetable/teacherTimetable/$1';
 $route['api/timetable/delete/(:num)/(:num)'] = 'api/Timetable/deleteTimetable/$1/$2';
 
+//=====Hostel inventory: `return` is a PHP keyword, so the method is returnItem.
+$route['api/hostel/HostelInventory/return'] = 'api/hostel/HostelInventory/returnItem';
+
+//=====Subject-wise (lecture-wise) Attendance API Routes---------->>
+// Controllers: application/controllers/api/subject_attendance/. Enabled per
+// institute by the feature student_attendance_mode = period | both.
+// Docs: docs/api/subject-wise-attendance-{admin,teacherapp,students}.md
+$route['api/subject_attendance/student/settings'] = 'api/subject_attendance/StudentSubjectAttendance/settings';
+$route['api/subject_attendance/student/summary/export'] = 'api/subject_attendance/StudentSubjectAttendance/summaryExport';
+$route['api/subject_attendance/student/summary'] = 'api/subject_attendance/StudentSubjectAttendance/summary';
+$route['api/subject_attendance/student/semesters'] = 'api/subject_attendance/StudentSubjectAttendance/semesters';
+$route['api/subject_attendance/student/subject/(:num)'] = 'api/subject_attendance/StudentSubjectAttendance/subject/$1';
+$route['api/subject_attendance/student/day'] = 'api/subject_attendance/StudentSubjectAttendance/day';
+$route['api/subject_attendance/settings'] = 'api/subject_attendance/SubjectAttendance/settings';
+$route['api/subject_attendance/lectures'] = 'api/subject_attendance/SubjectAttendance/lectures';
+$route['api/subject_attendance/roster'] = 'api/subject_attendance/SubjectAttendance/roster';
+$route['api/subject_attendance/mark'] = 'api/subject_attendance/SubjectAttendance/mark';
+$route['api/subject_attendance/lecture/(:num)'] = 'api/subject_attendance/SubjectAttendance/lecture/$1';
+$route['api/subject_attendance/history'] = 'api/subject_attendance/SubjectAttendance/history';
+$route['api/subject_attendance/substitutes'] = 'api/subject_attendance/SubjectAttendance/substitutes';
+$route['api/subject_attendance/substitutes/(:num)'] = 'api/subject_attendance/SubjectAttendance/substitute/$1';
+$route['api/subject_attendance/report/(:any)/export'] = 'api/subject_attendance/SubjectAttendance/export/$1';
+$route['api/subject_attendance/report/semester'] = 'api/subject_attendance/SubjectAttendance/semester';
+$route['api/subject_attendance/report/pending'] = 'api/subject_attendance/SubjectAttendance/pending';
+$route['api/subject_attendance/report/summary'] = 'api/subject_attendance/SubjectAttendance/summary';
+$route['api/subject_attendance/report/shortage'] = 'api/subject_attendance/SubjectAttendance/shortage';
+$route['api/subject_attendance/report/register'] = 'api/subject_attendance/SubjectAttendance/register';
+$route['api/subject_attendance/report/day'] = 'api/subject_attendance/SubjectAttendance/day';
+$route['api/subject_attendance/report/student/(:num)'] = 'api/subject_attendance/SubjectAttendance/student/$1';
+
+//=====Academic terms (semesters) API Routes---------->>
+$route['api/academic_terms'] = 'api/academic_terms/AcademicTerms/index';
+$route['api/academic_terms/(:num)'] = 'api/academic_terms/AcademicTerms/term/$1';
+
 // Backward-compatible aliases for renamed API methods
 $route['api/branchapi/frontoffice/delete_enquiry/(:num)'] = 'api/branchapi/Frontoffice/deleteEnquiry/$1';
 $route['api/branchapi/frontoffice/deletevisitors_purpose/(:num)'] = 'api/branchapi/Frontoffice/deleteVisitorsPurpose/$1';
@@ -252,3 +286,4 @@ $route['api/admission/public/(:any)/applications/(:num)/payments/(:num)/receipt'
 $route['api/admission/public/(:any)/applications/(:num)/pay'] = 'api/admission/AdmissionApply/pay/$1/$2';
 $route['api/admission/public/(:any)/applications/(:num)/letter'] = 'api/admission/AdmissionApply/letter/$1/$2';
 $route['api/admission/public/(:any)/payment-return'] = 'api/admission/AdmissionApply/paymentReturn/$1';
+$route['api/admission/public/(:any)/payment-return/sabpaisa'] = 'api/admission/AdmissionApply/paymentReturnSabPaisa/$1';

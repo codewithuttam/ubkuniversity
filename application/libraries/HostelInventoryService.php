@@ -188,27 +188,81 @@ final class HostelInventoryService
         return $this->ok(DELETE_SUCCESSFULL, []);
     }
 
-    public function returnItem(int $branchID, int $assignmentID, string $conditionAtReturn, string $returnDate = '', string $damageNotes = ''): array
+    // Records a return. Without `quantity` (or with the full quantity) the whole issue closes;
+    // a smaller quantity returns only those units and leaves the rest issued.
+    public function returnItem(int $branchID, array $params): array
     {
-        if (!in_array($conditionAtReturn, self::CONDITIONS, true)) {
-            return $this->fail(REQUIRED_FIELD);
-        }
-        $rows = $this->ci->CommonModel->showalldata('hostel_inventory_assignments', $assignmentID, $branchID);
-        if (!$rows) {
-            return $this->fail(NO_DATA_FOUND, 404);
-        }
-        if ($rows[0]['status'] !== 'issued') {
-            return $this->fail("Item is already '{$rows[0]['status']}'");
+        $assignmentID = (int) ($params['id'] ?? 0);
+        $condition = trim((string) ($params['condition_at_return'] ?? ''));
+        if ($assignmentID <= 0 || !in_array($condition, self::CONDITIONS, true)) {
+            return $this->fail('id and condition_at_return (' . implode(', ', self::CONDITIONS) . ') are required');
         }
 
-        $status = $conditionAtReturn === 'damaged' ? 'damaged' : 'returned';
-        $this->ci->CommonModel->data_update('hostel_inventory_assignments', [
-            'status' => $status,
-            'return_date' => $returnDate ?: date('Y-m-d'),
-            'condition_at_return' => $conditionAtReturn,
-            'damage_notes' => $damageNotes !== '' ? $damageNotes : null,
-        ], ['id' => $assignmentID]);
-        return $this->ok('Inventory return recorded successfully', ['id' => $assignmentID, 'status' => $status]);
+        $issue = $this->ci->HostelInventoryModel->findAssignment($branchID, $assignmentID);
+        if ($issue === null) {
+            return $this->fail(NO_DATA_FOUND, 404);
+        }
+        if ($issue['status'] !== 'issued') {
+            return $this->fail("Item is already '{$issue['status']}'", 409);
+        }
+
+        $returnDate = trim((string) ($params['return_date'] ?? '')) ?: date('Y-m-d');
+        $dateError = $this->returnDateError($returnDate, (string) $issue['issue_date']);
+        if ($dateError !== null) {
+            return $this->fail($dateError);
+        }
+
+        $issued = (int) $issue['quantity'];
+        $quantity = isset($params['quantity']) && $params['quantity'] !== '' ? (int) $params['quantity'] : $issued;
+        if ($quantity <= 0 || $quantity > $issued) {
+            return $this->fail("Return quantity must be between 1 and {$issued}");
+        }
+
+        $damageNotes = trim((string) ($params['damage_notes'] ?? ''));
+        $remarks = trim((string) ($params['remarks'] ?? ''));
+        $set = [
+            'status' => $condition === 'damaged' ? 'damaged' : 'returned',
+            'return_date' => $returnDate,
+            'condition_at_return' => $condition,
+            'damage_notes' => $damageNotes !== '' ? mb_substr($damageNotes, 0, 500) : null,
+        ];
+        if ($remarks !== '') {
+            $set['remarks'] = mb_substr($remarks, 0, 500);
+        }
+
+        if ($quantity === $issued) {
+            $saved = $this->ci->HostelInventoryModel->closeIssue($branchID, $assignmentID, $set);
+            $returnedID = $saved ? $assignmentID : 0;
+        } else {
+            $returnedID = $this->ci->HostelInventoryModel->splitReturn($branchID, $issue, $quantity, $set);
+        }
+        if ($returnedID === 0) {
+            return $this->fail('This issue was changed by another request. Reload and try again', 409);
+        }
+
+        return $this->ok('Inventory return recorded successfully', [
+            'returned' => $this->ci->HostelInventoryModel->findAssignment($branchID, $returnedID),
+            'still_issued' => $returnedID === $assignmentID
+                ? null
+                : $this->ci->HostelInventoryModel->findAssignment($branchID, $assignmentID),
+        ]);
+    }
+
+    // A return date must be a real Y-m-d date between the issue date and today.
+    private function returnDateError(string $value, string $issueDate): ?string
+    {
+        $date = DateTime::createFromFormat('!Y-m-d', $value);
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return 'Invalid return_date, use YYYY-MM-DD';
+        }
+        if ($value < $issueDate) {
+            return "Return date cannot be before the issue date ({$issueDate})";
+        }
+        if ($value > date('Y-m-d')) {
+            return 'Return date cannot be in the future';
+        }
+
+        return null;
     }
 
     public function markLost(int $branchID, int $assignmentID, string $remarks = ''): array

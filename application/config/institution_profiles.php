@@ -77,12 +77,23 @@ $config['institution_features'] = array(
         'defaults'        => array('school' => 'yes', 'college' => 'no'),
         'tenant_editable' => true,
     ),
-    // daily = today's class-wise in/out attendance. 'period' (lecture-wise)
-    // is added to 'allowed' with phase 5; until then every type is daily.
+    // daily  = today's class-wise in/out attendance (student_attendences).
+    // period = subject-wise (lecture-wise) attendance from the timetable
+    //          (api/subject_attendance/*, subject_attendance_* tables).
+    // both   = daily + subject-wise.
+    // The daily endpoints are not gated by this switch; it decides which
+    // screens the panel/apps show and enables the subject-wise APIs.
     'student_attendance_mode' => array(
-        'allowed'         => array('daily'),
-        'defaults'        => array('school' => 'daily'),
-        'tenant_editable' => false,
+        'allowed'         => array('daily', 'period', 'both'),
+        'defaults'        => array('school' => 'daily', 'college' => 'period'),
+        'tenant_editable' => true,
+    ),
+    // Push an alert to the student/parent app when a student is marked
+    // absent in a lecture (subject-wise attendance only).
+    'subject_attendance_absent_alert' => array(
+        'allowed'         => array('no', 'yes'),
+        'defaults'        => array('school' => 'no'),
+        'tenant_editable' => true,
     ),
     // Semester screens. Switched to 'yes' for colleges with phase 6.
     'semesters_enabled' => array(

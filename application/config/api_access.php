@@ -67,6 +67,14 @@ $config['rules'] = array(
     'api/branchapi/student::uploadprofilepic' => $withStudent,
     'api/timetable::classtimetable' => $withStudent,
     'api/institutionprofile::profile' => $withStudent,   // college/school words, refreshed after login
+    // Subject-wise attendance: staff/teacher endpoints stay admin+staff (the
+    // service limits teachers to their own lectures); the student app only
+    // reads its own data through StudentSubjectAttendance.
+    'api/subject_attendance/' => $adminStaff,
+    'api/subject_attendance/studentsubjectattendance' => array('student'),
+    // Semesters: GET for admin + staff, changes checked for role "school" in
+    // the controller. Students get their semesters from the route above.
+    'api/academic_terms/' => $adminStaff,
     // HDFC checkout create/verify/status - Payment.php limits a student to
     // their own staged orders.
     'api/payment/payment' => $withStudent,

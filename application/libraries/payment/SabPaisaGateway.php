@@ -189,6 +189,66 @@ class SabPaisaGateway implements PaymentGatewayInterface
         throw new PaymentGatewayException('SabPaisaGateway does not support refund().', 'NOT_IMPLEMENTED');
     }
 
+    /**
+     * Signed fields a browser checkout needs, for callers without a JWT
+     * (e.g. the public admission page). Same checksum as
+     * PaymentProcess::getChecksum(): HMAC-SHA256 of
+     * "merchantId|merchantTxnId|amountPaise|currency|timestamp" with secretKey.
+     * secretKey itself is never returned.
+     *
+     * @return array<string,mixed>
+     */
+    public function checkoutFields(string $merchantTxnId, int $amountPaise, string $currency = 'INR'): array
+    {
+        $merchantId = (string) ($this->config['merchantId'] ?? '');
+        $secretKey = (string) ($this->config['secretKey'] ?? '');
+        if ($merchantId === '' || $secretKey === '') {
+            throw new PaymentGatewayException(
+                'SabPaisa merchantId/secretKey missing in gateway config.',
+                'GATEWAY_NOT_CONFIGURED'
+            );
+        }
+
+        $timestamp = time();
+        $message = "{$merchantId}|{$merchantTxnId}|{$amountPaise}|{$currency}|{$timestamp}";
+
+        return [
+            'env' => (string) ($this->config['env'] ?? $this->config['environment'] ?? 'staging'),
+            'merchantId' => $merchantId,
+            'apiKey' => (string) ($this->config['apiKey'] ?? ''),
+            'merchantTxnId' => $merchantTxnId,
+            'amount' => (string) $amountPaise,
+            'currency' => $currency,
+            'timestamp' => $timestamp,
+            'checksum' => hash_hmac('sha256', $message, $secretKey),
+        ];
+    }
+
+    /**
+     * Browser-return signature: HMAC-SHA256 with secretKey over every
+     * returned field except "signature", sorted by key, as "k=v|k=v".
+     * Same rule as PaymentWebhook::sabReturn().
+     *
+     * @param array<string,mixed> $params
+     */
+    public function isValidReturnSignature(array $params): bool
+    {
+        $secretKey = (string) ($this->config['secretKey'] ?? '');
+        $received = (string) ($params['signature'] ?? '');
+        if ($secretKey === '' || $received === '') {
+            return false;
+        }
+
+        unset($params['signature']);
+        ksort($params);
+        $pairs = [];
+        foreach ($params as $key => $value) {
+            $pairs[] = $key . '=' . (is_scalar($value) ? (string) $value : '');
+        }
+
+        return hash_equals(hash_hmac('sha256', implode('|', $pairs), $secretKey), $received);
+    }
+
     public function validateConfiguration(): array
     {
         $errors = [];

@@ -109,7 +109,7 @@ class HostelInventory extends MY_Controller
         }
     }
 
-    // POST /api/hostel/HostelInventory/return
+    // POST /api/hostel/HostelInventory/return (routed here; `return` is a PHP keyword)
     public function returnItem()
     {
         $this->validateRequest('POST');
@@ -118,13 +118,7 @@ class HostelInventory extends MY_Controller
             $branchID = resolveHostelBranchID($jwtData);
             $params = $this->getJsonBody();
 
-            $result = $this->hostelinventoryservice->returnItem(
-                $branchID,
-                (int) ($params['id'] ?? 0),
-                (string) ($params['condition_at_return'] ?? ''),
-                (string) ($params['return_date'] ?? ''),
-                (string) ($params['damage_notes'] ?? '')
-            );
+            $result = $this->hostelinventoryservice->returnItem($branchID, $params);
             $this->response($result['code'], $result['message'], $result['data']);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());

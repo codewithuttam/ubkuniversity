@@ -404,7 +404,7 @@ class CreatorJwt
             return null;
         }
 
-        $masterDb = $this->CI->load->database('master', TRUE);
+        $masterDb = $this->CI->load->database('master', true);
         $query = $masterDb->select('schema_name')
             ->from('schools')
             ->where('id', $branchID)

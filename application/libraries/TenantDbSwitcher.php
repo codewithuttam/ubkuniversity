@@ -56,15 +56,15 @@ class TenantDbSwitcher
      */
     public function resolveSchemaName($CI, int $fkAdminId, int $branchId): ?string
     {
-        $masterDb = $CI->load->database('master', true);
-
-        $row = $masterDb->select('schema_name')
-            ->from('schools')
-            ->where('id', $branchId)
-            ->where('fk_admin_id', $fkAdminId)
-            ->limit(1)
-            ->get()
-            ->row_array();
+        $row = $this->masterQuery($CI, function ($masterDb) use ($fkAdminId, $branchId) {
+            return $masterDb->select('schema_name')
+                ->from('schools')
+                ->where('id', $branchId)
+                ->where('fk_admin_id', $fkAdminId)
+                ->limit(1)
+                ->get()
+                ->row_array();
+        });
 
         if (!$row || empty($row['schema_name'])) {
             return null;
@@ -87,14 +87,14 @@ class TenantDbSwitcher
      */
     public function resolveSchemaNameByBranchId($CI, int $branchId): ?string
     {
-        $masterDb = $CI->load->database('master', true);
-
-        $row = $masterDb->select('schema_name')
-            ->from('schools')
-            ->where('id', $branchId)
-            ->limit(1)
-            ->get()
-            ->row_array();
+        $row = $this->masterQuery($CI, function ($masterDb) use ($branchId) {
+            return $masterDb->select('schema_name')
+                ->from('schools')
+                ->where('id', $branchId)
+                ->limit(1)
+                ->get()
+                ->row_array();
+        });
 
         if (!$row || empty($row['schema_name'])) {
             return null;
@@ -128,5 +128,79 @@ class TenantDbSwitcher
         $this->activate($CI, $schemaName);
 
         return $schemaName;
+    }
+
+    /**
+     * Runs $query against a cached, reusable "master" connection.
+     *
+     * Previously each caller did $CI->load->database('master', true), which
+     * opens a NEW connection every call (the `true` = "don't cache"), leaking
+     * connections and - after a MySQL restart/recreate - querying a stale
+     * handle, which surfaces as "MySQL server has gone away".
+     *
+     * Here we: (1) keep one cached connection, (2) ping it and reconnect if
+     * dead before each query, (3) retry once on a gone-away/Lost-connection
+     * error, so a mid-flight MySQL restart self-heals on the next message.
+     *
+     * @param CI_Controller $CI
+     * @param callable $query receives the master CI_DB_driver, returns the row
+     * @return array|null
+     */
+    private function masterQuery($CI, callable $query): ?array
+    {
+        $this->ensureMasterConnection($CI);
+
+        try {
+            return $query($CI->master_db);
+        } catch (\Throwable $e) {
+            if (!$this->isDbGoneAway($e)) {
+                throw $e;
+            }
+
+            // Stale handle (e.g. MySQL was recreated) - drop and retry once
+            // with a fresh connection.
+            log_message('error', 'TenantDbSwitcher: master DB reconnect - ' . $e->getMessage());
+            $this->ensureMasterConnection($CI, true);
+
+            return $query($CI->master_db);
+        }
+    }
+
+    /**
+     * Ensures $CI->master_db exists and its handle is alive.
+     * Pass $force = true to forcibly reconnect (after a gone-away error).
+     */
+    private function ensureMasterConnection($CI, bool $force = false): void
+    {
+        $isUsable = isset($CI->master_db)
+            && is_object($CI->master_db)
+            && !empty($CI->master_db->conn_id);
+
+        if ($isUsable && $force) {
+            // Close the dead handle first to avoid leaking it.
+            @$CI->master_db->close();
+            $isUsable = false;
+        }
+
+        if ($isUsable && !@mysqli_ping($CI->master_db->conn_id)) {
+            // Handle exists but the server dropped it - reconnect in place.
+            @$CI->master_db->reconnect();
+            $isUsable = !empty($CI->master_db->conn_id);
+        }
+
+        if (!$isUsable) {
+            // `true` = return a fresh, independent connection object we cache.
+            $CI->master_db = $CI->load->database('master', true);
+        }
+    }
+
+    private function isDbGoneAway(\Throwable $e): bool
+    {
+        $m = $e->getMessage();
+
+        return stripos($m, 'MySQL server has gone away') !== false
+            || stripos($m, 'Lost connection') !== false
+            || stripos($m, 'server has gone away') !== false
+            || stripos($m, 'Connection refused') !== false;
     }
 }
