@@ -49,6 +49,7 @@ class ExamReportDataProvider
         $this->ci = get_instance();
         $this->ci->load->library('reportcard/LegacyExamRepository');
         $this->ci->load->library('ReportCardDataService');
+        $this->ci->load->library('ReportCardRenderer');
         $this->ci->load->library('exammgmt/ExamTreeLoader');
         $this->ci->load->model('exammgmt/ExamMgmtExamModel', 'ExamMgmtExamModel');
         $this->ci->load->model('exammgmt/ExamMgmtGradingModel', 'ExamMgmtGradingModel');
@@ -100,13 +101,12 @@ class ExamReportDataProvider
             $subjectNames[$subject['id']] = $subject['name'];
         }
 
-        $tableConfigs = (array) ($template['temp_json']['tableConfigs'] ?? []);
+        $tableConfigs = ReportCardRenderer::tableConfigs((array) ($template['temp_json'] ?? []));
         $tablePlans = [];
         foreach ($tableConfigs as $key => $config) {
-            $config = (array) $config;
             $tablePlans[(string) $key] = ($config['source'] ?? '') === 'exammgmt'
                 ? $this->planTable($config, $loaded['tree'], $codeToNode, $examId, $engine)
-                : $this->planLegacyTable($config, $loaded['tree'], $examId);
+                : $this->planLegacyTable($config, $loaded['tree'], $codeToNode, $examId, $engine);
         }
 
         $school = $this->ci->reportcarddataservice->resolveSchool($branchId, (int) $exam['session_id']);
@@ -210,18 +210,7 @@ class ExamReportDataProvider
             $groups[(string) $group['id']] = ['id' => (string) $group['id'], 'title' => (string) ($group['title'] ?? '')];
         }
 
-        $subjectType = (string) ($config['subjectType'] ?? '');
-        if ($subjectType !== '' && !in_array($subjectType, ['major', 'minor'], true)) {
-            throw new InvalidArgumentException(sprintf('The template\'s subjectType must be "major" or "minor", not "%s".', $subjectType));
-        }
-        $subjectsFrom = null;
-        if ((string) ($config['subjectsFrom'] ?? '') !== '') {
-            $subjectsFrom = $this->nodeFor(['nodeCode' => (string) $config['subjectsFrom']], $codeToNode, $rootId);
-        }
-        $rowFilter = [
-            'subject_type' => $subjectType !== '' ? $subjectType : null,
-            'subject_ids' => $subjectsFrom !== null ? array_keys($engine->subjects($subjectsFrom)) : null
-        ];
+        $rowFilter = $this->rowFilter($config, $codeToNode, $rootId, $engine);
 
         foreach ((array) ($config['columns'] ?? []) as $spec) {
             $type = (string) ($spec['type'] ?? '');
@@ -339,13 +328,23 @@ class ExamReportDataProvider
      *   computed_*                   the exam's obtained/max/percentage/grade/pass
      *   anything else (text, ...)    blank
      *
+     * A column that carries "nodeCode" (any exam code in the tree) is bound
+     * to that exam instead and keeps its own title and place: marks /
+     * computed_total_obtained read its obtained marks, computed_total_full /
+     * computed_group_full its max, computed_percentage, computed_grade /
+     * computed_group_grade and computed_pass_fail the matching field
+     * ("field" overrides). So one designer table can show PT1 | HY | PPT2
+     * side by side. "subjectType" / "subjectsFrom" filter the rows (see
+     * rowFilter()).
+     *
      * Hidden columns stay hidden, exactly as the renderer already treats them.
      *
      * @param array<string,mixed> $config
      * @param array<int,array<string,mixed>> $tree
-     * @return array{columns:array<int,array<string,mixed>>,groups:array<int,array{id:string,title:string}>}
+     * @param array<string,int> $codeToNode
+     * @return array{columns:array<int,array<string,mixed>>,groups:array<int,array{id:string,title:string}>,rowFilter:array<string,mixed>}
      */
-    private function planLegacyTable(array $config, array $tree, int $rootId): array
+    private function planLegacyTable(array $config, array $tree, array $codeToNode, int $rootId, ExamCalculationEngine $engine): array
     {
         $fields = [
             'computed_total_obtained' => 'obtained',
@@ -380,6 +379,22 @@ class ExamReportDataProvider
                 continue;
             }
 
+            if ((string) ($legacy['nodeCode'] ?? '') !== '') {
+                $columns[] = [
+                    'id' => $id,
+                    'title' => $title,
+                    'type' => 'value',
+                    'groupId' => $groupId,
+                    'visible' => true,
+                    'source' => [
+                        'kind' => 'node',
+                        'node_id' => $this->nodeFor($legacy, $codeToNode, $rootId),
+                        'field' => (string) ($legacy['field'] ?? $fields[$type] ?? 'obtained')
+                    ]
+                ];
+                continue;
+            }
+
             if ($type === 'marks') {
                 if (!$marksPlaced) {
                     $marksPlaced = true;
@@ -408,7 +423,38 @@ class ExamReportDataProvider
             }
         }
 
-        return ['columns' => $columns, 'groups' => array_values($groups)];
+        return [
+            'columns' => $columns,
+            'groups' => array_values($groups),
+            'rowFilter' => $this->rowFilter($config, $codeToNode, $rootId, $engine)
+        ];
+    }
+
+    /**
+     * Which subjects become a table's rows (default: every subject):
+     *   "subjectType": "major" | "minor"   only subjects saved with that type
+     *   "subjectsFrom": "MINOR1"           only subjects configured in that
+     *                                      exam's subtree
+     *
+     * @param array<string,mixed> $config
+     * @param array<string,int> $codeToNode
+     * @return array{subject_type:?string,subject_ids:?array<int,int>}
+     */
+    private function rowFilter(array $config, array $codeToNode, int $rootId, ExamCalculationEngine $engine): array
+    {
+        $subjectType = (string) ($config['subjectType'] ?? '');
+        if ($subjectType !== '' && !in_array($subjectType, ['major', 'minor'], true)) {
+            throw new InvalidArgumentException(sprintf('The template\'s subjectType must be "major" or "minor", not "%s".', $subjectType));
+        }
+        $subjectsFrom = null;
+        if ((string) ($config['subjectsFrom'] ?? '') !== '') {
+            $subjectsFrom = $this->nodeFor(['nodeCode' => (string) $config['subjectsFrom']], $codeToNode, $rootId);
+        }
+
+        return [
+            'subject_type' => $subjectType !== '' ? $subjectType : null,
+            'subject_ids' => $subjectsFrom !== null ? array_keys($engine->subjects($subjectsFrom)) : null
+        ];
     }
 
     /**

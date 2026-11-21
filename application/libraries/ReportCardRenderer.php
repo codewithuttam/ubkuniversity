@@ -86,14 +86,48 @@ class ReportCardRenderer
     }
 
     /**
+     * tableConfigs keyed by the key a dynamicTable element's tableConfigKey
+     * names. The designer saves its marks tables as a list -
+     * tableConfigs.subjectMarksTables = [{id: "marks-table-...", ...}] -
+     * and an element points at one entry's id, so each list entry is also
+     * reachable under its own id. Keyed entries are returned unchanged.
+     *
+     * @param array<string,mixed> $tempJson
+     * @return array<string,array<string,mixed>>
+     */
+    public static function tableConfigs(array $tempJson): array
+    {
+        $configs = [];
+
+        foreach ((array) ($tempJson['tableConfigs'] ?? []) as $key => $config) {
+            $config = (array) $config;
+
+            if ($config !== [] && array_is_list($config)) {
+                foreach ($config as $entry) {
+                    if (is_array($entry) && (string) ($entry['id'] ?? '') !== '') {
+                        $configs[(string) $entry['id']] = $entry;
+                    }
+                }
+                continue;
+            }
+
+            $configs[(string) $key] = $config;
+        }
+
+        return $configs;
+    }
+
+    /**
      * Splits a template into pages. Two authoring shapes, combinable:
      *
      *  - tempJson.pages = [{elements: [...]}, ...]  one entry per page
      *  - an element's own "page": 2 (1-based) on the top-level elements
      *    list, or "page": "all" to repeat it on every page (border,
      *    watermark, header strip)
+     *  - the designer's own "pageIndex": 1 (0-based), used when "page"
+     *    is not set
      *
-     * A top-level element without "page" is on page 1, so every existing
+     * A top-level element with neither is on page 1, so every existing
      * single-page template renders exactly as before.
      *
      * @param array<string,mixed> $tempJson
@@ -109,7 +143,7 @@ class ReportCardRenderer
         $repeated = [];
         foreach ((array) ($tempJson['elements'] ?? []) as $element) {
             $element = (array) $element;
-            $page = $element['page'] ?? 1;
+            $page = $element['page'] ?? (isset($element['pageIndex']) ? (int) $element['pageIndex'] + 1 : 1);
 
             if ($page === 'all') {
                 $repeated[] = $element;
@@ -148,6 +182,7 @@ class ReportCardRenderer
             'schoolLogo' => $this->renderSchoolLogo($element, $reportData, $dpi),
             'studentPhoto' => $this->renderStudentPhoto($element, $reportData, $dpi),
             'subjectComponentsTable' => $this->renderSubjectComponentsTable($element, $tempJson, $reportData, $dpi),
+            'subjectAssessmentTable' => $this->renderSubjectAssessmentTable($element, $tempJson, $reportData, $dpi),
             'dataListTable' => $this->renderDataListTable($element, $tempJson, $reportData, $dpi),
             'dynamicTable' => $this->renderDynamicTable($element, $tempJson, $reportData, $dpi),
             'gradeTable', 'gradingScaleTable', 'gradeSubjectTable' => $this->renderGradingTable($element, $tempJson, $reportData, $dpi),
@@ -275,7 +310,9 @@ class ReportCardRenderer
      * Data: reportData.componentTables[nodeCode] (ExamReportDataProvider).
      *
      * Element keys:
-     *   nodeCode        entry exam code, e.g. "IA1" (required)
+     *   nodeCode        entry exam code, e.g. "IA1"; when omitted, the first
+     *                   entry exam that splits the named subject into more
+     *                   than one component
      *   subjectIndex    0-based position among that exam's subjects, or
      *   subject         the subject's name (case-insensitive)
      *   subjectType     "major" | "minor": count subjectIndex within that type only
@@ -284,11 +321,19 @@ class ReportCardRenderer
      *   componentLabel / marksLabel   header titles
      *   showMax         append " (5)" to each skill name (default true)
      *   showTotal       print the total row (default true)
+     *   componentWidth / marksWidth   relative column widths (default: equal)
      *   totalLabel      default "Total ( {{max}} )"; {{obtained}} also works
      */
     private function renderSubjectComponentsTable(array $element, array $tempJson, array $reportData, float $dpi): string
     {
-        $subjects = array_values((array) ($reportData['componentTables'][(string) ($element['nodeCode'] ?? '')] ?? []));
+        $nodeCode = (string) ($element['nodeCode'] ?? '');
+        if ($nodeCode === '' && trim((string) ($element['subject'] ?? '')) !== '') {
+            $nodeCode = $this->componentNodeFor(
+                (string) $element['subject'],
+                (array) ($reportData['componentTables'] ?? [])
+            );
+        }
+        $subjects = array_values((array) ($reportData['componentTables'][$nodeCode] ?? []));
 
         $subjectType = (string) ($element['subjectType'] ?? '');
         if ($subjectType !== '') {
@@ -318,8 +363,16 @@ class ReportCardRenderer
         $showMax = ($element['showMax'] ?? true) !== false;
 
         $columns = [
-            ['id' => 'name', 'title' => (string) ($element['componentLabel'] ?? 'SKILL/COMPETENCIES')],
-            ['id' => 'marks', 'title' => (string) ($element['marksLabel'] ?? 'MARKS')]
+            [
+                'id' => 'name',
+                'title' => (string) ($element['componentLabel'] ?? 'SKILL/COMPETENCIES'),
+                'widthWeight' => (float) ($element['componentWidth'] ?? 0)
+            ],
+            [
+                'id' => 'marks',
+                'title' => (string) ($element['marksLabel'] ?? 'MARKS'),
+                'widthWeight' => (float) ($element['marksWidth'] ?? 0)
+            ]
         ];
         $rows = array_map(static fn (array $row): array => [
             'name' => $row['name'] . ($showMax ? ' (' . $row['max'] . ')' : ''),
@@ -335,6 +388,53 @@ class ReportCardRenderer
         }
 
         return $this->renderListElement($element, $tempJson, $dpi, $columns, $rows, $title, $footer);
+    }
+
+    /**
+     * The designer's "Subject Wise Assessment Table": one subject's skill
+     * marks. Its rows[] are designer-preview placeholders and are never
+     * read; real rows come from reportData.componentTables exactly as for
+     * subjectComponentsTable. The subject is "subject" or, failing that,
+     * the element's "title" (e.g. "SCIENCE", matched case-insensitively),
+     * and the title is printed as the caption as authored. columns[0] and
+     * columns[1] give the two header titles; "totalLabel" may use
+     * {{max}} / {{obtained}}. "nodeCode" is optional (see
+     * renderSubjectComponentsTable()).
+     */
+    private function renderSubjectAssessmentTable(array $element, array $tempJson, array $reportData, float $dpi): string
+    {
+        $columns = array_values((array) ($element['columns'] ?? []));
+        $title = (string) ($element['title'] ?? '');
+
+        $element['subject'] = trim((string) ($element['subject'] ?? '')) !== '' ? $element['subject'] : $title;
+        $element['componentLabel'] = (string) ($columns[0]['label'] ?? $columns[0]['title'] ?? 'SKILL/COMPETENCIES');
+        $element['marksLabel'] = (string) ($columns[1]['label'] ?? $columns[1]['title'] ?? 'MARKS');
+        $element['title'] = $title;
+        // The skill names are long and the marks are one or two digits, so
+        // the skill column gets two thirds unless the columns say otherwise.
+        $element['componentWidth'] = (float) ($columns[0]['width'] ?? 2);
+        $element['marksWidth'] = (float) ($columns[1]['width'] ?? 1);
+
+        return $this->renderSubjectComponentsTable($element, $tempJson, $reportData, $dpi);
+    }
+
+    /**
+     * @param array<string,mixed> $componentTables nodeCode => subjects
+     */
+    private function componentNodeFor(string $subject, array $componentTables): string
+    {
+        $wanted = mb_strtolower(trim($subject));
+
+        foreach ($componentTables as $code => $subjects) {
+            foreach ((array) $subjects as $candidate) {
+                $name = mb_strtolower(trim((string) ($candidate['subject'] ?? '')));
+                if ($name === $wanted && count((array) ($candidate['rows'] ?? [])) > 1) {
+                    return (string) $code;
+                }
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -558,7 +658,7 @@ class ReportCardRenderer
      */
     private function renderDataDrivenTable(array $element, array $tempJson, array $reportData, float $dpi, string $tableConfigKey, array $schema): string
     {
-        $tableConfig = (array) ($tempJson['tableConfigs'][$tableConfigKey] ?? []);
+        $tableConfig = (array) (self::tableConfigs($tempJson)[$tableConfigKey] ?? []);
         $tableData = (array) ($reportData['tables'][$tableConfigKey] ?? ['rows' => []]);
 
         if ($tableConfig === []) {
@@ -752,7 +852,8 @@ class ReportCardRenderer
                 ? array_values(array_map(
                     static fn (array $c): array => [
                         'id' => (string) ($c['key'] ?? $c['id'] ?? ''),
-                        'title' => (string) ($c['label'] ?? $c['title'] ?? '')
+                        'title' => (string) ($c['label'] ?? $c['title'] ?? ''),
+                        'widthWeight' => (float) ($c['widthWeight'] ?? 0)
                     ],
                     $authoredColumns
                 ))
@@ -1104,7 +1205,32 @@ class ReportCardRenderer
             $i += $span;
         }
 
-        return '<thead>' . $captionRow . '<tr>' . $row1 . '</tr>' . ($row2 !== '' ? '<tr>' . $row2 . '</tr>' : '') . '</thead>';
+        return $this->colgroup($columns)
+            . '<thead>' . $captionRow . '<tr>' . $row1 . '</tr>' . ($row2 !== '' ? '<tr>' . $row2 . '</tr>' : '') . '</thead>';
+    }
+
+    /**
+     * Relative column widths, only when every column carries a
+     * "widthWeight" (> 0) - otherwise table-layout:fixed keeps splitting
+     * the width evenly, as every existing table does.
+     *
+     * @param array<int,array<string,mixed>> $columns
+     */
+    private function colgroup(array $columns): string
+    {
+        $weights = array_map(static fn (array $column): float => (float) ($column['widthWeight'] ?? 0), $columns);
+
+        if ($weights === [] || min($weights) <= 0) {
+            return '';
+        }
+
+        $total = array_sum($weights);
+        $html = '<colgroup>';
+        foreach ($weights as $weight) {
+            $html .= '<col style="width:' . round($weight / $total * 100, 2) . '%;">';
+        }
+
+        return $html . '</colgroup>';
     }
 
     /**

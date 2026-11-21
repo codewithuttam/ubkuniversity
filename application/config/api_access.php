@@ -78,6 +78,9 @@ $config['rules'] = array(
     // HDFC checkout create/verify/status - Payment.php limits a student to
     // their own staged orders.
     'api/payment/payment' => $withStudent,
+    // SabPaisa checkout checksum - the student app signs its own payment
+    // request; branch comes from the token, secret key never leaves the server.
+    'api/payment_gateway/paymentprocess::getchecksum' => $withStudent,
 
     // ---- Marketing app
     'api/marketing/' => array('marketing'),
@@ -92,7 +95,8 @@ $config['rules'] = array(
     'api/permission/menu::addbranchpermission' => array('admin'),
     'api/payment_gateway/paymentprocess::savegatewayconfig' => array('admin'),
     'api/payment_gateway/paymentprocess::switchpaymentgateway' => array('admin'),
-    'api/payment_gateway/paymentprocess::getpaymentconfig' => array('admin'),
+    // Returns only FRONTEND_CONFIG_FIELDS (no secret key); the student app needs it for checkout.
+    'api/payment_gateway/paymentprocess::getpaymentconfig' => array('admin', 'student'),
     'api/hostel/hostelfee::delete' => array('admin'),                  // delete generated hostel fees
     'api/payment/paymentreconcile' => array('admin'),   // missed txn enquiry (SabPaisa / HDFC) + receipt
     'api/staff_separation/' => array('admin'),

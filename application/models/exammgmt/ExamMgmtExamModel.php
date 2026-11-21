@@ -177,7 +177,47 @@ class ExamMgmtExamModel extends CI_Model
             ->get()
             ->result_array();
 
-        return ['data' => $data, 'total' => $total];
+        return ['data' => $this->withTemplateNames($data), 'total' => $total];
+    }
+
+    /**
+     * Adds template_name (marksheet_template.name, null when unset or the
+     * template was deleted) to each exam row - one query for the batch.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     * @return array<int,array<string,mixed>>
+     */
+    public function withTemplateNames(array $rows): array
+    {
+        $templateIds = array_values(array_unique(array_filter(array_map(
+            static fn (array $row): int => (int) ($row['fk_template_id'] ?? 0),
+            $rows
+        ))));
+
+        $names = [];
+        if ($templateIds !== []) {
+            $templates = $this->db
+                ->select('id, name')
+                ->from('marksheet_template')
+                ->where_in('id', $templateIds)
+                ->get()
+                ->result_array();
+            foreach ($templates as $template) {
+                $names[(int) $template['id']] = $template['name'];
+            }
+        }
+
+        foreach ($rows as &$row) {
+            $row['template_name'] = $names[(int) ($row['fk_template_id'] ?? 0)] ?? null;
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    public function templateExists(int $templateId): bool
+    {
+        return $this->db->from('marksheet_template')->where('id', $templateId)->count_all_results() > 0;
     }
 
     /**

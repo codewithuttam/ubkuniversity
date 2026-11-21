@@ -124,6 +124,7 @@ class ExamTreeService
         }
 
         $this->assertScaleUsable($branchId, $params['fk_grading_scale_id'] ?? null);
+        $this->assertTemplateExists($params['fk_template_id'] ?? null);
 
         $examId = $this->ci->ExamMgmtExamModel->create([
             'fk_branch_id' => $branchId,
@@ -169,6 +170,7 @@ class ExamTreeService
         }
 
         $this->assertScaleUsable($branchId, $params['fk_grading_scale_id'] ?? null);
+        $this->assertTemplateExists($params['fk_template_id'] ?? null);
 
         $fields = array_intersect_key($params, array_flip([
             'name', 'code', 'fk_grading_scale_id', 'pass_percentage', 'fail_on_subject_fail',
@@ -222,28 +224,44 @@ class ExamTreeService
     /**
      * Print-only settings that do not change any result, so unlike
      * update() they can be changed at any status - a school usually fixes
-     * the issue date after publishing, just before printing.
+     * the issue date or swaps the report-card template after publishing,
+     * just before printing. Already generated PDFs keep the old layout
+     * until they are generated again.
      *
-     * @param array<string,mixed> $params report_issue_date (Y-m-d, null/"" clears)
+     * @param array<string,mixed> $params report_issue_date (Y-m-d, null/"" clears) and/or fk_template_id
      * @return array<string,mixed>
      */
     public function updateReportSettings(int $examId, int $branchId, array $params): array
     {
         $this->requireExam($examId, $branchId);
 
-        if (!array_key_exists('report_issue_date', $params)) {
-            throw new InvalidArgumentException('Nothing to update: send report_issue_date.');
+        if (!array_key_exists('report_issue_date', $params) && !array_key_exists('fk_template_id', $params)) {
+            throw new InvalidArgumentException('Nothing to update: send report_issue_date and/or fk_template_id.');
         }
 
-        $date = $this->nullableString($params['report_issue_date']);
-        if ($date !== null) {
-            $parsed = DateTime::createFromFormat('!Y-m-d', $date);
-            if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
-                throw new InvalidArgumentException('report_issue_date must be a date in YYYY-MM-DD format.');
+        $fields = [];
+
+        if (array_key_exists('report_issue_date', $params)) {
+            $date = $this->nullableString($params['report_issue_date']);
+            if ($date !== null) {
+                $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+                if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+                    throw new InvalidArgumentException('report_issue_date must be a date in YYYY-MM-DD format.');
+                }
             }
+            $fields['report_issue_date'] = $date;
         }
 
-        $this->ci->ExamMgmtExamModel->updateFields($examId, $branchId, ['report_issue_date' => $date]);
+        if (array_key_exists('fk_template_id', $params)) {
+            $templateId = $this->nullableInt($params['fk_template_id']);
+            if ($templateId === null) {
+                throw new InvalidArgumentException('fk_template_id is required - pick a report-card template.');
+            }
+            $this->assertTemplateExists($templateId);
+            $fields['fk_template_id'] = $templateId;
+        }
+
+        $this->ci->ExamMgmtExamModel->updateFields($examId, $branchId, $fields);
 
         return $this->detail($examId, $branchId);
     }
@@ -272,7 +290,7 @@ class ExamTreeService
      */
     public function detail(int $examId, int $branchId): array
     {
-        $exam = $this->requireExam($examId, $branchId);
+        $exam = $this->ci->ExamMgmtExamModel->withTemplateNames([$this->requireExam($examId, $branchId)])[0];
 
         if ($exam['node_type'] === 'composite') {
             $exam['children'] = $this->children($examId, $branchId);
@@ -510,6 +528,18 @@ class ExamTreeService
         }
 
         return (float) $value;
+    }
+
+    /**
+     * @param mixed $templateId marksheet_template.id; null/"" = no template
+     */
+    private function assertTemplateExists($templateId): void
+    {
+        $templateId = $this->nullableInt($templateId);
+
+        if ($templateId !== null && !$this->ci->ExamMgmtExamModel->templateExists($templateId)) {
+            throw new InvalidArgumentException(sprintf('Report-card template %d does not exist.', $templateId));
+        }
     }
 
     /**
