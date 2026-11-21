@@ -17,16 +17,22 @@ use Dompdf\Options;
  * chrooted to the certificate storage root; every image reaches it as an
  * inline data URI prepared by the service, never as a URL or path.
  *
- * Stored paths are always relative ("<schema>/<branch>/<yyyy>/<mm>/<random>.pdf")
- * and resolved through resolve(), which refuses anything outside the root.
+ * Stored paths are always relative ("<schema>/<branch>/<yyyy>/<mm>/<random>.pdf",
+ * assets "<schema>/<branch>/assets/<yyyymm>/<random>.png") and resolved through
+ * resolve(), which refuses anything outside the storage / asset root.
  */
 class CertificatePdfService
 {
     private string $root;
 
-    public function __construct(string $storageRoot)
+    private string $assetRoot;
+
+    public function __construct(string $storageRoot, ?string $assetRoot = null)
     {
         $this->root = rtrim(str_replace('\\', '/', $storageRoot), '/') . '/';
+        $this->assetRoot = $assetRoot === null || $assetRoot === ''
+            ? $this->root
+            : rtrim(str_replace('\\', '/', $assetRoot), '/') . '/';
     }
 
     public function render(string $html): string
@@ -77,7 +83,7 @@ class CertificatePdfService
             bin2hex(random_bytes(16)),
             preg_replace('/[^a-z0-9]/', '', strtolower($extension))
         );
-        $absolute = $this->root . $relative;
+        $absolute = ($folder === 'assets' ? $this->assetRoot : $this->root) . $relative;
         $directory = dirname($absolute);
         if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) {
             throw new RuntimeException('Unable to create certificate storage directory.');
@@ -97,8 +103,25 @@ class CertificatePdfService
         if ($relative === null || $relative === '' || strpos($relative, '..') !== false || !preg_match('#^[A-Za-z0-9_\-/.]+$#', $relative)) {
             return null;
         }
-        $root = realpath($this->root);
-        $path = realpath($this->root . $relative);
+        // Asset paths ("<schema>/<branch>/assets/...") live in the asset root;
+        // older assets were stored in the secure root, so fall back to it.
+        $roots = preg_match('#^[^/]+/\d+/assets/#', $relative) === 1
+            ? array_unique([$this->assetRoot, $this->root])
+            : [$this->root];
+        foreach ($roots as $candidate) {
+            $path = $this->resolveIn($candidate, $relative);
+            if ($path !== null) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
+    private function resolveIn(string $base, string $relative): ?string
+    {
+        $root = realpath($base);
+        $path = realpath($base . $relative);
         if ($root === false || $path === false || strpos($path, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($path)) {
             return null;
         }
