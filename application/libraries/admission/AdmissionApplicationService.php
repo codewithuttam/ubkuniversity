@@ -46,6 +46,7 @@ final class AdmissionApplicationService
     public const REQUEST_STATUSES = ['correction_requested', 'info_requested'];
     private const NOT_COUNTED = ['draft', 'withdrawn'];
 
+    /** @var MY_Controller */
     private CI_Controller $ci;
     private array $config;
     private AdmissionFormService $forms;
@@ -298,10 +299,12 @@ final class AdmissionApplicationService
             $values = $result['values'];
 
             $this->assertAge($values['dob'] ?? null, $classRow, $setting);
-            // Phase 8: "pay before submit" applies only while online payment is switched on.
+            // Phase 8: "pay before submit" applies only while online payment is switched on
+            // and the school has a gateway admission can use.
+            require_once __DIR__ . '/AdmissionPaymentService.php';
             if ((int) $setting['require_payment_before_submit'] === 1 && (float) $classRow['application_fee'] > 0
                 && (int) ($setting['payment_online_enabled'] ?? 0) === 1 && !in_array($app['payment_status'], ['paid', 'waived'], true)
-                && $db->select('id')->from('payment_gateway')->where('fk_branchID', $branchID)->where('gateway', 'hdfc_smartgateway')->where('status', 'Active')->limit(1)->get()->row_array()) {
+                && $db->select('id')->from('payment_gateway')->where('fk_branchID', $branchID)->where_in('gateway', array_keys(AdmissionPaymentService::GATEWAYS))->where('status', 'Active')->limit(1)->get()->row_array()) {
                 throw new AdmissionException(400, 'Please pay the application fee before submitting the application');
             }
             $index = $this->indexColumns($branchID, $values);
@@ -1061,6 +1064,9 @@ final class AdmissionApplicationService
     }
 
     /** @return CI_DB_query_builder */
+    /**
+     * @return CI_DB_query_builder|CI_DB_mysqli_driver
+     */
     private function db()
     {
         return $this->ci->db;

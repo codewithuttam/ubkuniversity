@@ -2,6 +2,7 @@
 defined('BASEPATH') || exit('No direct script access allowed');
 
 require_once __DIR__ . '/ExamGradeResolver.php';
+require_once __DIR__ . '/ExamSubjectType.php';
 
 /**
  * The single calculation engine for every exam pattern. It walks the
@@ -208,7 +209,7 @@ class ExamCalculationEngine
         if ($node['node_type'] === 'entry') {
             foreach ((array) ($node['subjects'] ?? []) as $subjectId => $attrs) {
                 $subjects[(int) $subjectId] = [
-                    'subject_type' => (string) ($attrs['subject_type'] ?? 'major'),
+                    'subject_type' => ExamSubjectType::orDefault($attrs['subject_type'] ?? null),
                     'include_in_total' => (bool) ($attrs['include_in_total'] ?? true),
                     'pass_marks' => isset($attrs['pass_marks']) ? (float) $attrs['pass_marks'] : null
                 ];

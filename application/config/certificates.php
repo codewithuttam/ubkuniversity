@@ -10,13 +10,11 @@ defined('BASEPATH') || exit('No direct script access allowed');
 | (PUT /api/certificates/settings).
 */
 
-// Secure, non web-accessible storage for generated PDFs.
-// application/secure/.htaccess denies all HTTP access to this tree.
+// Secure, non web-accessible storage for generated PDFs (and the local cache
+// of template assets). application/secure/.htaccess denies all HTTP access.
+// Template assets themselves are uploaded to the image server
+// (config image_base_url) under school_<branch>/certificates/.
 $config['certificate_storage_root'] = APPPATH . 'secure/certificates/';
-
-// Template assets (logo, signature, seal, background, image). Assets
-// uploaded before this setting existed are still read from the secure root.
-$config['certificate_asset_root'] = FCPATH . 'uploads/certificates/';
 
 // Existing ERP upload folders the renderer may embed images from
 // (relative to FCPATH). Only file names stored in ERP rows are appended -

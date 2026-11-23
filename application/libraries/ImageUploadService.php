@@ -33,7 +33,6 @@ class ImageUploadService
                 $sanitizedName = 'upload';
             }
 
-            $fileName = time() . '_' . $sanitizedName;
             $mimeType = 'application/octet-stream';
             if (function_exists('mime_content_type')) {
                 $detectedMimeType = mime_content_type($tmpFile);
@@ -42,47 +41,65 @@ class ImageUploadService
                 }
             }
 
-            $uploadBaseUrl = (string) $this->ci->config->item('image_base_url');
-            $uploadUrl = rtrim($uploadBaseUrl, '/') . '/upload.php';
-            $post = array(
-                'folder' => trim($folderPath, '/'),
-                'filename' => pathinfo($fileName, PATHINFO_FILENAME),
-                'image' => new CURLFile($tmpFile, $mimeType, $fileName),
-            );
+            $response = $this->uploadLocalFile($folderPath, $tmpFile, time() . '_' . $sanitizedName, $mimeType);
+        }
 
-            $ch = curl_init($uploadUrl);
-            if ($ch === false) {
-                $response = $this->buildUploadResponse(false, 500, 'Unable to initialize upload request');
+        return $response;
+    }
+
+    /**
+     * Upload a file that already exists on local disk (e.g. a re-encoded
+     * image) to the remote image server.
+     *
+     * @param string $folderPath folder on the image server, e.g. "school_12/student/profile"
+     * @param string $localPath absolute path of the file to send
+     * @param string $fileName file name (with extension) to store it under
+     * @param string $mimeType
+     * @return array<string, mixed>
+     */
+    public function uploadLocalFile(string $folderPath, string $localPath, string $fileName, string $mimeType): array
+    {
+        if (!is_file($localPath)) {
+            return $this->buildUploadResponse(false, 400, 'No file received');
+        }
+
+        $uploadBaseUrl = (string) $this->ci->config->item('image_base_url');
+        $uploadUrl = rtrim($uploadBaseUrl, '/') . '/upload.php';
+        $post = array(
+            'folder' => trim($folderPath, '/'),
+            'filename' => pathinfo($fileName, PATHINFO_FILENAME),
+            'image' => new CURLFile($localPath, $mimeType, $fileName),
+        );
+
+        $ch = curl_init($uploadUrl);
+        if ($ch === false) {
+            return $this->buildUploadResponse(false, 500, 'Unable to initialize upload request');
+        }
+        curl_setopt_array($ch, array(
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $post,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ));
+
+        $curlResponse = curl_exec($ch);
+        if (curl_errno($ch)) {
+            $response = $this->buildUploadResponse(false, 500, curl_error($ch));
+        } else {
+            $result = json_decode(is_string($curlResponse) ? $curlResponse : '', true);
+            if (is_array($result)) {
+                $response = $this->buildUploadResponse(
+                    !empty($result['success']),
+                    !empty($result['success']) ? 200 : 400,
+                    (string) ($result['message'] ?? ''),
+                    (string) ($result['filename'] ?? '')
+                );
             } else {
-                curl_setopt_array($ch, array(
-                    CURLOPT_POST => true,
-                    CURLOPT_POSTFIELDS => $post,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_TIMEOUT => 30,
-                    CURLOPT_SSL_VERIFYPEER => false,
-                ));
-
-                $curlResponse = curl_exec($ch);
-                if (curl_errno($ch)) {
-                    $error = curl_error($ch);
-                    $response = $this->buildUploadResponse(false, 500, $error);
-                } else {
-                    $result = json_decode(is_string($curlResponse) ? $curlResponse : '', true);
-                    if (is_array($result)) {
-                        $response = $this->buildUploadResponse(
-                            !empty($result['success']),
-                            !empty($result['success']) ? 200 : 400,
-                            (string) ($result['message'] ?? ''),
-                            (string) ($result['filename'] ?? '')
-                        );
-                    } else {
-                        $response = $this->buildUploadResponse(false, 500, 'Invalid upload server response');
-                    }
-                }
-
-                curl_close($ch);
+                $response = $this->buildUploadResponse(false, 500, 'Invalid upload server response');
             }
         }
+        curl_close($ch);
 
         return $response;
     }

@@ -15,9 +15,10 @@ require_once __DIR__ . '/AdmissionPortalService.php';
  * after selection. Each due is paid in full, by:
  *  - ONLINE: any gateway the school has Active (Settings -> Payment
  *    Gateway; several may be Active, the parent picks one), through
- *    PaymentService. Supported here: HDFC SmartGateway and SabPaisa.
+ *    PaymentService. Supported here: HDFC SmartGateway, SabPaisa and
+ *    Razorpay (also Axis Bank's gateway, which is Razorpay underneath).
  *    Orders are "ADM..." and are finalized ONLY by PaymentService::finalize()
- *    -> finalizeGateway() here: HDFC after a server-side status query,
+ *    -> finalizeGateway() here: HDFC and Razorpay after a server-side status query,
  *    SabPaisa after its signed browser return / webhook or the enquiry API
  *    (same order id, same amount as staged). An unsigned browser / frontend
  *    "success" is never trusted.
@@ -36,11 +37,25 @@ final class AdmissionPaymentService
     public const FEE_TYPES = ['application' => 'Application fee', 'registration' => 'Registration fee', 'admission' => 'Admission fee'];
     public const OFFLINE_METHODS = ['cash', 'cheque', 'dd', 'upi', 'bank_transfer', 'card'];
     /** Gateways admission can use (payment_gateway.gateway keys => label), in display order. */
-    public const GATEWAYS = ['hdfc_smartgateway' => 'HDFC SmartGateway', 'sabpaisa' => 'SabPaisa'];
-    /** Gateway statuses that are final failures (NEW / PENDING are not). HDFC + SabPaisa. */
+    public const GATEWAYS = [
+        'hdfc_smartgateway' => 'HDFC SmartGateway',
+        'sabpaisa' => 'SabPaisa',
+        'razorpay' => 'Razorpay / Axis Bank',
+    ];
+    /**
+     * Gateway statuses that are final failures (NEW / PENDING are not). HDFC + SabPaisa,
+     * plus Razorpay's "order/payment" raw status for a declined attempt.
+     */
     private const FAILED_RAW = [
         'AUTHENTICATION_FAILED', 'AUTHORIZATION_FAILED', 'JUSPAY_DECLINED', 'AUTO_REFUNDED', 'CAPTURE_FAILED',
         'VOID_FAILED', 'FAILED', 'ABORTED', 'CANCELLED', 'EXPIRED', 'TIMEOUT', 'REJECTED',
+        'ATTEMPTED/FAILED',
+    ];
+    /** Credentials a gateway must have before admission offers it. */
+    private const REQUIRED_CONFIG = [
+        'hdfc_smartgateway' => ['merchant_id'],
+        'sabpaisa' => ['merchantId', 'secretKey'],
+        'razorpay' => ['key_id', 'key_secret'],
     ];
     private const REQUEST_FROM = ['selected', 'admission_fee_pending'];
 
@@ -127,7 +142,7 @@ final class AdmissionPaymentService
                 log_message('error', "Admission: {$key} config unreadable for branch {$branchID}: " . $throwable->getMessage());
                 continue;
             }
-            $required = $key === 'sabpaisa' ? ['merchantId', 'secretKey'] : ['merchant_id'];
+            $required = self::REQUIRED_CONFIG[$key];
             if (count(array_filter($required, static fn (string $f): bool => empty($config[$f]))) === 0) {
                 $usable[] = ['gateway' => $key, 'label' => $label];
             }
@@ -488,6 +503,9 @@ final class AdmissionPaymentService
         if ($gateway === 'sabpaisa') {
             return $this->startSabPaisa($branchID, $row, $app, $due, $paymentID, $orderID, $returnUrl . '/sabpaisa');
         }
+        if ($gateway === 'razorpay') {
+            return $this->startRazorpay($branchID, $row, $app, $due, $paymentID, $orderID, $returnUrl);
+        }
         // HDFC returns the browser to PaymentWebhook::hdfcReturn (finalizes),
         // which forwards it (same host) to our paymentReturn, which redirects
         // to the public admission page.
@@ -515,6 +533,7 @@ final class AdmissionPaymentService
             'gateway' => $gateway,
             'checkout_url' => $session['checkout_url'],
             'sabpaisa' => null,
+            'razorpay' => null,
             'application_no' => $app['application_no'],
         ];
     }
@@ -552,6 +571,65 @@ final class AdmissionPaymentService
                 'payerMobile' => (string) $row['mobile'],
                 'payerEmail' => (string) ($row['email'] ?? ''),
             ],
+            'razorpay' => null,
+            'application_no' => $app['application_no'],
+        ];
+    }
+
+    /**
+     * Razorpay (and Axis Bank) opens Checkout.js on the admission page with
+     * these options (key_secret never leaves the server). With
+     * redirect: true, Checkout posts the result to callback_url
+     * (PaymentWebhook::razorpayReturn), which finalizes the order and then
+     * forwards the browser to $returnUrl -> paymentReturn -> admission page.
+     * The webhook api/payment/razorpaywebhook/{branch} also settles it.
+     */
+    private function startRazorpay(
+        int $branchID,
+        array $row,
+        array $app,
+        array $due,
+        int $paymentID,
+        string $orderID,
+        string $returnUrl
+    ): array {
+        $amount = (float) $due['amount'];
+        try {
+            $session = (new PaymentService())->createPayment($branchID, 'razorpay', [
+                'order_id' => $orderID,
+                'amount' => $amount,
+                'customer_id' => 'adm' . $branchID . 'x' . (int) $row['id'],
+                'return_url' => $returnUrl,
+                'udf3' => 'ADM' . (int) $row['id'],
+            ]);
+        } catch (Throwable $throwable) {
+            $this->db()->update('admission_payments', [
+                'status' => 'failed', 'gateway_status' => 'SESSION_FAILED', 'remark' => mb_substr($throwable->getMessage(), 0, 500),
+            ], ['id' => $paymentID]);
+            log_message('error', 'Admission Razorpay order failed: ' . $throwable->getMessage());
+            throw new AdmissionException(502, 'The payment gateway is not responding. Please try again in a few minutes.');
+        }
+
+        $checkout = (array) ($session['checkout'] ?? []);
+        if (empty($checkout['order_id'])) {
+            $this->db()->update('admission_payments', ['status' => 'failed', 'gateway_status' => 'NO_GATEWAY_ORDER'], ['id' => $paymentID]);
+            throw new AdmissionException(502, 'The payment gateway did not return a payment order. Please try again.');
+        }
+        $checkout['description'] = self::FEE_TYPES[$due['fee_type']] . ' - ' . $app['application_no'];
+        $checkout['prefill'] = [
+            'name' => (string) $row['student_name'],
+            'contact' => (string) $row['mobile'],
+            'email' => (string) ($row['email'] ?? ''),
+        ];
+
+        return [
+            'order_id' => $orderID,
+            'fee_type' => $due['fee_type'],
+            'amount' => $amount,
+            'gateway' => 'razorpay',
+            'checkout_url' => null,
+            'sabpaisa' => null,
+            'razorpay' => $checkout,
             'application_no' => $app['application_no'],
         ];
     }

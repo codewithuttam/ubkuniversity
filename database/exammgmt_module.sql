@@ -164,9 +164,11 @@ CREATE TABLE IF NOT EXISTS exammgmt_exam_subjects (
     fk_exam_id BIGINT UNSIGNED NOT NULL,
     subject_id INT NOT NULL,
 
-    -- 'minor' subjects are shown but, with include_in_total = 0, do not
-    -- count toward the overall total.
-    subject_type ENUM('major', 'minor') NOT NULL DEFAULT 'major',
+    -- Same vocabulary as subjects.subject_type: Main, skill_based,
+    -- Additional (Minor/Additional), co_scholastic,
+    -- extra_curricular_activities (see ExamSubjectType). A subject only
+    -- leaves the overall total through include_in_total = 0.
+    subject_type VARCHAR(40) NOT NULL DEFAULT 'Main',
     include_in_total TINYINT(1) NOT NULL DEFAULT 1,
     pass_marks DECIMAL(7, 2) NULL,
 

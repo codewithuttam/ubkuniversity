@@ -50,7 +50,7 @@ class ExamMgmtStructureModel extends CI_Model
             $subjectId = (int) $row['subject_id'];
             $keep[$subjectId] = true;
             $data = [
-                'subject_type' => (string) ($row['subject_type'] ?? 'major'),
+                'subject_type' => (string) ($row['subject_type'] ?? 'Main'),
                 'include_in_total' => ($row['include_in_total'] ?? true) ? 1 : 0,
                 'pass_marks' => isset($row['pass_marks']) && $row['pass_marks'] !== '' ? (float) $row['pass_marks'] : null,
                 'sort_order' => (int) ($row['sort_order'] ?? $index)

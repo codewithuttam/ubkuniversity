@@ -6,6 +6,7 @@ require_once APPPATH . 'libraries/payment/PaymentGateway.php';
 require_once APPPATH . 'libraries/payment/PaymentGatewayException.php';
 require_once APPPATH . 'libraries/payment/HdfcSmartGateway.php';
 require_once APPPATH . 'libraries/payment/SabPaisaGateway.php';
+require_once APPPATH . 'libraries/payment/RazorpayGateway.php';
 
 /**
  * Resolves a gateway key ('hdfc_smartgateway' today) to a configured
@@ -34,6 +35,8 @@ class PaymentService
         // class docblock) - order creation for SabPaisa still lives in
         // api/payment_gateway/PaymentProcess.php's separate flow.
         'sabpaisa' => SabPaisaGateway::class,
+        // Razorpay, and Axis Bank's gateway (Razorpay underneath, rzp_ keys).
+        'razorpay' => RazorpayGateway::class,
         // Future gateways register here only - e.g.
         // 'juspay' => JuspayGateway::class, 'paytm' => PaytmGateway::class.
     ];
@@ -50,6 +53,9 @@ class PaymentService
 
     public function getGateway(int $branchID, string $gatewayKey): PaymentGatewayInterface
     {
+        // payment_gateway.gateway is an ENUM ('Razorpay', ...) and the
+        // frontend sends whatever case the DB row shows.
+        $gatewayKey = strtolower(trim($gatewayKey));
         if (!isset($this->gateways[$gatewayKey])) {
             throw new InvalidArgumentException("Unknown payment gateway '{$gatewayKey}'.");
         }

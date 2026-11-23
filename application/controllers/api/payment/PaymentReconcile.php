@@ -36,6 +36,7 @@ class PaymentReconcile extends My_Controller
     private const SUPPORTED_GATEWAYS = [
         'sabpaisa' => 'SabPaisa',
         'hdfc_smartgateway' => 'HDFC SmartGateway',
+        'razorpay' => 'Razorpay / Axis Bank',
     ];
 
     private PaymentService $paymentService;
@@ -101,7 +102,7 @@ class PaymentReconcile extends My_Controller
     /**
      * GET api/payment/reconcile/gateways
      * The branch's Active gateways, flagged with whether this screen can
-     * check them (e.g. Razorpay is listed but reconcile_supported = false).
+     * check them (e.g. Paytm is listed but reconcile_supported = false).
      */
     public function gateways()
     {

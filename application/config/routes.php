@@ -198,6 +198,9 @@ $route['api/payment/hdfcwebhook/(:num)'] = 'api/payment/PaymentWebhook/hdfcwebho
 $route['api/payment/return/hdfc/(:any)/(:any)'] = 'api/payment/PaymentWebhook/hdfcReturn/$1/$2';
 // Legacy/fallback route for any in-flight order created before this change.
 $route['api/payment/return/hdfc'] = 'api/payment/PaymentWebhook/hdfcReturn';
+// Razorpay / Axis Bank: Checkout callback_url (web redirect mode) + webhook.
+$route['api/payment/return/razorpay/(:any)/(:any)'] = 'api/payment/PaymentWebhook/razorpayReturn/$1/$2';
+$route['api/payment/razorpaywebhook/(:num)'] = 'api/payment/PaymentWebhook/razorpaywebhook/$1';
 
 
 //=====Google Authenticator (2FA) API Routes---------->>

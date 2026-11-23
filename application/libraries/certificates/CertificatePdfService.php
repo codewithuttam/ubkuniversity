@@ -17,22 +17,33 @@ use Dompdf\Options;
  * chrooted to the certificate storage root; every image reaches it as an
  * inline data URI prepared by the service, never as a URL or path.
  *
- * Stored paths are always relative ("<schema>/<branch>/<yyyy>/<mm>/<random>.pdf",
- * assets "<schema>/<branch>/assets/<yyyymm>/<random>.png") and resolved through
- * resolve(), which refuses anything outside the storage / asset root.
+ * Stored paths are always relative ("<schema>/<branch>/<yyyy>/<mm>/<random>.pdf")
+ * and resolved through resolve(), which refuses anything outside the root.
+ *
+ * Template assets live on the shared image server (ImageUploadService, like
+ * student photos and homework) as "school_<branch>/certificates/<file>".
+ * resolve() downloads such an asset once into "_assetcache/" under the
+ * storage root - asset file names are random and never overwritten, so the
+ * cached copy never goes stale. Assets uploaded before the move keep their
+ * "<schema>/<branch>/assets/..." path inside the storage root.
  */
 class CertificatePdfService
 {
+    private const REMOTE_ASSET_PATTERN = '#^school_\d+/certificates/[A-Za-z0-9_\-.]+$#';
+
+    private const REMOTE_MAX_BYTES = 5 * 1024 * 1024;
+
     private string $root;
 
-    private string $assetRoot;
+    private ?ImageUploadService $uploader;
 
-    public function __construct(string $storageRoot, ?string $assetRoot = null)
+    private string $imageBaseUrl;
+
+    public function __construct(string $storageRoot, ?ImageUploadService $uploader = null, string $imageBaseUrl = '')
     {
         $this->root = rtrim(str_replace('\\', '/', $storageRoot), '/') . '/';
-        $this->assetRoot = $assetRoot === null || $assetRoot === ''
-            ? $this->root
-            : rtrim(str_replace('\\', '/', $assetRoot), '/') . '/';
+        $this->uploader = $uploader;
+        $this->imageBaseUrl = rtrim($imageBaseUrl, '/');
     }
 
     public function render(string $html): string
@@ -83,7 +94,7 @@ class CertificatePdfService
             bin2hex(random_bytes(16)),
             preg_replace('/[^a-z0-9]/', '', strtolower($extension))
         );
-        $absolute = ($folder === 'assets' ? $this->assetRoot : $this->root) . $relative;
+        $absolute = $this->root . $relative;
         $directory = dirname($absolute);
         if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) {
             throw new RuntimeException('Unable to create certificate storage directory.');
@@ -96,37 +107,101 @@ class CertificatePdfService
     }
 
     /**
+     * Uploads a (re-encoded) template asset to the image server.
+     *
+     * @return string stored path "school_<branch>/certificates/<file>"
+     */
+    public function storeRemoteAsset(string $bytes, int $branchID, string $extension, string $mime): string
+    {
+        if ($this->uploader === null || $this->imageBaseUrl === '') {
+            throw new RuntimeException('Image server is not configured for certificate assets.');
+        }
+        $temp = tempnam(sys_get_temp_dir(), 'cert');
+        if ($temp === false || @file_put_contents($temp, $bytes) !== strlen($bytes)) {
+            throw new RuntimeException('Unable to prepare certificate asset for upload.');
+        }
+        $folder = 'school_' . $branchID . '/certificates';
+        $fileName = bin2hex(random_bytes(16)) . '.' . preg_replace('/[^a-z0-9]/', '', strtolower($extension));
+        try {
+            $result = $this->uploader->uploadLocalFile($folder, $temp, $fileName, $mime);
+        } finally {
+            @unlink($temp);
+        }
+        $stored = $folder . '/' . basename(str_replace('\\', '/', (string) ($result['filename'] ?? '')));
+        if (empty($result['success']) || preg_match(self::REMOTE_ASSET_PATTERN, $stored) !== 1) {
+            throw new RuntimeException('Image server upload failed: ' . (string) ($result['message'] ?? 'unknown error'));
+        }
+
+        return $stored;
+    }
+
+    /**
      * Absolute path of a stored file, or null when missing or outside the root.
+     * Image-server assets resolve to their local cached copy.
      */
     public function resolve(?string $relative): ?string
     {
         if ($relative === null || $relative === '' || strpos($relative, '..') !== false || !preg_match('#^[A-Za-z0-9_\-/.]+$#', $relative)) {
             return null;
         }
-        // Asset paths ("<schema>/<branch>/assets/...") live in the asset root;
-        // older assets were stored in the secure root, so fall back to it.
-        $roots = preg_match('#^[^/]+/\d+/assets/#', $relative) === 1
-            ? array_unique([$this->assetRoot, $this->root])
-            : [$this->root];
-        foreach ($roots as $candidate) {
-            $path = $this->resolveIn($candidate, $relative);
-            if ($path !== null) {
-                return $path;
-            }
+        if (preg_match(self::REMOTE_ASSET_PATTERN, $relative) === 1) {
+            return $this->cachedRemoteAsset($relative);
         }
-
-        return null;
-    }
-
-    private function resolveIn(string $base, string $relative): ?string
-    {
-        $root = realpath($base);
-        $path = realpath($base . $relative);
+        $root = realpath($this->root);
+        $path = realpath($this->root . $relative);
         if ($root === false || $path === false || strpos($path, $root . DIRECTORY_SEPARATOR) !== 0 || !is_file($path)) {
             return null;
         }
 
         return $path;
+    }
+
+    /**
+     * Local copy of an image-server asset, downloaded on first use.
+     */
+    private function cachedRemoteAsset(string $relative): ?string
+    {
+        $extension = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
+        $cache = $this->root . '_assetcache/' . sha1($relative) . ($extension !== '' ? '.' . $extension : '');
+        if (is_file($cache)) {
+            return $cache;
+        }
+        if ($this->imageBaseUrl === '') {
+            return null;
+        }
+
+        $ch = curl_init($this->imageBaseUrl . '/uploads/' . implode('/', array_map('rawurlencode', explode('/', $relative))));
+        if ($ch === false) {
+            return null;
+        }
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_MAXFILESIZE    => self::REMOTE_MAX_BYTES,
+        ]);
+        $bytes = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        if (!is_string($bytes) || $status !== 200 || $bytes === '' || strlen($bytes) > self::REMOTE_MAX_BYTES || @getimagesizefromstring($bytes) === false) {
+            return null;
+        }
+
+        $directory = dirname($cache);
+        if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) {
+            return null;
+        }
+        // Write-then-rename so a concurrent render never reads a partial file.
+        $partial = $cache . '.' . bin2hex(random_bytes(4)) . '.part';
+        if (@file_put_contents($partial, $bytes, LOCK_EX) !== strlen($bytes) || !@rename($partial, $cache)) {
+            @unlink($partial);
+
+            return is_file($cache) ? $cache : null;
+        }
+
+        return $cache;
     }
 
     public function read(?string $relative): ?string

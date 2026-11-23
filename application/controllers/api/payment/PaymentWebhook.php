@@ -561,6 +561,153 @@ class PaymentWebhook extends My_Controller
     }
 
     /**
+     * Razorpay / Axis Bank Checkout callback_url (web "redirect: true" mode) -
+     * see RazorpayGateway::buildGatewayReturnUrl(). Checkout POSTs
+     * razorpay_payment_id / razorpay_order_id / razorpay_signature on
+     * success, or error[...] fields on failure. A present but wrong
+     * signature finalizes nothing. Otherwise the status is re-fetched from
+     * Razorpay by the ERP order_id in the path (the Razorpay receipt), so a
+     * callback replayed from another order cannot settle this one. The app
+     * flow (react-native-razorpay) never lands here - it calls
+     * api/payment/verify.
+     */
+    public function razorpayReturn($branchIDParam = null, $orderIdParam = null)
+    {
+        $branchID = (int) $branchIDParam;
+        $orderId = (string) $orderIdParam;
+        $redirect = (string) ($this->input->get('redirect') ?: '');
+        $post = (array) $this->input->post();
+        writeLogFile('razorpayReturn', ['order_id' => $orderId, 'redirect' => $redirect, 'post' => $post], 'INFO=>' . $branchID);
+
+        if ($branchID <= 0 || $orderId === '') {
+            http_response_code(400);
+            echo 'Missing branch_id or order_id.';
+            return;
+        }
+
+        $status = 'FAILED';
+
+        try {
+            $this->load->library('TenantDbSwitcher');
+            $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
+            if ($schemaName === null) {
+                throw new UnexpectedValueException('Unable to resolve tenant schema');
+            }
+            $this->tenantdbswitcher->activate($this, $schemaName);
+
+            $paymentService = new PaymentService();
+            $gateway = $paymentService->getGateway($branchID, 'razorpay');
+            if (!$gateway instanceof RazorpayGateway) {
+                throw new RuntimeException('razorpay is not a RazorpayGateway instance.');
+            }
+
+            $signature = (string) ($post['razorpay_signature'] ?? '');
+            if (
+                $signature !== '' && !$gateway->isValidCheckoutSignature(
+                    (string) ($post['razorpay_order_id'] ?? ''),
+                    (string) ($post['razorpay_payment_id'] ?? ''),
+                    $signature
+                )
+            ) {
+                throw new PaymentGatewayException('Return callback signature is invalid.', 'INVALID_RETURN_SIGNATURE');
+            }
+
+            $result = $paymentService->verifyAndFinalize($branchID, 0, 'System', 'razorpay', $orderId);
+            $status = (string) ($result['status'] ?? 'FAILED');
+            writeLogFile('razorpayReturn', $result, 'RESULT=>' . $branchID);
+        } catch (Throwable $throwable) {
+            error_log('[PaymentWebhook::razorpayReturn] ' . $throwable->getMessage());
+            writeLogFile('razorpayReturn', [
+                'order_id' => $orderId,
+                'error' => $throwable->getMessage(),
+                'type' => get_class($throwable),
+            ], self::LOG_ERROR . $branchID);
+        }
+
+        $this->redirectToFrontend($redirect, $orderId, $status);
+    }
+
+    /**
+     * Razorpay / Axis Bank webhook. Add it on the Razorpay dashboard
+     * (Account & Settings -> Webhooks) as api/payment/razorpaywebhook/{branchID}
+     * with events payment.captured + order.paid, and save the same secret as
+     * webhook_secret in that branch's razorpay payment_gateway config.
+     *
+     * X-Razorpay-Signature = hex(HMAC-SHA256(raw body, webhook_secret)).
+     * Razorpay retries non-2xx responses, so:
+     *  - wrong method / bad signature -> 401/405
+     *  - business-invalid payload -> 200, retrying won't help
+     *  - transient failure (DB etc.) -> 500, let Razorpay retry
+     * payment.captured and order.paid both arrive for one payment; that's
+     * safe, PaymentService::finalize() is idempotent.
+     */
+    public function razorpaywebhook(int $branchID)
+    {
+        $statusCode = 200;
+        $response = ['status' => 'ok'];
+
+        try {
+            if ($this->input->server('REQUEST_METHOD') !== 'POST') {
+                throw new DomainException('Method not allowed', 405);
+            }
+
+            $rawBody = $this->getRawRequestBody();
+            $signature = (string) ($this->input->get_request_header('X-Razorpay-Signature', false) ?? '');
+            writeLogFile('razorpaywebhook', ['body' => $rawBody], 'INFO=>' . $branchID);
+
+            $payload = json_decode($rawBody, true);
+            if (!is_array($payload)) {
+                throw new UnexpectedValueException('Invalid JSON body');
+            }
+
+            $this->load->library('TenantDbSwitcher');
+            $schemaName = $this->tenantdbswitcher->resolveSchemaNameByBranchId($this, $branchID);
+            if ($schemaName === null) {
+                throw new UnexpectedValueException('Unable to resolve tenant schema');
+            }
+            $this->tenantdbswitcher->activate($this, $schemaName);
+
+            $paymentService = new PaymentService();
+            $gateway = $paymentService->getGateway($branchID, 'razorpay');
+            if (!$gateway instanceof RazorpayGateway) {
+                throw new RuntimeException('razorpay is not a RazorpayGateway instance.');
+            }
+
+            if (!$gateway->isValidWebhookSignature($rawBody, $signature)) {
+                throw new DomainException(self::INVALID_SIGNATURE, 401);
+            }
+
+            $eventName = (string) ($payload['event'] ?? '');
+            if (!in_array($eventName, ['payment.captured', 'order.paid'], true)) {
+                writeLogFile('razorpaywebhook', ['skipped' => $eventName], 'INFO=>' . $branchID);
+            } else {
+                $notes = $payload['payload']['order']['entity']['notes']
+                    ?? $payload['payload']['payment']['entity']['notes']
+                    ?? [];
+                if (is_array($notes) && isset($notes['branch_id']) && (int) $notes['branch_id'] !== $branchID) {
+                    throw new UnexpectedValueException('Order notes.branch_id does not match webhook branch');
+                }
+
+                $result = $paymentService->handleWebhook($branchID, 'razorpay', $payload);
+                writeLogFile('razorpaywebhook', ['event' => $eventName, 'result' => $result], 'RESULT=>' . $branchID);
+            }
+        } catch (DomainException $exception) {
+            writeLogFile('razorpaywebhook', ['error' => $exception->getMessage()], self::LOG_ERROR . $branchID);
+            $statusCode = $exception->getCode();
+            $response = ['status' => 'error', 'message' => $exception->getMessage()];
+        } catch (PaymentGatewayException | InvalidArgumentException | UnexpectedValueException $exception) {
+            writeLogFile('razorpaywebhook', ['error' => $exception->getMessage(), 'type' => get_class($exception)], self::LOG_ERROR . $branchID);
+        } catch (Throwable $throwable) {
+            writeLogFile('razorpaywebhook', ['error' => $throwable->getMessage()], self::LOG_ERROR . $branchID);
+            $statusCode = 500;
+            $response = ['status' => 'error'];
+        }
+
+        http_response_code($statusCode);
+        echo json_encode($response);
+    }
+
+    /**
      * HDFC sends "Authorization: Basic base64(username:password)" as set on
      * its dashboard. Falls back to REDIRECT_HTTP_AUTHORIZATION for Apache
      * setups that strip the header before PHP sees it.

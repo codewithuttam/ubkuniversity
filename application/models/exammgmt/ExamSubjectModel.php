@@ -33,7 +33,7 @@ class ExamSubjectModel extends CI_Model
             $this->db->insert('exammgmt_exam_subjects', [
                 'fk_exam_id' => $examId,
                 'subject_id' => (int) $row['subject_id'],
-                'subject_type' => (string) ($row['subject_type'] ?? 'major'),
+                'subject_type' => (string) ($row['subject_type'] ?? 'Main'),
                 'max_marks' => (float) $row['max_marks'],
                 'sort_order' => (int) ($row['sort_order'] ?? $index)
             ]);

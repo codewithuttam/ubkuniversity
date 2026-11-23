@@ -6,6 +6,8 @@ require_once APPPATH . 'libraries/SecurityLog.php';
 /**
  * @property CI_Form_validation $form_validation
  * @property CI_DB_query_builder|CI_DB_driver|CI_DB_mysqli_driver $db
+ * @property CI_Config $config
+ * @property CI_Loader $load
  */
 class MY_Controller extends CI_Controller
 {

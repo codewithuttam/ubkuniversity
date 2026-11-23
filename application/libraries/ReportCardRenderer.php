@@ -39,12 +39,16 @@ class ReportCardRenderer
     private const MM_PER_INCH = 25.4;
     private const PT_PER_INCH = 72.0;
 
+    /** @var array<string,string> per-table cell border rules, class => color */
+    private array $gridRules = [];
+
     public function renderHtml(array $template, array $reportData): string
     {
         $tempJson = (array) ($template['temp_json'] ?? []);
         $page = (array) ($tempJson['page'] ?? []);
         $theme = (array) ($tempJson['theme'] ?? []);
         $dpi = (float) ($page['dpi'] ?? 300);
+        $this->gridRules = [];
         $widthMm = $this->pxToMm((float) ($page['width'] ?? 2480), $dpi);
         $heightMm = $this->pxToMm((float) ($page['height'] ?? 3508), $dpi);
 
@@ -66,8 +70,11 @@ class ReportCardRenderer
         }
 
         $borderColor = $this->cssColor($theme['borderColor'] ?? '#444444');
-        $headerBg = $this->cssColor($theme['primaryColor'] ?? '#f0f0f0');
-        $headerFg = $this->cssColor($theme['accentColor'] ?? $theme['textColor'] ?? '#000000');
+        // Table headers get no color of their own: theme.primaryColor /
+        // accentColor are the designer's UI theme, not header colors. A
+        // header is colored only when the template says so explicitly
+        // (tableSchemas headerFill / headerTextColor, or the same keys in
+        // an inline-styled table's element.style).
         $fontFamily = (string) ($theme['fontFamily'] ?? 'DejaVu Sans') . ', Arial, sans-serif';
 
         return '<!DOCTYPE html><html><head><meta charset="utf-8">'
@@ -79,7 +86,7 @@ class ReportCardRenderer
             . ' table.rc-table { border-collapse: collapse; width: 100%; height: 100%; table-layout: fixed; }'
             . ' table.rc-table th, table.rc-table td { border: 0.3mm solid ' . $borderColor . '; padding: 1mm; text-align: center;'
             . ' font-size: 7pt; word-wrap: break-word; overflow-wrap: break-word; }'
-            . ' table.rc-table thead th { background: ' . $headerBg . '; color: ' . $headerFg . '; }'
+            . $this->gridCss()
             . '</style></head><body>'
             . $pagesHtml
             . '</body></html>';
@@ -315,7 +322,8 @@ class ReportCardRenderer
      *                   than one component
      *   subjectIndex    0-based position among that exam's subjects, or
      *   subject         the subject's name (case-insensitive)
-     *   subjectType     "major" | "minor": count subjectIndex within that type only
+     *   subjectType     "Main" | "Additional" | "skill_based" | ...: count subjectIndex
+     *                   within that type only (legacy "major"/"minor" accepted)
      *   title           caption; {{subject}} is the subject name (default "{{subject}}"),
      *                   "" hides the caption
      *   componentLabel / marksLabel   header titles
@@ -337,7 +345,12 @@ class ReportCardRenderer
 
         $subjectType = (string) ($element['subjectType'] ?? '');
         if ($subjectType !== '') {
-            $subjects = array_values(array_filter($subjects, static fn (array $s): bool => ($s['subjectType'] ?? 'major') === $subjectType));
+            require_once APPPATH . 'libraries/exammgmt/ExamSubjectType.php';
+            $subjectType = ExamSubjectType::orDefault($subjectType);
+            $subjects = array_values(array_filter(
+                $subjects,
+                static fn (array $s): bool => ExamSubjectType::orDefault($s['subjectType'] ?? null) === $subjectType
+            ));
         }
 
         $subject = null;
@@ -504,7 +517,7 @@ class ReportCardRenderer
 
         $style = (array) ($element['style'] ?? []);
         $containerStyle = $this->positionStyle($element, $dpi)
-            . 'border:' . $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi) . 'mm solid ' . $this->cssColor($style['stroke'] ?? '#000000') . ';'
+            . 'border:' . $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi) . 'mm solid ' . $this->cssColor($style['gridColor'] ?? $style['stroke'] ?? '#000000') . ';'
             . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';'
             . 'border-radius:' . (float) ($style['radius'] ?? 0) . 'px;';
 
@@ -529,7 +542,7 @@ class ReportCardRenderer
         }
 
         return '<div class="rc-el" style="' . $containerStyle . '">'
-            . '<table class="rc-table">'
+            . '<table class="rc-table' . $this->gridClass($style) . '">'
             . $this->renderTableHeader($columns, [], $schema, $dpi, $captionRow)
             . $body
             . '</table></div>';
@@ -574,7 +587,7 @@ class ReportCardRenderer
      * meaningful key when both are present. No match (a template that
      * predates tableSchemas, or whose key doesn't line up with either
      * property) falls back to [] so the caller keeps today's global
-     * theme-colored look - this is additive, not a breaking change.
+     * plain header look - this is additive, not a breaking change.
      *
      * @param array<string,mixed> $tempJson
      * @param array<string,mixed> $element
@@ -702,12 +715,12 @@ class ReportCardRenderer
         $border = $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi);
 
         $containerStyle = $position
-            . 'border:' . $border . 'mm solid ' . $this->cssColor($style['stroke'] ?? '#000000') . ';'
+            . 'border:' . $border . 'mm solid ' . $this->cssColor($style['gridColor'] ?? $style['stroke'] ?? '#000000') . ';'
             . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';'
             . 'border-radius:' . (float) ($style['radius'] ?? 0) . 'px;';
 
         return '<div class="rc-el" style="' . $containerStyle . '">'
-            . '<table class="rc-table">'
+            . '<table class="rc-table' . $this->gridClass($style) . '">'
             . $this->renderTableHeader($visibleColumns, $groupTitleById, $schema, $dpi)
             . $this->renderTableBody($visibleColumns, $rows, $schema, $dpi, $this->renderFooterRows($visibleColumns, $footerRows, $reportData, $schema, $dpi))
             . '</table></div>';
@@ -998,7 +1011,7 @@ class ReportCardRenderer
         $border = $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi);
 
         $containerStyle = $position
-            . 'border:' . $border . 'mm solid ' . $this->cssColor($style['stroke'] ?? '#000000') . ';'
+            . 'border:' . $border . 'mm solid ' . $this->cssColor($style['gridColor'] ?? $style['stroke'] ?? '#000000') . ';'
             . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';'
             . 'border-radius:' . (float) ($style['radius'] ?? 0) . 'px;';
 
@@ -1009,7 +1022,7 @@ class ReportCardRenderer
         }
 
         return '<div class="rc-el" style="' . $containerStyle . '">'
-            . '<table class="rc-table">'
+            . '<table class="rc-table' . $this->gridClass($style) . '">'
             . $this->renderTableHeader($columns, [], $schema, $dpi, $captionRow)
             . $this->renderStaticTableBody($columns, $rows, $schema, $dpi)
             . '</table></div>';
@@ -1069,7 +1082,7 @@ class ReportCardRenderer
     {
         $schema = [];
 
-        foreach (['fontSize', 'headerFontSize', 'fontWeight', 'headerFontWeight', 'align'] as $key) {
+        foreach (['fontSize', 'headerFontSize', 'fontWeight', 'headerFontWeight', 'align', 'headerFill', 'headerTextColor'] as $key) {
             if (isset($style[$key])) {
                 $schema[$key] = $style[$key];
             }
@@ -1103,12 +1116,12 @@ class ReportCardRenderer
         $border = $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi);
 
         $containerStyle = $position
-            . 'border:' . $border . 'mm solid ' . $this->cssColor($style['stroke'] ?? '#000000') . ';'
+            . 'border:' . $border . 'mm solid ' . $this->cssColor($style['gridColor'] ?? $style['stroke'] ?? '#000000') . ';'
             . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';'
             . 'border-radius:' . (float) ($style['radius'] ?? 0) . 'px;';
 
         return '<div class="rc-el" style="' . $containerStyle . '">'
-            . '<table class="rc-table">'
+            . '<table class="rc-table' . $this->gridClass($style) . '">'
             . $this->renderTableHeader($columns, [], $schema, $dpi)
             . $this->renderStaticTableBody($columns, $rows, $schema, $dpi)
             . '</table></div>';
@@ -1262,10 +1275,39 @@ class ReportCardRenderer
     }
 
     /**
+     * A table element's style.gridColor is the color the designer draws
+     * its grid lines in. Cell borders otherwise come from the global
+     * theme.borderColor rule, so a table that sets gridColor gets its own
+     * class whose rule (emitted by gridCss()) overrides that color.
+     *
+     * @param array<string,mixed> $style
+     */
+    private function gridClass(array $style): string
+    {
+        if (!isset($style['gridColor']) || trim((string) $style['gridColor']) === '') {
+            return '';
+        }
+
+        $class = 'rc-grid-' . count($this->gridRules);
+        $this->gridRules[$class] = $this->cssColor($style['gridColor']);
+
+        return ' ' . $class;
+    }
+
+    private function gridCss(): string
+    {
+        $css = '';
+        foreach ($this->gridRules as $class => $color) {
+            $css .= ' table.' . $class . ' th, table.' . $class . ' td { border-color: ' . $color . '; }';
+        }
+
+        return $css;
+    }
+
+    /**
      * Builds a "th"'s inline style from tableSchemas' header* properties -
-     * empty when the table has no matching schema, so it falls back to
-     * the document-wide default header look (theme.primaryColor/
-     * accentColor in the <style> block) exactly as before this existed.
+     * empty when the table has no matching schema, so the header keeps
+     * the plain document-wide look (no background, body text color).
      *
      * Sets an explicit height (not just relying on table.rc-table's global
      * height:100%): Dompdf's table-layout:fixed + percentage-height table

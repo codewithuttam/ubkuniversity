@@ -1,6 +1,8 @@
 <?php
 defined('BASEPATH') || exit('No direct script access allowed');
 
+require_once __DIR__ . '/ExamSubjectType.php';
+
 /**
  * An entry exam's subject list and each subject's mark components.
  *
@@ -53,7 +55,7 @@ class ExamStructureService
                 'subject_id' => $subject['id'],
                 'subject_name' => $subject['name'],
                 'is_applicable' => $row !== null,
-                'subject_type' => $row['subject_type'] ?? 'major',
+                'subject_type' => ExamSubjectType::orDefault($row['subject_type'] ?? $subject['subject_type']),
                 'include_in_total' => $row === null ? true : (bool) $row['include_in_total'],
                 'pass_marks' => $row !== null && $row['pass_marks'] !== null ? (float) $row['pass_marks'] : null,
                 'max_marks' => array_sum(array_map(
@@ -81,11 +83,11 @@ class ExamStructureService
 
         $allowed = [];
         foreach ($this->ci->legacyexamrepository->classSubjects($branchId, (int) $exam['class_id']) as $subject) {
-            $allowed[$subject['id']] = true;
+            $allowed[$subject['id']] = $subject['subject_type'];
         }
 
         $seen = [];
-        foreach ($rows as $row) {
+        foreach ($rows as $index => $row) {
             $subjectId = (int) ($row['subject_id'] ?? 0);
 
             if (!isset($allowed[$subjectId])) {
@@ -96,9 +98,14 @@ class ExamStructureService
             }
             $seen[$subjectId] = true;
 
-            if (isset($row['subject_type']) && !in_array($row['subject_type'], ['major', 'minor'], true)) {
-                throw new InvalidArgumentException('subject_type must be "major" or "minor".');
+            if (isset($row['subject_type']) && $row['subject_type'] !== '') {
+                if (ExamSubjectType::normalize($row['subject_type']) === null) {
+                    throw new InvalidArgumentException('subject_type must be one of ' . ExamSubjectType::allowedList() . '.');
+                }
             }
+            $rows[$index]['subject_type'] = ExamSubjectType::orDefault(
+                ($row['subject_type'] ?? '') !== '' ? $row['subject_type'] : $allowed[$subjectId]
+            );
             if (isset($row['pass_marks']) && $row['pass_marks'] !== '' && (!is_numeric($row['pass_marks']) || $row['pass_marks'] < 0)) {
                 throw new InvalidArgumentException('pass_marks must be a number greater than or equal to 0.');
             }

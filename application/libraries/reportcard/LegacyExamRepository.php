@@ -145,13 +145,13 @@ class LegacyExamRepository
     }
 
     /**
-     * @return array<int,array{id:int,name:string}> subjects assignable to this class (class_subjects), the
+     * @return array<int,array{id:int,name:string,subject_type:string}> subjects assignable to this class (class_subjects), the
      *         source of truth for "what subjects can this class have" - independent of any exam.
      */
     public function classSubjects(int $branchId, int $classId): array
     {
         $rows = $this->db
-            ->select('subjects.id, subjects.name')
+            ->select('subjects.id, subjects.name, subjects.subject_type')
             ->from('class_subjects')
             ->join('subjects', 'subjects.id = class_subjects.subject_id')
             ->where('class_subjects.branchID', $branchId)
@@ -162,7 +162,8 @@ class LegacyExamRepository
 
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
-            'name' => (string) $row['name']
+            'name' => (string) $row['name'],
+            'subject_type' => (string) ($row['subject_type'] ?? '')
         ], $rows);
     }
 

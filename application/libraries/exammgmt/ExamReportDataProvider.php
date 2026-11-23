@@ -2,6 +2,7 @@
 defined('BASEPATH') || exit('No direct script access allowed');
 
 require_once __DIR__ . '/ExamCalculationEngine.php';
+require_once __DIR__ . '/ExamSubjectType.php';
 
 /**
  * Builds, for one report exam node and a set of students, the same
@@ -28,7 +29,10 @@ require_once __DIR__ . '/ExamCalculationEngine.php';
  * so adding a component or an exam to the tree needs no template edit.
  *
  * Which subjects become rows (default: every subject of the report exam):
- *   "subjectType": "major" | "minor"   only subjects saved with that type
+ *   "subjectType": "Main" | "Additional" | "skill_based" | ...
+ *                                      only subjects saved with that type
+ *                                      (legacy "major"/"minor" = Main/Additional;
+ *                                      the designer saves it as "subject_category")
  *   "subjectsFrom": "MINOR1"           only subjects configured in that
  *                                      exam's subtree
  * Both may be combined. "footerRows" is read by the renderer itself.
@@ -432,7 +436,9 @@ class ExamReportDataProvider
 
     /**
      * Which subjects become a table's rows (default: every subject):
-     *   "subjectType": "major" | "minor"   only subjects saved with that type
+     *   "subjectType": "Main" | "Additional" | ...   only subjects saved
+     *                                      with that type (legacy "major"/"minor" accepted;
+     *                                      "subject_category" / "subjectCategory" are aliases)
      *   "subjectsFrom": "MINOR1"           only subjects configured in that
      *                                      exam's subtree
      *
@@ -442,9 +448,19 @@ class ExamReportDataProvider
      */
     private function rowFilter(array $config, array $codeToNode, int $rootId, ExamCalculationEngine $engine): array
     {
-        $subjectType = (string) ($config['subjectType'] ?? '');
-        if ($subjectType !== '' && !in_array($subjectType, ['major', 'minor'], true)) {
-            throw new InvalidArgumentException(sprintf('The template\'s subjectType must be "major" or "minor", not "%s".', $subjectType));
+        $subjectType = '';
+        foreach (['subjectType', 'subject_category', 'subjectCategory'] as $key) {
+            if (trim((string) ($config[$key] ?? '')) !== '') {
+                $subjectType = trim((string) $config[$key]);
+                break;
+            }
+        }
+        if ($subjectType !== '') {
+            $normalized = ExamSubjectType::normalize($subjectType);
+            if ($normalized === null) {
+                throw new InvalidArgumentException(sprintf('The template\'s subjectType must be one of %s, not "%s".', ExamSubjectType::allowedList(), $subjectType));
+            }
+            $subjectType = $normalized;
         }
         $subjectsFrom = null;
         if ((string) ($config['subjectsFrom'] ?? '') !== '') {
@@ -516,7 +532,7 @@ class ExamReportDataProvider
         $filter = $plan['rowFilter'] ?? ['subject_type' => null, 'subject_ids' => null];
 
         foreach ($subjects as $subjectId => $attrs) {
-            if ($filter['subject_type'] !== null && ($attrs['subject_type'] ?? 'major') !== $filter['subject_type']) {
+            if ($filter['subject_type'] !== null && ExamSubjectType::orDefault($attrs['subject_type'] ?? null) !== $filter['subject_type']) {
                 continue;
             }
             if ($filter['subject_ids'] !== null && !in_array($subjectId, $filter['subject_ids'], true)) {
@@ -641,7 +657,7 @@ class ExamReportDataProvider
             $subjects[] = [
                 'subjectId' => $subjectId,
                 'subject' => $subjectNames[$subjectId] ?? ('Subject ' . $subjectId),
-                'subjectType' => (string) ($attrs['subject_type'] ?? 'major'),
+                'subjectType' => ExamSubjectType::orDefault($attrs['subject_type'] ?? null),
                 'rows' => $rows,
                 'obtained' => $result['max'] <= 0 && $result['flags']['exempt'] ? '-' : $this->number($result['obtained']),
                 'max' => $this->number($result['max']),

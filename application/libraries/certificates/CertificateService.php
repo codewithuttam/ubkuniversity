@@ -2165,7 +2165,12 @@ class CertificateService
         imagedestroy($image);
         $storedMime = $mime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
 
-        $relative = $this->pdf->store($bytes, $this->schema, $user['branch_id'], 'assets', $storedMime === 'image/png' ? 'png' : 'jpg');
+        try {
+            $relative = $this->pdf->storeRemoteAsset($bytes, (int) $user['branch_id'], $storedMime === 'image/png' ? 'png' : 'jpg', $storedMime);
+        } catch (RuntimeException $e) {
+            log_message('error', 'Certificate asset upload: ' . $e->getMessage());
+            throw CertificateException::validation([['field' => 'file', 'message' => 'The image could not be uploaded to the image server. Please try again.']]);
+        }
         $id = $this->model->insertAsset([
             'fk_branchID'     => $user['branch_id'],
             'kind'            => $kind,
@@ -2210,7 +2215,10 @@ class CertificateService
             throw CertificateException::notFound('Asset');
         }
 
-        return ['bytes' => $bytes, 'mime' => (string) $asset['mime_type']];
+        // Trust the bytes over the stored column - the image server may re-encode.
+        $info = @getimagesizefromstring($bytes);
+
+        return ['bytes' => $bytes, 'mime' => is_array($info) ? (string) $info['mime'] : (string) $asset['mime_type']];
     }
 
     public function deleteAsset(array $user, int $id): void

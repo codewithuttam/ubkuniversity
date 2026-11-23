@@ -21,6 +21,7 @@ class PaymentProcess extends My_Controller
      */
     private const DEFAULT_SENSITIVE_FIELDS = [
         'hdfc_smartgateway' => ['merchant_id', 'key_uuid', 'payment_page_client_id'],
+        'razorpay' => ['key_secret', 'webhook_secret'],
     ];
 
     /**
@@ -30,6 +31,7 @@ class PaymentProcess extends My_Controller
      */
     private const FRONTEND_CONFIG_FIELDS = [
         'sabpaisa' => ['env', 'merchantId', 'apiKey'],
+        'razorpay' => ['key_id', 'business_name'],
     ];
 
     public function __construct()
@@ -108,7 +110,7 @@ class PaymentProcess extends My_Controller
             $gatewayKey = strtolower(trim((string) $this->input->get('payment_gateway')));
 
             if (!isset(self::FRONTEND_CONFIG_FIELDS[$gatewayKey])) {
-                $this->response(400, 'A valid "payment_gateway" is required, e.g. "sabpaisa".');
+                $this->response(400, 'A valid "payment_gateway" is required, e.g. "sabpaisa" or "razorpay".');
             }
 
             $config = (new PaymentGatewayConfigService())->getConfig($branchID, $gatewayKey);
@@ -381,7 +383,7 @@ class PaymentProcess extends My_Controller
             $jwtData = $this->getJwtData();
             $branchID =  $jwtData['branchID'];
 
-            $gateway = trim((string) ($postData['gateway'] ?? ''));
+            $gateway = strtolower(trim((string) ($postData['gateway'] ?? '')));
             if ($gateway === '' || !preg_match('/^[a-z0-9_]+$/', $gateway)) {
                 $this->response(400, 'A valid "gateway" key is required, e.g. "hdfc_smartgateway".');
             }

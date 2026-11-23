@@ -38,9 +38,11 @@ abstract class CertificateBaseController extends MY_Controller
             $config = (array) $this->config->item('certificates');
             $config['api_base_url'] = (string) $this->config->item('base_url');
             $provider = new CertificateDataProvider($this->db, (array) $config['certificate_image_dirs'], FCPATH);
+            $this->load->library('ImageUploadService');
             $pdf = new CertificatePdfService(
                 (string) $config['certificate_storage_root'],
-                isset($config['certificate_asset_root']) ? (string) $config['certificate_asset_root'] : null
+                $this->imageuploadservice,
+                (string) $this->config->item('image_base_url')
             );
             $this->service = new CertificateService($this->CertificateModel, $provider, $pdf, $config, (string) $this->db->database);
         }
