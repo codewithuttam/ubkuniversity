@@ -1072,6 +1072,7 @@ class ComposerStaticInit8eb17581354e950e33d6e6c73ae5c316
         'TheSeer\\Tokenizer\\XMLSerializer' => __DIR__ . '/..' . '/theseer/tokenizer/src/XMLSerializer.php',
         'UnhandledMatchError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/UnhandledMatchError.php',
         'ValueError' => __DIR__ . '/..' . '/symfony/polyfill-php80/Resources/stubs/ValueError.php',
+        'WhatsAppNotificationHandler' => __DIR__ . '/../..' . '/application/jobs/handlers/WhatsAppNotificationHandler.php',
     );
 
     public static function getInitializer(ClassLoader $loader)

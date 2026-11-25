@@ -465,11 +465,17 @@ class SubjectAttendance extends MY_Controller
         $title = 'Lecture Attendance';
 
         $pushes = [];
+        $whatsApp = [];
         foreach ($students as $student) {
             $message = 'Dear Parent, ' . trim((string) $student['full_name']) . ' was marked absent in the '
                 . $student['subject_name'] . ' lecture (' . substr((string) $student['time_from'], 0, 5) . ' - '
                 . substr((string) $student['time_to'], 0, 5) . ') on ' . $student['attendance_date'] . '.'
                 . ($branchName !== '' ? ' Regards, ' . $branchName : '');
+            $whatsApp[] = [
+                'title'    => $title,
+                'message'  => $message,
+                'audience' => ['type' => 'student_ids', 'ids' => [(int) $student['student_id']]],
+            ];
             $token = (string) ($student['device_token'] ?? '');
             if ($token !== '') {
                 $pushes[] = [
@@ -492,6 +498,15 @@ class SubjectAttendance extends MY_Controller
             $this->pushnotificationqueue->dispatchMany(
                 $branchId,
                 $pushes,
+                ['module' => 'subject_attendance', 'id' => (int) ($students[0]['lecture_id'] ?? 0)]
+            );
+        }
+        if ($whatsApp !== []) {
+            $this->load->library('WhatsAppNotificationQueue');
+            $this->whatsappnotificationqueue->dispatchMany(
+                $branchId,
+                'subject_attendance_absent',
+                $whatsApp,
                 ['module' => 'subject_attendance', 'id' => (int) ($students[0]['lecture_id'] ?? 0)]
             );
         }

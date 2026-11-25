@@ -150,6 +150,7 @@ class StudentAttendace extends MY_Controller
             $all_assigned = false;
             $return_arr = array();
             $pushNotifications = array();
+            $whatsAppMessages = array();
             foreach ($params['attendenceData'] as $val) {
                 if (empty($val['student_session_id'])) {
                     echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
@@ -169,6 +170,7 @@ class StudentAttendace extends MY_Controller
                 }
                 if (!in_array((string) $attendance_id, ['1', '2', '3', '4', 'EL'], true)) {
                     $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
+                    $this->queueAttendanceWhatsApp((int) $branchID, $whatsAppMessages, (string) $staffID);
                     echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid attendance status', 'data' => []));
                     return;
                 }
@@ -196,6 +198,13 @@ class StudentAttendace extends MY_Controller
                                        If your child was absent due to illness or any other valid reason, kindly inform the {$institutionWord} and submit the necessary leave application, if applicable.
                                        Regards, $branchName";
                     }
+                    if ($attendance_id == '1' || $attendance_id == '4') {
+                        $whatsAppMessages[$attendance_id == '1' ? 'attendance_present' : 'attendance_absent'][] = array(
+                            'title' => $title,
+                            'message' => (string) $message_body,
+                            'audience' => array('type' => 'student_ids', 'ids' => array((int) $student_session[0]['student_id'])),
+                        );
+                    }
                     $token = $student_session[0]['device_token'];
                     if ($token != '') {
                         $pushNotifications[] = array(
@@ -219,6 +228,7 @@ class StudentAttendace extends MY_Controller
                 }
             }
             $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
+            $this->queueAttendanceWhatsApp((int) $branchID, $whatsAppMessages, (string) $staffID);
             if ($all_assigned) {
                 $arr = array('Status' => "Success", 'data' => [$return_arr], "msg" => "Student attendence added");
             } else {
@@ -432,5 +442,23 @@ class StudentAttendace extends MY_Controller
         }
         $this->load->library('PushNotificationQueue');
         $this->pushnotificationqueue->dispatchMany($branchID, $notifications, array('module' => 'student_attendance'), $createdBy);
+    }
+
+    /**
+     * Queues the per-student attendance WhatsApp messages, grouped by event
+     * (attendance_present / attendance_absent) so each can be switched off
+     * separately in config whatsapp_disabled_events.
+     *
+     * @param array<string,array<int,array<string,mixed>>> $messagesByEvent
+     */
+    private function queueAttendanceWhatsApp(int $branchID, array $messagesByEvent, string $createdBy): void
+    {
+        if (empty($messagesByEvent)) {
+            return;
+        }
+        $this->load->library('WhatsAppNotificationQueue');
+        foreach ($messagesByEvent as $event => $messages) {
+            $this->whatsappnotificationqueue->dispatchMany($branchID, (string) $event, $messages, array('module' => 'student_attendance'), $createdBy);
+        }
     }
 }

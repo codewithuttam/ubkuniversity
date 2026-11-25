@@ -422,7 +422,7 @@ class Transport extends MY_Controller
                 );
                 if ($this->FeesCollectionModel->add_receipt_transctions($student_transport_routes)) {
                     $branchName = $this->BranchModel->getBranchDetails($branchID);
-                    $student_token = $this->NotificationModel->getpushNotificationStudentTransportAndNameById($branchID, $params['student_id']);
+                    $student_token = $this->NotificationModel->getpushNotificationStudentTransportAndNameById($branchID, $params['student_id'], false);
                     if (count($student_token) > 0) {
                         $title = "Transport Assiged";
                         $routeCost = $params['rootCost'];
@@ -434,15 +434,19 @@ class Transport extends MY_Controller
                         $message = "Dear Parents,\n\nThis is to inform you that your ward, $studentName, has been assigned to the route vehicle \"$routeTitle\" for our school transportation. The assigned stop is \"$stopName\". The route cost for this assignment is $routeCost. Your student will start using this transportation service from $startDate.\n\nThank you.\n\nSincerely,\n";
                         $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
 
-                        pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
-                        $notification_data = array(
-                            "student_id" => $params['student_id'],
-                            "fk_branchID" => $branchID,
-                            "type" => 'student',
-                            "message" => $message,
-                            "title" => $title
-                        );
-                        $this->CommonModel->data_insert('notification_table', $notification_data);
+                        if (trim((string) $student_token[0]['device_token']) !== '') {
+                            pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                            $notification_data = array(
+                                "student_id" => $params['student_id'],
+                                "fk_branchID" => $branchID,
+                                "type" => 'student',
+                                "message" => $message,
+                                "title" => $title
+                            );
+                            $this->CommonModel->data_insert('notification_table', $notification_data);
+                        }
+                        $this->load->library('WhatsAppNotificationQueue');
+                        $this->whatsappnotificationqueue->dispatch((int) $branchID, 'transport', $title, $message, ['type' => 'student_ids', 'ids' => [(int) $params['student_id']]], ['module' => 'transport']);
                     }
                     http_response_code('200');
                     $arr = array(

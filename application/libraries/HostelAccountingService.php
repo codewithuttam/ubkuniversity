@@ -83,6 +83,90 @@ final class HostelAccountingService
     }
 
     /**
+     * Brings an edited fee receipt's voucher in line with the receipt: same
+     * voucher id and number, new date / narration / amount, and the Cash/Bank
+     * side moved when the payment mode or ledger changed. The income ledger
+     * stays as it was. Logged as UPDATE (before/after) in
+     * account_transaction_logs.
+     *
+     * Unlike the create methods this one throws: it runs inside the caller's
+     * transaction so a failed posting rolls the receipt edit back too.
+     */
+    public function updateFeeReceiptVoucher(
+        int $voucherId,
+        int $userId,
+        string $receiptDate,
+        float $amount,
+        ?string $paymentMode,
+        bool $paymentModeChanged,
+        int $paymentLedgerId,
+        string $narration
+    ): void {
+        $db = $this->ci->db;
+        $voucher = $db->query('SELECT * FROM account_vouchers WHERE id = ? FOR UPDATE', [$voucherId])->row_array();
+        if (!$voucher) {
+            throw new RuntimeException('Accounting voucher #' . $voucherId . ' not found');
+        }
+        $entries = $db->where('voucher_id', $voucherId)->order_by('id', 'ASC')->get('voucher_entries')->result_array();
+
+        $debit = array_values(array_filter($entries, static fn (array $e) => $e['entry_type'] === 'Dr'));
+        $credit = array_values(array_filter($entries, static fn (array $e) => $e['entry_type'] === 'Cr'));
+        if (count($debit) !== 1 || count($credit) !== 1) {
+            // Changed by hand in Accounts - do not guess how to rebuild it.
+            throw new RuntimeException(
+                'Accounting voucher #' . $voucherId . ' has been modified in Accounts; edit it there'
+            );
+        }
+
+        if ($paymentLedgerId > 0 || $paymentModeChanged) {
+            $debitEntry = $this->buildCashOrBankEntry(
+                $paymentMode,
+                $amount,
+                'Dr',
+                'Hostel fee receipt',
+                $paymentLedgerId
+            );
+        } else {
+            $debitEntry = [
+                'ledger_id' => (int) $debit[0]['ledger_id'],
+                'amount' => round($amount, 2),
+                'entry_type' => 'Dr',
+                'line_narration' => (string) $debit[0]['line_narration'],
+            ];
+        }
+        $creditEntry = [
+            'ledger_id' => (int) $credit[0]['ledger_id'],
+            'amount' => round($amount, 2),
+            'entry_type' => 'Cr',
+            'line_narration' => (string) $credit[0]['line_narration'],
+        ];
+
+        $master = ['transaction_date' => $receiptDate, 'narration' => $narration];
+        $db->where('id', $voucherId)->update('account_vouchers', $master);
+        $db->where('voucher_id', $voucherId)->delete('voucher_entries');
+        $this->accountModel->insert_entries([$debitEntry, $creditEntry], $voucherId);
+
+        $this->accountModel->log_transaction([
+            'voucher_id' => $voucherId,
+            'action' => 'UPDATE',
+            'payload' => json_encode([
+                'before' => ['voucher' => $voucher, 'entries' => $entries],
+                'after' => [
+                    'voucher' => array_merge($voucher, $master),
+                    'entries' => [$debitEntry, $creditEntry],
+                ],
+                'source' => 'hostel_fee_receipt_edit',
+            ]),
+            'user_id' => $userId,
+            'ip_address' => $this->ipAddress(),
+        ]);
+
+        if ($db->trans_status() === false) {
+            throw new RuntimeException('Accounting voucher #' . $voucherId . ' could not be updated');
+        }
+    }
+
+    /**
      * Dr Cash/Bank, Cr Hostel Security Deposit Payable (liability).
      */
     public function createDepositReceiptVoucher(
@@ -185,6 +269,22 @@ final class HostelAccountingService
             log_message('error', 'HostelAccountingService::createDepositRefundVoucher Error: ' . $throwable->getMessage());
             return null;
         }
+    }
+
+    /**
+     * CI's Input::ip_address() raises a deprecation notice on PHP 8.1+,
+     * which corrupts the JSON response - read the server vars directly,
+     * as IncomeExpenseAccountingService does.
+     */
+    private function ipAddress(): string
+    {
+        foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_CLIENT_IP', 'REMOTE_ADDR'] as $key) {
+            if (!empty($_SERVER[$key])) {
+                return (string) $_SERVER[$key];
+            }
+        }
+
+        return '';
     }
 
     private function incomeLedgerCodeForCategory(string $feeCategory): string

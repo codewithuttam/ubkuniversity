@@ -18,8 +18,11 @@ class ExamMgmtExamModel extends CI_Model
         'name', 'code', 'combine_rule', 'best_n', 'fk_grading_scale_id', 'pass_percentage',
         'fail_on_subject_fail', 'rounding_decimals', 'is_reportable', 'fk_template_id',
         'exam_date_start', 'exam_date_end', 'attendance_mode', 'attendance_from', 'attendance_to',
-        'report_issue_date'
+        'report_issue_date', 'report_working_days'
     ];
+
+    /** @var bool|null whether this tenant ran database/exammgmt_report_working_days.sql */
+    private ?bool $hasWorkingDays = null;
 
     public function __construct()
     {
@@ -60,6 +63,21 @@ class ExamMgmtExamModel extends CI_Model
     }
 
     /**
+     * report_working_days is an optional column (database/exammgmt_report_working_days.sql):
+     * a tenant that has not run it reads the exam without it (null) instead
+     * of failing every exam query.
+     */
+    public function hasReportWorkingDays(): bool
+    {
+        return $this->hasWorkingDays ??= $this->db->field_exists('report_working_days', 'exammgmt_exams');
+    }
+
+    private function columns(): string
+    {
+        return self::COLUMNS . ($this->hasReportWorkingDays() ? ', report_working_days' : '');
+    }
+
+    /**
      * @param array<string,mixed> $fields only keys in UPDATABLE are written
      */
     public function updateFields(int $examId, int $branchId, array $fields): void
@@ -91,7 +109,7 @@ class ExamMgmtExamModel extends CI_Model
     public function find(int $examId, int $branchId): ?array
     {
         $row = $this->db
-            ->select(self::COLUMNS)
+            ->select($this->columns())
             ->from('exammgmt_exams')
             ->where('id', $examId)
             ->where('fk_branch_id', $branchId)
@@ -107,7 +125,7 @@ class ExamMgmtExamModel extends CI_Model
      */
     public function findById(int $examId): ?array
     {
-        $row = $this->db->select(self::COLUMNS)->from('exammgmt_exams')->where('id', $examId)->limit(1)->get()->row_array();
+        $row = $this->db->select($this->columns())->from('exammgmt_exams')->where('id', $examId)->limit(1)->get()->row_array();
 
         return $row ?: null;
     }
@@ -122,7 +140,7 @@ class ExamMgmtExamModel extends CI_Model
             return [];
         }
 
-        $rows = $this->db->select(self::COLUMNS)->from('exammgmt_exams')->where_in('id', $ids)->get()->result_array();
+        $rows = $this->db->select($this->columns())->from('exammgmt_exams')->where_in('id', $ids)->get()->result_array();
 
         $byId = [];
         foreach ($rows as $row) {
@@ -171,7 +189,7 @@ class ExamMgmtExamModel extends CI_Model
 
         $apply();
         $data = $this->db
-            ->select(self::COLUMNS)
+            ->select($this->columns())
             ->order_by('id', 'DESC')
             ->limit($limit, ($page - 1) * $limit)
             ->get()
@@ -229,7 +247,7 @@ class ExamMgmtExamModel extends CI_Model
     public function listForClass(int $branchId, int $sessionId, int $classId): array
     {
         return $this->db
-            ->select(self::COLUMNS)
+            ->select($this->columns())
             ->from('exammgmt_exams')
             ->where('fk_branch_id', $branchId)
             ->where('session_id', $sessionId)

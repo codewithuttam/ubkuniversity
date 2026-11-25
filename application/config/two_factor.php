@@ -74,6 +74,10 @@ $config['protected_actions'] = array(
         'editPreviousDue',
         'editFeesReceipt',
     ),
+    // api/hostel/HostelFee/*
+    'HostelFee' => array(
+        'editReceipt',
+    ),
     // api/branchapi/GeneralSettings/*
     'GeneralSettings' => array(
         'updatelatefine',

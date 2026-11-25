@@ -98,6 +98,10 @@ class Homeworksubbmission extends MY_Controller
                             if (!empty($homework[0]['device_token'])) {
                                 pushnotificationCommunicationNew($title, $message, $homework[0]['device_token'], 'NoticeBoard', $branchID);
                             }
+                            if ((int) ($homework[0]['staff_id'] ?? 0) > 0) {
+                                $this->load->library('WhatsAppNotificationQueue');
+                                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'homework_submission', $title, $message, ['type' => 'staff_ids', 'ids' => [(int) $homework[0]['staff_id']]], ['module' => 'homework_evaluation', 'id' => (int) $homework_evaluation_id]);
+                            }
                         }
                         http_response_code('200');
                         $arr = array('Status' => "success", 'data' => $data, 'msg' => $this->institutionWord('homework') . " submitted successfully");

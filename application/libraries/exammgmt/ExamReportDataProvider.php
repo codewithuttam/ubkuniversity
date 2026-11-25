@@ -81,10 +81,9 @@ class ExamReportDataProvider
         // Rank is a class-wide position, so it is computed over every active
         // student of the class even when only one report is being built -
         // otherwise a single-student PDF would always rank itself 1.
-        $classIds = array_map(
-            static fn (array $student): int => (int) $student['id'],
-            $this->ci->legacyexamrepository->classSectionRoster($branchId, (int) $exam['class_id'], 0, (int) $exam['session_id'])
-        );
+        $roster = $this->ci->legacyexamrepository->classSectionRoster($branchId, (int) $exam['class_id'], 0, (int) $exam['session_id']);
+        $classIds = array_map(static fn (array $student): int => (int) $student['id'], $roster);
+        $sectionOf = array_column($roster, 'section_id', 'id');
         $rankPool = array_values(array_unique(array_merge($studentIds, $classIds)));
 
         $loaded = $this->ci->examtreeloader->load($examId, $rankPool);
@@ -106,14 +105,20 @@ class ExamReportDataProvider
         }
 
         $tableConfigs = ReportCardRenderer::tableConfigs((array) ($template['temp_json'] ?? []));
+        $termGroups = $this->termGroups($tableConfigs, $loaded['tree'], $codeToNode, $examId);
         $tablePlans = [];
         foreach ($tableConfigs as $key => $config) {
             $tablePlans[(string) $key] = ($config['source'] ?? '') === 'exammgmt'
                 ? $this->planTable($config, $loaded['tree'], $codeToNode, $examId, $engine)
-                : $this->planLegacyTable($config, $loaded['tree'], $codeToNode, $examId, $engine);
+                : $this->planLegacyTable($config, $loaded['tree'], $codeToNode, $examId, $engine, $termGroups);
         }
 
         $school = $this->ci->reportcarddataservice->resolveSchool($branchId, (int) $exam['session_id']);
+        $classTeachers = $this->ci->reportcarddataservice->resolveClassTeachers(
+            $branchId,
+            (int) $exam['class_id'],
+            array_map(static fn (int $id): int => (int) ($sectionOf[$id] ?? 0), $studentIds)
+        );
         $ranks = $engine->ranks($examId, $rankPool);
         $ptm = $this->ptmRows($examId, $branchId, $studentIds);
         $issueDate = !empty($exam['report_issue_date']) && strtotime((string) $exam['report_issue_date']) !== false
@@ -155,16 +160,26 @@ class ExamReportDataProvider
             }
 
             $remark = (string) ($notes[$studentId]['remarks'] ?? '');
+            $promotedTo = (string) ($notes[$studentId]['promoted_to'] ?? '');
+            $studentAttendance = $attendance[$studentId] ?? ['presentDays' => '', 'workingDays' => '', 'percentage' => ''];
 
             $result[$studentId] = [
-                'student' => $this->ci->reportcarddataservice->resolveStudent($studentId, $branchId),
-                'school' => $school,
+                // The designer offers attendance, the class teacher's remark and
+                // the promotion under the student ({{student.attendance.presentDays}},
+                // {{student.remarks}}, {{student.promoted_to}}); {{attendance.*}} /
+                // {{remarks}} / {{computed.promotedToClass}} stay too.
+                'student' => $this->ci->reportcarddataservice->resolveStudent($studentId, $branchId)
+                    + ['attendance' => $studentAttendance, 'remarks' => $remark, 'promoted_to' => $promotedTo, 'promotedTo' => $promotedTo],
+                'school' => array_merge($school, $classTeachers[(int) ($sectionOf[$studentId] ?? 0)] ?? []),
                 'exam' => [
                     'name' => (string) $exam['name'],
                     'code' => (string) $exam['code'],
                     'examType' => (string) $exam['code'],
                     'issueDate' => $issueDate !== null ? date('d-m-Y', $issueDate) : '',
                     'issueDateSlash' => $issueDate !== null ? date('d/m/Y', $issueDate) : '',
+                    'workingDays' => isset($exam['report_working_days']) && $exam['report_working_days'] !== null
+                        ? $this->number((float) $exam['report_working_days'])
+                        : '',
                     'generatedOn' => date('d-m-Y')
                 ],
                 'tables' => $tables,
@@ -172,13 +187,14 @@ class ExamReportDataProvider
                 'ptm' => $ptm[$studentId] ?? [],
                 'coScholastic' => $coScholastic[$studentId] ?? [],
                 'coScholasticCategories' => $categories,
+                'coScholasticTerms' => $this->termCodes($loaded['tree'], $examId),
                 'gradingScale' => $gradingScale,
                 'remarks' => $remark,
                 'nodes' => $this->nodeTotals($loaded['tree'], $engine, $nodeRanks, $studentId),
-                'attendance' => $attendance[$studentId] ?? ['presentDays' => '', 'workingDays' => '', 'percentage' => ''],
+                'attendance' => $studentAttendance,
                 'lectureAttendance' => $lectureAttendance[$studentId]['subjects'] ?? [],
                 'computed' => [
-                    'promotedToClass' => (string) ($notes[$studentId]['promoted_to'] ?? ''),
+                    'promotedToClass' => $promotedTo,
                     'overallGrade' => $overall['grade'],
                     'classTeacherRemarks' => $remark
                 ],
@@ -341,14 +357,28 @@ class ExamReportDataProvider
      * side by side. "subjectType" / "subjectsFrom" filter the rows (see
      * rowFilter()).
      *
-     * Hidden columns stay hidden, exactly as the renderer already treats them.
+     * A column group bound to a term ($termGroups, see termGroups()) reads
+     * that term instead of the reported exam - so an annual card's
+     * "Half-Yearly" and "Annual" groups each print their own term:
+     *
+     *   marks                        the term's child exams, one per column in
+     *                                order when the group has exactly as many
+     *                                marks columns as the term has child exams
+     *                                (designer titles kept), else the group's
+     *                                first marks column expands as above
+     *   computed_*                   the term's obtained/max/percentage/grade/pass
+     *
+     * Ungrouped computed_* columns still read the reported exam (the annual
+     * total). Hidden columns stay hidden, exactly as the renderer already
+     * treats them.
      *
      * @param array<string,mixed> $config
      * @param array<int,array<string,mixed>> $tree
      * @param array<string,int> $codeToNode
+     * @param array<string,int> $termGroups groupId => term exam id
      * @return array{columns:array<int,array<string,mixed>>,groups:array<int,array{id:string,title:string}>,rowFilter:array<string,mixed>}
      */
-    private function planLegacyTable(array $config, array $tree, array $codeToNode, int $rootId, ExamCalculationEngine $engine): array
+    private function planLegacyTable(array $config, array $tree, array $codeToNode, int $rootId, ExamCalculationEngine $engine, array $termGroups = []): array
     {
         $fields = [
             'computed_total_obtained' => 'obtained',
@@ -367,6 +397,27 @@ class ExamReportDataProvider
 
         $columns = [];
         $marksPlaced = false;
+        $rowFilter = $this->rowFilter($config, $codeToNode, $rootId, $engine);
+        $rowSubjectIds = $this->filteredSubjectIds($engine->subjects($rootId), $rowFilter);
+
+        // Per term group: how many marks columns the designer drew, and the
+        // term's child exams that hold this table's subjects.
+        $termMarksCount = [];
+        foreach ((array) ($config['columns'] ?? []) as $legacy) {
+            $groupId = (string) ($legacy['groupId'] ?? '');
+            if (($legacy['visible'] ?? true) !== false && ($legacy['type'] ?? '') === 'marks'
+                && (string) ($legacy['nodeCode'] ?? '') === '' && isset($termGroups[$groupId])) {
+                $termMarksCount[$groupId] = ($termMarksCount[$groupId] ?? 0) + 1;
+            }
+        }
+        $termChildren = [];
+        foreach (array_keys($termMarksCount) as $groupId) {
+            $termChildren[$groupId] = array_values(array_filter(
+                (array) ($tree[$termGroups[$groupId]]['children'] ?? []),
+                static fn (array $link): bool => array_intersect(array_keys($engine->subjects((int) $link['child_id'])), $rowSubjectIds) !== []
+            ));
+        }
+        $termMarksSeen = [];
 
         foreach ((array) ($config['columns'] ?? []) as $legacy) {
             if (($legacy['visible'] ?? true) === false) {
@@ -377,6 +428,7 @@ class ExamReportDataProvider
             $id = (string) ($legacy['id'] ?? $type);
             $title = (string) ($legacy['title'] ?? '');
             $groupId = (string) ($legacy['groupId'] ?? '');
+            $termId = $termGroups[$groupId] ?? null;
 
             if ($type === 'subject') {
                 $columns[] = ['id' => $id, 'title' => $title !== '' ? $title : 'Subject', 'type' => 'subject', 'groupId' => '', 'visible' => true];
@@ -399,10 +451,27 @@ class ExamReportDataProvider
                 continue;
             }
 
+            if ($type === 'marks' && $termId !== null) {
+                $position = $termMarksSeen[$groupId] = ($termMarksSeen[$groupId] ?? -1) + 1;
+                if (count($termChildren[$groupId]) === $termMarksCount[$groupId]) {
+                    $columns[] = [
+                        'id' => $id,
+                        'title' => $title,
+                        'type' => 'value',
+                        'groupId' => $groupId,
+                        'visible' => true,
+                        'source' => ['kind' => 'node', 'node_id' => (int) $termChildren[$groupId][$position]['child_id'], 'field' => 'obtained']
+                    ];
+                } elseif ($position === 0) {
+                    array_push($columns, ...$this->legacyMarksColumns($tree, $termId, $id, $title, $groupId, $engine, $rowSubjectIds));
+                }
+                continue;
+            }
+
             if ($type === 'marks') {
                 if (!$marksPlaced) {
                     $marksPlaced = true;
-                    array_push($columns, ...$this->legacyMarksColumns($tree, $rootId, $id, $title, $groupId));
+                    array_push($columns, ...$this->legacyMarksColumns($tree, $rootId, $id, $title, $groupId, $engine, $rowSubjectIds));
                 }
                 continue;
             }
@@ -414,7 +483,7 @@ class ExamReportDataProvider
                 'groupId' => $groupId,
                 'visible' => true,
                 'source' => isset($fields[$type])
-                    ? ['kind' => 'node', 'node_id' => $rootId, 'field' => $fields[$type]]
+                    ? ['kind' => 'node', 'node_id' => $termId ?? $rootId, 'field' => $fields[$type]]
                     : ['kind' => 'blank']
             ];
         }
@@ -430,8 +499,29 @@ class ExamReportDataProvider
         return [
             'columns' => $columns,
             'groups' => array_values($groups),
-            'rowFilter' => $this->rowFilter($config, $codeToNode, $rootId, $engine)
+            'rowFilter' => $rowFilter
         ];
+    }
+
+    /**
+     * @param array<int,array<string,mixed>> $subjects subjectId => attrs
+     * @param array{subject_type:?string,subject_ids:?array<int,int>} $filter
+     * @return array<int,int>
+     */
+    private function filteredSubjectIds(array $subjects, array $filter): array
+    {
+        $ids = [];
+        foreach ($subjects as $subjectId => $attrs) {
+            if ($filter['subject_type'] !== null && ExamSubjectType::orDefault($attrs['subject_type'] ?? null) !== $filter['subject_type']) {
+                continue;
+            }
+            if ($filter['subject_ids'] !== null && !in_array($subjectId, $filter['subject_ids'], true)) {
+                continue;
+            }
+            $ids[] = (int) $subjectId;
+        }
+
+        return $ids;
     }
 
     /**
@@ -474,10 +564,126 @@ class ExamReportDataProvider
     }
 
     /**
+     * Binds the template's column groups to the terms of the reported exam,
+     * once for the whole template so every table on the card agrees:
+     *
+     *  - a group carrying "nodeCode" (tableConfigs ... groups[].nodeCode)
+     *    reads that exam, whatever the tree looks like
+     *  - otherwise, when every child of the reported exam is itself a
+     *    combined exam (ANNUAL = First Term + Second Term), the groups used by
+     *    marks / computed_* columns are matched to those children in order:
+     *    group displayOrder, then first use. The designer's "Half-Yearly" and
+     *    "Annual" groups therefore become term 1 and term 2.
+     *
+     * A reported exam with entry children (a Half-Yearly card) binds no group
+     * by position, so its groups keep reading the reported exam as before.
+     *
+     * @param array<string,array<string,mixed>> $tableConfigs
      * @param array<int,array<string,mixed>> $tree
+     * @param array<string,int> $codeToNode
+     * @return array<string,int> groupId => exam id
+     */
+    private function termGroups(array $tableConfigs, array $tree, array $codeToNode, int $rootId): array
+    {
+        $bound = [];
+        $used = [];
+
+        foreach ($tableConfigs as $config) {
+            if (($config['source'] ?? '') === 'exammgmt') {
+                continue;
+            }
+
+            $order = [];
+            foreach (array_values(array_filter((array) ($config['groups'] ?? []), 'is_array')) as $index => $group) {
+                $groupId = (string) ($group['id'] ?? '');
+                if ($groupId === '') {
+                    continue;
+                }
+                $order[$groupId] = (float) ($group['displayOrder'] ?? $index);
+                if ((string) ($group['nodeCode'] ?? '') !== '' && !isset($bound[$groupId])) {
+                    $bound[$groupId] = $this->nodeFor($group, $codeToNode, $rootId);
+                }
+            }
+
+            foreach ((array) ($config['columns'] ?? []) as $column) {
+                $groupId = (string) ($column['groupId'] ?? '');
+                $type = (string) ($column['type'] ?? '');
+                if (
+                    $groupId === '' || isset($used[$groupId]) || ($column['visible'] ?? true) === false
+                    || (string) ($column['nodeCode'] ?? '') !== ''
+                    || ($type !== 'marks' && !str_starts_with($type, 'computed_'))
+                ) {
+                    continue;
+                }
+                $used[$groupId] = [$order[$groupId] ?? PHP_INT_MAX, count($used)];
+            }
+        }
+
+        $terms = array_values(array_diff($this->termIds($tree, $rootId), $bound));
+        uasort($used, static fn (array $a, array $b): int => $a <=> $b);
+
+        foreach (array_keys($used) as $groupId) {
+            if ($terms === []) {
+                break;
+            }
+            if (!isset($bound[(string) $groupId])) {
+                $bound[(string) $groupId] = array_shift($terms);
+            }
+        }
+
+        return $bound;
+    }
+
+    /**
+     * The reported exam's terms: its children, in order, when every one of
+     * them is a combined exam - else none.
+     *
+     * @param array<int,array<string,mixed>> $tree
+     * @return array<int,int>
+     */
+    private function termIds(array $tree, int $rootId): array
+    {
+        $root = $tree[$rootId] ?? null;
+        if ($root === null || $root['node_type'] !== 'composite' || empty($root['children'])) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ((array) $root['children'] as $link) {
+            $childId = (int) $link['child_id'];
+            if (($tree[$childId]['node_type'] ?? '') !== 'composite') {
+                return [];
+            }
+            $ids[] = $childId;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * {{coScholasticTerms}} - the terms' exam codes, in order. A
+     * gradeSubjectTable column whose key is not a grade key reads them by
+     * position (second column = first term, ...).
+     *
+     * @param array<int,array<string,mixed>> $tree
+     * @return array<int,string>
+     */
+    private function termCodes(array $tree, int $rootId): array
+    {
+        return array_map(static fn (int $id): string => (string) $tree[$id]['code'], $this->termIds($tree, $rootId));
+    }
+
+    /**
+     * A combined exam expands to one column per child exam - except a child
+     * that holds none of this table's subjects (e.g. a "Minor Subject"
+     * exam under a Main-subjects table), which would only print a blank
+     * column the template never drew.
+     *
+     * @param array<int,array<string,mixed>> $tree
+     * @param array<int,int> $rowSubjectIds subjects that become this table's rows
      * @return array<int,array<string,mixed>>
      */
-    private function legacyMarksColumns(array $tree, int $rootId, string $id, string $title, string $groupId): array
+    private function legacyMarksColumns(array $tree, int $rootId, string $id, string $title, string $groupId, ExamCalculationEngine $engine, array $rowSubjectIds): array
     {
         $root = $tree[$rootId];
 
@@ -507,6 +713,9 @@ class ExamReportDataProvider
         $columns = [];
         foreach ((array) ($root['children'] ?? []) as $link) {
             $childId = (int) $link['child_id'];
+            if (array_intersect(array_keys($engine->subjects($childId)), $rowSubjectIds) === []) {
+                continue;
+            }
             $columns[] = [
                 'id' => 'n' . $childId . '_obtained',
                 'title' => (string) (($link['label'] ?? '') !== '' ? $link['label'] : $tree[$childId]['name']),
@@ -531,14 +740,7 @@ class ExamReportDataProvider
         $rows = [];
         $filter = $plan['rowFilter'] ?? ['subject_type' => null, 'subject_ids' => null];
 
-        foreach ($subjects as $subjectId => $attrs) {
-            if ($filter['subject_type'] !== null && ExamSubjectType::orDefault($attrs['subject_type'] ?? null) !== $filter['subject_type']) {
-                continue;
-            }
-            if ($filter['subject_ids'] !== null && !in_array($subjectId, $filter['subject_ids'], true)) {
-                continue;
-            }
-
+        foreach ($this->filteredSubjectIds($subjects, $filter) as $subjectId) {
             $values = [];
             foreach ($plan['columns'] as $column) {
                 if ($column['type'] === 'value') {
@@ -855,9 +1057,12 @@ class ExamReportDataProvider
     }
 
     /**
-     * {{attendance.presentDays|workingDays|percentage}} per the exam's
-     * attendance_mode: none = blank, manual = the figures typed in with the
-     * remark, auto = counted from the attendance register over
+     * {{attendance.presentDays|workingDays|percentage}} (also under
+     * {{student.attendance.*}}) per the exam's attendance_mode: none = blank
+     * (workingDays = the exam's report_working_days), manual = the figures
+     * typed in with the remark (workingDays falls back to the exam's
+     * report_working_days), auto = counted from the attendance register
+     * (report_working_days, when set, replaces the counted working days) over
      * attendance_from..attendance_to (defaults: session start ..
      * exam_date_end, else session end; never past today), lecture = lectures
      * attended / lectures held from subject-wise attendance over the same
@@ -872,11 +1077,17 @@ class ExamReportDataProvider
     private function attendance(array $exam, int $branchId, array $studentIds, array $notes, array $lecture = []): array
     {
         $mode = (string) ($exam['attendance_mode'] ?? 'none');
+        // The exam's own working days (report settings) - one figure for the
+        // whole class. Manual: a student's own working days still win. Auto:
+        // it overrides the register's count. None: it is printed on its own.
+        $examWorkingDays = isset($exam['report_working_days']) && $exam['report_working_days'] !== null
+            ? (float) $exam['report_working_days']
+            : null;
         $figures = [];
 
         if ($mode === 'manual') {
             foreach ($studentIds as $studentId) {
-                $figures[$studentId] = [$notes[$studentId]['days_present'] ?? null, $notes[$studentId]['working_days'] ?? null];
+                $figures[$studentId] = [$notes[$studentId]['days_present'] ?? null, $notes[$studentId]['working_days'] ?? $examWorkingDays];
             }
         } elseif ($mode === 'lecture') {
             foreach ($studentIds as $studentId) {
@@ -891,8 +1102,12 @@ class ExamReportDataProvider
                 : [];
             foreach ($studentIds as $studentId) {
                 $figures[$studentId] = isset($totals[$studentId])
-                    ? [$totals[$studentId]['present'], (float) $totals[$studentId]['working']]
-                    : [null, null];
+                    ? [$totals[$studentId]['present'], $examWorkingDays ?? (float) $totals[$studentId]['working']]
+                    : [null, $examWorkingDays];
+            }
+        } elseif ($examWorkingDays !== null) {
+            foreach ($studentIds as $studentId) {
+                $figures[$studentId] = [null, $examWorkingDays];
             }
         }
 
@@ -927,7 +1142,7 @@ class ExamReportDataProvider
         }
         require_once APPPATH . 'libraries/subject_attendance/SubjectAttendanceCalculator.php';
         $this->ci->load->model('SubjectAttendanceModel');
-        $this->ci->config->load('subject_attendance', true);
+        $this->ci->load->config('subject_attendance', true);
         $calculator = new SubjectAttendanceCalculator(
             (array) $this->ci->config->item('statuses', 'subject_attendance')
         );

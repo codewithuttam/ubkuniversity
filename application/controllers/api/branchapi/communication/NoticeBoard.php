@@ -38,6 +38,8 @@ class NoticeBoard extends MY_Controller
                 );
                 $this->load->library('PushNotificationQueue');
                 $this->pushnotificationqueue->dispatch((int) $branchID, 'New Notice', (string) $params['title'], 'Message', ['type' => 'tokens', 'tokens' => $studentToken], ['module' => 'notice_board'], (string) $staffID);
+                $this->load->library('WhatsAppNotificationQueue');
+                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'notice', (string) $params['title'], (string) $params['message'], ['type' => 'phones', 'phones' => array_column($studentData, 'guardian_phone')], ['module' => 'notice_board'], (string) $staffID);
 
                 $this->response(200, "Notice sent successfully");
             } else {

@@ -75,7 +75,7 @@ class ReportCardRenderer
         // header is colored only when the template says so explicitly
         // (tableSchemas headerFill / headerTextColor, or the same keys in
         // an inline-styled table's element.style).
-        $fontFamily = (string) ($theme['fontFamily'] ?? 'DejaVu Sans') . ', Arial, sans-serif';
+        $fontFamily = (string) ($theme['fontFamily'] ?? 'DejaVu Sans') . ', Arial, Helvetica, sans-serif';
 
         return '<!DOCTYPE html><html><head><meta charset="utf-8">'
             . '<style>@page { size: ' . $widthMm . 'mm ' . $heightMm . 'mm; margin: 0; }'
@@ -188,6 +188,7 @@ class ReportCardRenderer
             'dynamicField' => $this->renderDynamicField($element, $reportData, $dpi),
             'schoolLogo' => $this->renderSchoolLogo($element, $reportData, $dpi),
             'studentPhoto' => $this->renderStudentPhoto($element, $reportData, $dpi),
+            'signature' => $this->renderSignature($element, $reportData, $dpi),
             'subjectComponentsTable' => $this->renderSubjectComponentsTable($element, $tempJson, $reportData, $dpi),
             'subjectAssessmentTable' => $this->renderSubjectAssessmentTable($element, $tempJson, $reportData, $dpi),
             'dataListTable' => $this->renderDataListTable($element, $tempJson, $reportData, $dpi),
@@ -216,23 +217,28 @@ class ReportCardRenderer
         $y = (float) ($element['y'] ?? 0);
         $x2 = (float) ($element['x2'] ?? $x);
         $y2 = (float) ($element['y2'] ?? $y);
-        $borderWidth = max($this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi), 0.1);
+        // A filled bar centred on the line's coordinate, the way the designer
+        // canvas strokes it - not a CSS border, which browsers round down to
+        // whole CSS pixels (a 6px rule at 300dpi printed as 3px).
+        $lineWidthPx = max((float) ($style['lineWidth'] ?? 1), 1.2);
+        $thickness = $this->pxToMm($lineWidthPx, $dpi);
         $color = $this->cssColor($style['stroke'] ?? '#000000');
 
-        $left = $this->pxToMm(min($x, $x2), $dpi);
-        $top = $this->pxToMm(min($y, $y2), $dpi);
-
         if (abs($y2 - $y) < 0.001) {
+            $left = $this->pxToMm(min($x, $x2), $dpi);
+            $top = $this->pxToMm($y - $lineWidthPx / 2, $dpi);
             $width = $this->pxToMm(abs($x2 - $x), $dpi);
 
             return '<div class="rc-el" style="left:' . $left . 'mm;top:' . $top . 'mm;width:' . $width . 'mm;'
-                . 'border-top:' . $borderWidth . 'mm solid ' . $color . ';"></div>';
+                . 'height:' . $thickness . 'mm;background:' . $color . ';"></div>';
         }
 
+        $left = $this->pxToMm($x - $lineWidthPx / 2, $dpi);
+        $top = $this->pxToMm(min($y, $y2), $dpi);
         $height = $this->pxToMm(abs($y2 - $y), $dpi);
 
-        return '<div class="rc-el" style="left:' . $left . 'mm;top:' . $top . 'mm;height:' . $height . 'mm;'
-            . 'border-left:' . $borderWidth . 'mm solid ' . $color . ';"></div>';
+        return '<div class="rc-el" style="left:' . $left . 'mm;top:' . $top . 'mm;width:' . $thickness . 'mm;'
+            . 'height:' . $height . 'mm;background:' . $color . ';"></div>';
     }
 
     private function renderStaticText(array $element, array $reportData, float $dpi): string
@@ -260,14 +266,20 @@ class ReportCardRenderer
         // .rc-el clips its overflow, so a box drawn shorter than one line of
         // its own text (e.g. height 20 for fontSize 40) would cut the text in
         // the browser and drop it entirely in Dompdf - never go below one line.
-        $lineHeightPx = (float) ($style['fontSize'] ?? 16) * (float) ($style['lineHeight'] ?? 1.2);
+        $fontSizePx = (float) ($style['fontSize'] ?? 16);
+        $lineHeightPx = $fontSizePx * (float) ($style['lineHeight'] ?? 1.2);
         $element['height'] = max((float) ($element['height'] ?? 0), $lineHeightPx);
+        // The designer puts the first line's em box at the element's y; CSS
+        // adds the line-height's half-leading above it, so lift the box by
+        // that much or every label prints 7-15px low.
+        $halfLeading = max(0.0, ($lineHeightPx - $fontSizePx) / 2);
+        $element['y'] = (float) ($element['y'] ?? 0) - $halfLeading;
         $position = $this->positionStyle($element, $dpi);
         $fontSize = $this->pxToPt((float) ($style['fontSize'] ?? 16), $dpi);
 
         return '<div class="rc-el" style="' . $position
             . 'font-size:' . $fontSize . 'pt;'
-            . 'font-weight:' . (string) ($style['fontWeight'] ?? '400') . ';'
+            . 'font-weight:' . $this->cssFontWeight($style['fontWeight'] ?? '400') . ';'
             . 'color:' . $this->cssColor($style['color'] ?? '#000000') . ';'
             . 'text-align:' . (string) ($style['align'] ?? 'left') . ';'
             . 'line-height:' . (float) ($style['lineHeight'] ?? 1.2) . ';">'
@@ -308,6 +320,56 @@ class ReportCardRenderer
         return '<div class="rc-el" style="' . $position . '">'
             . '<img src="' . $dataUri . '" style="width:100%;height:100%;object-fit:' . $fit . ';">'
             . '</div>';
+    }
+
+    /**
+     * A signature slot: the image at "valuePath" (e.g. school.signaturePrincipal)
+     * fitted into the box, over the signing line the designer draws 11px
+     * under it. The designer's dashed "Signature" placeholder is canvas-only
+     * and never printed; with no image only the line prints.
+     */
+    private function renderSignature(array $element, array $reportData, float $dpi): string
+    {
+        $value = $reportData;
+        foreach (explode('.', (string) ($element['valuePath'] ?? '')) as $segment) {
+            $value = is_array($value) && $segment !== '' && array_key_exists($segment, $value) ? $value[$segment] : '';
+        }
+        $dataUri = is_string($value) ? $this->imageToDataUri(trim($value)) : null;
+
+        $boxWidth = (float) ($element['width'] ?? 0);
+        $imageHeight = (float) ($element['height'] ?? 0);
+        $element['height'] = $imageHeight + 13;
+        $image = '';
+        if ($dataUri !== null) {
+            // Dompdf ignores object-fit, so the "contain" box is computed
+            // here from the image's own size, bottom-centred on the line.
+            [$fitWidth, $fitHeight] = $this->containSize($dataUri, $boxWidth, $imageHeight);
+            $image = '<img src="' . $dataUri . '" style="display:block;'
+                . 'width:' . $this->pxToMm($fitWidth, $dpi) . 'mm;height:' . $this->pxToMm($fitHeight, $dpi) . 'mm;'
+                . 'margin:' . $this->pxToMm($imageHeight - $fitHeight, $dpi) . 'mm 0 0 ' . $this->pxToMm(($boxWidth - $fitWidth) / 2, $dpi) . 'mm;">';
+        }
+
+        return '<div class="rc-el" style="' . $this->positionStyle($element, $dpi)
+            . 'border-bottom:' . $this->pxToMm(2, $dpi) . 'mm solid #334155;">' . $image . '</div>';
+    }
+
+    /**
+     * The largest size an image keeps its aspect ratio at inside a box -
+     * the whole box when the size cannot be read.
+     *
+     * @return array{0:float,1:float} width, height in px
+     */
+    private function containSize(string $dataUri, float $boxWidth, float $boxHeight): array
+    {
+        $comma = strpos($dataUri, ',');
+        $size = $comma === false ? false : @getimagesizefromstring((string) base64_decode(substr($dataUri, $comma + 1)));
+        if ($size === false || $size[0] <= 0 || $size[1] <= 0 || $boxWidth <= 0 || $boxHeight <= 0) {
+            return [$boxWidth, $boxHeight];
+        }
+
+        $scale = min($boxWidth / $size[0], $boxHeight / $size[1]);
+
+        return [$size[0] * $scale, $size[1] * $scale];
     }
 
     /**
@@ -708,9 +770,14 @@ class ReportCardRenderer
 
         $rows = (array) ($tableData['rows'] ?? []);
         $footerRows = array_values(array_filter((array) ($tableConfig['footerRows'] ?? []), 'is_array'));
+        $style = (array) ($element['style'] ?? []);
+
+        if ($schema === [] && isset($style['rowHeight'], $style['headerHeight'])) {
+            return $this->renderDesignerMarksTable($element, $visibleColumns, $groupTitleById, $rows, $footerRows, $reportData, $dpi);
+        }
+
         $element = $this->autoSizeHeight($element, $schema, count($rows) + count($footerRows), $visibleColumns);
 
-        $style = (array) ($element['style'] ?? []);
         $position = $this->positionStyle($element, $dpi);
         $border = $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi);
 
@@ -727,6 +794,157 @@ class ReportCardRenderer
     }
 
     /**
+     * A marks table styled the way the designer canvas draws it, for a
+     * designer-native element (its look lives in element.style, there is
+     * no tableSchemas entry):
+     *
+     *  - style.headerHeight is the WHOLE header; with a group row,
+     *    groupHeaderHeight of it is the group row and the rest the column row
+     *  - a column outside any group gets a blank group-row cell and its title
+     *    in the column row (no rowspan), as on the canvas
+     *  - element.tableLines {"id": "v-grp-<columnKey>", "visible": false}
+     *    hides the group-row divider after that column
+     *  - element.columns[].width / align give each column's relative width and
+     *    alignment, matched by key; the per-exam columns the data provider
+     *    expands from the template's marks column take that column's
+     *  - odd body rows are striped #f8fafc; grid lines are style.gridColor at
+     *    style.lineWidth, and the table draws its own outer edge
+     *
+     * @param array<int,array<string,mixed>> $columns visible columns
+     * @param array<string,string> $groupTitleById
+     * @param array<int,array<string,mixed>> $rows
+     * @param array<int,array<string,mixed>> $footerRows
+     * @param array<string,mixed> $reportData
+     */
+    private function renderDesignerMarksTable(array $element, array $columns, array $groupTitleById, array $rows, array $footerRows, array $reportData, float $dpi): string
+    {
+        $style = (array) ($element['style'] ?? []);
+        $schema = $this->styleAsSchema($style);
+        unset($schema['align']);
+        $schema['rowHeight'] = (float) $style['rowHeight'];
+        $schema['paddingY'] = 0;
+        $schema['stripeRows'] = ($style['stripeRows'] ?? true) !== false;
+        $schema['rowFillEven'] = $style['rowFillEven'] ?? '#ffffff';
+        $schema['rowFillOdd'] = $style['rowFillOdd'] ?? '#f8fafc';
+
+        // The canvas always draws the group row when the element carries
+        // headerGroups - at least 24px tall, a blank strip when no column is
+        // grouped - and takes it out of headerHeight.
+        $hasGroups = !empty($element['headerGroups']);
+        foreach ($columns as $column) {
+            if ((string) ($column['groupId'] ?? '') !== '') {
+                $hasGroups = true;
+                break;
+            }
+        }
+
+        $headerHeight = (float) $style['headerHeight'];
+        $groupHeight = 0.0;
+        if ($hasGroups) {
+            $groupHeight = max((float) ($element['groupHeaderHeight'] ?? 0), 24.0);
+            if ($groupHeight >= $headerHeight) {
+                $groupHeight = $headerHeight / 2;
+            }
+        }
+        $schema['headerHeight'] = $headerHeight - $groupHeight;
+        $schema['rowHeight'] = $this->fittedRowHeight($element, $headerHeight, count($rows) + count($footerRows), (float) $schema['rowHeight'], (float) ($style['fontSize'] ?? 24));
+
+        $designColumns = array_values(array_filter((array) ($element['columns'] ?? []), 'is_array'));
+        $byKey = [];
+        $marksColumn = null;
+        foreach ($designColumns as $designColumn) {
+            $byKey[(string) ($designColumn['key'] ?? '')] = $designColumn;
+            if ($marksColumn === null && ($designColumn['type'] ?? '') === 'marks') {
+                $marksColumn = $designColumn;
+            }
+        }
+
+        $aligns = [];
+        foreach ($columns as $index => $column) {
+            $designColumn = $byKey[(string) ($column['id'] ?? '')] ?? ($column['type'] === 'subject' ? null : $marksColumn);
+            $columns[$index]['widthWeight'] = (float) ($designColumn['width'] ?? 0);
+            $aligns[$index] = (string) ($designColumn['align'] ?? ($column['type'] === 'subject' ? 'left' : 'center'));
+        }
+
+        $layout = [
+            'split' => $hasGroups,
+            'groupHeight' => $groupHeight,
+            'groupFontSize' => $style['groupHeaderFontSize'] ?? null,
+            'aligns' => $aligns,
+            'hideAfter' => $this->hiddenGroupLines($element, $designColumns)
+        ];
+
+        $element['height'] = $headerHeight + (count($rows) + count($footerRows)) * $schema['rowHeight'];
+        $gridWidth = $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi);
+        $containerStyle = $this->positionStyle($element, $dpi) . 'overflow:visible;'
+            . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';';
+
+        return '<div class="rc-el" style="' . $containerStyle . '">'
+            . '<table class="rc-table' . $this->gridClass(['gridColor' => $style['gridColor'] ?? $style['stroke'] ?? '#000000'], $gridWidth) . '">'
+            . $this->renderTableHeader($columns, $groupTitleById, $schema, $dpi, '', $layout)
+            . $this->renderTableBody($columns, $rows, $schema, $dpi, $this->renderFooterRows($columns, $footerRows, $reportData, $schema, $dpi), $aligns)
+            . '</table></div>';
+    }
+
+    /**
+     * The template is drawn around placeholder rows (say 4 subjects); a
+     * class with more real rows would push the table over whatever the
+     * designer placed under it. Rows then shrink to fit the box the designer
+     * drew - never below one line of text plus a little air - instead of
+     * overlapping; with no more rows than fit, the designed row height stays.
+     */
+    private function fittedRowHeight(array $element, float $headerHeight, int $rowCount, float $rowHeight, float $fontSize): float
+    {
+        $boxHeight = (float) ($element['height'] ?? 0);
+        if ($rowCount <= 0 || $boxHeight <= $headerHeight || $headerHeight + $rowCount * $rowHeight <= $boxHeight + 1) {
+            return $rowHeight;
+        }
+
+        return max(($boxHeight - $headerHeight) / $rowCount, $fontSize * 1.5);
+    }
+
+    /**
+     * Group-row cell indexes whose right-hand divider the designer hid
+     * (element.tableLines "v-grp-<columnKey>", visible false), counted over
+     * the designer's own columns: a run of one groupId is one cell, every
+     * ungrouped column its own cell.
+     *
+     * @param array<int,array<string,mixed>> $designColumns
+     * @return array<int,true>
+     */
+    private function hiddenGroupLines(array $element, array $designColumns): array
+    {
+        $hiddenKeys = [];
+        foreach ((array) ($element['tableLines'] ?? []) as $line) {
+            $id = (string) ($line['id'] ?? '');
+            if (is_array($line) && ($line['visible'] ?? true) === false && str_starts_with($id, 'v-grp-')) {
+                $hiddenKeys[substr($id, 6)] = true;
+            }
+        }
+
+        $lastKeyOfCell = [];
+        $cell = -1;
+        $previousGroup = null;
+        foreach ($designColumns as $designColumn) {
+            $groupId = (string) ($designColumn['groupId'] ?? '');
+            if ($groupId === '' || $groupId !== $previousGroup) {
+                $cell++;
+            }
+            $previousGroup = $groupId;
+            $lastKeyOfCell[$cell] = (string) ($designColumn['key'] ?? '');
+        }
+
+        $hideAfter = [];
+        foreach ($lastKeyOfCell as $index => $key) {
+            if (isset($hiddenKeys[$key])) {
+                $hideAfter[$index] = true;
+            }
+        }
+
+        return $hideAfter;
+    }
+
+    /**
      * tableConfigs[key].footerRows - bold summary rows printed inside the
      * marks table, under the subjects. Each row:
      *
@@ -736,6 +954,9 @@ class ReportCardRenderer
      *   {"label": "TOTAL : {{overall.obtained}} ({{overall.percentage}} %)", "labelSpan": 6,
      *    "cells": {"grade": "{{overall.grade}}"}}
      *       the label spans the first N columns
+     *   {"label": "MARKS", "cells": {"ut1": {"text": "TOTAL : {{nodes.hy.obtained}}", "span": 5}}}
+     *       a cell given as {"text", "span"} spans N columns from its own
+     *       column (an annual card's per-term TOTAL under that term's marks)
      *   {"text": "..."}    one cell across the whole row
      *
      * Every string may use the same {{tokens}} as text elements.
@@ -771,9 +992,12 @@ class ReportCardRenderer
                     continue;
                 }
 
-                $value = (string) ($cells[(string) ($columns[$i]['id'] ?? '')] ?? '');
-                $html .= '<td' . $cellStyle . '>' . htmlspecialchars($this->substituteTokens($value, $reportData), ENT_QUOTES, 'UTF-8') . '</td>';
-                $i++;
+                $cell = $cells[(string) ($columns[$i]['id'] ?? '')] ?? '';
+                $cellSpan = is_array($cell) ? max(1, min($count - $i, (int) ($cell['span'] ?? 1))) : 1;
+                $value = is_array($cell) ? (string) ($cell['text'] ?? '') : (string) $cell;
+                $html .= '<td' . ($cellSpan > 1 ? ' colspan="' . $cellSpan . '"' : '') . $cellStyle . '>'
+                    . htmlspecialchars($this->substituteTokens($value, $reportData), ENT_QUOTES, 'UTF-8') . '</td>';
+                $i += $cellSpan;
             }
             $html .= '</tr>';
         }
@@ -880,10 +1104,17 @@ class ReportCardRenderer
             if (($category === null || $category === '') && isset($element['categoryIndex'])) {
                 $category = (string) (((array) ($reportData['coScholasticCategories'] ?? []))[(int) $element['categoryIndex']] ?? "\0");
             }
+            // "uncategorized": true keeps only the areas with no category -
+            // the plain "Grade Subject" box beside a categorised one.
             if ($category !== null && $category !== '') {
                 $coScholastic = array_values(array_filter(
                     $coScholastic,
                     static fn (array $row): bool => mb_strtolower(trim((string) ($row['category'] ?? ''))) === mb_strtolower($category)
+                ));
+            } elseif (!empty($element['uncategorized'])) {
+                $coScholastic = array_values(array_filter(
+                    $coScholastic,
+                    static fn (array $row): bool => trim((string) ($row['category'] ?? '')) === ''
                 ));
             }
 
@@ -891,12 +1122,22 @@ class ReportCardRenderer
             // such as "TERM1" (exammgmt rows carry one grade per exam in
             // the reported exam's tree) - reads that value; any other key
             // keeps the positional area/grade mapping described above.
-            $rows = array_map(static function (array $band) use ($columns): array {
+            // On an annual card (reportData.coScholasticTerms lists the
+            // terms) a box with one grade column per term reads the terms
+            // by position - Subject | First Term | Second Term - unless a
+            // column's key already names an exam code.
+            $terms = array_map('strtolower', array_map('strval', (array) ($reportData['coScholasticTerms'] ?? [])));
+            $termColumns = $terms !== [] && count($columns) === count($terms) + 1;
+            $rows = array_map(static function (array $band) use ($columns, $terms, $termColumns): array {
                 $byKey = array_change_key_case($band, CASE_LOWER);
                 $positional = [(string) ($band['area'] ?? array_values($band)[0] ?? ''), (string) ($band['grade'] ?? array_values($band)[1] ?? '')];
                 $row = [];
                 foreach ($columns as $index => $column) {
                     $key = strtolower($column['id']);
+                    if ($termColumns && $index > 0 && !in_array($key, $terms, true)) {
+                        $row[$column['id']] = (string) ($byKey[$terms[$index - 1]] ?? '');
+                        continue;
+                    }
                     $row[$column['id']] = $key !== '' && array_key_exists($key, $byKey)
                         ? (string) $byKey[$key]
                         : ($positional[$index] ?? '');
@@ -950,7 +1191,7 @@ class ReportCardRenderer
         if ($isInlineStyledType) {
             $title = trim((string) ($element['title'] ?? ''));
             if ($schema === []) {
-                $schema = $this->styleAsSchema((array) ($element['style'] ?? []));
+                return $this->renderDesignerGradingTable($element, $type, $columns, $rows, $title, $dpi);
             }
         }
 
@@ -1025,6 +1266,62 @@ class ReportCardRenderer
             . '<table class="rc-table' . $this->gridClass($style) . '">'
             . $this->renderTableHeader($columns, [], $schema, $dpi, $captionRow)
             . $this->renderStaticTableBody($columns, $rows, $schema, $dpi)
+            . '</table></div>';
+    }
+
+    /**
+     * gradingScaleTable / gradeSubjectTable drawn the way the designer canvas
+     * draws them (inline element.style, no tableSchemas entry): caption and
+     * header rows exactly element.headerHeight, body rows element.rowHeight -
+     * sized to the real rows, not stretched to the placeholder rows the box
+     * was drawn around - grid lines in style.stroke at style.lineWidth, and a
+     * gradeSubjectTable's first (subject) column left-aligned.
+     *
+     * @param array<int,array<string,mixed>> $columns
+     * @param array<int,array<string,string>> $rows
+     */
+    private function renderDesignerGradingTable(array $element, string $type, array $columns, array $rows, string $title, float $dpi): string
+    {
+        $style = (array) ($element['style'] ?? []);
+        $schema = $this->styleAsSchema($style);
+        unset($schema['align']);
+        $schema['paddingY'] = 0;
+        $schema['headerHeight'] = (float) ($element['headerHeight'] ?? $this->mmToPx(5.5, $dpi));
+        $schema['rowHeight'] = (float) ($element['rowHeight'] ?? $this->mmToPx(5.5, $dpi));
+
+        $element = $this->autoSizeHeight($element, $schema, count($rows), $columns, $title !== '' ? 1 : 0);
+        $gridWidth = $this->pxToMm((float) ($style['lineWidth'] ?? 1), $dpi);
+        $containerStyle = $this->positionStyle($element, $dpi) . 'overflow:visible;'
+            . 'background:' . $this->cssColor($style['fill'] ?? 'transparent') . ';';
+
+        $captionRow = '';
+        if ($title !== '') {
+            $captionRow = '<tr><th colspan="' . max(count($columns), 1) . '"' . $this->headerCellStyleAttr($schema, $dpi, ['text-align:center', 'padding-left:0', 'padding-right:0']) . '>'
+                . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</th></tr>';
+        }
+
+        $header = '';
+        foreach ($columns as $column) {
+            $header .= '<th' . $this->headerCellStyleAttr($schema, $dpi, ['text-align:center', 'padding-left:0', 'padding-right:0']) . '>'
+                . htmlspecialchars((string) ($column['title'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
+        }
+
+        $body = '';
+        foreach ($rows as $row) {
+            $body .= '<tr>';
+            foreach ($columns as $index => $column) {
+                $align = $type === 'gradeSubjectTable' && $index === 0 ? 'left' : 'center';
+                $body .= '<td' . $this->bodyCellStyleAttr($schema, $dpi, 0, false, ['text-align:' . $align]) . '>'
+                    . htmlspecialchars((string) ($row[(string) ($column['id'] ?? '')] ?? ''), ENT_QUOTES, 'UTF-8') . '</td>';
+            }
+            $body .= '</tr>';
+        }
+
+        return '<div class="rc-el" style="' . $containerStyle . '">'
+            . '<table class="rc-table' . $this->gridClass(['gridColor' => $style['gridColor'] ?? $style['stroke'] ?? '#000000'], $gridWidth) . '">'
+            . $this->colgroup($columns)
+            . '<thead>' . $captionRow . '<tr>' . $header . '</tr></thead>'
+            . '<tbody>' . $body . '</tbody>'
             . '</table></div>';
     }
 
@@ -1160,12 +1457,21 @@ class ReportCardRenderer
      * already shown it doesn't handle a table's structure being split
      * across sibling theads reliably.
      *
+     * $layout (designer-native marks tables, see renderDesignerMarksTable()):
+     * split, groupHeight, groupFontSize, aligns (column index => align),
+     * hideAfter (group-row cell index => true).
+     *
      * @param array<int,array<string,mixed>> $columns
      * @param array<string,string> $groupTitleById
      * @param array<string,mixed> $schema
+     * @param array<string,mixed> $layout
      */
-    private function renderTableHeader(array $columns, array $groupTitleById, array $schema = [], float $dpi = 300, string $captionRow = ''): string
+    private function renderTableHeader(array $columns, array $groupTitleById, array $schema = [], float $dpi = 300, string $captionRow = '', array $layout = []): string
     {
+        if (!empty($layout['split'])) {
+            return $this->renderSplitTableHeader($columns, $groupTitleById, $schema, $dpi, $layout);
+        }
+
         $thStyle = $this->headerCellStyleAttr($schema, $dpi);
         // rowspan="2" is only valid when a second header <tr> actually
         // exists (i.e. at least one column carries a groupId, so row2
@@ -1223,6 +1529,72 @@ class ReportCardRenderer
     }
 
     /**
+     * The designer canvas's two-row header: every column has its own cell in
+     * the column row, a group's title spans its run in the group row, and a
+     * column outside any group sits under a blank group-row cell.
+     *
+     * @param array<int,array<string,mixed>> $columns
+     * @param array<string,string> $groupTitleById
+     * @param array<string,mixed> $schema
+     * @param array<string,mixed> $layout
+     */
+    private function renderSplitTableHeader(array $columns, array $groupTitleById, array $schema, float $dpi, array $layout): string
+    {
+        $groupSchema = $schema;
+        $groupSchema['headerHeight'] = (float) $layout['groupHeight'];
+        if ($layout['groupFontSize'] !== null) {
+            $groupSchema['headerFontSize'] = $layout['groupFontSize'];
+        }
+
+        $aligns = (array) ($layout['aligns'] ?? []);
+        $hideAfter = (array) ($layout['hideAfter'] ?? []);
+        // Dompdf's fixed layout sizes columns from the first row's cells and
+        // ignores <col> widths once that row has colspans, so every header
+        // cell also carries its own share.
+        $weights = array_map(static fn (array $column): float => (float) ($column['widthWeight'] ?? 0), $columns);
+        $totalWeight = $weights !== [] && min($weights) > 0 ? array_sum($weights) : 0.0;
+        $widthOf = static fn (int $from, int $span): array => $totalWeight > 0
+            ? ['width:' . round(array_sum(array_slice($weights, $from, $span)) / $totalWeight * 100, 2) . '%']
+            : [];
+        $row1 = '';
+        $row2 = '';
+        $cell = 0;
+        $i = 0;
+        $count = count($columns);
+
+        while ($i < $count) {
+            $groupId = (string) ($columns[$i]['groupId'] ?? '');
+            $span = 1;
+            while ($groupId !== '' && $i + $span < $count && (string) ($columns[$i + $span]['groupId'] ?? '') === $groupId) {
+                $span++;
+            }
+
+            $extra = array_merge(['text-align:center', 'padding-left:0', 'padding-right:0'], $widthOf($i, $span));
+            if (isset($hideAfter[$cell])) {
+                $extra[] = 'border-right:none';
+            }
+            if (isset($hideAfter[$cell - 1])) {
+                $extra[] = 'border-left:none';
+            }
+            $row1 .= '<th' . ($span > 1 ? ' colspan="' . $span . '"' : '') . $this->headerCellStyleAttr($groupSchema, $dpi, $extra) . '>'
+                . htmlspecialchars($groupId !== '' ? ($groupTitleById[$groupId] ?? '') : '', ENT_QUOTES, 'UTF-8') . '</th>';
+
+            for ($j = $i; $j < $i + $span; $j++) {
+                $align = $aligns[$j] ?? 'center';
+                // A centred title may use the padding (the canvas lets it), so
+                // "Obtained" / "Half-Yearly" do not wrap in a narrow column.
+                $row2 .= '<th' . $this->headerCellStyleAttr($schema, $dpi, array_merge($align === 'center' ? ['text-align:center', 'padding-left:0', 'padding-right:0'] : ['text-align:' . $align], $widthOf($j, 1))) . '>'
+                    . htmlspecialchars((string) ($columns[$j]['title'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
+            }
+
+            $i += $span;
+            $cell++;
+        }
+
+        return $this->colgroup($columns) . '<thead><tr>' . $row1 . '</tr><tr>' . $row2 . '</tr></thead>';
+    }
+
+    /**
      * Relative column widths, only when every column carries a
      * "widthWeight" (> 0) - otherwise table-layout:fixed keeps splitting
      * the width evenly, as every existing table does.
@@ -1251,7 +1623,7 @@ class ReportCardRenderer
      * @param array<int,array{subject:string,columns:array<string,mixed>}> $rows
      * @param array<string,mixed> $schema
      */
-    private function renderTableBody(array $columns, array $rows, array $schema = [], float $dpi = 300, string $footerHtml = ''): string
+    private function renderTableBody(array $columns, array $rows, array $schema = [], float $dpi = 300, string $footerHtml = '', array $aligns = []): string
     {
         $body = '';
         $rowIndex = 0;
@@ -1259,13 +1631,16 @@ class ReportCardRenderer
         foreach ($rows as $row) {
             $cellStyle = $this->bodyCellStyleAttr($schema, $dpi, $rowIndex);
             $body .= '<tr>';
-            foreach ($columns as $column) {
+            foreach ($columns as $index => $column) {
                 $columnId = (string) ($column['id'] ?? '');
                 $value = ((string) ($column['type'] ?? '')) === 'subject'
                     ? (string) ($row['subject'] ?? '')
                     : (string) ($row['columns'][$columnId] ?? '');
+                $attr = isset($aligns[$index])
+                    ? $this->bodyCellStyleAttr($schema, $dpi, $rowIndex, false, ['text-align:' . $aligns[$index]])
+                    : $cellStyle;
 
-                $body .= '<td' . $cellStyle . '>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td>';
+                $body .= '<td' . $attr . '>' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '</td>';
             }
             $body .= '</tr>';
             $rowIndex++;
@@ -1282,14 +1657,15 @@ class ReportCardRenderer
      *
      * @param array<string,mixed> $style
      */
-    private function gridClass(array $style): string
+    private function gridClass(array $style, ?float $widthMm = null): string
     {
         if (!isset($style['gridColor']) || trim((string) $style['gridColor']) === '') {
             return '';
         }
 
         $class = 'rc-grid-' . count($this->gridRules);
-        $this->gridRules[$class] = $this->cssColor($style['gridColor']);
+        $this->gridRules[$class] = 'border-color: ' . $this->cssColor($style['gridColor']) . ';'
+            . ($widthMm !== null ? ' border-width: ' . max($widthMm, 0.08) . 'mm;' : '');
 
         return ' ' . $class;
     }
@@ -1297,8 +1673,8 @@ class ReportCardRenderer
     private function gridCss(): string
     {
         $css = '';
-        foreach ($this->gridRules as $class => $color) {
-            $css .= ' table.' . $class . ' th, table.' . $class . ' td { border-color: ' . $color . '; }';
+        foreach ($this->gridRules as $class => $rule) {
+            $css .= ' table.' . $class . ' th, table.' . $class . ' td { ' . $rule . ' }';
         }
 
         return $css;
@@ -1322,10 +1698,10 @@ class ReportCardRenderer
      *
      * @param array<string,mixed> $schema
      */
-    private function headerCellStyleAttr(array $schema, float $dpi): string
+    private function headerCellStyleAttr(array $schema, float $dpi, array $extra = []): string
     {
         if ($schema === []) {
-            return '';
+            return $extra === [] ? '' : ' style="' . implode(';', $extra) . ';"';
         }
 
         $declarations = [];
@@ -1350,7 +1726,7 @@ class ReportCardRenderer
             $declarations[] = 'font-size:' . $this->pxToPt($fontSize, $dpi) . 'pt';
         }
         if (isset($schema['headerFontWeight']) || isset($schema['fontWeight'])) {
-            $declarations[] = 'font-weight:' . (string) ($schema['headerFontWeight'] ?? $schema['fontWeight']);
+            $declarations[] = 'font-weight:' . $this->cssFontWeight($schema['headerFontWeight'] ?? $schema['fontWeight']);
         }
         if (isset($schema['align'])) {
             $declarations[] = 'text-align:' . (string) $schema['align'];
@@ -1358,8 +1734,33 @@ class ReportCardRenderer
         if (isset($schema['headerHeight'])) {
             $declarations[] = 'height:' . $this->pxToMm((float) $schema['headerHeight'], $dpi) . 'mm';
         }
+        array_push($declarations, ...$this->cellPadding($schema, $dpi), ...$extra);
 
         return $declarations === [] ? '' : ' style="' . implode(';', $declarations) . ';"';
+    }
+
+    /**
+     * Padding for a schema that sets "paddingY" (designer-native tables):
+     * vertical padding is then exact, so a cell's height is the row height
+     * the designer drew, and the header gets the same horizontal padding as
+     * the body. Schemas without it keep the global 1mm padding untouched.
+     *
+     * @param array<string,mixed> $schema
+     * @return array<int,string>
+     */
+    private function cellPadding(array $schema, float $dpi): array
+    {
+        if (!isset($schema['paddingY'])) {
+            return [];
+        }
+
+        $paddingX = isset($schema['textPaddingX']) ? $this->pxToMm((float) $schema['textPaddingX'], $dpi) : 1;
+
+        return [
+            'padding:' . $this->pxToMm((float) $schema['paddingY'], $dpi) . 'mm ' . $paddingX . 'mm',
+            'vertical-align:middle',
+            'line-height:1.2'
+        ];
     }
 
     /**
@@ -1370,10 +1771,12 @@ class ReportCardRenderer
      *
      * @param array<string,mixed> $schema
      */
-    private function bodyCellStyleAttr(array $schema, float $dpi, int $rowIndex, bool $bold = false): string
+    private function bodyCellStyleAttr(array $schema, float $dpi, int $rowIndex, bool $bold = false, array $extra = []): string
     {
         if ($schema === []) {
-            return $bold ? ' style="font-weight:bold;"' : '';
+            $declarations = array_merge($bold ? ['font-weight:bold'] : [], $extra);
+
+            return $declarations === [] ? '' : ' style="' . implode(';', $declarations) . ';"';
         }
 
         $declarations = [];
@@ -1396,7 +1799,7 @@ class ReportCardRenderer
         if ($bold) {
             $declarations[] = 'font-weight:bold';
         } elseif (isset($schema['fontWeight'])) {
-            $declarations[] = 'font-weight:' . (string) $schema['fontWeight'];
+            $declarations[] = 'font-weight:' . $this->cssFontWeight($schema['fontWeight']);
         }
         if (isset($schema['align'])) {
             $declarations[] = 'text-align:' . (string) $schema['align'];
@@ -1409,6 +1812,12 @@ class ReportCardRenderer
         if (isset($schema['rowHeight'])) {
             $declarations[] = 'height:' . $this->pxToMm((float) $schema['rowHeight'], $dpi) . 'mm';
         }
+        if (isset($schema['paddingY'])) {
+            // Replaces the separate left/right padding set above.
+            $declarations = array_values(array_filter($declarations, static fn (string $d): bool => !str_starts_with($d, 'padding-')));
+            array_push($declarations, ...$this->cellPadding($schema, $dpi));
+        }
+        array_push($declarations, ...$extra);
 
         return $declarations === [] ? '' : ' style="' . implode(';', $declarations) . ';"';
     }
@@ -1468,6 +1877,24 @@ class ReportCardRenderer
     private function pxToPt(float $px, float $dpi): float
     {
         return round($px * self::PT_PER_INCH / $dpi, 2);
+    }
+
+    /**
+     * Report fonts (Arial in the browser, its metric twin Helvetica in
+     * Dompdf) have only regular and bold faces. Dompdf finds no face for a
+     * designer weight such as 600 and silently falls back to the much wider
+     * DejaVu Sans, so weights are snapped to normal/bold - which is also
+     * what a browser draws for Arial 600.
+     */
+    private function cssFontWeight(mixed $weight): string
+    {
+        $weight = strtolower(trim((string) $weight));
+
+        if ($weight === 'bold' || $weight === 'bolder' || (is_numeric($weight) && (int) $weight >= 600)) {
+            return 'bold';
+        }
+
+        return 'normal';
     }
 
     private function cssColor(mixed $color): string

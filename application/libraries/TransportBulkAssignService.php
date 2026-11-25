@@ -550,7 +550,7 @@ class TransportBulkAssignService
         });
 
         try {
-            $studentToken = $this->notificationModel->getpushNotificationStudentTransportAndNameById($branchID, $normalizedRow['student_id']);
+            $studentToken = $this->notificationModel->getpushNotificationStudentTransportAndNameById($branchID, $normalizedRow['student_id'], false);
             if (count($studentToken) === 0) {
                 return;
             }
@@ -566,16 +566,20 @@ class TransportBulkAssignService
             $message = "Dear Parents,\n\nThis is to inform you that your ward, $studentName, has been assigned to the route vehicle \"$routeTitle\" for our school transportation. The assigned stop is \"$stopName\". The route cost for this assignment is $routeCost. Your student will start using this transportation service from $startDate.\n\nThank you.\n\nSincerely,\n";
             $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
 
-            pushnotificationCommunicationNew($title, $message, $studentToken[0]['device_token'], 'NoticeBoard', $branchID);
+            if (trim((string) $studentToken[0]['device_token']) !== '') {
+                pushnotificationCommunicationNew($title, $message, $studentToken[0]['device_token'], 'NoticeBoard', $branchID);
 
-            $notificationData = array(
-                "student_id" => $normalizedRow['student_id'],
-                "fk_branchID" => $branchID,
-                "type" => 'student',
-                "message" => $message,
-                "title" => $title,
-            );
-            $this->commonModel->data_insert('notification_table', $notificationData);
+                $notificationData = array(
+                    "student_id" => $normalizedRow['student_id'],
+                    "fk_branchID" => $branchID,
+                    "type" => 'student',
+                    "message" => $message,
+                    "title" => $title,
+                );
+                $this->commonModel->data_insert('notification_table', $notificationData);
+            }
+
+            $this->notifyTransportWhatsApp((int) $branchID, (int) $normalizedRow['student_id'], $title, $message);
         } catch (Throwable $throwable) {
             log_message('error', '[TransportBulkAssignService] notify failed: ' . $throwable->getMessage());
         } finally {
@@ -584,6 +588,28 @@ class TransportBulkAssignService
             } else {
                 restore_error_handler();
             }
+        }
+    }
+
+    /**
+     * WhatsApp copy of the assignment notice for the parent (WhatsApp add-on
+     * only); isolated so a WhatsApp problem never affects the push above.
+     */
+    private function notifyTransportWhatsApp(int $branchID, int $studentID, string $title, string $message): void
+    {
+        try {
+            $ci = &get_instance();
+            $ci->load->library('WhatsAppNotificationQueue');
+            $ci->whatsappnotificationqueue->dispatch(
+                $branchID,
+                'transport',
+                $title,
+                $message,
+                ['type' => 'student_ids', 'ids' => [$studentID]],
+                ['module' => 'transport']
+            );
+        } catch (Throwable $throwable) {
+            log_message('error', '[TransportBulkAssignService] WhatsApp notify failed: ' . $throwable->getMessage());
         }
     }
 }

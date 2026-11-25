@@ -79,7 +79,8 @@ class Exams extends MY_Controller
     }
 
     /**
-     * Print-only settings (report_issue_date), editable at any status.
+     * Print-only settings (report_issue_date, report_working_days,
+     * fk_template_id), editable at any status.
      */
     public function reportSettings(int $id): void
     {

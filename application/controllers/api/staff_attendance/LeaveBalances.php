@@ -17,10 +17,10 @@ class LeaveBalances extends MY_Controller
         $this->validateRequest('GET');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-       // $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
+        // $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
         $year = (int) ($this->input->get('year') ?: date('Y'));
 
-      //  $staffId = $staffID !== '' ? (int) $staffID : (int) $this->input->get('staff_id');
+        //  $staffId = $staffID !== '' ? (int) $staffID : (int) $this->input->get('staff_id');
 
         // if ($staffId > 0) {
         //     $items = $this->leaveservice->getLeaveBalance($branchID, $staffId, $year);
@@ -39,6 +39,7 @@ class LeaveBalances extends MY_Controller
             'pagination' => $this->paginationMeta($result['total'], $page, $limit)
         ], []);
     }
+    
 
     public function byStaff(string $staffId)
     {

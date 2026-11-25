@@ -87,6 +87,8 @@ class Notification extends MY_Controller
                             if ($student_visible === 'yes') {
                                 $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'branch_students'], ['module' => 'notices', 'id' => (int) $notificationID], (string) $ID);
                                 $student_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
+                                $this->load->library('WhatsAppNotificationQueue');
+                                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'notice', (string) $title, (string) $message, ['type' => 'branch_students'], ['module' => 'notices', 'id' => (int) $notificationID], (string) $ID);
                             }
                             if ($visible_staff === "yes") {
                                 foreach ($params['role'] as $value) {
@@ -103,6 +105,8 @@ class Notification extends MY_Controller
                                     if (count($params['role']) > 0) {
                                         $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'staff_roles', 'role_ids' => array_values((array) $params['role'])], ['module' => 'notices', 'id' => (int) $notificationID], (string) $ID);
                                         $staff_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
+                                        $this->load->library('WhatsAppNotificationQueue');
+                                        $this->whatsappnotificationqueue->dispatch((int) $branchID, 'notice', (string) $title, (string) $message, ['type' => 'staff_roles', 'role_ids' => array_values((array) $params['role'])], ['module' => 'notices', 'id' => (int) $notificationID], (string) $ID);
                                     }
                                 }
                             }

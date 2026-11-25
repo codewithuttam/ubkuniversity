@@ -13,6 +13,11 @@ class ExamTreeService
     // lecture = subject-wise attendance (needs database/subject_wise_attendance_migration.sql)
     public const ATTENDANCE_MODES = ['none', 'auto', 'manual', 'lecture'];
 
+    /** Keys updateReportSettings() accepts - print-only, editable at any status. */
+    private const REPORT_SETTINGS = [
+        'report_issue_date', 'report_working_days', 'fk_template_id', 'attendance_mode', 'attendance_from', 'attendance_to'
+    ];
+
     /** @var CI_Controller */
     private $ci;
 
@@ -228,28 +233,67 @@ class ExamTreeService
      * just before printing. Already generated PDFs keep the old layout
      * until they are generated again.
      *
-     * @param array<string,mixed> $params report_issue_date (Y-m-d, null/"" clears) and/or fk_template_id
+     * report_working_days is the "No of working days" printed for every
+     * student of the exam - attendance falls back to it when a student has
+     * no working days of their own (see ExamReportDataProvider::attendance()).
+     *
+     * attendance_mode / attendance_from / attendance_to only decide what the
+     * attendance lines print, so they are settable here too.
+     *
+     * @param array<string,mixed> $params any of: report_issue_date (Y-m-d, null/"" clears),
+     *                                    report_working_days (0-999, null/"" clears), fk_template_id,
+     *                                    attendance_mode, attendance_from / attendance_to (Y-m-d, null/"" clears)
      * @return array<string,mixed>
      */
     public function updateReportSettings(int $examId, int $branchId, array $params): array
     {
-        $this->requireExam($examId, $branchId);
+        $exam = $this->requireExam($examId, $branchId);
 
-        if (!array_key_exists('report_issue_date', $params) && !array_key_exists('fk_template_id', $params)) {
-            throw new InvalidArgumentException('Nothing to update: send report_issue_date and/or fk_template_id.');
+        if (array_intersect_key($params, array_flip(self::REPORT_SETTINGS)) === []) {
+            throw new InvalidArgumentException('Nothing to update: send any of ' . implode(', ', self::REPORT_SETTINGS) . '.');
         }
 
         $fields = [];
 
-        if (array_key_exists('report_issue_date', $params)) {
-            $date = $this->nullableString($params['report_issue_date']);
+        if (array_key_exists('attendance_mode', $params)) {
+            if (!in_array($params['attendance_mode'], self::ATTENDANCE_MODES, true)) {
+                throw new InvalidArgumentException('attendance_mode must be one of: ' . implode(', ', self::ATTENDANCE_MODES) . '.');
+            }
+            $fields['attendance_mode'] = $params['attendance_mode'];
+        }
+
+        foreach (['attendance_from', 'attendance_to', 'report_issue_date'] as $dateField) {
+            if (!array_key_exists($dateField, $params)) {
+                continue;
+            }
+            $date = $this->nullableString($params[$dateField]);
             if ($date !== null) {
                 $parsed = DateTime::createFromFormat('!Y-m-d', $date);
                 if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
-                    throw new InvalidArgumentException('report_issue_date must be a date in YYYY-MM-DD format.');
+                    throw new InvalidArgumentException($dateField . ' must be a date in YYYY-MM-DD format.');
                 }
             }
-            $fields['report_issue_date'] = $date;
+            $fields[$dateField] = $date;
+        }
+
+        $from = array_key_exists('attendance_from', $fields) ? $fields['attendance_from'] : $exam['attendance_from'];
+        $to = array_key_exists('attendance_to', $fields) ? $fields['attendance_to'] : $exam['attendance_to'];
+        if (!empty($from) && !empty($to) && $to < $from) {
+            throw new InvalidArgumentException('attendance_to cannot be before attendance_from.');
+        }
+
+        if (array_key_exists('report_working_days', $params)) {
+            if (!$this->ci->ExamMgmtExamModel->hasReportWorkingDays()) {
+                throw new InvalidArgumentException('Working days cannot be saved yet: run database/exammgmt_report_working_days.sql on this school\'s database.');
+            }
+            $days = $params['report_working_days'];
+            if ($days === null || $days === '') {
+                $fields['report_working_days'] = null;
+            } elseif (!is_numeric($days) || (float) $days < 0 || (float) $days > 999) {
+                throw new InvalidArgumentException('report_working_days must be a number between 0 and 999.');
+            } else {
+                $fields['report_working_days'] = round((float) $days, 1);
+            }
         }
 
         if (array_key_exists('fk_template_id', $params)) {

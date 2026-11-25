@@ -370,6 +370,75 @@ class FeesCollectionModel extends CI_Model
                }
           }
      }
+     /**
+      * Finds a Fees Master receipt saved a moment ago with the same amount and
+      * the same fee lines, i.e. the same request sent twice (slow network,
+      * double click, client retry). Returns its id, or null if none.
+      */
+     public function findRecentDuplicateFeesMasterPayment(
+          $branchID,
+          $student_id,
+          $payment_reciept,
+          $fees_data,
+          $windowSeconds = 120
+     ) {
+          $wanted = [];
+          foreach ((array) $fees_data as $line) {
+               if (!is_array($line)) {
+                    continue;
+               }
+               $collectFor = strtotime((string) ($line['next_due_date'] ?? ''));
+               $collectFor = $collectFor ? date('Y-m-d', $collectFor) : '';
+               $amount = number_format((float) ($line['due_amount'] ?? 0), 2, '.', '');
+               if (($line['fess_type'] ?? '') == 'fess') {
+                    $wanted[] = 'F:' . (int) ($line['id'] ?? 0) . ':' . $collectFor . ':' . $amount;
+               } else {
+                    $wanted[] = 'T:' . $collectFor . ':' . $amount;
+               }
+          }
+          if (empty($wanted)) {
+               return null;
+          }
+          sort($wanted);
+
+          $candidates = $this->db->select('id')
+               ->from('fee_receipt')
+               ->where('fk_branchID', $branchID)
+               ->where('fk_student_id', $student_id)
+               ->where('receipt_type', 'Fees_master')
+               ->where('academy_session_id', $payment_reciept['academy_session_id'])
+               ->where('receipt_amount', round((float) $payment_reciept['receipt_amount'], 2))
+               ->where('created_at >=', 'NOW() - INTERVAL ' . (int) $windowSeconds . ' SECOND', false)
+               ->order_by('id', 'DESC')
+               ->get()->result_array();
+
+          foreach ($candidates as $candidate) {
+               $existing = [];
+               $feeLines = $this->db->select('fee_session_group_id, fee_collect_for, amount')
+                    ->from('student_fees_master')
+                    ->where('fk_receipt_id', $candidate['id'])
+                    ->where('student_id', $student_id)
+                    ->get()->result_array();
+               foreach ($feeLines as $row) {
+                    $existing[] = 'F:' . (int) $row['fee_session_group_id'] . ':' . $row['fee_collect_for'] . ':'
+                         . number_format((float) $row['amount'], 2, '.', '');
+               }
+               $transportLines = $this->db->select('fee_collect_for, amount')
+                    ->from('student_trasport_fees_master')
+                    ->where('fk_receipt_id', $candidate['id'])
+                    ->where('fk_student_id', $student_id)
+                    ->get()->result_array();
+               foreach ($transportLines as $row) {
+                    $existing[] = 'T:' . $row['fee_collect_for'] . ':'
+                         . number_format((float) $row['amount'], 2, '.', '');
+               }
+               sort($existing);
+               if ($existing === $wanted) {
+                    return (int) $candidate['id'];
+               }
+          }
+          return null;
+     }
      public function collectFessmasterPaymentOnline($student_id, $payment_reciept, $clientTxnId)
      {
           $result = $this->collectFessmasterPaymentOnlineDetails($student_id, $payment_reciept, $clientTxnId);
@@ -529,6 +598,29 @@ class FeesCollectionModel extends CI_Model
                return false;
           }
      }
+     /**
+      * Finds a partial (course fee) payment saved a moment ago for the same
+      * admission with the same amount and resulting due, i.e. the same request
+      * sent twice. Returns its id, or null if none.
+      */
+     public function findRecentDuplicatePartialPayment($student_id, $payment_reciept, $windowSeconds = 120)
+     {
+          $row = $this->db->select('id')
+               ->from('fee_receipt')
+               ->where('fk_student_id', $student_id)
+               ->where('fk_branchID', $payment_reciept['fk_branchID'])
+               ->where('receipt_type', 'Course_fees')
+               ->where('addmission_id', $payment_reciept['addmission_id'])
+               ->where('academy_session_id', $payment_reciept['academy_session_id'])
+               ->where('receipt_amount', round((float) $payment_reciept['receipt_amount'], 2))
+               ->where('due_amount', round((float) $payment_reciept['due_amount'], 2))
+               ->where('created_at >=', 'NOW() - INTERVAL ' . (int) $windowSeconds . ' SECOND', false)
+               ->order_by('id', 'DESC')
+               ->limit(1)
+               ->get()->row_array();
+
+          return $row ? (int) $row['id'] : null;
+     }
      public function PartiallyPaid($student_id, $payment_reciept, $recipt_id)
      {
           $this->db->trans_start();
@@ -577,6 +669,30 @@ class FeesCollectionModel extends CI_Model
                $this->db->trans_rollback();
                return false;
           }
+     }
+     /**
+      * Finds a Fees Master due payment saved a moment ago against the same
+      * parent receipt with the same amount and discount, i.e. the same request
+      * sent twice. The due is recalculated on save, so it is not compared.
+      * Returns its id, or null if none.
+      */
+     public function findRecentDuplicateFeesMasterDuePayment($student_id, $payment_reciept, $windowSeconds = 120)
+     {
+          $row = $this->db->select('id')
+               ->from('fee_receipt')
+               ->where('fk_student_id', $student_id)
+               ->where('fk_branchID', $payment_reciept['fk_branchID'])
+               ->where('receipt_type', 'partially_paid')
+               ->where('parent_recipt_id', $payment_reciept['parent_recipt_id'])
+               ->where('academy_session_id', $payment_reciept['academy_session_id'])
+               ->where('receipt_amount', round((float) $payment_reciept['receipt_amount'], 2))
+               ->where('fees_discount', round((float) $payment_reciept['fees_discount'], 2))
+               ->where('created_at >=', 'NOW() - INTERVAL ' . (int) $windowSeconds . ' SECOND', false)
+               ->order_by('id', 'DESC')
+               ->limit(1)
+               ->get()->row_array();
+
+          return $row ? (int) $row['id'] : null;
      }
      public function PartiallyPaidFeesMaster($student_id, $payment_reciept, $parent_recipt_id)
      {

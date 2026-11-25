@@ -59,6 +59,17 @@ class Notes extends MY_Controller
                     $this->load->library('PushNotificationQueue');
                     $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, $title, (string) $message, 'Download', ['type' => 'branch_students'], ['module' => 'notes', 'id' => (int) $result], (string) $staffID);
                     $student_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
+                    $this->load->library('WhatsAppNotificationQueue');
+                    $this->whatsappnotificationqueue->dispatch(
+                        (int) $branchID,
+                        'notes',
+                        $title,
+                        (string) $message,
+                        ['type' => 'branch_students'],
+                        ['module' => 'notes', 'id' => (int) $result],
+                        (string) $staffID,
+                        $this->whatsappservice->mediaFromUpload('school_' . $branchID . '/student/note', (string) $params['file'])
+                    );
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => "Notes added Successfully", "student_notify" => $student_notify);
                 } else {

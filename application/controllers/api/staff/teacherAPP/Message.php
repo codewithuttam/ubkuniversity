@@ -40,6 +40,8 @@ class Message extends MY_Controller
                 );
                 $this->load->library('PushNotificationQueue');
                 $this->pushnotificationqueue->dispatch((int) $branchID, (string) $params['title'], (string) $params['message'], 'Message', ['type' => 'tokens', 'tokens' => $studentToken], ['module' => 'teacher_message'], (string) $staffID);
+                $this->load->library('WhatsAppNotificationQueue');
+                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'message', (string) $params['title'], (string) $params['message'], ['type' => 'phones', 'phones' => array_column($studentData, 'guardian_phone')], ['module' => 'teacher_message'], (string) $staffID);
                 $this->response(200, "Notification send successfully");
             } else {
                 $this->response(400, "Notification send failed", []);

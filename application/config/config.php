@@ -655,6 +655,38 @@ $config['fcm_oauth_token_uri'] = env_or_default('FCM_OAUTH_TOKEN_URI', '');
 
 /*
 |--------------------------------------------------------------------------
+| WhatsApp Notification Delivery (add-on)
+|--------------------------------------------------------------------------
+|
+| WhatsApp messages go out with the push notification of the same event,
+| as notification.whatsapp background jobs delivered by:
+|   php index.php worker jobs notification.whatsapp
+| A branch receives them only while superadmin has assigned it the
+| "Whatsapp" service (tenant tables services / branch_service).
+|
+| whatsapp_enabled: global kill switch (WHATSAPP_ENABLED=false stops all sends)
+| whatsapp_api_url: UBK WhatsApp gateway send endpoint (docs/Whatsapp-API.md)
+| whatsapp_fallback: 'sync' or 'none', as push_notification_fallback
+| whatsapp_disabled_events: events that never go to WhatsApp, comma separated
+|   in WHATSAPP_DISABLED_EVENTS. Events: notice, message, notes, syllabus,
+|   homework, homework_submission, fees_payment, library, transport, leave,
+|   attendance_present, attendance_absent, subject_attendance_absent.
+|   attendance_present (would message every parent every school day) and
+|   homework_submission (one message to the teacher per submission) are off
+|   by default.
+|
+*/
+$config['whatsapp_enabled'] = filter_var(env_or_default('WHATSAPP_ENABLED', 'true'), FILTER_VALIDATE_BOOLEAN);
+$config['whatsapp_api_url'] = env_or_default('WHATSAPP_API_URL', 'http://whatsapi.ubkerp.com/api/messages/send');
+$config['whatsapp_fallback'] = env_or_default('WHATSAPP_FALLBACK', 'sync');
+$config['whatsapp_http_timeout'] = (int) env_or_default('WHATSAPP_HTTP_TIMEOUT', 15);
+$config['whatsapp_disabled_events'] = array_values(array_filter(array_map(
+    'trim',
+    explode(',', (string) env_or_default('WHATSAPP_DISABLED_EVENTS', 'attendance_present,homework_submission'))
+)));
+
+/*
+|--------------------------------------------------------------------------
 | Payment Gateway Secure Storage
 |--------------------------------------------------------------------------
 |

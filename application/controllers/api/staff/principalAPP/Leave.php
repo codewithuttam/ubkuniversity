@@ -99,6 +99,10 @@ class Leave extends MY_Controller
                     pushnotificationCommunicationNew($title, $message, $staff_token[0], 'NoticeBoard', $branchID);
                 }
                 if ($this->CommonModel->data_update('staff_leave_request', $insert_array, array("id" => $params['id'] ?? 0))) {
+                    if (!empty($staff_id)) {
+                        $this->load->library('WhatsAppNotificationQueue');
+                        $this->whatsappnotificationqueue->dispatch((int) $branchID, 'leave', $title, $message, ['type' => 'staff_ids', 'ids' => array_values((array) $staff_id)], ['module' => 'staff_leave', 'id' => (int) ($params['id'] ?? 0)], (string) $jwtData['ID']);
+                    }
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => [$insert_array], "msg" => "leave  added Successfully");
                 } else {

@@ -357,6 +357,205 @@ final class HostelFeeService
     }
 
     // ----------------------------------------------------------------
+    // Receipt edit (Google Authenticator protected - config/two_factor.php)
+    // ----------------------------------------------------------------
+
+    /**
+     * Corrects a receipt entered by mistake. Takes the same fields as
+     * collectPayment(); a field that is not sent keeps its current value.
+     * Everything moves together in one transaction:
+     *  - the receipt row,
+     *  - the fee row's paid/discount totals and status,
+     *  - balance_after on this and later receipts of the same fee,
+     *  - the linked accounting voucher (same voucher no, new amount/date/ledger),
+     *  - an audit row in hostel_fee_receipt_edits.
+     *
+     * @param array{amount?:mixed, payment_mode?:?string, payment_date?:?string, reference_no?:?string,
+     *     remarks?:?string, discount_amount?:mixed, discount_remarks?:?string, payment_ledger_id?:int} $changes
+     */
+    public function editReceipt(
+        int $branchID,
+        int $userID,
+        string $userType,
+        int $receiptID,
+        array $changes,
+        string $reason
+    ): array {
+        $reason = trim($reason);
+        if ($receiptID <= 0 || $reason === '') {
+            return $this->fail('receipt_id and reason are required');
+        }
+
+        /** @var CI_DB_driver $db */
+        $db = $this->ci->db;
+        $db->trans_begin();
+        try {
+            $receipt = $db->query(
+                'SELECT * FROM hostel_fee_receipts WHERE id = ? AND fk_branchID = ? FOR UPDATE',
+                [$receiptID, $branchID]
+            )->row_array();
+            if (!$receipt) {
+                $db->trans_rollback();
+                return $this->fail(NO_DATA_FOUND, 404);
+            }
+            $feeTransactionID = (int) $receipt['fee_transaction_id'];
+            $transaction = $this->lockTransaction($branchID, $feeTransactionID);
+            if (!$transaction) {
+                $db->trans_rollback();
+                return $this->fail(NO_DATA_FOUND, 404);
+            }
+            if ($transaction['status'] === 'cancelled') {
+                $db->trans_rollback();
+                return $this->fail("Fee is already 'cancelled'");
+            }
+
+            // A field not sent keeps the receipt's current value.
+            $pick = static fn (string $key) => array_key_exists($key, $changes) ? $changes[$key] : $receipt[$key];
+            $new = [
+                'amount' => round((float) $pick('amount'), 2),
+                'discount_amount' => round((float) $pick('discount_amount'), 2),
+                'payment_mode' => $pick('payment_mode'),
+                'payment_date' => (string) $pick('payment_date'),
+                'reference_no' => $pick('reference_no'),
+                'remarks' => $pick('remarks'),
+            ];
+            if ($new['amount'] <= 0 || $new['discount_amount'] < 0) {
+                $db->trans_rollback();
+                return $this->fail('Amount must be greater than 0 and discount cannot be negative');
+            }
+            if (!$this->isValidDate((string) $new['payment_date'])) {
+                $db->trans_rollback();
+                return $this->fail('Invalid payment_date, expected YYYY-MM-DD');
+            }
+
+            $amountDelta = round($new['amount'] - (float) $receipt['amount'], 2);
+            $discountDelta = round($new['discount_amount'] - (float) $receipt['discount_amount'], 2);
+            $newPaid = round((float) $transaction['paid_amount'] + $amountDelta, 2);
+            $newDiscount = round((float) $transaction['discount_amount'] + $discountDelta, 2);
+            if ($newPaid < 0 || $newDiscount < 0) {
+                $db->trans_rollback();
+                return $this->fail(PLEASE_TRY_AGAIN);
+            }
+            if ($newPaid + $newDiscount > (float) $transaction['amount'] + 0.001) {
+                $paidByOthers = (float) $transaction['paid_amount'] - (float) $receipt['amount'];
+                $maxAmount = round((float) $transaction['amount'] - $paidByOthers - $newDiscount, 2);
+                $db->trans_rollback();
+                return $this->fail('Payment plus discount exceeds fee amount (maximum amount for this receipt: '
+                    . number_format(max(0, $maxAmount), 2, '.', '') . ')');
+            }
+
+            $old = array_intersect_key($receipt, $new + ['balance_after' => 0, 'voucher_id' => 0]);
+            $modeChanged = strtolower(trim((string) $new['payment_mode']))
+                !== strtolower(trim((string) $receipt['payment_mode']));
+            $ledgerID = (int) ($changes['payment_ledger_id'] ?? 0);
+            $nothingChanged = $amountDelta == 0 && $discountDelta == 0 && !$modeChanged && $ledgerID <= 0
+                && $new['payment_date'] === $receipt['payment_date']
+                && (string) $new['reference_no'] === (string) $receipt['reference_no']
+                && (string) $new['remarks'] === (string) $receipt['remarks'];
+            if ($nothingChanged) {
+                $db->trans_rollback();
+                return $this->fail('Nothing to update');
+            }
+
+            // Fee row: totals + status (discount audit only when the discount moved).
+            $status = $this->resolveStatus((float) $transaction['amount'], $newPaid, $newDiscount);
+            $this->ci->HostelFeeTransactionModel->updatePayment(
+                $feeTransactionID,
+                $newPaid,
+                $status,
+                $discountDelta != 0
+                    ? $this->discountAudit($userID, $newDiscount, $changes['discount_remarks'] ?? null)
+                    : []
+            );
+
+            // This receipt, and the running balance printed on it and on later receipts of this fee.
+            $db->where('id', $receiptID)->update('hostel_fee_receipts', $new);
+            $balanceDelta = $amountDelta + $discountDelta;
+            if ($balanceDelta != 0) {
+                $db->set('balance_after', 'balance_after - ' . $db->escape($balanceDelta), false)
+                    ->where('fee_transaction_id', $feeTransactionID)
+                    ->where('id >=', $receiptID)
+                    ->update('hostel_fee_receipts');
+            }
+
+            // Accounts.
+            $voucherID = $receipt['voucher_id'] !== null ? (int) $receipt['voucher_id'] : 0;
+            if ($voucherID > 0) {
+                $this->ci->hostelaccountingservice->updateFeeReceiptVoucher(
+                    $voucherID,
+                    $userID,
+                    (string) $new['payment_date'],
+                    $new['amount'],
+                    $new['payment_mode'],
+                    $modeChanged,
+                    $ledgerID,
+                    'Hostel fee receipt ' . $receipt['receipt_no'] . ' (edited)'
+                );
+            }
+
+            $saved = $db->where('id', $receiptID)->get('hostel_fee_receipts')->row_array();
+            $this->ci->CommonModel->data_insert('hostel_fee_receipt_edits', [
+                'fk_branchID' => $branchID,
+                'receipt_id' => $receiptID,
+                'fee_transaction_id' => $feeTransactionID,
+                'reason' => mb_substr($reason, 0, 500),
+                'old_values' => json_encode($old),
+                'new_values' => json_encode(
+                    array_intersect_key($saved, $old) + ['payment_ledger_id' => $ledgerID ?: null]
+                ),
+                'voucher_id' => $voucherID ?: null,
+                'edited_by' => $userID,
+                'edited_by_type' => $userType === 'admin' ? 'admin' : 'staff',
+            ]);
+
+            if ($db->trans_status() === false) {
+                $dbError = $db->error();
+                $db->trans_rollback();
+                return $this->failWithDetail(
+                    'HostelFeeService::editReceipt',
+                    'DB error [' . ($dbError['code'] ?? '') . '] ' . ($dbError['message'] ?? '')
+                        . ' | last_query=' . $db->last_query()
+                );
+            }
+            $db->trans_commit();
+        } catch (Throwable $throwable) {
+            $db->trans_rollback();
+            log_message('error', 'HostelFeeService::editReceipt Error: ' . $throwable->getMessage());
+            return $this->fail('Receipt not updated: ' . $throwable->getMessage(), 500);
+        }
+
+        // A receipt whose voucher was never posted (posting failed at collection) gets one now.
+        if ($voucherID <= 0) {
+            $feeTypeRows = $this->ci->CommonModel->showalldata(
+                'hostel_fee_types',
+                (int) $transaction['fee_type_id'],
+                $branchID
+            );
+            $newVoucherID = $this->ci->hostelaccountingservice->createFeeReceiptVoucher(
+                $branchID,
+                $userID,
+                (string) $new['payment_date'],
+                $new['amount'],
+                $feeTypeRows ? (string) $feeTypeRows[0]['category'] : 'other',
+                $new['payment_mode'],
+                $feeTransactionID,
+                (string) $receipt['receipt_no'],
+                $ledgerID
+            );
+            if ($newVoucherID !== null) {
+                $this->ci->HostelFeeReceiptModel->setVoucher($receiptID, $newVoucherID);
+            }
+        }
+
+        log_message('info', 'Hostel receipt ' . $receipt['receipt_no'] . ' edited by ' . $userType . ' ' . $userID
+            . ' (branch ' . $branchID . ')');
+        return $this->ok('Receipt updated successfully', [
+            'receipt' => $this->buildReceipt($branchID, $receiptID),
+            'fee' => $this->feeSummary($branchID, $feeTransactionID),
+        ]);
+    }
+
+    // ----------------------------------------------------------------
     // Delete (admin only - enforced by the controller and api_access)
     // ----------------------------------------------------------------
 

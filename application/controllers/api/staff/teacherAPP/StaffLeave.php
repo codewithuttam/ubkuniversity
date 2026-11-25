@@ -63,6 +63,22 @@ class StaffLeave extends MY_Controller
         }
     }
 
+    public function staffLeaveblance()
+    {
+        try {
+        $this->validateRequest('GET');
+        $jwtData = $this->getJwtData();
+        $branchID = (int) $jwtData['branchID'];
+        $staffID = $jwtData['ID'];
+        $year = (int) ( date('Y'));
+        $items = $this->leaveservice->getLeaveBalance($branchID, $staffID, $year);
+        $this->response(200, 'Leave balances fetched successfully.', ['items' => $items], []);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
+
     public function applyLeave()
     {
         $this->validateRequest('POST');

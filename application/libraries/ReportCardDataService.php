@@ -216,30 +216,82 @@ class ReportCardDataService
     }
 
     /**
-     * @return array{name:string,address:string,affiliationDescription:string,academicYear:string,signaturePrincipal:string,principalName:string,classTeacher:string,signatureTeacher:string,examController:string,signatureController:string}
+     * @return array{name:string,address:string,affiliationDescription:string,affiliationNo:string,academicYear:string,logo:string,signaturePrincipal:string,principalName:string,classTeacher:string,signatureTeacher:string,examController:string,signatureController:string}
      */
     public function resolveSchool(int $branchId, int $sessionId): array
     {
         $rows = $this->ci->ExamModel->getbranchData($branchId, $sessionId);
         $row = $rows[0] ?? [];
 
-        // principalName / classTeacher / examController and the teacher/
-        // controller signature paths have no source column anywhere in
-        // the schema (confirmed during planning) - they render blank
-        // rather than inventing a new staff-designation lookup.
+        // principalName / examController and the controller signature have
+        // no source column anywhere in the schema - they render blank.
+        // classTeacher / signatureTeacher depend on the student's section;
+        // callers that know it fill them from resolveClassTeachers().
         return [
             'name' => (string) ($row['name'] ?? ''),
             'address' => (string) ($row['address'] ?? ''),
             'affiliationDescription' => (string) ($row['affliated_description'] ?? ''),
+            'affiliationNo' => trim((string) ($row['affliated_number'] ?? '')),
             'academicYear' => (string) ($row['session'] ?? ''),
             'logo' => $this->resolveImageUrl($branchId, (string) ($row['fees_receipt_logo'] ?? ''), (string) ($row['branch_logo'] ?? '')),
-            'signaturePrincipal' => (string) ($row['principal_signature'] ?? ''),
+            // Uploaded by General Settings into the same schoolFile folder as
+            // fees_receipt_logo, so it resolves the same way.
+            'signaturePrincipal' => $this->resolveImageUrl($branchId, trim((string) ($row['principal_signature'] ?? '')), ''),
             'principalName' => '',
             'classTeacher' => '',
             'signatureTeacher' => '',
             'examController' => '',
             'signatureController' => ''
         ];
+    }
+
+    /**
+     * The class teacher of each section of a class (class_teacher, the
+     * Academic > Class Teacher assignment) with their signature from the
+     * staff profile - fills school.classTeacher / school.signatureTeacher.
+     * Staff signatures are uploaded with the profile picture, so they live
+     * at {image_base_url}/uploads/school_{branchId}/staff/Profile_picture/.
+     * A section with no assigned teacher is simply absent.
+     *
+     * @param array<int,int> $sectionIds
+     * @return array<int,array{classTeacher:string,signatureTeacher:string}> sectionId => teacher
+     */
+    public function resolveClassTeachers(int $branchId, int $classId, array $sectionIds): array
+    {
+        $sectionIds = array_values(array_unique(array_filter(array_map('intval', $sectionIds))));
+        if ($sectionIds === []) {
+            return [];
+        }
+
+        $rows = $this->db
+            ->select('class_teacher.section_id, staff.name, staff.signature')
+            ->from('class_teacher')
+            ->join('staff', 'staff.id = class_teacher.staff_id')
+            ->where('class_teacher.fk_branchID', $branchId)
+            ->where('class_teacher.class_id', $classId)
+            ->where_in('class_teacher.section_id', $sectionIds)
+            ->order_by('class_teacher.id', 'ASC')
+            ->get()
+            ->result_array();
+
+        $imageBaseUrl = rtrim((string) $this->ci->config->item('image_base_url'), '/');
+        $teachers = [];
+        foreach ($rows as $row) {
+            $sectionId = (int) $row['section_id'];
+            if (isset($teachers[$sectionId])) {
+                continue;
+            }
+
+            $signature = basename(str_replace('\\', '/', trim((string) ($row['signature'] ?? ''))));
+            $teachers[$sectionId] = [
+                'classTeacher' => trim((string) ($row['name'] ?? '')),
+                'signatureTeacher' => $signature !== '' && $signature !== '.'
+                    ? $imageBaseUrl . '/uploads/school_' . $branchId . '/staff/Profile_picture/' . rawurlencode($signature)
+                    : ''
+            ];
+        }
+
+        return $teachers;
     }
 
     /**

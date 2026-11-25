@@ -518,20 +518,30 @@ class NotificationModel extends CI_Model
         return $ids = array_column($query->result_array(), 'role_id');
     }
 
-    public function getpushNotificationStudentAndNameById($branchID, $studentID)
+    /**
+     * Pass $requireToken = false to also get students without the app
+     * (WhatsApp reaches them by phone).
+     */
+    public function getpushNotificationStudentAndNameById($branchID, $studentID, bool $requireToken = true)
     {
         $this->db->select('students.device_token,CONCAT(students.firstname," ",students.lastname) as full_name,branch.branch_name,students.guardian_phone');
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->join('branch', 'branch.branch_id = students.created_by');
         $this->db->where('students.created_by', $branchID);
         $this->db->where('students.id', $studentID);
-        $this->db->where('students.device_token!=', '');
+        if ($requireToken) {
+            $this->db->where('students.device_token!=', '');
+        }
         $this->db->from('students');
         $query = $this->db->get();
         return $query->result_array();
     }
 
-    public function getpushNotificationStudentTransportAndNameById($branchID, $student_id)
+    /**
+     * Pass $requireToken = false to also get students without the app
+     * (WhatsApp reaches them by phone).
+     */
+    public function getpushNotificationStudentTransportAndNameById($branchID, $student_id, bool $requireToken = true)
     {
         $this->db->select('students.device_token,CONCAT(students.firstname," ",students.lastname) as full_name,route_stoppage.stop_name,transport_route.route_title');
         $this->db->join('student_transport_routes', 'student_transport_routes.fk_student_id = students.id');
@@ -540,7 +550,9 @@ class NotificationModel extends CI_Model
         $this->db->where('students.Profile_status', 'Completed');
         $this->db->where('students.created_by', $branchID);
         $this->db->where('students.id', $student_id);
-        $this->db->where('students.device_token!=', '');
+        if ($requireToken) {
+            $this->db->where('students.device_token!=', '');
+        }
         $this->db->from('students');
         $query = $this->db->get();
         $result = $query->num_rows();

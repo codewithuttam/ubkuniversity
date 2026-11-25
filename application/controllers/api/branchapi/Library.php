@@ -1206,7 +1206,7 @@ class Library extends MY_Controller
                 }
                 if ($issue_status) {
                     $branchName = $this->BranchModel->getBranchDetails($branchID);
-                    $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $member_id);
+                    $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $member_id, false);
                     if (!empty($student_token)) {
                         $title = "Book Collected From Library";
                         $studentName = $student_token[0]['full_name'];
@@ -1217,8 +1217,7 @@ class Library extends MY_Controller
                         $message .= "The return date for these books is $returnDate.\n\n";
                         $message .= "Thank you.\n\nSincerely,\n";
                         $message .= $branchName[0]['branch_name'] ? "library department of " . $branchName[0]['branch_name'] : "Library";
-                        $this->load->library('PushNotificationQueue');
-                        $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'tokens', 'tokens' => [(string) $student_token[0]['device_token']]], ['module' => 'library']);
+                        $this->sendLibraryAlerts((int) $branchID, (int) $member_id, (string) $student_token[0]['device_token'], (string) $title, (string) $message);
                     }
                     $this->response(200, "Book issued Successfully", $params);
                 } else {
@@ -1471,7 +1470,7 @@ class Library extends MY_Controller
     private function sendRenewalNotification(int $branchID, int $memberId, array $resultData): void
     {
         $branchName = $this->BranchModel->getBranchDetails($branchID);
-        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $memberId);
+        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $memberId, false);
         if (empty($student_token)) {
             return;
         }
@@ -1484,8 +1483,21 @@ class Library extends MY_Controller
         $message .= "The new due date is $newDueDate.\n\n";
         $message .= "Thank you.\n\nSincerely,\n";
         $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
-        $this->load->library('PushNotificationQueue');
-        $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'tokens', 'tokens' => [(string) $student_token[0]['device_token']]], ['module' => 'library']);
+        $this->sendLibraryAlerts($branchID, $memberId, (string) $student_token[0]['device_token'], $title, $message);
+    }
+
+    /**
+     * Push to the student's device (when the app is installed) and WhatsApp
+     * to the parent (when the branch has the add-on).
+     */
+    private function sendLibraryAlerts(int $branchID, int $studentID, string $deviceToken, string $title, string $message): void
+    {
+        if (trim($deviceToken) !== '') {
+            $this->load->library('PushNotificationQueue');
+            $this->pushnotificationqueue->dispatch($branchID, $title, $message, 'NoticeBoard', ['type' => 'tokens', 'tokens' => [$deviceToken]], ['module' => 'library']);
+        }
+        $this->load->library('WhatsAppNotificationQueue');
+        $this->whatsappnotificationqueue->dispatch($branchID, 'library', $title, $message, ['type' => 'student_ids', 'ids' => [$studentID]], ['module' => 'library']);
     }
 
     /**
@@ -1507,7 +1519,7 @@ class Library extends MY_Controller
     private function sendBookReturnNotification(int $branchID, int $studentID, int $totalBooks, array $resultData): void
     {
         $branchName = $this->BranchModel->getBranchDetails($branchID);
-        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $studentID);
+        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $studentID, false);
         if (empty($student_token) || count($student_token) === 0) {
             return;
         }
@@ -1529,8 +1541,7 @@ class Library extends MY_Controller
 
         $message .= "Thank you.\n\nSincerely,\n";
         $message .= $branchName[0]['branch_name'] ? "Library Department of " . $branchName[0]['branch_name'] : "Library";
-        $this->load->library('PushNotificationQueue');
-        $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'tokens', 'tokens' => [(string) $student_token[0]['device_token']]], ['module' => 'library']);
+        $this->sendLibraryAlerts($branchID, $studentID, (string) $student_token[0]['device_token'], $title, $message);
     }
 
     public function searchStudentandBook()

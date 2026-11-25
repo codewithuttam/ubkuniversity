@@ -77,6 +77,13 @@ class SendNotification extends MY_Controller
                         );
                         if ($notificationID = $this->CommonModel->data_insert('notices', $notficationData)) {
                             $status = true;
+                            $this->load->library('WhatsAppNotificationQueue');
+                            if ($student_visible === 'yes') {
+                                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'notice', (string) $title, (string) $message, ['type' => 'branch_students'], ['module' => 'notices', 'id' => (int) $notificationID], (string) $id);
+                            }
+                            if ($visible_staff === 'yes' && !empty($params['role'])) {
+                                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'notice', (string) $title, (string) $message, ['type' => 'staff_roles', 'role_ids' => array_values((array) $params['role'])], ['module' => 'notices', 'id' => (int) $notificationID], (string) $id);
+                            }
                             if ($visible_staff === "yes") {
                                 foreach ($params['role'] as $value) {
                                     $roledata = array(

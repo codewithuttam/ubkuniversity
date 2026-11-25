@@ -84,6 +84,57 @@ class HostelFee extends MY_Controller
         }
     }
 
+    // POST /api/hostel/HostelFee/editReceipt  (header X-OTP-Code: Google Authenticator code)
+    // {receipt_id, reason, amount?, payment_mode?, payment_date?, reference_no?, remarks?,
+    //  discount_amount?, discount_remarks?, payment_ledger_id?}  - same fields as collect; omitted = unchanged
+    public function editReceipt()
+    {
+        $this->validateRequest('POST');
+        try {
+            $jwtData = $this->requireJwtData();
+            $branchID = resolveHostelBranchID($jwtData);
+            $user = resolveHostelUserContext($jwtData);
+            $params = $this->getJsonBody();
+
+            foreach (['amount', 'discount_amount'] as $numericKey) {
+                if (array_key_exists($numericKey, $params) && !is_numeric($params[$numericKey])) {
+                    $this->response(400, "{$numericKey} must be a number", []);
+                }
+            }
+
+            // Cash/Bank ledger picked on the screen - same rules as collect.
+            $this->load->library('IncomeExpenseAccountingService');
+            try {
+                $ledgers = $this->incomeexpenseaccountingservice->resolveOptionalLedgers(
+                    IncomeExpenseAccountingService::TYPE_INCOME,
+                    0,
+                    $params['payment_ledger_id'] ?? 0
+                );
+            } catch (InvalidArgumentException $e) {
+                $this->response(400, $e->getMessage());
+                return;
+            }
+
+            $changes = array_intersect_key($params, array_flip([
+                'amount', 'payment_mode', 'payment_date', 'reference_no', 'remarks',
+                'discount_amount', 'discount_remarks',
+            ]));
+            $changes['payment_ledger_id'] = (int) ($ledgers['payment_ledger_id'] ?? 0);
+
+            $result = $this->hostelfeeservice->editReceipt(
+                $branchID,
+                $user['id'],
+                $user['type'],
+                (int) ($params['receipt_id'] ?? 0),
+                $changes,
+                (string) ($params['reason'] ?? '')
+            );
+            $this->response($result['code'], $result['message'], $result['data']);
+        } catch (Exception $e) {
+            $this->response(401, $e->getMessage());
+        }
+    }
+
     // POST /api/hostel/HostelFee/delete  {ids: [31, 32]}  (or {id: 31}) - admin login only
     public function delete()
     {

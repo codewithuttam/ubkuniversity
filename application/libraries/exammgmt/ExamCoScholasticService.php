@@ -144,7 +144,10 @@ class ExamCoScholasticService
                 'name' => $exam['name'],
                 'code' => $exam['code'],
                 'status' => $exam['status'],
-                'attendance_mode' => (string) ($exam['attendance_mode'] ?? 'none')
+                'attendance_mode' => (string) ($exam['attendance_mode'] ?? 'none'),
+                // Working days for the whole class (report settings); a
+                // student's own working_days, when entered, wins over it.
+                'report_working_days' => isset($exam['report_working_days']) ? (float) $exam['report_working_days'] : null
             ],
             'areas' => $areas,
             'students' => $students
@@ -212,7 +215,7 @@ class ExamCoScholasticService
                 $writes[] = [$areaId, $studentId, $value, $grade];
             }
 
-            $note = $this->noteFields($studentId, $row);
+            $note = $this->noteFields($studentId, $row, isset($exam['report_working_days']) ? (float) $exam['report_working_days'] : null);
             if ($note !== []) {
                 $noteWrites[$studentId] = $note;
             }
@@ -239,7 +242,7 @@ class ExamCoScholasticService
      * @param array<string,mixed> $row
      * @return array<string,mixed> only the note keys the row actually sent
      */
-    private function noteFields(int $studentId, array $row): array
+    private function noteFields(int $studentId, array $row, ?float $examWorkingDays = null): array
     {
         $note = [];
 
@@ -264,6 +267,9 @@ class ExamCoScholasticService
 
         if (isset($note['days_present'], $note['working_days']) && $note['days_present'] > $note['working_days']) {
             throw new InvalidArgumentException(sprintf('Student %d: days_present cannot be more than working_days.', $studentId));
+        }
+        if (isset($note['days_present']) && !isset($note['working_days']) && $examWorkingDays !== null && $note['days_present'] > $examWorkingDays) {
+            throw new InvalidArgumentException(sprintf('Student %d: days_present cannot be more than the exam\'s %s working days.', $studentId, (string) $examWorkingDays));
         }
 
         if (array_key_exists('promoted_to', $row)) {

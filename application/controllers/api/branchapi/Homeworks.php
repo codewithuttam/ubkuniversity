@@ -60,6 +60,17 @@ class Homeworks extends MY_Controller
                     ['module' => 'homework', 'id' => (int) $result],
                     (string) $jwtData['ID']
                 );
+                $this->load->library('WhatsAppNotificationQueue');
+                $this->whatsappnotificationqueue->dispatch(
+                    (int) $branchID,
+                    'homework',
+                    (string) $title,
+                    (string) $message,
+                    ['type' => 'class_sections', 'class_id' => (int) $class_id, 'section_ids' => [(int) $section_ids], 'session_id' => (int) $active_session],
+                    ['module' => 'homework', 'id' => (int) $result],
+                    (string) $jwtData['ID'],
+                    $this->whatsappservice->mediaFromUpload('school_' . $branchID . '/student/homework', (string) $params['file'])
+                );
                 $this->response(200,  HOMWORK_ADDED_SUCCESSFULL, $result,);
             } else {
                 $this->response(400,  PLEASE_TRY_AGAIN, []);

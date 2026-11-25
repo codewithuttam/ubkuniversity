@@ -14,7 +14,8 @@ class JobRouter
         'attendance.report'   => AttendanceReportHandler::class,
         'report_card.generate' => ReportCardGenerationHandler::class,
         'exammgmt.report' => ExamReportGenerationHandler::class,
-        'notification.push' => PushNotificationHandler::class
+        'notification.push' => PushNotificationHandler::class,
+        'notification.whatsapp' => WhatsAppNotificationHandler::class,
     ];
 
     public function resolve(string $jobType): JobHandlerInterface

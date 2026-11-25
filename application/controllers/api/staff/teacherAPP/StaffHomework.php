@@ -63,6 +63,17 @@ class StaffHomework extends MY_Controller
                         (string) $staffID
                     );
                     $push_notification_data = $this->pushnotificationqueue->rejectedTokens($dispatch);
+                    $this->load->library('WhatsAppNotificationQueue');
+                    $this->whatsappnotificationqueue->dispatch(
+                        (int) $branchID,
+                        'homework',
+                        (string) $title,
+                        (string) $message,
+                        ['type' => 'class_sections', 'class_id' => (int) $class_id, 'section_ids' => [(int) $section_ids], 'session_id' => (int) $active_session],
+                        ['module' => 'homework', 'id' => (int) $result],
+                        (string) $staffID,
+                        $this->whatsappservice->mediaFromUpload('school_' . $branchID . '/student/homework', (string) $params['file'])
+                    );
                     
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $result, "msg" => HOMWORK_ADDED_SUCCESSFULL, 'notification_data' => $push_notification_data);

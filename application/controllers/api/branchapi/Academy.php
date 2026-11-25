@@ -2024,6 +2024,17 @@ class Academy extends MY_Controller
                 $this->load->library('PushNotificationQueue');
                 $dispatch = $this->pushnotificationqueue->dispatch((int) $branchID, $title, (string) $message, 'Download', ['type' => 'branch_students'], ['module' => 'notes', 'id' => (int) $noteID], (string) $jwtData['ID']);
                 $student_notify = $this->pushnotificationqueue->rejectedTokens($dispatch);
+                $this->load->library('WhatsAppNotificationQueue');
+                $this->whatsappnotificationqueue->dispatch(
+                    (int) $branchID,
+                    'notes',
+                    $title,
+                    (string) $message,
+                    ['type' => 'branch_students'],
+                    ['module' => 'notes', 'id' => (int) $noteID],
+                    (string) $jwtData['ID'],
+                    $this->whatsappservice->mediaFromUpload('school_' . $branchID . '/student/note', (string) $params['file'])
+                );
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data, "msg" => "Notes added Successfully", 'student_notify' => $student_notify);
             } else {
@@ -2244,6 +2255,16 @@ class Academy extends MY_Controller
                     'New Syllabus Arrived!',
                     (string) $params['title'],
                     'Subject',
+                    ['type' => 'branch_students'],
+                    ['module' => 'syllabus', 'id' => (int) $result],
+                    (string) $jwtData['ID']
+                );
+                $this->load->library('WhatsAppNotificationQueue');
+                $this->whatsappnotificationqueue->dispatch(
+                    (int) $branchID,
+                    'syllabus',
+                    'New Syllabus Arrived!',
+                    (string) $params['title'],
                     ['type' => 'branch_students'],
                     ['module' => 'syllabus', 'id' => (int) $result],
                     (string) $jwtData['ID']

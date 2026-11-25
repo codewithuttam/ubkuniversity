@@ -73,6 +73,8 @@ class Message extends MY_Controller
                                     $this->load->library('PushNotificationQueue');
                                     $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'student_ids', 'ids' => array_values((array) $params['student_ids'])], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
                                 }
+                                $this->load->library('WhatsAppNotificationQueue');
+                                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'message', (string) $title, (string) $message, ['type' => 'student_ids', 'ids' => array_values((array) $params['student_ids'])], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
                                 foreach ($params['student_ids'] as $val) {
                                     $roledata = array(
                                         'message_id' => $notificationID,
@@ -86,6 +88,8 @@ class Message extends MY_Controller
                                 if (count($params['staff_ids']) > 0) {
                                     $this->load->library('PushNotificationQueue');
                                     $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'staff_ids', 'ids' => array_values((array) $params['staff_ids'])], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
+                                    $this->load->library('WhatsAppNotificationQueue');
+                                    $this->whatsappnotificationqueue->dispatch((int) $branchID, 'message', (string) $title, (string) $message, ['type' => 'staff_ids', 'ids' => array_values((array) $params['staff_ids'])], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
                                 }
                                 foreach ($params['staff_ids'] as $val) {
                                     $roledata = array(
@@ -110,6 +114,8 @@ class Message extends MY_Controller
                                     $this->load->library('PushNotificationQueue');
                                     $this->pushnotificationqueue->dispatch((int) $branchID, (string) $title, (string) $message, 'NoticeBoard', ['type' => 'class_sections', 'class_id' => (int) $class_id, 'section_ids' => array_values((array) $section_ids)], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
                                 }
+                                $this->load->library('WhatsAppNotificationQueue');
+                                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'message', (string) $title, (string) $message, ['type' => 'class_sections', 'class_id' => (int) $class_id, 'section_ids' => array_values((array) $section_ids)], ['module' => 'messages', 'id' => (int) $notificationID], (string) $jwtData['ID']);
 
 
                                 foreach ($params['classArr'] as $value) {

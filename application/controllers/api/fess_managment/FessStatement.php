@@ -412,21 +412,25 @@ class FessStatement extends MY_Controller
                         );
                         if ($this->FeesCollectionModel->add_receipt_transction($payment_reciept)) {
                             $branchName = $this->BranchModel->getBranchDetails($branchID);
-                            $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
+                            $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id, false);
                             if (!empty($student_token)) {
                                 $payment_date = date('Y-m-d');
                                 $title = "Payment Successful";
                                 $message = "Dear Parents,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$postData['payment_type']} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
                                 $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
-                                pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
-                                $notification_data = array(
-                                    "student_id" => $student_id,
-                                    "fk_branchID" => $branchID,
-                                    "type" => 'student',
-                                    "message" => $message,
-                                    "title" => $title
-                                );
-                                $this->CommonModel->data_insert('notification_table', $notification_data);
+                                if (trim((string) $student_token[0]['device_token']) !== '') {
+                                    pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                                    $notification_data = array(
+                                        "student_id" => $student_id,
+                                        "fk_branchID" => $branchID,
+                                        "type" => 'student',
+                                        "message" => $message,
+                                        "title" => $title
+                                    );
+                                    $this->CommonModel->data_insert('notification_table', $notification_data);
+                                }
+                                $this->load->library('WhatsAppNotificationQueue');
+                                $this->whatsappnotificationqueue->dispatch((int) $branchID, 'fees_payment', $title, $message, ['type' => 'student_ids', 'ids' => [(int) $student_id]], ['module' => 'fees_receipt', 'id' => (string) $payment_reciept['receipt_no']], (string) $staffID);
                             }
                             http_response_code('200');
                             $arr = array('Status' => "Success", "data" => $payment_reciept);
@@ -493,7 +497,7 @@ class FessStatement extends MY_Controller
                         $payment_status = 'partially_paid';
                     }
                     $payment_reciept = array(
-                        'receipt_no' => receiptNumber($branchID),
+                        'receipt_no' => '',
                         'Fees_info' => 'fess master payment',
                         'total_fine' => $postData['total_fine'],
                         'fine_details' => $postData['fine_details'],
@@ -514,33 +518,77 @@ class FessStatement extends MY_Controller
                         'academy_session_id' => $academy_session_id,
                         'fk_emi_id' => 0
                     );
-                    if ($fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPayment($student_id, $payment_reciept, $fees_data)) {
-                        $this->feesaccountingservice->createFeesMasterReceiptVoucher(
-                            (int) $branchID,
-                            (int) $staffID,
-                            (string) $payment_reciept['receipt_date'],
-                            (array) $postData,
-                            (array) $payment_reciept,
-                            (array) $fees_data,
-                            (int) $fees_recipt_id
-                        );
 
+                    // The same payment can arrive twice (double click on a slow network,
+                    // client/proxy retry). Serialize payments per student and, if an
+                    // identical one was just saved, return it instead of saving again.
+                    $paymentLock = 'fees_master_pay_' . md5($this->db->database . '_' . $branchID . '_' . $student_id);
+                    if ((int) ($this->db->query('SELECT GET_LOCK(?, 10) AS l', [$paymentLock])->row()->l ?? 0) !== 1) {
+                        http_response_code('409');
+                        echo json_encode(array(
+                            'Status' => "Failed",
+                            'msg' => 'Another payment for this student is in progress, please try again.'
+                        ));
+                        return;
+                    }
+                    try {
+                        $duplicateReceiptId = $this->FeesCollectionModel->findRecentDuplicateFeesMasterPayment(
+                            $branchID,
+                            $student_id,
+                            $payment_reciept,
+                            $fees_data
+                        );
+                        if ($duplicateReceiptId) {
+                            http_response_code('200');
+                            echo json_encode(array(
+                                'Status' => "Success",
+                                "data" => $duplicateReceiptId,
+                                'duplicate' => true
+                            ));
+                            return;
+                        }
+                        $payment_reciept['receipt_no'] = receiptNumber($branchID);
+                        $fees_recipt_id = $this->FeesCollectionModel->collectFessmasterPayment(
+                            $student_id,
+                            $payment_reciept,
+                            $fees_data
+                        );
+                        if ($fees_recipt_id) {
+                            $this->feesaccountingservice->createFeesMasterReceiptVoucher(
+                                (int) $branchID,
+                                (int) $staffID,
+                                (string) $payment_reciept['receipt_date'],
+                                (array) $postData,
+                                (array) $payment_reciept,
+                                (array) $fees_data,
+                                (int) $fees_recipt_id
+                            );
+                        }
+                    } finally {
+                        $this->db->query('SELECT RELEASE_LOCK(?)', [$paymentLock]);
+                    }
+
+                    if ($fees_recipt_id) {
                         $branchName = $this->BranchModel->getBranchDetails($branchID);
-                        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id);
+                        $student_token = $this->NotificationModel->getpushNotificationStudentAndNameById($branchID, $student_id, false);
                         if (!empty($student_token)) {
                             $payment_date = date('Y-m-d');
                             $title = "Payment Successful";
                             $message = "Dear Parents,\n\nThis is to inform you that a payment of {$postData['amount']} has been successfully received for {$student_token[0]['full_name']}. The payment was made using {$postData['payment_type']} on {$payment_date}. The receipt number for the transaction is {$payment_reciept['receipt_no']}.\n\nThank you.\n\nSincerely,\n";
                             $message .= $branchName[0]['branch_name'] ? $branchName[0]['branch_name'] : "Principal";
-                            pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
-                            $notification_data = array(
-                                "student_id" => $student_id,
-                                "fk_branchID" => $branchID,
-                                "type" => 'student',
-                                "message" => $message,
-                                "title" => $title
-                            );
-                            $this->CommonModel->data_insert('notification_table', $notification_data);
+                            if (trim((string) $student_token[0]['device_token']) !== '') {
+                                pushnotificationCommunicationNew($title, $message, $student_token[0]['device_token'], 'NoticeBoard', $branchID);
+                                $notification_data = array(
+                                    "student_id" => $student_id,
+                                    "fk_branchID" => $branchID,
+                                    "type" => 'student',
+                                    "message" => $message,
+                                    "title" => $title
+                                );
+                                $this->CommonModel->data_insert('notification_table', $notification_data);
+                            }
+                            $this->load->library('WhatsAppNotificationQueue');
+                            $this->whatsappnotificationqueue->dispatch((int) $branchID, 'fees_payment', $title, $message, ['type' => 'student_ids', 'ids' => [(int) $student_id]], ['module' => 'fees_receipt', 'id' => (string) $payment_reciept['receipt_no']], (string) $staffID);
                         }
                         http_response_code('200');
                         $arr = array('Status' => "Success", "data" => $fees_recipt_id);
@@ -844,7 +892,7 @@ class FessStatement extends MY_Controller
                 }
 
                 $payment_reciept = array(
-                    'receipt_no' => receiptNumber($branchID),
+                    'receipt_no' => '',
                     'Fees_info' => 'Partially Paid',
                     'fees_discount' => $postData['discount'],
                     'receipt_amount' => $postData['amount'],
@@ -862,15 +910,52 @@ class FessStatement extends MY_Controller
                     'academy_session_id' => $academy_session_id,
                     'fk_emi_id' => 0
                 );
-                if ($fees_recipt_id = $this->FeesCollectionModel->PartiallyPaid($student_id, $payment_reciept, $recipt_id)) {
-                    $this->createAdmissionDueAccountingVoucher(
-                        (int) $branchID,
-                        (int) $staffID,
-                        (string) $receipt_date,
-                        (array) $postData,
-                        (array) $payment_reciept,
-                        (int) $fees_recipt_id
+                // Same double-submit guard as collectFessmasterPayment: one payment
+                // per student at a time, and an identical one just saved is returned.
+                $paymentLock = 'fees_partial_pay_' . md5($this->db->database . '_' . $branchID . '_' . $student_id);
+                if ((int) ($this->db->query('SELECT GET_LOCK(?, 10) AS l', [$paymentLock])->row()->l ?? 0) !== 1) {
+                    http_response_code('409');
+                    echo json_encode(array(
+                        'Status' => "Failed",
+                        'msg' => 'Another payment for this student is in progress, please try again.'
+                    ));
+                    return;
+                }
+                try {
+                    $duplicateReceiptId = $this->FeesCollectionModel->findRecentDuplicatePartialPayment(
+                        $student_id,
+                        $payment_reciept
                     );
+                    if ($duplicateReceiptId) {
+                        http_response_code('200');
+                        echo json_encode(array(
+                            'Status' => "Success",
+                            "data" => $duplicateReceiptId,
+                            'duplicate' => true
+                        ));
+                        return;
+                    }
+                    $payment_reciept['receipt_no'] = receiptNumber($branchID);
+                    $fees_recipt_id = $this->FeesCollectionModel->PartiallyPaid(
+                        $student_id,
+                        $payment_reciept,
+                        $recipt_id
+                    );
+                    if ($fees_recipt_id) {
+                        $this->createAdmissionDueAccountingVoucher(
+                            (int) $branchID,
+                            (int) $staffID,
+                            (string) $receipt_date,
+                            (array) $postData,
+                            (array) $payment_reciept,
+                            (int) $fees_recipt_id
+                        );
+                    }
+                } finally {
+                    $this->db->query('SELECT RELEASE_LOCK(?)', [$paymentLock]);
+                }
+
+                if ($fees_recipt_id) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $fees_recipt_id);
                 } else {
@@ -1089,7 +1174,7 @@ class FessStatement extends MY_Controller
                     }
                 }
                 $payment_reciept = array(
-                    'receipt_no' => receiptNumber($branchID),
+                    'receipt_no' => '',
                     'Fees_info' => 'Partially Paid',
                     'fees_discount' => $discount,
                     'receipt_amount' => $amount,
@@ -1110,19 +1195,53 @@ class FessStatement extends MY_Controller
                 );
 
 
-                if ($fees_recipt_id = $this->FeesCollectionModel->PartiallyPaidFeesMaster($student_id, $payment_reciept, $parent_recipt_id)) {
-                    //  Fees partially collection 
-                    $this->createFeesMasterDueAccountingVoucher(
-                        (int) $branchID,
-                        (int) $staffID,
-                        (string) $receipt_date,
-                        (array) $postData,
-                        (array) $payment_reciept,
-                        (int) $fees_recipt_id
+                // Same double-submit guard as collectFessmasterPayment: one payment
+                // per student at a time, and an identical one just saved is returned.
+                $paymentLock = 'fees_master_due_pay_' . md5($this->db->database . '_' . $branchID . '_' . $student_id);
+                if ((int) ($this->db->query('SELECT GET_LOCK(?, 10) AS l', [$paymentLock])->row()->l ?? 0) !== 1) {
+                    http_response_code('409');
+                    echo json_encode(array(
+                        'Status' => "Failed",
+                        'msg' => 'Another payment for this student is in progress, please try again.'
+                    ));
+                    return;
+                }
+                try {
+                    $duplicateReceiptId = $this->FeesCollectionModel->findRecentDuplicateFeesMasterDuePayment(
+                        $student_id,
+                        $payment_reciept
                     );
+                    if ($duplicateReceiptId) {
+                        http_response_code('200');
+                        echo json_encode(array(
+                            'Status' => "Success",
+                            "data" => $duplicateReceiptId,
+                            'duplicate' => true
+                        ));
+                        return;
+                    }
+                    $payment_reciept['receipt_no'] = receiptNumber($branchID);
+                    $fees_recipt_id = $this->FeesCollectionModel->PartiallyPaidFeesMaster(
+                        $student_id,
+                        $payment_reciept,
+                        $parent_recipt_id
+                    );
+                    if ($fees_recipt_id) {
+                        //  Fees partially collection
+                        $this->createFeesMasterDueAccountingVoucher(
+                            (int) $branchID,
+                            (int) $staffID,
+                            (string) $receipt_date,
+                            (array) $postData,
+                            (array) $payment_reciept,
+                            (int) $fees_recipt_id
+                        );
+                    }
+                } finally {
+                    $this->db->query('SELECT RELEASE_LOCK(?)', [$paymentLock]);
+                }
 
-
-
+                if ($fees_recipt_id) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", "data" => $fees_recipt_id);
                 } else {
