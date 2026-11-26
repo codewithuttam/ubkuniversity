@@ -125,6 +125,7 @@ class StudentAttendace extends MY_Controller
                 $remark = 'by branch';
             } else {
                 $staffID = $jwtData['ID'];
+                $branchID = $jwtData['branchID'];
                 $remark = 'by teacher';
             }
             if (empty($params['attendenceData'])) {

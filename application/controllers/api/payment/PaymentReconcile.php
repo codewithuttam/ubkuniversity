@@ -185,7 +185,7 @@ class PaymentReconcile extends My_Controller
             }
 
             $label = self::SUPPORTED_GATEWAYS[$gatewayKey];
-            $result = $this->paymentService->verifyAndFinalize($branchID, $staffID, $roleType, $gatewayKey, $orderId);
+            $result = $this->paymentService->verifyAndFinalize($branchID, $staffID, $roleType, $gatewayKey, $orderId, true);
             $result['gateway'] = $gatewayKey;
             writeLogFile('reconcileEnquiry', $result, 'RESULT=>' . $branchID);
 

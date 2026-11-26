@@ -89,6 +89,11 @@ class PaymentService
      * Called by the JWT-authenticated Payment::verify() endpoint after the
      * browser returns from the gateway's hosted checkout page.
      *
+     * $reconcile = true (admin "missed transaction" enquiry) books the receipt
+     * on the order's original date (before_paymentgateway.created_at) so it
+     * matches the gateway portal date-wise, and for SabPaisa stores the
+     * SabPaisa txnId in fee_receipt.TxnId.
+     *
      * @return array<string,mixed>
      */
     public function verifyAndFinalize(
@@ -96,7 +101,8 @@ class PaymentService
         int $staffID,
         string $roleType,
         string $gatewayKey,
-        string $orderId
+        string $orderId,
+        bool $reconcile = false
     ): array {
         writeLogFile('paymentService', [
             'step' => 'verifyAndFinalize',
@@ -113,7 +119,15 @@ class PaymentService
         $verified = $gateway->verifyPayment($status);
         writeLogFile('paymentService', ['step' => 'verifyPayment', 'verified' => $verified], 'INFO=>' . $branchID);
 
-        return $this->finalize($branchID, $staffID, $roleType, $orderId, $verified);
+        $options = [];
+        if ($reconcile) {
+            $options['use_order_date'] = true;
+            if ($gatewayKey === 'sabpaisa') {
+                $options['gateway_txn_id'] = (string) ($verified['txn_id'] ?? '');
+            }
+        }
+
+        return $this->finalize($branchID, $staffID, $roleType, $orderId, $verified, $options);
     }
 
     /**
@@ -150,11 +164,22 @@ class PaymentService
      * before_paymentgateway.recipt_genrated and returns the already-created
      * receipt instead of erroring or double-booking (Step 17).
      *
+     * $options: use_order_date (bool) - date the receipt/transaction on
+     * before_paymentgateway.created_at instead of today; gateway_txn_id
+     * (string) - store this in fee_receipt.TxnId instead of the order_id.
+     *
      * @param array<string,mixed> $verified
+     * @param array<string,mixed> $options
      * @return array<string,mixed>
      */
-    private function finalize(int $branchID, int $staffID, string $roleType, string $orderId, array $verified): array
-    {
+    private function finalize(
+        int $branchID,
+        int $staffID,
+        string $roleType,
+        string $orderId,
+        array $verified,
+        array $options = []
+    ): array {
         writeLogFile('paymentService', [
             'step' => 'finalize',
             'order_id' => $orderId,
@@ -255,8 +280,19 @@ class PaymentService
             throw new PaymentGatewayException('Payment amount does not match the expected order amount.', 'AMOUNT_MISMATCH');
         }
 
+        $gatewayTxnId = trim((string) ($options['gateway_txn_id'] ?? ''));
+        $receiptTxnId = $gatewayTxnId !== '' ? $gatewayTxnId : $orderId;
+
+        $paidAt = null;
+        if (!empty($options['use_order_date']) && !empty($before['created_at'])) {
+            $createdTimestamp = strtotime((string) $before['created_at']);
+            if ($createdTimestamp !== false) {
+                $paidAt = date('Y-m-d H:i:s', $createdTimestamp);
+            }
+        }
+
         if (($before['recipt_genrated'] ?? 'NO') === 'YES') {
-            $existing = $this->existingReceiptResult($branchID, $orderId, true);
+            $existing = $this->existingReceiptResult($branchID, $orderId, true, $receiptTxnId);
             writeLogFile('paymentService', ['step' => 'finalize', 'already_processed' => $existing], 'INFO=>' . $branchID);
             return $existing;
         }
@@ -268,7 +304,7 @@ class PaymentService
             'fees_discount' => 0,
             'receipt_amount' => $before['order_amount'],
             'total_payable_amount' => $before['order_amount'],
-            'receipt_date' => date('Y-m-d'),
+            'receipt_date' => $paidAt !== null ? substr($paidAt, 0, 10) : date('Y-m-d'),
             'fk_student_id' => $before['student_id'],
             'fk_branchID' => $branchID,
             'receipt_type' => 'Fees_master',
@@ -278,13 +314,14 @@ class PaymentService
             'academy_session_id' => $before['session_id'],
             'notes' => $before['notes'],
             'fk_emi_id' => 0,
-            'TxnId' => $orderId,
+            'TxnId' => $receiptTxnId,
         ];
 
         $paymentResult = $this->ci->FeesCollectionModel->collectFessmasterPaymentOnlineDetails(
             $before['student_id'],
             $paymentReceipt,
-            $orderId
+            $orderId,
+            $paidAt
         );
 
         if (!$paymentResult) {
@@ -292,7 +329,7 @@ class PaymentService
             // recipt_genrated = 'NO'; a concurrent finalize (e.g. webhook and
             // browser-verify racing) could have already flipped it between
             // the check above and here. Treat that as success, not failure.
-            $result = $this->existingReceiptResult($branchID, $orderId, true);
+            $result = $this->existingReceiptResult($branchID, $orderId, true, $receiptTxnId);
             if ($result['fees_recipt_id'] !== null) {
                 writeLogFile('paymentService', ['step' => 'collectPayment', 'concurrent_finalize' => $result], 'INFO=>' . $branchID);
                 return $result;
@@ -341,17 +378,20 @@ class PaymentService
             'fees_recipt_id' => $feesReceiptId,
             'receipt_no' => $receiptNo,
             'order_amount' => $before['order_amount'],
+            'receipt_date' => $finalReceipt['receipt_date'],
+            'txn_id' => $receiptTxnId,
         ];
     }
 
     /**
      * @return array<string,mixed>
      */
-    private function existingReceiptResult(int $branchID, string $orderId, bool $alreadyProcessed): array
+    private function existingReceiptResult(int $branchID, string $orderId, bool $alreadyProcessed, ?string $txnId = null): array
     {
+        // A reconciled SabPaisa receipt carries the gateway txnId, not the order_id.
         $existing = $this->ci->db->select('id,receipt_no,receipt_amount')
             ->from('fee_receipt')
-            ->where('TxnId', $orderId)
+            ->where_in('TxnId', array_values(array_unique(array_filter([$orderId, (string) $txnId]))))
             ->where('fk_branchID', $branchID)
             ->limit(1)
             ->get()

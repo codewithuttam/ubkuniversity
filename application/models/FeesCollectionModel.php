@@ -449,8 +449,15 @@ class FeesCollectionModel extends CI_Model
           return $result['receipt_id'] ?? false;
      }
 
-     public function collectFessmasterPaymentOnlineDetails($student_id, $payment_reciept, $clientTxnId)
+     public function collectFessmasterPaymentOnlineDetails($student_id, $payment_reciept, $clientTxnId, $paidAt = null)
      {
+          // $paidAt (Y-m-d H:i:s) back-dates the collect/transaction rows to
+          // the original payment, e.g. when a missed order is reconciled later.
+          $paidTimestamp = $paidAt !== null ? strtotime((string) $paidAt) : false;
+          if ($paidTimestamp === false) {
+               $paidTimestamp = time();
+          }
+
           $this->db->trans_begin();
 
           try {
@@ -525,7 +532,7 @@ class FeesCollectionModel extends CI_Model
                               'fee_collect_for ' => $fees_masterData['next_due_date'],
                               'late_fine' => ($fees_masterData['late_fine'] ?? 0),
                               'amount ' => $fees_masterData['due_amount'],
-                              'fess_collect_date' => date('Y-m-d'),
+                              'fess_collect_date' => date('Y-m-d', $paidTimestamp),
                               'fk_receipt_id' => $fees_recipt_id,
                          );
                          if ($this->db->insert('student_fees_master', $collect_fess)) {
@@ -538,7 +545,7 @@ class FeesCollectionModel extends CI_Model
                               'fee_collect_for ' => $fees_masterData['next_due_date'],
                               'amount ' => $fees_masterData['due_amount'],
                               'late_fine' => ($fees_masterData['late_fine'] ?? 0),
-                              'fess_collect_date' => date('Y-m-d'),
+                              'fess_collect_date' => date('Y-m-d', $paidTimestamp),
                               'fk_receipt_id' => $fees_recipt_id,
                               'payment_status' => 'Paid',
                          );
@@ -556,7 +563,7 @@ class FeesCollectionModel extends CI_Model
                $trans_data = array(
                     'transaction_id' => transactionreceiptNumber($payment_reciept['fk_branchID']),
                     'transaction_amount' => $payment_reciept['receipt_amount'],
-                    'transaction_date' => date('Y-m-d H:i:s'),
+                    'transaction_date' => date('Y-m-d H:i:s', $paidTimestamp),
                     'trans_type' => 'Credit',
                     'session_id' => $payment_reciept['academy_session_id'],
                     'type' => $payment_reciept['role_type'],
