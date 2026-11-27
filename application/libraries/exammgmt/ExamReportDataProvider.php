@@ -23,6 +23,9 @@ require_once __DIR__ . '/ExamSubjectType.php';
  *                                                        (grouped under the exam's name)
  *   {"type":"children","expandComponents":true}          one column (or component
  *                                                        group) per child of the report exam
+ *   {"type":"average","averageOf":["ID1","ID2"],"decimals":0}
+ *                                                        mean of other columns of
+ *                                                        the same row (by column id)
  *
  * field = obtained (default) | max | percentage | grade | pass.
  * Columns are expanded from the live exam structure at generation time,
@@ -326,6 +329,17 @@ class ExamReportDataProvider
                     }
                     break;
 
+                case 'average':
+                case 'computed_average':
+                    $columns[] = $this->averageColumn(
+                        $spec,
+                        (string) ($spec['id'] ?? 'average'),
+                        (string) ($spec['title'] ?? 'Average'),
+                        (string) ($spec['groupId'] ?? ''),
+                        $visible
+                    );
+                    break;
+
                 default:
                     throw new InvalidArgumentException(sprintf('Unknown exammgmt column type "%s" in the template.', $type));
             }
@@ -346,6 +360,10 @@ class ExamReportDataProvider
      *                                (entry) or per child exam (combined),
      *                                under the template's group header
      *   computed_*                   the exam's obtained/max/percentage/grade/pass
+     *   computed_average             mean of the row's cells in the columns
+     *                                listed in "averageOf" (template column
+     *                                ids, e.g. ["obtained","an_assignment"]),
+     *                                rounded to "decimals"
      *   anything else (text, ...)    blank
      *
      * A column that carries "nodeCode" (any exam code in the tree) is bound
@@ -418,8 +436,16 @@ class ExamReportDataProvider
             ));
         }
         $termMarksSeen = [];
+        // template column id => ids of the planned columns it became (a
+        // marks column can expand to several), for averageOf references.
+        $produced = [];
+        $previous = null;
 
         foreach ((array) ($config['columns'] ?? []) as $legacy) {
+            if ($previous !== null) {
+                $produced[$previous[0]] = array_column(array_slice($columns, $previous[1]), 'id');
+                $previous = null;
+            }
             if (($legacy['visible'] ?? true) === false) {
                 continue;
             }
@@ -429,6 +455,12 @@ class ExamReportDataProvider
             $title = (string) ($legacy['title'] ?? '');
             $groupId = (string) ($legacy['groupId'] ?? '');
             $termId = $termGroups[$groupId] ?? null;
+            $previous = [$id, count($columns)];
+
+            if ($type === 'computed_average') {
+                $columns[] = $this->averageColumn($legacy, $id, $title, $groupId, true);
+                continue;
+            }
 
             if ($type === 'subject') {
                 $columns[] = ['id' => $id, 'title' => $title !== '' ? $title : 'Subject', 'type' => 'subject', 'groupId' => '', 'visible' => true];
@@ -487,6 +519,19 @@ class ExamReportDataProvider
                     : ['kind' => 'blank']
             ];
         }
+        if ($previous !== null) {
+            $produced[$previous[0]] = array_column(array_slice($columns, $previous[1]), 'id');
+        }
+
+        foreach ($columns as &$column) {
+            if (($column['source']['kind'] ?? '') === 'average') {
+                $column['source']['of'] = array_map(
+                    static fn (array $ref): array => $produced[$ref[0]] ?? $ref,
+                    $column['source']['of']
+                );
+            }
+        }
+        unset($column);
 
         $groups = [];
         foreach ($columns as $column) {
@@ -743,8 +788,14 @@ class ExamReportDataProvider
         foreach ($this->filteredSubjectIds($subjects, $filter) as $subjectId) {
             $values = [];
             foreach ($plan['columns'] as $column) {
-                if ($column['type'] === 'value') {
+                if ($column['type'] === 'value' && $column['source']['kind'] !== 'average') {
                     $values[$column['id']] = $this->cell($column['source'], $engine, $subjectId, $studentId);
+                }
+            }
+            // Averages read the cells above, so they go last whatever their position.
+            foreach ($plan['columns'] as $column) {
+                if ($column['type'] === 'value' && $column['source']['kind'] === 'average') {
+                    $values[$column['id']] = $this->averageCell($column['source'], $values);
                 }
             }
 
@@ -761,6 +812,71 @@ class ExamReportDataProvider
         }, $plan['columns']);
 
         return ['columns' => $columns, 'groups' => $plan['groups'], 'rows' => $rows];
+    }
+
+    /**
+     * A column averaging other columns of the same row. "of" holds, per
+     * referenced column id, the planned column ids it stands for (just
+     * itself until a legacy marks column expands to several).
+     *
+     * @param array<string,mixed> $spec
+     * @return array<string,mixed>
+     */
+    private function averageColumn(array $spec, string $id, string $title, string $groupId, bool $visible): array
+    {
+        $refs = array_values(array_filter(
+            array_map('strval', (array) ($spec['averageOf'] ?? [])),
+            static fn (string $ref): bool => $ref !== '' && $ref !== $id
+        ));
+
+        return [
+            'id' => $id,
+            'title' => $title !== '' ? $title : 'Average',
+            'type' => 'value',
+            'groupId' => $groupId,
+            'visible' => $visible,
+            'source' => [
+                'kind' => 'average',
+                'of' => array_map(static fn (string $ref): array => [$ref], $refs),
+                'decimals' => max(0, min(4, (int) ($spec['decimals'] ?? 0)))
+            ]
+        ];
+    }
+
+    /**
+     * Mean of the referenced cells. A referenced column that expanded to
+     * several cells counts as their sum. "AB" counts as 0; a blank or
+     * exempt ("-") reference is left out of the mean.
+     *
+     * @param array<string,mixed> $source
+     * @param array<string,string> $values column id => cell already filled
+     */
+    private function averageCell(array $source, array $values): string
+    {
+        $sum = 0.0;
+        $count = 0;
+
+        foreach ($source['of'] as $ids) {
+            $total = null;
+            foreach ($ids as $id) {
+                $cell = trim((string) ($values[$id] ?? ''));
+                if (is_numeric($cell)) {
+                    $total = ($total ?? 0.0) + (float) $cell;
+                } elseif (strtoupper($cell) === 'AB') {
+                    $total = $total ?? 0.0;
+                }
+            }
+            if ($total !== null) {
+                $sum += $total;
+                $count++;
+            }
+        }
+
+        if ($count === 0) {
+            return '';
+        }
+
+        return $this->number(round($sum / $count, (int) $source['decimals']));
     }
 
     /**

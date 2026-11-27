@@ -630,6 +630,10 @@ $config['rabbitmq_prefetch'] = (int) env_or_default('RABBITMQ_PREFETCH', 10);
 */
 $config['background_job_redis_ttl'] = (int) env_or_default('BACKGROUND_JOB_REDIS_TTL', 86400);
 $config['background_job_max_attempts'] = (int) env_or_default('BACKGROUND_JOB_MAX_ATTEMPTS', 3);
+// A queued/processing job older than this is treated as abandoned (its
+// messages were lost) and a new request with the same parameters replaces
+// it instead of getting "already in progress". 0 disables the release.
+$config['background_job_stale_minutes'] = (int) env_or_default('BACKGROUND_JOB_STALE_MINUTES', 30);
 
 /*
 |--------------------------------------------------------------------------

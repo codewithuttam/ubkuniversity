@@ -45,14 +45,6 @@ class Holidays extends MY_Controller
     {
         $params = $this->validateRequest('POST');
         $jwtData = $this->requireJwtData();
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
-
-        if ($staffID !== '') {
-            $this->response(403, 'Only a branch administrator can create holidays.', null, [['field' => null, 'message' => 'Forbidden.']]);
-
-            return;
-        }
-
         $errors = [];
         foreach (['session_id', 'title', 'start_date', 'end_date'] as $field) {
             if (empty($params[$field])) {
@@ -81,8 +73,6 @@ class Holidays extends MY_Controller
         $method = $this->input->server('REQUEST_METHOD');
         $jwtData = $this->requireJwtData();
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
-
         if ($method === 'GET') {
             $holiday = $this->holidayservice->getHoliday((int) $id, $branchID);
             if ($holiday === null) {
@@ -91,13 +81,6 @@ class Holidays extends MY_Controller
             }
             $holiday['roles'] = $this->holidayservice->getRoles((int) $id);
             $this->response(200, 'Holiday fetched successfully.', $holiday, []);
-
- 
-        }
-
-        if ($staffID !== '') {
-            $this->response(403, 'Only a branch administrator can modify holidays.', null, [['field' => null, 'message' => 'Forbidden.']]);
-
         }
 
         if ($method === 'PUT') {
@@ -175,14 +158,6 @@ class Holidays extends MY_Controller
     {
         $this->validateRequest('DELETE');
         $jwtData = $this->requireJwtData();
-        $staffID = $jwtData['role'] === 'school' ? '' : $jwtData['ID'];
-
-        if ($staffID !== '') {
-            $this->response(403, 'Only a branch administrator can modify holiday roles.', null, [['field' => null, 'message' => 'Forbidden.']]);
-
-            return;
-        }
-
         $branchID = (int) ($jwtData['role'] === 'school' ? $jwtData['ID'] : $jwtData['branchID']);
         $holiday = $this->holidayservice->getHoliday((int) $id, $branchID);
         if ($holiday === null) {

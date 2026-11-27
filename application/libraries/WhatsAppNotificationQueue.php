@@ -138,7 +138,9 @@ class WhatsAppNotificationQueue
      */
     private function queueAvailableFor(int $branchId): ?int
     {
-        if (!$this->ci->db->table_exists('background_jobs') || !$this->ci->db->table_exists('background_job_errors')) {
+        /** @var CI_DB_query_builder $db */
+        $db = $this->ci->db;
+        if (!$db->table_exists('background_jobs') || !$db->table_exists('background_job_errors')) {
             return null;
         }
 

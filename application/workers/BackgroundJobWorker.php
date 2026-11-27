@@ -81,6 +81,14 @@ class BackgroundJobWorker
             return;
         }
 
+        if (!$this->ci->backgroundjobservice->isJobRunnable($jobId)) {
+            // Leftover message of a job that was marked failed (stale or
+            // dispatch error) - a newer job already covers this request.
+            $this->ci->rabbitmqlib->ack($message);
+
+            return;
+        }
+
         try {
             $handler = $this->router->resolve((string) $envelope['job_type']);
             $handler->handle($tenant, $payload, $attempt);

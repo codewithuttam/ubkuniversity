@@ -71,6 +71,30 @@ class BackgroundJobModel extends CI_Model
         return $row !== [] ? $row : null;
     }
 
+    /**
+     * Fails an active job created before $cutoff - one whose messages were
+     * lost (dropped by the worker, RabbitMQ restarted, worker never ran)
+     * and that would otherwise block its dedupe key forever. The status and
+     * created_at guards make it a no-op for a job that finished or is still
+     * young, so only a truly abandoned row is released.
+     *
+     * @return bool true when the job was marked failed
+     */
+    public function markStaleFailed(string $jobId, string $cutoff, string $errorMessage): bool
+    {
+        $this->db
+            ->where('job_id', $jobId)
+            ->where_in('status', ['queued', 'processing'])
+            ->where('created_at <', $cutoff)
+            ->update('background_jobs', [
+                'status'        => 'failed',
+                'completed_at'  => date('Y-m-d H:i:s'),
+                'error_message' => $errorMessage
+            ]);
+
+        return $this->db->affected_rows() > 0;
+    }
+
     public function markStarted(string $jobId): void
     {
         $this->db

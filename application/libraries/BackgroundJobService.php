@@ -69,7 +69,7 @@ class BackgroundJobService
         $dedupeKey = $this->buildDedupeKey($dedupeContext);
 
         $existing = $this->ci->BackgroundJobModel->findActiveJob($fkAdminId, $branchId, $jobType, $dedupeKey);
-        if ($existing !== null) {
+        if ($existing !== null && !$this->releaseIfStale($existing)) {
             return ['created' => false, 'job' => $existing];
         }
 
@@ -206,6 +206,52 @@ class BackgroundJobService
     public function getErrors(string $jobId, int $limit = 100, int $offset = 0): array
     {
         return $this->ci->BackgroundJobErrorModel->getByJobId($jobId, $limit, $offset);
+    }
+
+    /**
+     * Whether a job's messages may still be delivered. A failed job (stale
+     * or failed to dispatch) has been replaced or abandoned, so the worker
+     * acks its leftover messages without running them.
+     */
+    public function isJobRunnable(string $jobId): bool
+    {
+        $job = $this->getJob($jobId);
+
+        return $job === null || $job['status'] !== 'failed';
+    }
+
+    /**
+     * Marks an active job failed when it is older than
+     * background_job_stale_minutes, so a job whose messages were lost
+     * stops blocking a fresh request with the same parameters.
+     *
+     * @param array<string,mixed> $job
+     * @return bool true when the job was released
+     */
+    private function releaseIfStale(array $job): bool
+    {
+        $staleMinutes = (int) config_item('background_job_stale_minutes');
+        if ($staleMinutes <= 0) {
+            return false;
+        }
+
+        $cutoff = date('Y-m-d H:i:s', time() - ($staleMinutes * 60));
+        $released = $this->ci->BackgroundJobModel->markStaleFailed(
+            (string) $job['job_id'],
+            $cutoff,
+            sprintf('Abandoned: not finished within %d minutes; replaced by a new request.', $staleMinutes)
+        );
+
+        if ($released) {
+            $this->ci->jobstatusservice->fail(
+                (int) $job['fk_admin_id'],
+                (int) $job['branch_id'],
+                (string) $job['job_id'],
+                'Abandoned: not finished in time.'
+            );
+        }
+
+        return $released;
     }
 
     private function finalizeIfComplete(string $jobId): void

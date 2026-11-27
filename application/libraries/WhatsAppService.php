@@ -45,9 +45,11 @@ class WhatsAppService
         }
 
         $enabled = false;
+        /** @var CI_DB_query_builder $db */
+        $db = $this->ci->db;
         try {
-            if ($this->ci->db->table_exists('branch_service') && $this->ci->db->table_exists('services')) {
-                $enabled = $this->ci->db->select('branch_service.id')
+            if ($db->table_exists('branch_service') && $db->table_exists('services')) {
+                $enabled = $db->select('branch_service.id')
                     ->from('branch_service')
                     ->join('services', 'services.id = branch_service.service_id')
                     ->where('branch_service.branch_id', $branchId)
@@ -89,6 +91,7 @@ class WhatsAppService
     public function resolvePhones(int $branchId, array $audience): array
     {
         $type = (string) ($audience['type'] ?? '');
+        /** @var CI_DB_query_builder $db */
         $db = $this->ci->db;
         $studentPhone = "COALESCE(NULLIF(TRIM(students.guardian_phone), ''), NULLIF(TRIM(students.father_phone), ''), NULLIF(TRIM(students.mobileno), '')) AS phone";
 
