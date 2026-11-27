@@ -64,6 +64,16 @@ final class ExamSubjectType
         return self::normalize($value) ?? self::DEFAULT;
     }
 
+    /**
+     * Whether a subject of this type may count in a total. Additional
+     * subjects print in their own grade table on the card, so they never
+     * add to the marks total, whatever include_in_total says.
+     */
+    public static function countsInTotal($value): bool
+    {
+        return self::orDefault($value) !== self::ADDITIONAL;
+    }
+
     public static function allowedList(): string
     {
         return '"' . implode('", "', self::ALL) . '"';

@@ -193,7 +193,7 @@ class ExamReportDataProvider
                 'coScholasticTerms' => $this->termCodes($loaded['tree'], $examId),
                 'gradingScale' => $gradingScale,
                 'remarks' => $remark,
-                'nodes' => $this->nodeTotals($loaded['tree'], $engine, $nodeRanks, $studentId),
+                'nodes' => $this->nodeTotals($loaded['tree'], $engine, $nodeRanks, $studentId, $termGroups),
                 'attendance' => $studentAttendance,
                 'lectureAttendance' => $lectureAttendance[$studentId]['subjects'] ?? [],
                 'computed' => [
@@ -1077,20 +1077,32 @@ class ExamReportDataProvider
      * in the reported exam's tree, so an annual card can print each term's
      * TOTAL / % / grade in its footer.
      *
+     * A column group bound to a term (see termGroups()) is also listed under
+     * its group id, so {{nodes.half_yearly.obtained}} reads whichever exam
+     * that group prints, whatever the school coded it. A real exam code
+     * always wins over a group id.
+     *
      * @param array<int,array<string,mixed>> $tree
      * @param array<int,array<int,int>> $nodeRanks nodeId => studentId => rank
-     * @return array<string,array<string,mixed>> exam code => totals
+     * @param array<string,int> $termGroups groupId => term exam id
+     * @return array<string,array<string,mixed>> exam code / group id => totals
      */
-    private function nodeTotals(array $tree, ExamCalculationEngine $engine, array $nodeRanks, int $studentId): array
-    {
+    private function nodeTotals(
+        array $tree,
+        ExamCalculationEngine $engine,
+        array $nodeRanks,
+        int $studentId,
+        array $termGroups = []
+    ): array {
         $nodes = [];
+        $byId = [];
         foreach ($tree as $nodeId => $node) {
             if ($engine->subjects($nodeId) === []) {
                 continue;
             }
 
             $overall = $engine->overall($nodeId, $studentId);
-            $nodes[(string) $node['code']] = [
+            $nodes[(string) $node['code']] = $byId[$nodeId] = [
                 'name' => (string) $node['name'],
                 'obtained' => $overall['obtained'],
                 'fullMarks' => $overall['max'],
@@ -1099,6 +1111,12 @@ class ExamReportDataProvider
                 'result' => (string) ($overall['result'] ?? ''),
                 'rank' => $nodeRanks[$nodeId][$studentId] ?? ''
             ];
+        }
+
+        foreach ($termGroups as $groupId => $nodeId) {
+            if (!isset($nodes[(string) $groupId]) && isset($byId[$nodeId])) {
+                $nodes[(string) $groupId] = $byId[$nodeId];
+            }
         }
 
         return $nodes;

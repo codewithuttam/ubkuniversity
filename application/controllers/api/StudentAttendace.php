@@ -113,8 +113,7 @@ class StudentAttendace extends MY_Controller
         }
         echo json_encode($arr);
     }
-
-    public function addattendencebyBranch()
+      public function addattendencebyBranch()
     {
         $params = $this->validateRequest('POST');
         try {
@@ -125,7 +124,6 @@ class StudentAttendace extends MY_Controller
                 $remark = 'by branch';
             } else {
                 $staffID = $jwtData['ID'];
-                $branchID = $jwtData['branchID'];
                 $remark = 'by teacher';
             }
             if (empty($params['attendenceData'])) {
@@ -135,9 +133,6 @@ class StudentAttendace extends MY_Controller
             $attendanceTimestamp = strtotime($attendance_date);
             $branchName = $this->BranchModel->getBranchDetails($branchID);
             $branchName = $branchName[0]['branch_name'];
-            // "school" for schools (text unchanged), "college" for colleges.
-            $this->load->helper('institution');
-            $institutionWord = strtolower(institution_term((int) $branchID, 'institution'));
 
             if (date('Y-m-d', $attendanceTimestamp) > date('Y-m-d')) {
                 $this->response(400,  'Future date attendance is not allowed', []);
@@ -150,8 +145,6 @@ class StudentAttendace extends MY_Controller
             $path = "attendance";
             $all_assigned = false;
             $return_arr = array();
-            $pushNotifications = array();
-            $whatsAppMessages = array();
             foreach ($params['attendenceData'] as $val) {
                 if (empty($val['student_session_id'])) {
                     echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
@@ -170,8 +163,6 @@ class StudentAttendace extends MY_Controller
                     $attendance_id = $val['attendence_type_id'];
                 }
                 if (!in_array((string) $attendance_id, ['1', '2', '3', '4', 'EL'], true)) {
-                    $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
-                    $this->queueAttendanceWhatsApp((int) $branchID, $whatsAppMessages, (string) $staffID);
                     echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid attendance status', 'data' => []));
                     return;
                 }
@@ -195,25 +186,13 @@ class StudentAttendace extends MY_Controller
                     if ($attendance_id == '1') {
                         $message_body = "Dear Parents, Your child  $student_name has attended today on $current_data_time Regards, $branchName";
                     } elseif ($attendance_id == '4') {
-                        $message_body = "This is to inform you that your child, $student_name, was marked absent from {$institutionWord} today, $attendance_date
-                                       If your child was absent due to illness or any other valid reason, kindly inform the {$institutionWord} and submit the necessary leave application, if applicable.
+                        $message_body = "This is to inform you that your child, $student_name, was marked absent from school today, $attendance_date
+                                       If your child was absent due to illness or any other valid reason, kindly inform the school and submit the necessary leave application, if applicable.
                                        Regards, $branchName";
-                    }
-                    if ($attendance_id == '1' || $attendance_id == '4') {
-                        $whatsAppMessages[$attendance_id == '1' ? 'attendance_present' : 'attendance_absent'][] = array(
-                            'title' => $title,
-                            'message' => (string) $message_body,
-                            'audience' => array('type' => 'student_ids', 'ids' => array((int) $student_session[0]['student_id'])),
-                        );
                     }
                     $token = $student_session[0]['device_token'];
                     if ($token != '') {
-                        $pushNotifications[] = array(
-                            'title' => $title,
-                            'message' => (string) $message_body,
-                            'path' => $path,
-                            'audience' => array('type' => 'tokens', 'tokens' => array((string) $token)),
-                        );
+                        pushnotification($title, $message_body, $token, $path, $branchID);
                     }
                     $notification_data = array(
                         "student_id" => $student_session[0]['student_id'],
@@ -228,8 +207,6 @@ class StudentAttendace extends MY_Controller
                     $all_assigned = false;
                 }
             }
-            $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
-            $this->queueAttendanceWhatsApp((int) $branchID, $whatsAppMessages, (string) $staffID);
             if ($all_assigned) {
                 $arr = array('Status' => "Success", 'data' => [$return_arr], "msg" => "Student attendence added");
             } else {
@@ -242,6 +219,135 @@ class StudentAttendace extends MY_Controller
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
+
+    // public function addattendencebyBranch()
+    // {
+    //     $params = $this->validateRequest('POST');
+    //     try {
+    //         $jwtData = $this->getJwtData();
+    //         if ($jwtData['role'] == 'school') {
+    //             $staffID = '';
+    //             $branchID = $jwtData['ID'];
+    //             $remark = 'by branch';
+    //         } else {
+    //             $staffID = $jwtData['ID'];
+    //             $branchID = $jwtData['branchID'];
+    //             $remark = 'by teacher';
+    //         }
+    //         if (empty($params['attendenceData'])) {
+    //             $this->response(400,  REQUIRED_FIELD, []);
+    //         }
+    //         $attendance_date = $params['date'];
+    //         $attendanceTimestamp = strtotime($attendance_date);
+    //         $branchName = $this->BranchModel->getBranchDetails($branchID);
+    //         $branchName = $branchName[0]['branch_name'];
+    //         // "school" for schools (text unchanged), "college" for colleges.
+    //         $this->load->helper('institution');
+    //         $institutionWord = strtolower(institution_term((int) $branchID, 'institution'));
+
+    //         if (date('Y-m-d', $attendanceTimestamp) > date('Y-m-d')) {
+    //             $this->response(400,  'Future date attendance is not allowed', []);
+    //         }
+    //         $activeSession = $jwtData['active_session'] ?? ($params['session_id'] ?? null);
+    //         if (weekdaysoff($attendance_date, $branchID) || $this->AttendaceModel->holidayForErp($attendance_date, $activeSession, $branchID)) {
+    //             echo json_encode(array('Status' => 'Failed', 'msg' => 'Holiday attendance is not allowed', 'data' => []));
+    //         }
+    //         $title = "Attendance Notification";
+    //         $path = "attendance";
+    //         $all_assigned = false;
+    //         $return_arr = array();
+    //         $pushNotifications = array();
+    //         $whatsAppMessages = array();
+    //         foreach ($params['attendenceData'] as $val) {
+    //             if (empty($val['student_session_id'])) {
+    //                 echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+    //             }
+    //             $student_session = $this->AttendaceModel->studentsessiondetails($val['student_session_id'], $branchID);
+    //             if (empty($student_session)) {
+    //                 echo json_encode(array('Status' => 'Failed', 'msg' => REQUIRED_FIELD, 'data' => []));
+    //             }
+    //             $first_name = $student_session[0]['firstname'];
+    //             $last_name = $student_session[0]['lastname'];
+    //             $student_name =  $first_name . ' ' . $last_name;
+    //             $current_data_time = date("d-m-Y h:i:sa");
+    //             if ($val['attendence_type_id'] == "") {
+    //                 $attendance_id = 1;
+    //             } else {
+    //                 $attendance_id = $val['attendence_type_id'];
+    //             }
+    //             if (!in_array((string) $attendance_id, ['1', '2', '3', '4', 'EL'], true)) {
+    //                 $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
+    //                 $this->queueAttendanceWhatsApp((int) $branchID, $whatsAppMessages, (string) $staffID);
+    //                 echo json_encode(array('Status' => 'Failed', 'msg' => 'Invalid attendance status', 'data' => []));
+    //                 return;
+    //             }
+    //             $section_id = $student_session[0]['section_id'];
+    //             $class_id = $student_session[0]['class_id'];
+    //             $data = array(
+    //                 'student_session_id' => $val['student_session_id'],
+    //                 'staf_id' => $staffID,
+    //                 'sectons' => $section_id,
+    //                 'classs' => $class_id,
+    //                 'date' => $attendance_date,
+    //                 'intime' => date('H:i:s'),
+    //                 'attendence_type_id' => $attendance_id,
+    //                 'is_active' => 'yes',
+    //                 'remark' => $remark,
+    //                 'fk_branchID' => $branchID,
+    //             );
+    //             array_push($return_arr, $data);
+    //             if ($this->AttendaceModel->studentAttendenceStatusupdate($data, $branchID)) {
+
+    //                 if ($attendance_id == '1') {
+    //                     $message_body = "Dear Parents, Your child  $student_name has attended today on $current_data_time Regards, $branchName";
+    //                 } elseif ($attendance_id == '4') {
+    //                     $message_body = "This is to inform you that your child, $student_name, was marked absent from {$institutionWord} today, $attendance_date
+    //                                    If your child was absent due to illness or any other valid reason, kindly inform the {$institutionWord} and submit the necessary leave application, if applicable.
+    //                                    Regards, $branchName";
+    //                 }
+    //                 if ($attendance_id == '1' || $attendance_id == '4') {
+    //                     $whatsAppMessages[$attendance_id == '1' ? 'attendance_present' : 'attendance_absent'][] = array(
+    //                         'title' => $title,
+    //                         'message' => (string) $message_body,
+    //                         'audience' => array('type' => 'student_ids', 'ids' => array((int) $student_session[0]['student_id'])),
+    //                     );
+    //                 }
+    //                 $token = $student_session[0]['device_token'];
+    //                 if ($token != '') {
+    //                     $pushNotifications[] = array(
+    //                         'title' => $title,
+    //                         'message' => (string) $message_body,
+    //                         'path' => $path,
+    //                         'audience' => array('type' => 'tokens', 'tokens' => array((string) $token)),
+    //                     );
+    //                 }
+    //                 $notification_data = array(
+    //                     "student_id" => $student_session[0]['student_id'],
+    //                     "fk_branchID" => $branchID,
+    //                     "type" => 'student',
+    //                     "message" => $message_body,
+    //                     "title" => $title
+    //                 );
+    //                 $this->CommonModel->data_insert('notification_table', $notification_data);
+    //                 $all_assigned = true;
+    //             } else {
+    //                 $all_assigned = false;
+    //             }
+    //         }
+    //         $this->queueAttendancePushes((int) $branchID, $pushNotifications, (string) $staffID);
+    //         $this->queueAttendanceWhatsApp((int) $branchID, $whatsAppMessages, (string) $staffID);
+    //         if ($all_assigned) {
+    //             $arr = array('Status' => "Success", 'data' => [$return_arr], "msg" => "Student attendence added");
+    //         } else {
+    //             $arr = array('Status' => "Failed", "msg" => PLEASE_TRY_AGAIN);
+    //         }
+    //         http_response_code('200');
+    //         echo json_encode($arr);
+    //     } catch (Exception $e) {
+    //         http_response_code('401');
+    //         echo json_encode(array("status" => false, "message" => $e->getMessage()));
+    //     }
+    // }
 
     public function studentattendenceDetails()
     {

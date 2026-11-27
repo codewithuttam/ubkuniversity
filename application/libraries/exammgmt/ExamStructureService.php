@@ -51,12 +51,13 @@ class ExamStructureService
         $result = [];
         foreach ($this->ci->legacyexamrepository->classSubjects($branchId, (int) $exam['class_id']) as $subject) {
             $row = $configured[$subject['id']] ?? null;
+            $subjectType = ExamSubjectType::orDefault($row['subject_type'] ?? $subject['subject_type']);
             $result[] = [
                 'subject_id' => $subject['id'],
                 'subject_name' => $subject['name'],
                 'is_applicable' => $row !== null,
-                'subject_type' => ExamSubjectType::orDefault($row['subject_type'] ?? $subject['subject_type']),
-                'include_in_total' => $row === null ? true : (bool) $row['include_in_total'],
+                'subject_type' => $subjectType,
+                'include_in_total' => ($row === null || (bool) $row['include_in_total']) && ExamSubjectType::countsInTotal($subjectType),
                 'pass_marks' => $row !== null && $row['pass_marks'] !== null ? (float) $row['pass_marks'] : null,
                 'max_marks' => array_sum(array_map(
                     static fn (array $c): float => $c['include_in_total'] && !$c['is_bonus'] ? $c['max_marks'] : 0.0,
@@ -106,6 +107,9 @@ class ExamStructureService
             $rows[$index]['subject_type'] = ExamSubjectType::orDefault(
                 ($row['subject_type'] ?? '') !== '' ? $row['subject_type'] : $allowed[$subjectId]
             );
+            if (!ExamSubjectType::countsInTotal($rows[$index]['subject_type'])) {
+                $rows[$index]['include_in_total'] = false;
+            }
             if (isset($row['pass_marks']) && $row['pass_marks'] !== '' && (!is_numeric($row['pass_marks']) || $row['pass_marks'] < 0)) {
                 throw new InvalidArgumentException('pass_marks must be a number greater than or equal to 0.');
             }

@@ -208,9 +208,10 @@ class ExamCalculationEngine
 
         if ($node['node_type'] === 'entry') {
             foreach ((array) ($node['subjects'] ?? []) as $subjectId => $attrs) {
+                $subjectType = ExamSubjectType::orDefault($attrs['subject_type'] ?? null);
                 $subjects[(int) $subjectId] = [
-                    'subject_type' => ExamSubjectType::orDefault($attrs['subject_type'] ?? null),
-                    'include_in_total' => (bool) ($attrs['include_in_total'] ?? true),
+                    'subject_type' => $subjectType,
+                    'include_in_total' => (bool) ($attrs['include_in_total'] ?? true) && ExamSubjectType::countsInTotal($subjectType),
                     'pass_marks' => isset($attrs['pass_marks']) ? (float) $attrs['pass_marks'] : null
                 ];
             }
