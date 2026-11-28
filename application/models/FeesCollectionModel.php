@@ -2381,66 +2381,262 @@ class FeesCollectionModel extends CI_Model
           ], ['id' => $latest_id]);
      }
 
-     public function editFeesReceipt(array $payload): bool
-     {
-          $receipt_id = (int) ($payload['receipt_id'] ?? 0);
-          $receipt_amount = (float) ($payload['receipt_amount'] ?? 0);
-          $receipt_date = (string) ($payload['receipt_date'] ?? '');
-          $due_amount = (float) ($payload['due_amount'] ?? 0);
-          $fees_discount = (float) ($payload['fees_discount'] ?? 0);
-          $next_payment_date = (string) ($payload['next_payment_date'] ?? '');
-          if ($receipt_id <= 0 || $receipt_amount < 0 || trim($receipt_date) === '') {
-               return false;
-          }
-          $receiptData = [
-               'receipt_amount' => $receipt_amount,
-               'receipt_date' => $receipt_date,
-               'fees_discount' => $fees_discount,
-          ];
-          if ($due_amount > 0) {
-               $receiptData['due_amount'] = $due_amount;
-               $receiptData['next_due_date'] = $next_payment_date;
-               $receiptData['payment_status'] = 'partially_paid';
-          }
-          $this->db->trans_begin();
-          $success = false;
-          try {
-               $success = (bool) $this->db->update('fee_receipt', $receiptData, ['id' => $receipt_id]);
+    /**
+     * Edit the amount, discount and date of a fees master receipt.
+     *
+     * The due amount is never taken from the client: it is recalculated for
+     * the whole payment chain (root 'Fees_master' receipt + its
+     * 'partially_paid' follow-ups) from the root's total payable amount.
+     * The cash book transaction and the accounting voucher follow the receipt.
+     *
+     * @return array{old: array, new: array, due_amount: float, voucher_synced: bool}|string
+     *         Result on success, error message on failure.
+     */
+    public function editFeesReceipt(array $payload, int $branchID, int $userId, string $ipAddress)
+    {
+        $receipt_id = (int) ($payload['receipt_id'] ?? 0);
+        $receipt_amount = round((float) ($payload['receipt_amount'] ?? 0), 2);
+        $fees_discount = round((float) ($payload['fees_discount'] ?? ($payload['discount'] ?? 0)), 2);
+        $receipt_date = trim((string) ($payload['receipt_date'] ?? ''));
+        // The screen sends a placeholder like 1899-11-30 when there is no next date.
+        $next_due_date = null;
+        foreach (['next_due_date', 'next_payment_date', 'due_amount_payment_date'] as $key) {
+            $next_due_date = $next_due_date ?? $this->validDate((string) ($payload[$key] ?? ''));
+        }
 
-               if ($success) {
-                    $transactionRow = $this->db
-                         ->select('fk_transaction_id')
-                         ->from('transaction_fee_collection')
-                         ->where('receipt_id', $receipt_id)
-                         ->limit(1)
-                         ->get()
-                         ->row_array();
+        if ($receipt_id <= 0) {
+            return 'Receipt ID is required';
+        }
+        if ($this->validDate($receipt_date) === null) {
+            return 'A valid receipt date is required';
+        }
+        if ($receipt_amount < 0 || $fees_discount < 0) {
+            return 'Receipt amount and discount cannot be negative';
+        }
+        if ($receipt_amount + $fees_discount <= 0) {
+            return 'Receipt amount or discount is required';
+        }
 
-                    $transactionId = is_array($transactionRow) ? (int) ($transactionRow['fk_transaction_id'] ?? 0) : 0;
-                    if ($transactionId > 0) {
-                         $success = (bool) $this->db->update(
-                              'transactions',
-                              ['transaction_amount' => $receipt_amount, 'transaction_date' => $receipt_date],
-                              ['id' => $transactionId]
-                         );
-                    }
-               }
+        $receipt = $this->db
+            ->from('fee_receipt')
+            ->where('id', $receipt_id)
+            ->where('fk_branchID', $branchID)
+            ->limit(1)
+            ->get()
+            ->row_array();
+        if (empty($receipt)) {
+            return 'Receipt not found';
+        }
 
-               if ($success) {
-                    $success = ($this->db->trans_status() !== false);
-               }
+        $parent_recipt_id = (int) ($receipt['parent_recipt_id'] ?? 0);
+        if ($receipt['receipt_type'] === 'Fees_master' && (int) $receipt['addmission_id'] === 0) {
+            $root_id = $receipt_id;
+        } elseif ($receipt['receipt_type'] === 'partially_paid' && $parent_recipt_id > 0) {
+            $root_id = $parent_recipt_id;
+        } else {
+            return 'Only fees collection receipts can be edited here';
+        }
 
-               if ($success) {
-                    $this->db->trans_commit();
-               } else {
-                    $this->db->trans_rollback();
-               }
-          } catch (Throwable $throwable) {
-               $this->db->trans_rollback();
-               $success = false;
-          }
-          return $success;
-     }
+        $root = $this->db->select('id, total_payable_amount')
+            ->from('fee_receipt')
+            ->where('id', $root_id)
+            ->where('fk_branchID', $branchID)
+            ->where('receipt_type', 'Fees_master')
+            ->get()
+            ->row_array();
+        if (empty($root)) {
+            return 'Parent fees receipt not found';
+        }
+
+        // What the other receipts of the chain already settled.
+        $others = $this->db
+            ->select('SUM(receipt_amount + fees_discount) AS settled', false)
+            ->select("GROUP_CONCAT(receipt_no ORDER BY id SEPARATOR ', ') AS receipt_nos", false)
+            ->from('fee_receipt')
+            ->where('fk_branchID', $branchID)
+            ->where('id !=', $receipt_id)
+            ->group_start()
+            ->where('id', $root_id)
+            ->or_where('parent_recipt_id', $root_id)
+            ->group_end()
+            ->get()
+            ->row_array();
+        $total_payable = (float) $root['total_payable_amount'];
+        $settled = (float) ($others['settled'] ?? 0) + $receipt_amount + $fees_discount;
+        if (round($settled - $total_payable, 2) > 0) {
+            $other_settled = (float) ($others['settled'] ?? 0);
+            $allowed = max(0.0, round($total_payable - $other_settled, 2));
+            $message = 'Receipt amount + discount cannot exceed ' . number_format($allowed, 2, '.', '')
+                . ' (total payable ' . number_format($total_payable, 2, '.', '');
+            if ($other_settled > 0) {
+                $message .= ', already settled by receipt ' . $others['receipt_nos']
+                    . ': ' . number_format($other_settled, 2, '.', '');
+            }
+
+            return $message . ')';
+        }
+
+        $old_amount = round((float) $receipt['receipt_amount'], 2);
+        $receiptData = [
+            'receipt_amount' => $receipt_amount,
+            'receipt_date' => $receipt_date,
+            'fees_discount' => $fees_discount,
+        ];
+        if ($next_due_date !== null) {
+            $receiptData['next_due_date'] = $next_due_date;
+        }
+
+        $this->db->trans_begin();
+        try {
+            $this->db->update('fee_receipt', $receiptData, ['id' => $receipt_id, 'fk_branchID' => $branchID]);
+
+            // Due and payment status of the whole chain.
+            $this->recalculateFeesMasterChain($root_id, $branchID);
+
+            // Cash book transactions.
+            $transaction_ids = array_map('intval', array_column(
+                $this->db->select('fk_transaction_id')
+                    ->from('transaction_fee_collection')
+                    ->where('receipt_id', $receipt_id)
+                    ->get()
+                    ->result_array(),
+                'fk_transaction_id'
+            ));
+            if (!empty($transaction_ids)) {
+                $this->db->where_in('id', $transaction_ids)
+                    ->where('fk_branchID', $branchID)
+                    ->update('transactions', [
+                        'transaction_amount' => $receipt_amount,
+                        'transaction_date' => $receipt_date,
+                    ]);
+            }
+
+            $voucher_synced = $this->syncFeesReceiptVouchers(
+                $receipt_id,
+                $branchID,
+                $old_amount,
+                $receipt_amount,
+                $receipt_date,
+                $userId,
+                $ipAddress
+            );
+
+            if ($this->db->trans_status() === false) {
+                $this->db->trans_rollback();
+                return 'Unable to update the receipt, please try again';
+            }
+            $this->db->trans_commit();
+        } catch (Throwable $throwable) {
+            $this->db->trans_rollback();
+            log_message('error', 'editFeesReceipt: ' . $throwable->getMessage());
+            return 'Unable to update the receipt, please try again';
+        }
+
+        $updated = $this->db->from('fee_receipt')->where('id', $receipt_id)->get()->row_array();
+
+        return [
+            'old' => $receipt,
+            'new' => $updated,
+            'due_amount' => (float) ($updated['due_amount'] ?? 0),
+            'voucher_synced' => $voucher_synced,
+        ];
+    }
+
+    /**
+     * Move the receipt's accounting vouchers to the new date and amount.
+     *
+     * Only cash-basis vouchers (total debit == old receipt amount) are
+     * rescaled; their lines are scaled proportionally. Older accrual vouchers
+     * (with a Student Receivable line) only get the new date.
+     *
+     * @return bool False when a voucher amount could not be synced.
+     */
+    private function syncFeesReceiptVouchers(
+        int $receipt_id,
+        int $branchID,
+        float $old_amount,
+        float $new_amount,
+        string $receipt_date,
+        int $userId,
+        string $ipAddress
+    ): bool {
+        $vouchers = $this->db->from('account_vouchers')
+            ->where('branch_id', $branchID)
+            ->where_in('reference_module', ['fees_master', 'fees_master_due'])
+            ->where('reference_id', $receipt_id)
+            ->get()
+            ->result_array();
+
+        $synced = true;
+        foreach ($vouchers as $voucher) {
+            $voucherId = (int) $voucher['id'];
+            $entries = $this->db->from('voucher_entries')
+                ->where('voucher_id', $voucherId)
+                ->order_by('id', 'ASC')
+                ->get()
+                ->result_array();
+
+            $debit = 0.0;
+            foreach ($entries as $entry) {
+                if ($entry['entry_type'] === 'Dr') {
+                    $debit += (float) $entry['amount'];
+                }
+            }
+            $debit = round($debit, 2);
+            $amountChanged = abs($new_amount - $old_amount) > 0.001;
+            $canScale = $amountChanged && $new_amount > 0 && $debit > 0 && abs($debit - $old_amount) <= 0.01;
+            if ($amountChanged && !$canScale) {
+                $synced = false;
+            }
+
+            $this->db->insert('account_transaction_logs', [
+                'voucher_id' => $voucherId,
+                'action' => 'UPDATE',
+                'payload' => json_encode($voucher + ['entries' => $entries]),
+                'user_id' => $userId,
+                'ip_address' => $ipAddress,
+            ]);
+            $this->db->update('account_vouchers', ['transaction_date' => $receipt_date], ['id' => $voucherId]);
+
+            if (!$canScale) {
+                continue;
+            }
+
+            $factor = $new_amount / $debit;
+            $totals = ['Dr' => 0.0, 'Cr' => 0.0];
+            $last = [];
+            $scaled = [];
+            foreach ($entries as $entry) {
+                $type = $entry['entry_type'];
+                $amount = round((float) $entry['amount'] * $factor, 2);
+                $scaled[(int) $entry['id']] = $amount;
+                $totals[$type] = ($totals[$type] ?? 0.0) + $amount;
+                $last[$type] = (int) $entry['id'];
+            }
+            // Push the rounding difference onto the last line of each side.
+            foreach (['Dr', 'Cr'] as $type) {
+                if (isset($last[$type])) {
+                    $scaled[$last[$type]] = round($scaled[$last[$type]] + ($new_amount - $totals[$type]), 2);
+                }
+            }
+            foreach ($scaled as $entryId => $amount) {
+                $this->db->update('voucher_entries', ['amount' => $amount], ['id' => $entryId]);
+            }
+        }
+
+        return $synced;
+    }
+
+    private function validDate(string $date): ?string
+    {
+        $date = trim($date);
+        $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $date || (int) $parsed->format('Y') < 1990) {
+            return null;
+        }
+
+        return $date;
+    }
 
      /**
       * True when the receipt was issued to $studentId - directly

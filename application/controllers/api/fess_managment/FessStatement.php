@@ -1784,21 +1784,52 @@ class FessStatement extends MY_Controller
     {
         $this->validateRequest('POST');
         try {
-            $this->getJwtData();
-            $payload = $this->getJsonBody();
-            if (empty($payload['receipt_id'] || empty($payload['receipt_amount']) || $payload['receipt_amount'] == 0)) {
-                http_response_code('400');
-                echo json_encode(array('Status' => 'failed', 'message' => 'Receipt ID or Receipt Amount is required'));
-                return;
-            } else {
-                $this->FeesCollectionModel->editFeesReceipt($payload);
-                http_response_code('200');
-                $arr = array('Status' => "Success", 'message' => 'Fees Receipt Updated Successfully');
-                echo json_encode($arr);
-                return;
+            $jwtData = $this->getJwtData();
+            $staffID = isset($jwtData['ID']) && is_numeric($jwtData['ID']) ? intval($jwtData['ID']) : 0;
+            $branchID = isset($jwtData['branchID']) && is_numeric($jwtData['branchID']) ? intval($jwtData['branchID']) : 0;
+            if ($branchID <= 0) {
+                $this->response(400, INVALID_BRANCH_ID);
             }
+
+            $payload = $this->getJsonBody();
+            if (isset($payload['arg']) && is_array($payload['arg'])) {
+                $payload = $payload['arg'];
+            }
+            $receipt_raw = $payload['receipt_id'] ?? 0;
+            if (!is_numeric($receipt_raw) || intval($receipt_raw) <= 0) {
+                $this->response(400, 'Receipt ID is required');
+            }
+            if (!isset($payload['receipt_amount']) || !is_numeric($payload['receipt_amount'])) {
+                $this->response(400, 'Receipt Amount is required');
+            }
+
+            $result = $this->FeesCollectionModel->editFeesReceipt(
+                $payload,
+                $branchID,
+                $staffID,
+                (string) ($_SERVER['REMOTE_ADDR'] ?? '')
+            );
+            if (!is_array($result)) {
+                $this->response(400, (string) $result);
+            }
+
+            $this->activitylog->save([
+                'user_id'     => $staffID,
+                'user_type'   => (($jwtData['role'] ?? '') === 'school') ? 'admin' : 'staff',
+                'module'      => 'Fees',
+                'action_type' => 'UPDATE',
+                'record_id'   => intval($receipt_raw),
+                'old_data'    => $result['old'],
+                'new_data'    => $result['new'],
+                'remarks'     => 'Fees Receipt Updated Successfully'
+            ]);
+            $this->response(200, 'Fees Receipt Updated Successfully', [
+                'receipt'        => $result['new'],
+                'due_amount'     => $result['due_amount'],
+                'voucher_synced' => $result['voucher_synced'],
+            ]);
         } catch (Exception $e) {
-             $this->response(401, $e->getMessage());
+            $this->response(401, $e->getMessage());
         }
     }
 }
