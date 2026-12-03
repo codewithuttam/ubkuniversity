@@ -20,6 +20,9 @@ final class AdmissionSmsSender
     private CI_Controller $ci;
     private string $driver;
 
+    /** @var array<string,mixed> unredacted details for the SMS LOG file (url, api key, response) */
+    private array $fullLog = [];
+
     public function __construct()
     {
         $this->ci = get_instance();
@@ -52,6 +55,12 @@ final class AdmissionSmsSender
             'mobile' => $maskedMobile,
             'branch_id' => $branchID,
         ];
+        $this->fullLog = [
+            'mobile' => $mobile,
+            'template' => $templateName,
+            'branch_id' => $branchID,
+            'driver' => $this->driver,
+        ];
 
         $template = $this->ci->db->select('template_body')->from('sms_template')
             ->where('name', $templateName)->where('status', 'Active')->limit(1)->get()->row_array();
@@ -66,6 +75,8 @@ final class AdmissionSmsSender
             static fn (array $m) => (string) ($vars[$m[1]] ?? ''),
             (string) $template['template_body']
         );
+        $this->fullLog['template_body'] = (string) $template['template_body'];
+        $this->fullLog['message'] = $message;
 
         if ($this->driver === 'log') {
             $line = date('Y-m-d H:i:s') . "\t" . $mobile . "\t" . $templateName . "\t" . str_replace(["\r", "\n"], ' ', $message) . PHP_EOL;
@@ -89,6 +100,11 @@ final class AdmissionSmsSender
             'apikey' => $gateway['api_key'],
         ]);
 
+        $this->fullLog += [
+            'gateway_row' => $gateway,
+            'request_url' => $url,
+        ];
+
         $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -102,6 +118,14 @@ final class AdmissionSmsSender
         $curlErrno = curl_errno($curl);
         $curlError = curl_error($curl);
         curl_close($curl);
+
+        $this->fullLog += [
+            'http_code' => $httpCode,
+            'curl_errno' => $curlErrno,
+            'curl_error' => $curlError,
+            'curl_info' => $info,
+            'response_raw' => $gatewayResponse === false ? null : (string) $gatewayResponse,
+        ];
 
         $parts = parse_url($gateway['url']);
         $response = $gatewayResponse === false ? null : $this->redact(mb_substr((string) $gatewayResponse, 0, 1000), $vars);
@@ -142,6 +166,16 @@ final class AdmissionSmsSender
             json_encode($debug, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL,
             FILE_APPEND | LOCK_EX
         );
+
+        // Full, unredacted record (request url incl. api key, raw response) in
+        // <log_path>/custom/SMS LOG-YYYY-MM-DD.log, outside the web root.
+        $this->ci->load->helper('logs');
+        writeLogFile('SMS LOG', [
+            'module' => 'Admission',
+            'action_type' => 'SMS_SEND',
+            'sent' => $sent,
+            'reason' => $reason,
+        ] + $this->fullLog, $sent ? 'INFO' : 'ERROR');
 
         return ['sent' => $sent, 'reason' => $reason, 'message' => $message, 'debug' => $debug];
     }
