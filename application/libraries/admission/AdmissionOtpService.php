@@ -84,7 +84,7 @@ final class AdmissionOtpService
             [$branchID, $mobile, $purpose, $salt, hash('sha256', $salt . $code), $ttl, $ip]
         );
 
-        $sms = (new AdmissionSmsSender())->send($mobile, 'Admission OTP', ['otp' => $code, 'school_name' => $schoolName]);
+        $sms = (new AdmissionSmsSender())->send($mobile, 'Admission OTP', ['otp' => $code, '$var' => $code, 'school_name' => $schoolName], $branchID);
         if (!$sms['sent']) {
             log_message('error', 'AdmissionOtpService: OTP SMS not sent (' . $sms['reason'] . ') for branch ' . $branchID);
             throw new AdmissionException(503, 'We could not send the OTP right now. Please try again later or contact the school.');

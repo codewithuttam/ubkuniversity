@@ -507,7 +507,7 @@ final class AdmissionConversionService
         $result = (new AdmissionSmsSender())->send($username, 'Admission Login', [
             'student_name' => $app['student_name'], 'school_name' => $this->schoolName($branchID), 'username' => $username, 'password' => $password,
             'application_no' => $app['application_no'],
-        ]);
+        ], $branchID);
         return ['sent' => $result['sent'], 'reason' => $result['reason']];
     }
 

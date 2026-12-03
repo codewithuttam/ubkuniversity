@@ -1827,6 +1827,7 @@ class FessStatement extends MY_Controller
                 'receipt'        => $result['new'],
                 'due_amount'     => $result['due_amount'],
                 'voucher_synced' => $result['voucher_synced'],
+                'merged_receipts' => $result['merged_receipts'],
             ]);
         } catch (Exception $e) {
             $this->response(401, $e->getMessage());

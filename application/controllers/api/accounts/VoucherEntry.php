@@ -178,6 +178,20 @@ class VoucherEntry extends MY_Controller
                 $this->response(404, 'Voucher not found');
             }
 
+            $logEntry = [
+                'user_id'     => $userId,
+                'user_type'   => (($jwtData['role'] ?? '') === 'school') ? 'admin' : 'staff',
+                'module'      => 'Accounts',
+                'action_type' => 'DELETE',
+                'record_id'   => $id,
+                'old_data'    => $existing,
+                'new_data'    => [],
+                'remarks'     => 'Voucher ' . ($existing['voucher']['voucher_no'] ?? $id) . ' Deleted'
+            ];
+            $this->load->helper('logs');
+            writeLogFile('VoucherDelete', $logEntry, 'INFO=>' . $userId);
+            $this->activitylog->save($logEntry);
+
             $this->response(200, 'Voucher deleted successfully', []);
          } catch (Exception $e) {
             $this->response(401, $e->getMessage());

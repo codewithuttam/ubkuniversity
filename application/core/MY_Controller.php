@@ -43,12 +43,24 @@ class MY_Controller extends CI_Controller
         $this->config->load('two_factor', true);
         $protected = (array) $this->config->item('protected_actions', 'two_factor');
         $method = strtolower((string) $this->router->fetch_method());
+        $httpVerb = strtoupper((string) $this->input->server('REQUEST_METHOD'));
         $isProtected = false;
         foreach ($protected as $controller => $methods) {
-            if (strcasecmp($controller, get_class($this)) === 0) {
-                $isProtected = in_array($method, array_map('strtolower', (array) $methods), true);
-                break;
+            if (strcasecmp($controller, get_class($this)) !== 0) {
+                continue;
             }
+            // Entry is "method" (any HTTP verb) or "method:VERB" (that verb only).
+            foreach ((array) $methods as $entry) {
+                $parts = explode(':', (string) $entry, 2);
+                if (
+                    strtolower($parts[0]) === $method
+                    && (!isset($parts[1]) || strtoupper($parts[1]) === $httpVerb)
+                ) {
+                    $isProtected = true;
+                    break;
+                }
+            }
+            break;
         }
         if (!$isProtected) {
             return;

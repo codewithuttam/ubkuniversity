@@ -20,6 +20,9 @@ $route['api/timetable/delete/(:num)/(:num)'] = 'api/Timetable/deleteTimetable/$1
 //=====Hostel inventory: `return` is a PHP keyword, so the method is returnItem.
 $route['api/hostel/HostelInventory/return'] = 'api/hostel/HostelInventory/returnItem';
 
+//=====Asset allocation: `return` is a PHP keyword, so the method is returnAsset.
+$route['api/asset/AssetAllocation/return'] = 'api/asset/AssetAllocation/returnAsset';
+
 //=====Subject-wise (lecture-wise) Attendance API Routes---------->>
 // Controllers: application/controllers/api/subject_attendance/. Enabled per
 // institute by the feature student_attendance_mode = period | both.

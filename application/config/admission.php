@@ -10,7 +10,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 |                  e.g. https://easy.ubkerp.com/admission/GIS82
 | reserved_codes   Words a school may not take as its code (they would
 |                  clash with app routes).
-| sms_driver       'sms' = send through the existing sendSms() gateway;
+| sms_driver       'sms' = send through the tenant sms_setting gateway;
 |                  'log' = do not send, write the SMS to
 |                  application/logs/admission-sms-YYYY-MM-DD.log and return
 |                  the OTP in the API response as dev_otp. 'log' is forced
@@ -22,7 +22,9 @@ $config['admission'] = array(
     'public_base_url' => $isProduction
         ? 'https://easy.ubkerp.com/admission/'
         : 'http://localhost:3000/admission/',
-    'sms_driver' => $isProduction ? 'sms' : 'log',
+    // Dev sends real SMS too (gateway from the tenant sms_setting table).
+    // Set to 'log' to test without sending.
+    'sms_driver' => 'sms',
     'otp_ttl_minutes' => 10,
     'otp_max_attempts' => 5,
     'otp_resend_seconds' => 60,

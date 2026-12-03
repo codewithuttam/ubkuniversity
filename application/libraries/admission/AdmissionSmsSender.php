@@ -4,13 +4,16 @@ declare(strict_types=1);
 defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
- * Sends admission SMS through the EXISTING setup: the text comes from the
- * shared `sms_template` table (Communication -> SMS, matched by name, must
- * be Active) and is sent with the existing sendSms() helper.
+ * Sends admission SMS through the school's own setup: the text comes from the
+ * tenant `sms_template` table (Communication -> SMS, matched by name, must be
+ * Active) and the gateway (url, username, sender name, api key) from the
+ * tenant `sms_setting` table (General Settings -> SMS).
  *
- * sendSms() echoes the gateway response, which would corrupt an API's JSON
- * output, so it is called inside output buffering. In non-production the
- * 'log' driver writes the SMS to application/logs instead of sending it.
+ * Placeholders: {{name}} is replaced from $vars['name']; the DLT-style
+ * {{$var}} is replaced from $vars['$var'] (e.g. the OTP).
+ *
+ * In non-production the 'log' driver writes the SMS to application/logs
+ * instead of sending it.
  */
 final class AdmissionSmsSender
 {
@@ -33,17 +36,21 @@ final class AdmissionSmsSender
     }
 
     /**
-     * @param array<string,scalar|null> $vars replaces {{name}} placeholders
+     * @param array<string,scalar|null> $vars replaces {{name}} / {{$var}} placeholders
      * @return array{sent:bool, reason:?string, message:?string}
      */
-    public function send(string $mobile, string $templateName, array $vars): array
+    public function send(string $mobile, string $templateName, array $vars, ?int $branchID = null): array
     {
         $template = $this->ci->db->select('template_body')->from('sms_template')
             ->where('name', $templateName)->where('status', 'Active')->limit(1)->get()->row_array();
         if (!$template) {
             return ['sent' => false, 'reason' => 'template_missing', 'message' => null];
         }
-        $message = preg_replace_callback('/\{\{\s*([a-z_]+)\s*\}\}/', static fn (array $m) => (string) ($vars[$m[1]] ?? ''), (string) $template['template_body']);
+        $message = preg_replace_callback(
+            '/\{\{\s*(\$?[a-z_]+)\s*\}\}/i',
+            static fn (array $m) => (string) ($vars[$m[1]] ?? ''),
+            (string) $template['template_body']
+        );
 
         if ($this->driver === 'log') {
             $line = date('Y-m-d H:i:s') . "\t" . $mobile . "\t" . $templateName . "\t" . str_replace(["\r", "\n"], ' ', $message) . PHP_EOL;
@@ -51,21 +58,63 @@ final class AdmissionSmsSender
             return ['sent' => true, 'reason' => 'logged', 'message' => $message];
         }
 
-        if (!function_exists('sendSms')) {
-            $this->ci->load->helper('main_helper');
+        $gateway = $this->gateway($branchID);
+        if ($gateway === null) {
+            return ['sent' => false, 'reason' => 'gateway_missing', 'message' => null];
         }
-        try {
-            ob_start();
-            sendSms($message, $mobile, '', '');
-            $gatewayResponse = (string) ob_get_clean();
-        } catch (Throwable $throwable) {
-            if (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-            log_message('error', 'AdmissionSmsSender: ' . $throwable->getMessage());
+
+        $url = rtrim($gateway['url'], '?&') . (strpos($gateway['url'], '?') === false ? '?' : '&') . http_build_query([
+            'username' => $gateway['username'],
+            'message' => $message,
+            'sendername' => $gateway['header_key'],
+            'smstype' => 'TRANS',
+            'numbers' => $mobile,
+            'apikey' => $gateway['api_key'],
+        ]);
+
+        $curl = curl_init($url);
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADER => false,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
+        ]);
+        $gatewayResponse = curl_exec($curl);
+        $httpCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($curl);
+        curl_close($curl);
+
+        $maskedMobile = substr($mobile, 0, 2) . '******' . substr($mobile, -2);
+        if ($gatewayResponse === false || $httpCode >= 400) {
+            log_message('error', 'AdmissionSmsSender: ' . $templateName . ' to ' . $maskedMobile . ' failed http=' . $httpCode . ' ' . $curlError);
             return ['sent' => false, 'reason' => 'gateway_error', 'message' => null];
         }
-        log_message('info', 'AdmissionSmsSender: ' . $templateName . ' to ' . substr($mobile, 0, 2) . '******' . substr($mobile, -2) . ' gateway=' . substr($gatewayResponse, 0, 200));
+        log_message('info', 'AdmissionSmsSender: ' . $templateName . ' to ' . $maskedMobile . ' gateway=' . substr((string) $gatewayResponse, 0, 200));
         return ['sent' => true, 'reason' => null, 'message' => null];
+    }
+
+    /**
+     * The tenant's SMS gateway row: the branch's own row first, else the
+     * newest row in the tenant DB.
+     *
+     * @return array{url:string, username:string, header_key:string, api_key:string}|null
+     */
+    private function gateway(?int $branchID): ?array
+    {
+        $query = $this->ci->db->select('url, username, header_key, api_key')->from('sms_setting')
+            ->where('url !=', '')->where('api_key !=', '');
+        if ($branchID !== null && $branchID > 0) {
+            $query->order_by('fk_branchID = ' . $branchID, 'DESC', false);
+        }
+        $row = $query->order_by('id', 'DESC')->limit(1)->get()->row_array();
+        if (!$row || trim((string) $row['url']) === '') {
+            return null;
+        }
+        return [
+            'url' => trim((string) $row['url']),
+            'username' => trim((string) $row['username']),
+            'header_key' => trim((string) $row['header_key']),
+            'api_key' => trim((string) $row['api_key']),
+        ];
     }
 }

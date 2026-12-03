@@ -682,6 +682,7 @@ class GeneralSettings extends MY_Controller
 					'api_key' => $params['api_key'],
 					'url' => $params['url'],
 					'header_key' => $params['header_key'],
+					'username' => $params['username'],
 				);
 
 				if ($data = $this->GeneralSettingModel->addgeneralsettingsdata('sms_setting', $insert_array, $branchID)) {

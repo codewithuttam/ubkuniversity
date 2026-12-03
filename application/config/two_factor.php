@@ -52,7 +52,8 @@ $config['recovery_code_count'] = 8;
 /*
 | Controller => methods that require a valid Google Authenticator code
 | (header X-OTP-Code). Matching is case-insensitive. Every fees-related
-| modify/delete endpoint is listed here.
+| modify/delete endpoint is listed here. An entry "method:VERB" protects the
+| method only for that HTTP verb (for REST routes sharing one method).
 */
 $config['protected_actions'] = array(
     // api/branchapi/FeesCollection/*
@@ -81,6 +82,12 @@ $config['protected_actions'] = array(
     // api/branchapi/GeneralSettings/*
     'GeneralSettings' => array(
         'updatelatefine',
+    ),
+    // api/accounting/vouchers/{id} (DELETE) -> api/accounts/VoucherEntry/voucher;
+    // 'delete' covers the direct api/accounts/VoucherEntry/delete/{id} URL.
+    'VoucherEntry' => array(
+        'voucher:DELETE',
+        'delete',
     ),
 );
 
