@@ -85,12 +85,14 @@ final class AdmissionOtpService
         );
 
         $sms = (new AdmissionSmsSender())->send($mobile, 'Admission OTP', ['otp' => $code, '$var' => $code, 'school_name' => $schoolName], $branchID);
+        // config sms_debug: show what the gateway answered (no API key, OTP blanked).
+        $debug = !empty($this->config['sms_debug']) ? ['sms_debug' => $sms['debug'] ?? null] : [];
         if (!$sms['sent']) {
             log_message('error', 'AdmissionOtpService: OTP SMS not sent (' . $sms['reason'] . ') for branch ' . $branchID);
-            throw new AdmissionException(503, 'We could not send the OTP right now. Please try again later or contact the school.');
+            throw new AdmissionException(503, 'We could not send the OTP right now. Please try again later or contact the school.', $debug);
         }
 
-        $result = ['mobile' => $mobile, 'expires_in_seconds' => $ttl * 60, 'resend_after_seconds' => $resend];
+        $result = ['mobile' => $mobile, 'expires_in_seconds' => $ttl * 60, 'resend_after_seconds' => $resend] + $debug;
         if ($sms['reason'] === 'logged') {
             // Development only (the log driver is impossible in production).
             $result['dev_otp'] = $code;

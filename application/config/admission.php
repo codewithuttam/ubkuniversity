@@ -15,6 +15,12 @@ defined('BASEPATH') || exit('No direct script access allowed');
 |                  application/logs/admission-sms-YYYY-MM-DD.log and return
 |                  the OTP in the API response as dev_otp. 'log' is forced
 |                  off in production.
+| sms_debug        TRUE = the OTP send API also returns "sms_debug": what the
+|                  SMS gateway answered (HTTP code, curl error, response body).
+|                  The API key and the OTP are never included. Turn it on only
+|                  while diagnosing, then back to FALSE. Every gateway call is
+|                  always written to
+|                  application/logs/admission-sms-gateway-YYYY-MM-DD.log.
 | upload_root      Private folder for applicant documents (denied over HTTP).
 */
 $isProduction = defined('ENVIRONMENT') && ENVIRONMENT === 'production';
@@ -25,6 +31,7 @@ $config['admission'] = array(
     // Dev sends real SMS too (gateway from the tenant sms_setting table).
     // Set to 'log' to test without sending.
     'sms_driver' => 'sms',
+    'sms_debug' => false,
     'otp_ttl_minutes' => 10,
     'otp_max_attempts' => 5,
     'otp_resend_seconds' => 60,

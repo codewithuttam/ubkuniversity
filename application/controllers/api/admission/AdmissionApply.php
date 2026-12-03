@@ -308,7 +308,7 @@ class AdmissionApply extends MY_Controller
             if ($exception->getHttpCode() === 503 && strpos($exception->getMessage(), 'not installed') !== false) {
                 $this->response(404, AdmissionPortalService::NOT_FOUND, []);
             }
-            $this->response($exception->getHttpCode(), $exception->getMessage(), []);
+            $this->response($exception->getHttpCode(), $exception->getMessage(), $exception->getData());
         } catch (Throwable $throwable) {
             log_message('error', 'AdmissionApply Error: ' . $throwable->getMessage() . ' @ ' . $throwable->getFile() . ':' . $throwable->getLine());
             $this->response(500, PLEASE_TRY_AGAIN, []);

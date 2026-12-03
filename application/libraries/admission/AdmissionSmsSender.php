@@ -36,15 +36,30 @@ final class AdmissionSmsSender
     }
 
     /**
+     * $result['debug'] describes what happened (gateway HTTP code, curl error,
+     * response body) with the API key left out and the $vars values (OTP)
+     * blanked. It is also appended to logs/admission-sms-gateway-YYYY-MM-DD.log.
+     *
      * @param array<string,scalar|null> $vars replaces {{name}} / {{$var}} placeholders
-     * @return array{sent:bool, reason:?string, message:?string}
+     * @return array{sent:bool, reason:?string, message:?string, debug:array<string,mixed>}
      */
     public function send(string $mobile, string $templateName, array $vars, ?int $branchID = null): array
     {
+        $maskedMobile = substr($mobile, 0, 2) . '******' . substr($mobile, -2);
+        $debug = [
+            'driver' => $this->driver,
+            'template' => $templateName,
+            'mobile' => $maskedMobile,
+            'branch_id' => $branchID,
+        ];
+
         $template = $this->ci->db->select('template_body')->from('sms_template')
             ->where('name', $templateName)->where('status', 'Active')->limit(1)->get()->row_array();
         if (!$template) {
-            return ['sent' => false, 'reason' => 'template_missing', 'message' => null];
+            return $this->result(false, 'template_missing', null, $debug + [
+                'hint' => 'No Active SMS template named "' . $templateName . '" (Communication -> SMS)'
+                    . ' in this school database',
+            ]);
         }
         $message = preg_replace_callback(
             '/\{\{\s*(\$?[a-z_]+)\s*\}\}/i',
@@ -55,12 +70,14 @@ final class AdmissionSmsSender
         if ($this->driver === 'log') {
             $line = date('Y-m-d H:i:s') . "\t" . $mobile . "\t" . $templateName . "\t" . str_replace(["\r", "\n"], ' ', $message) . PHP_EOL;
             @file_put_contents(APPPATH . 'logs/admission-sms-' . date('Y-m-d') . '.log', $line, FILE_APPEND | LOCK_EX);
-            return ['sent' => true, 'reason' => 'logged', 'message' => $message];
+            return ['sent' => true, 'reason' => 'logged', 'message' => $message, 'debug' => $debug];
         }
 
         $gateway = $this->gateway($branchID);
         if ($gateway === null) {
-            return ['sent' => false, 'reason' => 'gateway_missing', 'message' => null];
+            return $this->result(false, 'gateway_missing', null, $debug + [
+                'hint' => 'No sms_setting row with url and api_key (General Settings -> SMS) in this school database',
+            ]);
         }
 
         $url = rtrim($gateway['url'], '?&') . (strpos($gateway['url'], '?') === false ? '?' : '&') . http_build_query([
@@ -80,17 +97,70 @@ final class AdmissionSmsSender
             CURLOPT_TIMEOUT => 15,
         ]);
         $gatewayResponse = curl_exec($curl);
-        $httpCode = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $info = curl_getinfo($curl);
+        $httpCode = (int) ($info['http_code'] ?? 0);
+        $curlErrno = curl_errno($curl);
         $curlError = curl_error($curl);
         curl_close($curl);
 
-        $maskedMobile = substr($mobile, 0, 2) . '******' . substr($mobile, -2);
+        $parts = parse_url($gateway['url']);
+        $response = $gatewayResponse === false ? null : $this->redact(mb_substr((string) $gatewayResponse, 0, 1000), $vars);
+        $debug += [
+            // Scheme, host and path only: the query string may hold credentials.
+            'gateway' => ($parts['scheme'] ?? '') . '://' . ($parts['host'] ?? '')
+                . (isset($parts['port']) ? ':' . $parts['port'] : '') . ($parts['path'] ?? ''),
+            'gateway_ip' => $info['primary_ip'] ?? null,
+            'username' => $gateway['username'],
+            'sendername' => $gateway['header_key'],
+            'message_length' => mb_strlen((string) $message),
+            'http_code' => $httpCode,
+            'curl_errno' => $curlErrno,
+            'curl_error' => $curlError !== '' ? $curlError : null,
+            'connect_seconds' => isset($info['connect_time']) ? round((float) $info['connect_time'], 3) : null,
+            'total_seconds' => isset($info['total_time']) ? round((float) $info['total_time'], 3) : null,
+            'response' => $response,
+        ];
+
         if ($gatewayResponse === false || $httpCode >= 400) {
-            log_message('error', 'AdmissionSmsSender: ' . $templateName . ' to ' . $maskedMobile . ' failed http=' . $httpCode . ' ' . $curlError);
-            return ['sent' => false, 'reason' => 'gateway_error', 'message' => null];
+            return $this->result(false, 'gateway_error', null, $debug);
         }
-        log_message('info', 'AdmissionSmsSender: ' . $templateName . ' to ' . $maskedMobile . ' gateway=' . substr((string) $gatewayResponse, 0, 200));
-        return ['sent' => true, 'reason' => null, 'message' => null];
+        return $this->result(true, null, null, $debug);
+    }
+
+    /**
+     * Builds the send() result and appends $debug to the gateway log, which is
+     * written even when CI logging is off (log_threshold = 0).
+     *
+     * @param array<string,mixed> $debug
+     * @return array{sent:bool, reason:?string, message:?string, debug:array<string,mixed>}
+     */
+    private function result(bool $sent, ?string $reason, ?string $message, array $debug): array
+    {
+        $debug = ['time' => date('Y-m-d H:i:s'), 'sent' => $sent, 'reason' => $reason] + $debug;
+        @file_put_contents(
+            APPPATH . 'logs/admission-sms-gateway-' . date('Y-m-d') . '.log',
+            json_encode($debug, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL,
+            FILE_APPEND | LOCK_EX
+        );
+
+        return ['sent' => $sent, 'reason' => $reason, 'message' => $message, 'debug' => $debug];
+    }
+
+    /**
+     * Blanks every placeholder value (e.g. the OTP) a gateway might echo back.
+     *
+     * @param array<string,scalar|null> $vars
+     */
+    private function redact(string $text, array $vars): string
+    {
+        foreach ($vars as $value) {
+            $value = trim((string) $value);
+            if (strlen($value) >= 4) {
+                $text = str_replace($value, str_repeat('*', strlen($value)), $text);
+            }
+        }
+
+        return $text;
     }
 
     /**

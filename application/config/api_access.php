@@ -97,6 +97,8 @@ $config['rules'] = array(
     'api/payment_gateway/paymentprocess::switchpaymentgateway' => array('admin'),
     // Returns only FRONTEND_CONFIG_FIELDS (no secret key); the student app needs it for checkout.
     'api/payment_gateway/paymentprocess::getpaymentconfig' => array('admin', 'student'),
+    // Returns only id/gateway/status for the branch; the student app picks the active gateway from it.
+    'api/payment_gateway/paymentprocess::getpaymentgatewaylist' => array('admin', 'student'),
     'api/hostel/hostelfee::delete' => array('admin'),                  // delete generated hostel fees
     'api/payment/paymentreconcile' => array('admin'),   // missed txn enquiry (SabPaisa / HDFC) + receipt
     'api/staff_separation/' => array('admin'),

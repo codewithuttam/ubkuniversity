@@ -282,9 +282,7 @@ class PaymentProcess extends My_Controller
     }
     public function storebeforepaymentGateway()
     {
-        // echo 111111111; exit;
         $postData = $this->validateRequest('POST');
-
         try {
             $jwtData = $this->getJwtData();
             $branchID = $jwtData['branchID'];
