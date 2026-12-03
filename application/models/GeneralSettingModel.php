@@ -42,11 +42,11 @@ class GeneralSettingModel extends CI_Model
             $this->db->set($insert_array);
             $this->db->where('fk_adminid',$branchID);
             $this->db->update('inoutsettings');
-            return TRUE;
+            return true;
         }
         else{
             $insert = $this->db->insert('inoutsettings',$insert_array);
-            return TRUE;
+            return true;
         }
     }
     public function manage_fine($insert_array,$branchID)
@@ -61,11 +61,11 @@ class GeneralSettingModel extends CI_Model
             $this->db->set($insert_array);
             $this->db->where('fk_branchID',$branchID);
             $this->db->update('manage_fine');
-            return TRUE;
+            return true;
         }
         else{
             $insert = $this->db->insert('manage_fine',$insert_array);
-            return TRUE;
+            return true;
         }
     }
     public function firebaseServerKey($insert_array,$branchID)
@@ -80,18 +80,18 @@ class GeneralSettingModel extends CI_Model
             $this->db->set($insert_array);
             $this->db->where('fk_branchID',$branchID);
             $this->db->update('notification_settings');
-            return TRUE;
+            return true;
         }
         else{
-            $insert = $this->db->insert('notification_settings',$insert_array);
-            return TRUE;
+            $this->db->insert('notification_settings',$insert_array);
+            return true;
         }
     }
     public function generalsettingsData($table,$branchID)
     {
         $this->db->select('*');
         $this->db->from ($table);
-        $this->db->where('fk_branchId',$branchID);
+
         $query = $this->db->get();
         $result = $query->num_rows();
         if($result>0)
