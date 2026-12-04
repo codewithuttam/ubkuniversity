@@ -4,12 +4,17 @@ declare(strict_types=1);
 defined('BASEPATH') || exit('No direct script access allowed');
 
 require_once __DIR__ . '/AdmissionException.php';
+require_once APPPATH . 'libraries/ImageUploadService.php';
 
 /**
- * Private storage for applicant documents:
- *   {upload_root}/{branchID}/{applicationID}/{random 32 hex}.{ext}
- * upload_root (secure/admission/) is denied over HTTP; files are only ever
- * streamed through a permission-checked API.
+ * Storage for applicant documents on the ERP image server (image_base_url,
+ * upload.php), like homework / notice files:
+ *   {image_base_url}/uploads/school_{branchID}/admission/{applicationID}/{random 32 hex}.{ext}
+ * The random name is the only thing exposing the file; the APIs still
+ * fetch it server-side and stream it after the permission check.
+ *
+ * Documents uploaded before the move live in the old local folder
+ * {upload_root}/{branchID}/{applicationID}/ and are still served from there.
  *
  * Checks on every upload: real upload, size limit, extension in the field's
  * accept list, server-side MIME (finfo) must match the extension. Images
@@ -27,7 +32,11 @@ final class AdmissionDocumentStorage
     ];
     private const MAX_IMAGE_PIXELS = 40000000;
 
+    /** Local copies fetched from the image server during this request. */
+    private static array $tempFiles = [];
+
     private string $root;
+    private string $imageBaseUrl;
 
     public function __construct()
     {
@@ -35,6 +44,7 @@ final class AdmissionDocumentStorage
         $ci->config->load('admission', true);
         $config = (array) $ci->config->item('admission', 'admission');
         $this->root = rtrim((string) $config['upload_root'], '/\\') . DIRECTORY_SEPARATOR;
+        $this->imageBaseUrl = rtrim((string) $ci->config->item('image_base_url'), '/');
     }
 
     public function root(): string
@@ -77,48 +87,136 @@ final class AdmissionDocumentStorage
             throw new AdmissionException(400, 'The file content does not match its type (.' . $ext . '). Please upload a real ' . strtoupper($ext) . ' file.');
         }
 
-        $dir = $this->root . $branchID . DIRECTORY_SEPARATOR . $applicationID . DIRECTORY_SEPARATOR;
-        if (!is_dir($dir) && !@mkdir($dir, 0750, true) && !is_dir($dir)) {
+        // Clean (validated / re-encoded) copy in the system temp folder, then
+        // pushed to the image server.
+        $target = (string) tempnam(sys_get_temp_dir(), 'adm');
+        if ($target === '') {
             throw new AdmissionException(500, PLEASE_TRY_AGAIN);
         }
-        $storedName = bin2hex(random_bytes(16)) . '.' . $ext;
-        $target = $dir . $storedName;
-
-        if ($ext === 'pdf') {
-            $this->assertSafePdf($tmp);
-            if (!move_uploaded_file($tmp, $target)) {
-                throw new AdmissionException(500, PLEASE_TRY_AGAIN);
+        try {
+            if ($ext === 'pdf') {
+                $this->assertSafePdf($tmp);
+                if (!copy($tmp, $target)) {
+                    throw new AdmissionException(500, PLEASE_TRY_AGAIN);
+                }
+            } else {
+                $this->reencodeImage($tmp, $target, $ext);
             }
-        } else {
-            $this->reencodeImage($tmp, $target, $ext);
+            clearstatcache(true, $target);
+            $size = (int) filesize($target);
+            $sha256 = hash_file('sha256', $target);
+
+            $upload = (new ImageUploadService())->uploadLocalFile(
+                $this->folder($branchID, $applicationID),
+                $target,
+                bin2hex(random_bytes(16)) . '.' . $ext,
+                self::MIME[$ext]
+            );
+            $storedName = basename((string) $upload['filename']);
+            if (empty($upload['success']) || !$this->validName($storedName)) {
+                log_message('error', 'Admission document upload to image server failed: ' . $upload['message']);
+                throw new AdmissionException(500, 'The document could not be uploaded. Please try again.');
+            }
+        } finally {
+            @unlink($target);
         }
-        @chmod($target, 0640);
 
         return [
             'stored_name' => $storedName,
             'original_name' => $original,
             'mime' => self::MIME[$ext],
-            'size_bytes' => (int) filesize($target),
-            'sha256' => hash_file('sha256', $target),
+            'size_bytes' => $size,
+            'sha256' => $sha256,
         ];
     }
 
-    /** Absolute path of a stored file, or null if it is missing / outside the root. */
+    /**
+     * Absolute local path of a stored file, or null if it is missing.
+     * Old documents come from the local folder; others are downloaded from
+     * the image server into a temp file removed at the end of the request.
+     */
     public function path(int $branchID, int $applicationID, string $storedName): ?string
     {
-        if (!preg_match('/^[a-f0-9]{32}\.(jpg|png|webp|pdf)$/', $storedName)) {
+        if (!$this->validName($storedName)) {
             return null;
         }
-        $path = $this->root . $branchID . DIRECTORY_SEPARATOR . $applicationID . DIRECTORY_SEPARATOR . $storedName;
-        return is_file($path) ? $path : null;
+        $local = $this->localPath($branchID, $applicationID, $storedName);
+        if (is_file($local)) {
+            return $local;
+        }
+
+        $temp = (string) tempnam(sys_get_temp_dir(), 'adm');
+        if ($temp === '') {
+            return null;
+        }
+        $this->registerTemp($temp);
+        $handle = fopen($temp, 'wb');
+        $ch = curl_init($this->url($branchID, $applicationID, $storedName));
+        if ($handle === false || $ch === false) {
+            return null;
+        }
+        curl_setopt_array($ch, [
+            CURLOPT_FILE => $handle,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+        $ok = curl_exec($ch) !== false && (int) curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200;
+        curl_close($ch);
+        fclose($handle);
+        clearstatcache(true, $temp);
+
+        return $ok && filesize($temp) > 0 ? $temp : null;
     }
 
+    /**
+     * Removes an old local copy. The image server has no delete endpoint, so
+     * a replaced / removed document stays there under its random name; the
+     * database row is what links it to the application.
+     */
     public function delete(int $branchID, int $applicationID, string $storedName): void
     {
-        $path = $this->path($branchID, $applicationID, $storedName);
-        if ($path !== null) {
-            @unlink($path);
+        if (!$this->validName($storedName)) {
+            return;
         }
+        $local = $this->localPath($branchID, $applicationID, $storedName);
+        if (is_file($local)) {
+            @unlink($local);
+        }
+    }
+
+    private function folder(int $branchID, int $applicationID): string
+    {
+        return 'school_' . $branchID . '/admission/' . $applicationID;
+    }
+
+    private function url(int $branchID, int $applicationID, string $storedName): string
+    {
+        return $this->imageBaseUrl . '/uploads/' . $this->folder($branchID, $applicationID)
+            . '/' . rawurlencode($storedName);
+    }
+
+    private function localPath(int $branchID, int $applicationID, string $storedName): string
+    {
+        return $this->root . $branchID . DIRECTORY_SEPARATOR . $applicationID . DIRECTORY_SEPARATOR . $storedName;
+    }
+
+    private function validName(string $storedName): bool
+    {
+        return strlen($storedName) <= 100
+            && (bool) preg_match('/^[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*\.(jpg|jpeg|png|webp|pdf)$/i', $storedName);
+    }
+
+    private function registerTemp(string $path): void
+    {
+        if (self::$tempFiles === []) {
+            register_shutdown_function(static function (): void {
+                foreach (self::$tempFiles as $file) {
+                    @unlink($file);
+                }
+            });
+        }
+        self::$tempFiles[] = $path;
     }
 
     private function reencodeImage(string $tmp, string $target, string $ext): void

@@ -57,6 +57,7 @@ if (ENVIRONMENT === 'production') {
 }
 
 $config['image_base_url'] = 'https://image.ubkerp.com/';
+
 /*
 |--------------------------------------------------------------------------
 | Index File
