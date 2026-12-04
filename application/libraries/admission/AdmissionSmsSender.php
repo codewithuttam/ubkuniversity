@@ -91,7 +91,14 @@ final class AdmissionSmsSender
             ]);
         }
 
-        $url = rtrim($gateway['url'], '?&') . (strpos($gateway['url'], '?') === false ? '?' : '&') . http_build_query([
+        // Schools often save only the host ("http://sms.hspsms.com"); without
+        // the /sendSMS path the gateway redirects to its login page.
+        $endpoint = rtrim($gateway['url'], '?&');
+        $endpointPath = (string) parse_url($endpoint, PHP_URL_PATH);
+        if ($endpointPath === '' || $endpointPath === '/') {
+            $endpoint = rtrim($endpoint, '/') . '/sendSMS';
+        }
+        $url = $endpoint . (strpos($endpoint, '?') === false ? '?' : '&') . http_build_query([
             'username' => $gateway['username'],
             'message' => $message,
             'sendername' => $gateway['header_key'],
@@ -145,8 +152,13 @@ final class AdmissionSmsSender
             'response' => $response,
         ];
 
-        if ($gatewayResponse === false || $httpCode >= 400) {
-            return $this->result(false, 'gateway_error', null, $debug);
+        // Only a 2xx counts as sent: a 3xx (e.g. redirect to /login) means the
+        // gateway rejected the request without sending anything.
+        if ($gatewayResponse === false || $httpCode < 200 || $httpCode >= 300) {
+            return $this->result(false, 'gateway_error', null, $debug + [
+                'redirect_url' => isset($info['redirect_url']) && $info['redirect_url'] !== ''
+                    ? strtok((string) $info['redirect_url'], '?') : null,
+            ]);
         }
         return $this->result(true, null, null, $debug);
     }
