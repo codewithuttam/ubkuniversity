@@ -15,6 +15,7 @@ class VoucherEntryModel extends CI_Model
     public function createVoucher(array $payload, int $userId, string $ipAddress): int
     {
         $data = $this->validateVoucherPayload($payload, false);
+        $this->assertUniversityAllows(null, [$data['transaction_date']]);
         $this->load->library('AccountingService');
         $service = $this->accountingservice;
 
@@ -43,6 +44,7 @@ class VoucherEntryModel extends CI_Model
         if ($existing === null) {
             return false;
         }
+        $this->assertUniversityAllows($voucherId, [(string) ($existing['voucher']['transaction_date'] ?? ''), $data['transaction_date']]);
 
         $this->db->trans_begin();
         try {
@@ -85,6 +87,7 @@ class VoucherEntryModel extends CI_Model
         if ($existing === null) {
             return false;
         }
+        $this->assertUniversityAllows($voucherId, [(string) ($existing['voucher']['transaction_date'] ?? '')]);
 
         $this->db->trans_begin();
         try {
@@ -394,6 +397,22 @@ class VoucherEntryModel extends CI_Model
     {
         $this->load->model('Account_model');
         return (string) $this->Account_model->generate_voucher_no($voucherType, $branchId);
+    }
+
+    /**
+     * University finance (M5) refuses changes to vouchers made by a university
+     * posting and to vouchers dated in a closed university month. No effect
+     * where the university finance tables do not exist.
+     *
+     * @throws UniversityVoucherLockedException
+     */
+    private function assertUniversityAllows(?int $voucherId, array $dates): void
+    {
+        $this->load->helper('university_usage');
+        $reason = university_voucher_lock($this->db, $voucherId, $dates);
+        if ($reason !== null) {
+            throw new UniversityVoucherLockedException($reason);
+        }
     }
 
     private function getFiscalYearById(int $fiscalYearId): ?array

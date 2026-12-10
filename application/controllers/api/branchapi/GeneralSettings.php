@@ -545,6 +545,12 @@ class GeneralSettings extends MY_Controller
 		$this->validateRequest('DELETE');
 		try {
 			$this->getJwtData();
+			// University regulations / schemes reference this row (FK, RESTRICT).
+			$this->load->helper('university_usage');
+			if (university_uses_academy_year($this->db, (int) $id)) {
+				$this->response(400, "This academic year cannot be deleted because a university regulation or scheme uses it.");
+				return;
+			}
 			if ($data = $this->CommonModel->data_remove('academy_years', array("id" => $id))) {
 				http_response_code('200');
 				$arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");

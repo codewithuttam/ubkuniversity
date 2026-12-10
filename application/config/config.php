@@ -529,20 +529,31 @@ $config['proxy_ips'] = '';
 | Redis Configuration
 |--------------------------------------------------------------------------
 |
-| Custom Redis configuration settings for use with RedisLib.
+| Custom Redis configuration settings for use with RedisLib. Values come
+| only from the .env file (REDIS_HOST/PORT/PASSWORD/TIMEOUT/DATABASE) -
+| never hard-code them here.
 |
 */
-if (ENVIRONMENT == 'production') {
-    $config['redis_host'] =  'erp-redis';
-    $config['redis_port'] = 6379;
-    $config['redis_password'] =  'Radis@2026docker';
-    $config['redis_timeout'] = 0;
-} else {
-    $config['redis_host'] =  '127.0.0.1';
-    $config['redis_port'] = 6379;
-    $config['redis_password'] =  null;
-    $config['redis_timeout'] = 0;
+if (!function_exists('env_value')) {
+    function env_value($envKey)
+    {
+        $value = getenv($envKey);
+        if ($value === false && isset($_ENV[$envKey])) {
+            $value = $_ENV[$envKey];
+        }
+        if ($value === false && isset($_SERVER[$envKey])) {
+            $value = $_SERVER[$envKey];
+        }
+
+        return ($value === false || $value === '') ? null : $value;
+    }
 }
+
+$config['redis_host'] = env_value('REDIS_HOST');
+$config['redis_port'] = env_value('REDIS_PORT') !== null ? (int) env_value('REDIS_PORT') : null;
+$config['redis_password'] = env_value('REDIS_PASSWORD');
+$config['redis_timeout'] = (int) env_value('REDIS_TIMEOUT');
+$config['redis_database'] = env_value('REDIS_DATABASE');
 
 /*
 |--------------------------------------------------------------------------
@@ -590,9 +601,17 @@ $config['jwt_accept_legacy_tokens'] = $jwtAcceptLegacy === false || $jwtAcceptLe
 |
 | Generic background job broker settings, consumed by RabbitMQLib. Shared
 | by every job queue (attendance.report, notification.*, report.*, ...) -
-| never hard-code these values in a controller/worker.
+| never hard-code these values in a controller/worker. Values come only
+| from the .env file (RABBITMQ_HOST/PORT/USER/PASSWORD/VHOST/PREFETCH).
 |
 */
+$config['rabbitmq_host'] = env_value('RABBITMQ_HOST');
+$config['rabbitmq_port'] = (int) env_value('RABBITMQ_PORT');
+$config['rabbitmq_user'] = env_value('RABBITMQ_USER');
+$config['rabbitmq_password'] = env_value('RABBITMQ_PASSWORD');
+$config['rabbitmq_vhost'] = env_value('RABBITMQ_VHOST');
+$config['rabbitmq_prefetch'] = (int) env_value('RABBITMQ_PREFETCH');
+
 if (!function_exists('env_or_default')) {
     function env_or_default($envKey, $default)
     {
@@ -607,17 +626,6 @@ if (!function_exists('env_or_default')) {
         return ($value === false || $value === '') ? $default : $value;
     }
 }
-
-if (ENVIRONMENT === 'production') {
-    $config['rabbitmq_host'] = env_or_default('RABBITMQ_HOST', 'erp-rabbitmq');
-} else {
-    $config['rabbitmq_host'] = env_or_default('RABBITMQ_HOST', '127.0.0.1');
-}
-$config['rabbitmq_port'] = (int) env_or_default('RABBITMQ_PORT', 5672);
-$config['rabbitmq_user'] = env_or_default('RABBITMQ_USER', 'guest');
-$config['rabbitmq_password'] = env_or_default('RABBITMQ_PASSWORD', 'guest');
-$config['rabbitmq_vhost'] = env_or_default('RABBITMQ_VHOST', '/');
-$config['rabbitmq_prefetch'] = (int) env_or_default('RABBITMQ_PREFETCH', 10);
 
 /*
 |--------------------------------------------------------------------------

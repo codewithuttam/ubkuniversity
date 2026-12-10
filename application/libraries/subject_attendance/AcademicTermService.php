@@ -105,6 +105,9 @@ class AcademicTermService
     public function delete(int $branchId, int $sessionId, int $termId): array
     {
         $this->get($branchId, $sessionId, $termId);
+        if ($this->model->usedByUniversityCalendar($termId)) {
+            throw new SubjectAttendanceException(409, 'This semester follows the university term calendar. Change its dates there instead.', 'IN_USE');
+        }
         $this->model->delete($termId);
 
         return ['id' => $termId];

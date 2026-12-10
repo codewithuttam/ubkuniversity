@@ -19,9 +19,14 @@ class RedisLib
 
         $parameters = array(
             'scheme' => 'tcp',
-            'host' => $host ? $host : '127.0.0.1',
-            'port' => $port ? $port : 6379,
+            'host' => $host,
+            'port' => (int) $port,
         );
+
+        $timeout = config_item('redis_timeout');
+        if (!empty($timeout)) {
+            $parameters['timeout'] = (float) $timeout;
+        }
 
         if ($password !== null && $password !== '') {
             $parameters['password'] = $password;

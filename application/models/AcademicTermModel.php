@@ -92,6 +92,14 @@ class AcademicTermModel extends CI_Model
         }
     }
 
+    /** The term is kept in step with a published university term calendar (U4, tenant migration 20261206_008). */
+    public function usedByUniversityCalendar(int $termId): bool
+    {
+        $this->load->helper('university_usage');
+
+        return university_uses_academic_term($this->db, $termId);
+    }
+
     public function delete(int $termId): void
     {
         if ($this->db->where('id', $termId)->delete(self::TABLE) === false) {

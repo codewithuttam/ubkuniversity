@@ -32,6 +32,15 @@ class StockIssue extends MY_Controller
         try {
             $jwtData = (array) $this->getJwtData();
             $params = isset($body['arg']) && is_array($body['arg']) ? $body['arg'] : $body;
+            // University stores (M10): items tracked by batch or serial number are issued from the stores.
+            require_once APPPATH . 'helpers/university_usage_helper.php';
+            $lines = $params['products'] ?? ($params['product'] ?? []);
+            $lines = is_string($lines) ? (json_decode($lines, true) ?: []) : (is_array($lines) ? $lines : []);
+            $tracked = university_tracked_products($this->db, (int) $jwtData['branchID'], array_map(static fn ($l) => is_array($l) ? (int) ($l['product_id'] ?? ($l['id'] ?? 0)) : 0, $lines));
+            if ($tracked !== []) {
+                $this->response(409, 'Tracked by batch or serial number in the university stores; issue them there: ' . implode(', ', $tracked) . '.');
+                return;
+            }
 
             $result = $this->stockissueservice->createIssue(
                 (int) $jwtData['branchID'],

@@ -113,6 +113,11 @@ class FeesCollection extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
+            $this->load->helper('university_usage');
+            if (university_fee_row_used($this->db, $id, null)) {
+                $this->response(409, 'This fee type is used by university fee demands or schemes. Mark it inactive instead.');
+                return;
+            }
             if ($data = $this->CommonModel->data_remove('feetype', array("id" => $id))) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data, "msg" => NO_DATA_FOUND);
@@ -298,6 +303,11 @@ class FeesCollection extends MY_Controller
             $feesMaster = $this->db->get_where('fee_groups_feetype', array('id' => $id, 'fk_branchID' => $jwtData['branchID']))->row_array();
             if (empty($feesMaster)) {
                 $this->response(404, "Fees master not found");
+                return;
+            }
+            $this->load->helper('university_usage');
+            if (university_fee_row_used($this->db, null, $id)) {
+                $this->response(409, 'This fees master is used by university fee demands. Mark it inactive instead.');
                 return;
             }
             // Collected fees and extra-curricular assignments reference this row (FK, NO ACTION).

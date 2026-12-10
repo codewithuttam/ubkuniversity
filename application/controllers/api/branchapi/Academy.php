@@ -182,6 +182,12 @@ class Academy extends MY_Controller
                 ]);
                 return;
             }
+            // University courses reference this row (FK, RESTRICT). The table only exists once the university migration has run.
+            $this->load->helper('university_usage');
+            if (university_uses_subject($this->db, $id)) {
+                $this->response(400, "This subject cannot be deleted because a university course uses it. Mark the course inactive or link it to another subject first.");
+                return;
+            }
             if ($data = $this->CommonModel->data_remove('subjects', array("id" => $id))) {
                 http_response_code('200');
                 $this->activitylog->save([
@@ -289,6 +295,11 @@ class Academy extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
+            $this->load->helper('university_usage_helper');
+            if (university_uses_section($this->db, $id)) {
+                $this->response(400, 'This section is used by university semester registrations and cannot be deleted.');
+                return;
+            }
             if ($data = $this->CommonModel->data_remove('sections', array("id" => $id))) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data, "msg" => DELETE_SUCCESSFULL);
@@ -595,6 +606,12 @@ class Academy extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
+            // University programmes reference this row (FK, RESTRICT); checked before class_sections are removed.
+            $this->load->helper('university_usage');
+            if (university_uses_class($this->db, $id)) {
+                $this->response(400, "This class cannot be deleted because a university programme uses it for a semester. Remove it from the programme first.");
+                return;
+            }
             if ($data = $this->AcademyModel->deleteclass($id)) {
                 $this->response(200, DELETE_SUCCESSFULL, [$data]);
             } else {
@@ -1187,6 +1204,12 @@ class Academy extends MY_Controller
             $active_session = $jwtData['active_session'];
             $params = $this->getJsonBody();
             $student_id = $params['student_id'];
+            // University students: electives follow course registration (U4, E4-Q4); this screen would wipe that list.
+            $this->load->helper('university_usage');
+            if (university_uses_student($this->db, (int) $student_id)) {
+                $this->response(400, 'This student is enrolled in the university. Their subjects follow University course registration; add or drop the course there.');
+                return;
+            }
             $subjectUncheck = $params['subjectUncheck'];
             $unassigned_subject = json_decode($subjectUncheck[0], true);
             if ($this->AcademyModel->updateUnassignedSubjectErp($student_id, $active_session, $unassigned_subject)) {

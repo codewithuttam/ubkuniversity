@@ -20,6 +20,11 @@ class AssetDisposal extends MY_Controller
         try {
             $jwtData = $this->requireJwtData();
             $branchID = resolveAssetBranchID($jwtData);
+            $this->load->helper('university_usage');
+            if (university_assets_live($this->db, (int) $branchID)) {
+                $this->response(409, 'University fixed assets are live: assets are disposed through condemnation and api/university/asset-disposals.');
+                return;
+            }
             $user = resolveAssetUserContext($jwtData);
             $params = $this->getJsonBody();
 

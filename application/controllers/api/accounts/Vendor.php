@@ -126,6 +126,13 @@ class Vendor extends MY_Controller
             $header = $this->input->request_headers();
             try {
                 $this->objOfJwt->DecodeToken($header['Authorization']);
+                // University vendors (approval, bank, documents, history) are kept: their tables refuse the delete.
+                $this->load->helper('university_usage');
+                if (university_uses_vendor($this->db, (int) $id)) {
+                    http_response_code('409');
+                    echo json_encode(array('Status' => "Failed", 'data' => [], 'msg' => 'This vendor is registered in university vendor management and cannot be deleted. Mark it inactive there instead.'));
+                    return;
+                }
                 if ($data = $this->CommonModel->data_remove('vendor', array('id' => $id))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Category removed Successfully");

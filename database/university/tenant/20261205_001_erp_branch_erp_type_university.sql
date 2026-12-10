@@ -1,0 +1,14 @@
+-- =====================================================================================================
+-- DRAFT — NOT REGISTERED. Waiting for owner approval of decision D3 (docs/university/E0_E1_University_Database_Design.html).
+-- On approval: copy to easy_erp_admin/database/migrations/ and register it in the Migration Manager (include_baseline).
+-- =====================================================================================================
+-- @name: branch.erp_type: add 'university'
+-- @module: ERP
+-- @type: schema
+-- @risk: high
+-- @release: university-1.0
+-- @description: Appends 'university' to branch.erp_type ENUM('school','class','college') so a tenant can be a university (decision D3, module U1). Existing values are untouched (the new member goes last) and NOT NULL / no default is kept exactly. MySQL 8 runs it as a metadata-only change; ALGORITHM=INSTANT makes it fail instead of copying the table. Risk is "high" only because the parser flags every MODIFY COLUMN; this one cannot truncate data. Same pattern as 20261030_001_erp_branch_erp_type_college. Register with include_baseline so rawdatabase (new schools are cloned from it) gets it too. Central side: central-migrations/20261205_032_schools_erp_type_university.sql. The code side (a 'university' pack in application/config/institution_profiles.php) ships after this migration.
+-- @prerequisites: [{"type":"table_exists","table":"branch"},{"type":"column_exists","table":"branch","column":"erp_type"}]
+-- @recovery: Re-running is safe: MODIFY to the same definition is a no-op, so a failed or partial job can be retried with mode full. No verification rules: the rule checker only compares DATA_TYPE ('enum'), which already matches before the change. No rollback script: removing 'university' is only safe if SELECT COUNT(*) FROM branch WHERE erp_type = 'university' is 0; then MODIFY back to ENUM('school','class','college') NOT NULL by hand.
+-- @up
+ALTER TABLE `branch` MODIFY `erp_type` ENUM('school','class','college','university') NOT NULL, ALGORITHM=INSTANT;

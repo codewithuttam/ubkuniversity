@@ -97,6 +97,12 @@ class HumanResource extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
+            // University workload norms reference this row (FK, RESTRICT); the table only exists once migration 008 has run.
+            $this->load->helper('university_usage');
+            if (university_uses_designation($this->db, (int) $id)) {
+                $this->response(400, "This designation cannot be deleted because the university modules use it (workload norm, travel grade, faculty career designation map, CAS rule or service book).");
+                return;
+            }
             if ($data = $this->CommonModel->data_remove('staff_designation', array("id" => $id))) {
                 http_response_code('200');
                 $this->response(200, "Designation deleted Successfully", $data);
@@ -268,6 +274,11 @@ class HumanResource extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
+            // University org units reference this row (FK, RESTRICT). The table only exists once the university migration has run.
+            if ($this->db->table_exists('uni_org_units') && $this->db->where('department_id', $id)->count_all_results('uni_org_units') > 0) {
+                $this->response(400, "This department cannot be deleted because it is used in the university structure. Deactivate it instead.");
+                return;
+            }
             if ($data = $this->CommonModel->data_remove('department', array("id" => $id))) {
                 http_response_code('200');
                 $arr = array('Status' => "Success", 'data' => $data, "msg" => "Data deleted Successfully");

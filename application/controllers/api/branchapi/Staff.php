@@ -152,6 +152,11 @@ class Staff extends MY_Controller
                 $jwtData = $this->getJwtData();
                 $branchID = $jwtData['branchID'];
                 $staff_ID = $this->input->post('staff_id');
+                if ($type == "Permanent" && ($blocked = $this->universityPayBlocked((int) $branchID, (int) $staff_ID, $basic_pay)) !== null) {
+                    http_response_code('409');
+                    echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => $blocked));
+                    return;
+                }
                 if ($type == "Permanent") {
                     $data_insert = array(
                         'fk_staffID'     => $staff_ID,
@@ -330,6 +335,11 @@ class Staff extends MY_Controller
             $branchID = $jwtData['branchID'];
             $id = $params["staff_id"];
             $email = $params["email"];
+            if (($blocked = $this->universityCareerBlocked((int) $branchID, (int) $id, $params)) !== null) {
+                http_response_code('409');
+                echo json_encode(array('status' => 'failed', 'msg' => $blocked));
+                return;
+            }
             if (empty($params["emp_number"]) || empty($params["role"]) || empty($params["f_name"]) || empty($params["gender"]) || empty($params["dob"]) || empty($email)) {
                 $arr = array('Status' => "Failed", 'data' => [], "msg" => REQUIRED_FIELD);
             } else {
@@ -500,6 +510,11 @@ class Staff extends MY_Controller
             $amount = $params['amount'];
             $type = $params['type'];
             $id = $params['staff_id'];
+            if ($type == "Permanent" && ($blocked = $this->universityPayBlocked((int) $branchID, (int) $id, $basic_pay)) !== null) {
+                http_response_code('409');
+                echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => $blocked));
+                return;
+            }
             if ($type == "Permanent") {
                 $data_insert = array(
                     'fk_branchID'     => $branchID,
@@ -529,6 +544,42 @@ class Staff extends MY_Controller
             echo json_encode(array("status" => false, "message" => $e->getMessage()));
         }
     }
+    /**
+     * U11a (once faculty career is live): basic pay of a staff member with a profile changes only through a university pay change.
+     * Returns the refusal message, or null when the save may go ahead.
+     */
+    private function universityPayBlocked(int $branchID, int $staffID, $basicPay): ?string
+    {
+        $this->load->helper('university_usage');
+        $profile = university_faculty_profile($this->db, $branchID, $staffID);
+        if ($profile === null || round((float) $basicPay * 100) === round((float) $profile['basic_pay'] * 100)) {
+            return null;
+        }
+
+        return 'Basic pay of this staff member is managed by University Faculty Career (current ' . $profile['basic_pay'] . '). Change it through a pay change there; allowances and deductions can still be saved here with the same basic pay.';
+    }
+
+    /** U11a: designation and date of joining of a staff member with a profile change only through the service book once faculty career is live. */
+    private function universityCareerBlocked(int $branchID, int $staffID, array $params): ?string
+    {
+        $this->load->helper('university_usage');
+        if (university_faculty_profile($this->db, $branchID, $staffID) === null) {
+            return null;
+        }
+        $staff = $this->db->select('designation, date_of_joining')->where('id', $staffID)->where('fk_branchID', $branchID)->get('staff')->row_array();
+        if (!$staff) {
+            return null;
+        }
+        if (array_key_exists('designation', $params) && (string) $params['designation'] !== (string) $staff['designation']) {
+            return 'The designation of this staff member is managed by University Faculty Career. Record the change in the service book (or through CAS / a pay change).';
+        }
+        if (!empty($params['doj']) && date('Y-m-d', strtotime($params['doj'])) !== substr((string) $staff['date_of_joining'], 0, 10)) {
+            return 'The date of joining of this staff member is managed by University Faculty Career (appointment date on the profile).';
+        }
+
+        return null;
+    }
+
     public function staffDropdown()
     {
         $this->validateRequest('GET');

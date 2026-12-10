@@ -201,6 +201,50 @@ class PaymentService
             return (new AdmissionPaymentService())->finalizeGateway($branchID, $orderId, $verified);
         }
 
+        // University fee orders ("UFE...", U7) are staged in
+        // uni_fee_online_orders and settle university fee demands. Same
+        // verification rules (tenant, order, student, amount, once only),
+        // own finalizer. Every other order continues below unchanged.
+        // University recruitment fee orders ("URC...", U11b) are staged in
+        // uni_rec_payments and settle a candidate's application fee. Same
+        // verification rules (tenant, order, candidate, amount, once only),
+        // own finalizer. Every other order continues below unchanged.
+        if (strncmp($orderId, 'URC', 3) === 0) {
+            require_once APPPATH . 'libraries/university/UniversityRecruitmentPaymentService.php';
+            $this->ci->load->model('UniversityRecruitmentModel');
+            $this->ci->load->model('UniversityFinanceModel');
+            $this->ci->load->library('ActivityLog');
+            $this->ci->load->library('AccountingService');
+            $ci = $this->ci;
+            $service = new UniversityRecruitmentPaymentService(
+                $ci->UniversityRecruitmentModel,
+                $ci->UniversityFinanceModel,
+                null,
+                static function (array $entry) use ($ci): void {
+                    $ci->activitylog->save($entry);
+                },
+                static fn (array $voucher): int => (int) $ci->accountingservice->createVoucher($voucher)
+            );
+            return $service->finalizeOnline($branchID, $orderId, $verified);
+        }
+
+        if (strncmp($orderId, 'UFE', 3) === 0) {
+            require_once APPPATH . 'libraries/university/UniversityFeeCollectionService.php';
+            $this->ci->load->model('UniversityFeeModel');
+            $this->ci->load->library('ActivityLog');
+            $this->ci->load->library('AccountingService');
+            $ci = $this->ci;
+            $service = new UniversityFeeCollectionService(
+                $ci->UniversityFeeModel,
+                null,
+                static function (array $entry) use ($ci): void {
+                    $ci->activitylog->save($entry);
+                },
+                static fn (array $voucher): int => (int) $ci->accountingservice->createVoucher($voucher)
+            );
+            return $service->finalizeOnline($branchID, $orderId, $verified);
+        }
+
         if (($verified['status'] ?? null) !== 'SUCCESS') {
             writeLogFile('paymentService', [
                 'step' => 'finalize',

@@ -514,6 +514,11 @@ class AcademyModel extends CI_Model
         $query = $this->db->get();
         $result = $query->num_rows();
         if ($result > 0) {
+            // Safety net for other callers: never remove the sections of a class the university still uses.
+            $this->load->helper('university_usage');
+            if (university_uses_class($this->db, (int) $id)) {
+                return false;
+            }
             $this->db->where('class_id', $id);
             $this->db->delete('class_sections');
 

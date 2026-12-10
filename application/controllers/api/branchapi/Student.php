@@ -1162,6 +1162,11 @@ class Student extends MY_Controller
                     $arr = array('Status' => "failed", 'data' => [], "msg" => "Please fill all the fields.");
                     echo json_encode($arr);
                 } else {
+                    $this->load->helper('university_usage_helper');
+                    if (university_enrolled_students($this->db, is_array($students) ? array_column($students, 'student_id') : []) !== []) {
+                        $this->response(400, 'University students move to the next semester through University semester registration, not Promote.');
+                        return;
+                    }
                     if ($this->StudentModel->promotestudent($active_session, $session_id, $class_id, $students, $branchID)) {
                         http_response_code('200');
                         $arr = array('Status' => "success", 'success' => true, 'data' => [], "msg" => "Student Promoted Successfully.");

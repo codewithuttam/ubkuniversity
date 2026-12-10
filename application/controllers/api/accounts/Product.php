@@ -54,6 +54,12 @@ class Product extends MY_Controller
                 'barcode' => $barcode
             );
             $insert_array = array_merge($insert_array, $this->stockIssueFields($params));
+            // University stores (M10): once live, stock comes in only through goods receipts.
+            require_once APPPATH . 'helpers/university_usage_helper.php';
+            if ((int) ($params['quantity'] ?? 0) !== 0 && university_stores_live($this->db, (int) $branchID)) {
+                $this->response(409, 'University stores are live: add the item with quantity 0; stock comes in through goods receipts (GRN).');
+                return;
+            }
 
             if ($data = $this->StoreModel->addproduct($insert_array)) {
                 $insert_array['id'] = $data;
@@ -126,6 +132,12 @@ class Product extends MY_Controller
         $header = $this->input->request_headers();
         try {
             $this->objOfJwt->DecodeToken($header['Authorization']);
+            // Items on university requisitions or purchase orders are kept (M8a).
+            require_once APPPATH . 'helpers/university_usage_helper.php';
+            if (university_uses_product($this->db, $id)) {
+                $this->response(409, 'This item is used on university requisitions, purchase orders or in the university stores and cannot be deleted.');
+                return;
+            }
             if (
                 ($image = $this->CommonModel->getimagebyID('image', 'product', array('id' => $id)))
                 && $image[0]['image'] != " "
@@ -314,6 +326,15 @@ class Product extends MY_Controller
                 } catch (InvalidArgumentException $e) {
                     http_response_code('400');
                     echo json_encode(array('Status' => "Failed", 'msg' => $e->getMessage()));
+                    return;
+                }
+
+                // University stores (M10): items tracked by batch or serial number are issued from the stores, not sold here.
+                require_once APPPATH . 'helpers/university_usage_helper.php';
+                $tracked = university_tracked_products($this->db, (int) $branchID, array_map(static fn ($p) => (int) ($p['id'] ?? 0), is_array($product_data) ? $product_data : []));
+                if ($tracked !== []) {
+                    http_response_code('409');
+                    echo json_encode(array('Status' => "Failed", 'msg' => 'Tracked by batch or serial number in the university stores: ' . implode(', ', $tracked) . '.'));
                     return;
                 }
 
@@ -628,6 +649,12 @@ class Product extends MY_Controller
                 $branchID = $jwtData['ID'];
             } else {
                 $branchID = $jwtData['branchID'];
+            }
+            // University stores (M10): once live, stock comes in only through goods receipts (GRN).
+            require_once APPPATH . 'helpers/university_usage_helper.php';
+            if (university_stores_live($this->db, (int) $branchID)) {
+                $this->response(409, 'University stores are live: stock comes in through goods receipts (GRN), or a "found" adjustment in the stores.');
+                return;
             }
             $stackData = array(
                 'product_id' => $this->input->post('product_id'),

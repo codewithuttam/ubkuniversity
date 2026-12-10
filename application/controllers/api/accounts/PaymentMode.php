@@ -101,6 +101,11 @@ class PaymentMode extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->requireJwtData();
+            // Payment modes on university vendor payments are kept.
+            require_once APPPATH . 'helpers/university_usage_helper.php';
+            if (university_uses_payment_mode($this->db, $id)) {
+                $this->response(409, 'This payment mode is used on university vendor payments. Make it inactive instead.');
+            }
             $this->AccountGroupModel->delete_payment_mode($id);
             $this->response(200, 'Payment mode deleted successfully');
         } catch (Exception $e) {

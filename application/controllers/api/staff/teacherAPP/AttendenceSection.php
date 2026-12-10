@@ -344,6 +344,12 @@ class AttendenceSection extends MY_Controller
             $active_session = $jwtData['active_session'];
             $params   = json_decode(file_get_contents('php://input'), true);
             $student_id = $params['student_id'];
+            // University students: electives follow course registration (U4, E4-Q4); this screen would wipe that list.
+            $this->load->helper('university_usage');
+            if (university_uses_student($this->db, (int) $student_id)) {
+                $this->response(400, 'This student is enrolled in the university. Their subjects follow University course registration; add or drop the course there.');
+                return;
+            }
             $subject_arr = $params['subject'];
             $subject_ids = array_column($subject_arr, 'value');
             if ($arr = $this->AcademyModel->getstudentClasssubjectByStudentIdGetAssignedSubject($branchID, $student_id, $subject_ids, $active_session)) {

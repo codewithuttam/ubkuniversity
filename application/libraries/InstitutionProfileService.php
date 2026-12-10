@@ -3,7 +3,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 
 /**
  * The words (Class / Branch, Section / Year, ...) and feature switches an
- * institution uses, by its type (branch.erp_type: school | class | college).
+ * institution uses, by its type (branch.erp_type: school | class | college | university).
  *
  * Profile = school words <- the type's own words <- the school's overrides
  * (config/institution_profiles.php + InstitutionProfileModel). It is

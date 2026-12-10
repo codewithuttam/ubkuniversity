@@ -102,6 +102,9 @@ $config['rules'] = array(
     'api/hostel/hostelfee::delete' => array('admin'),                  // delete generated hostel fees
     'api/payment/paymentreconcile' => array('admin'),   // missed txn enquiry (SabPaisa / HDFC) + receipt
     'api/staff_separation/' => array('admin'),
+    'api/university/' => $adminStaff,                  // org structure: staff may read; writes are admin only (service)
+    'api/university/examverify' => 'public',           // hall ticket QR verification (token checked by ExamVerify)
+    'api/university/studentfees' => array('student'),  // U7 student self-service: own fee account and online payment (student checked again in code)
     // Institution words / features: settings and saving (profile is above).
     'api/institutionprofile' => array('admin'),
     // Library card numbers. cardNumberConfig stays admin/staff (staff read

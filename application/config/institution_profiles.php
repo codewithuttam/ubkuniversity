@@ -5,7 +5,7 @@ defined('BASEPATH') || exit('No direct script access allowed');
 | -------------------------------------------------------------------------
 | Institution profiles: default words and feature switches per type
 | -------------------------------------------------------------------------
-| branch.erp_type (school | class | college) picks the type. Read by
+| branch.erp_type (school | class | college | university) picks the type. Read by
 | InstitutionProfileService, which merges:
 |     school words  <-  the type's own words  <-  the school's overrides
 | (institution_term_overrides / institution_feature_overrides tables).
@@ -23,6 +23,7 @@ $config['institution_type_names'] = array(
     'school'  => 'School',
     'college' => 'College',
     'class'   => 'Coaching Institute',
+    'university' => 'University',
 );
 
 // term_key => array(singular, plural). 'school' is the complete base list;
@@ -65,6 +66,26 @@ $config['institution_terms'] = array(
     'class' => array(
         'institution'      => array('Institute', 'Institutes'),
     ),
+    // University (U1). class = the programme a student is enrolled in
+    // (B.Sc. Physics), section = the semester of that programme. Campus,
+    // faculty and department come from uni_org_units, not from these words.
+    'university' => array(
+        'institution'      => array('University', 'Universities'),
+        'class'            => array('Programme', 'Programmes'),
+        'section'          => array('Semester', 'Semesters'),
+        'class_section'    => array('Programme & Semester', 'Programmes & Semesters'),
+        'academic_session' => array('Academic Year', 'Academic Years'),
+        'semester'         => array('Semester', 'Semesters'),
+        'class_teacher'    => array('Mentor', 'Mentors'),
+        'teacher'          => array('Faculty', 'Faculty'),
+        'subject'          => array('Course', 'Courses'),
+        'period'           => array('Lecture', 'Lectures'),
+        'homework'         => array('Assignment', 'Assignments'),
+        'admission_no'     => array('Enrolment No', 'Enrolment Nos'),
+        'promotion_level'  => array('Semester', 'Semesters'),
+        'head'             => array('Vice-Chancellor', 'Vice-Chancellors'),
+        'guardian'         => array('Guardian', 'Guardians'),
+    ),
 );
 
 // feature_key => definition. 'defaults' must contain 'school'; a type
@@ -74,7 +95,7 @@ $config['institution_features'] = array(
     // Hide UDISE, Samagra ID and previous-school fields on student forms.
     'show_school_only_fields' => array(
         'allowed'         => array('yes', 'no'),
-        'defaults'        => array('school' => 'yes', 'college' => 'no'),
+        'defaults'        => array('school' => 'yes', 'college' => 'no', 'university' => 'no'),
         'tenant_editable' => true,
     ),
     // daily  = today's class-wise in/out attendance (student_attendences).
@@ -85,7 +106,7 @@ $config['institution_features'] = array(
     // screens the panel/apps show and enables the subject-wise APIs.
     'student_attendance_mode' => array(
         'allowed'         => array('daily', 'period', 'both'),
-        'defaults'        => array('school' => 'daily', 'college' => 'period'),
+        'defaults'        => array('school' => 'daily', 'college' => 'period', 'university' => 'period'),
         'tenant_editable' => true,
     ),
     // Push an alert to the student/parent app when a student is marked

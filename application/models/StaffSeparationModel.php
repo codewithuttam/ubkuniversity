@@ -159,6 +159,9 @@ class StaffSeparationModel extends CI_Model
             ->where('id', $staffID)
             ->where('fk_branchID', $branchID)
             ->update('staff');
+        // University faculty career (U11a): keep the career profile and service book in step; no-op for schools and colleges.
+        require_once APPPATH . 'helpers/university_usage_helper.php';
+        university_faculty_separation($this->db, $branchID, $staffID, $date);
     }
 
     public function setStaffStatus(int $branchID, int $staffID, string $status): void

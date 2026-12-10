@@ -183,6 +183,13 @@ class Warehouse extends MY_Controller
                 } else {
                     $branchID = $jwtData['branchID'];
                 }
+                // A warehouse made for a university store (M10) stays while the store exists.
+                require_once APPPATH . 'helpers/university_usage_helper.php';
+                if (university_uses_warehouse($this->db, (int) $id)) {
+                    http_response_code('409');
+                    echo json_encode(array('Status' => "Failed", 'data' => [], "msg" => 'This warehouse belongs to a university store and cannot be deleted.'));
+                    return;
+                }
                 if ($data = $this->CommonModel->data_remove('warehouse', array('id' => $id, 'fk_branchID' => $branchID))) {
                     http_response_code('200');
                     $arr = array('Status' => "Success", 'data' => $data, "msg" => "Sub category removed Successfully");

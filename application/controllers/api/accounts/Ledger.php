@@ -158,6 +158,11 @@ class Ledger extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->requireJwtData();
+            // Ledgers used by university finance (defaults, posting rules, budget heads, month-close snapshots) are kept.
+            require_once APPPATH . 'helpers/university_usage_helper.php';
+            if (university_uses_ledger($this->db, $id)) {
+                $this->response(409, 'This ledger is used in university finance (default tags, posting rules, budget heads or a closed month). Make it inactive instead.');
+            }
             $deleted = $this->AccountGroupModel->delete_account_ledger($id);
             if (!$deleted) {
                 $this->response(403, 'Cannot delete system account ledger');

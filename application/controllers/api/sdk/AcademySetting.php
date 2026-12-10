@@ -116,6 +116,11 @@ class AcademySetting extends MY_Controller
             } else {
                 $userType = 'staff';
             }
+            $this->load->helper('university_usage_helper');
+            if (university_uses_section($this->db, $id)) {
+                $this->response(400, 'This section is used by university semester registrations and cannot be deleted.');
+                return;
+            }
             if ($data = $this->CommonModel->data_remove('sections', array("id" => $id))) {
                 http_response_code('200');
                 $this->activitylog->save([
@@ -189,6 +194,12 @@ class AcademySetting extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
+            // University programmes reference this row (FK, RESTRICT); checked before class_sections are removed.
+            $this->load->helper('university_usage');
+            if (university_uses_class($this->db, $id)) {
+                $this->response(400, "This class cannot be deleted because a university programme uses it for a semester. Remove it from the programme first.");
+                return;
+            }
             if ($data = $this->AcademyModel->deleteclass($id)) {
                 $this->response(200, DELETE_SUCCESSFULL, $data);
             } else {
@@ -273,6 +284,12 @@ class AcademySetting extends MY_Controller
         $this->validateRequest('DELETE');
         try {
             $this->getJwtData();
+            // University regulations / schemes reference this row (FK, RESTRICT).
+            $this->load->helper('university_usage');
+            if (university_uses_academy_year($this->db, $id)) {
+                $this->response(400, "This academic year cannot be deleted because a university regulation or scheme uses it.");
+                return;
+            }
             if ($data = $this->CommonModel->data_remove('academy_years', array("id" => $id))) {
 
                 http_response_code('200');

@@ -54,6 +54,10 @@ class StudentPermanentDeleteService
         if ($student['is_active'] !== 'no') {
             throw new RuntimeException('Deactivate (delete) the student first, then delete permanently', 409);
         }
+        $this->ci->load->helper('university_usage_helper');
+        if (university_uses_student($this->db, $studentId)) {
+            throw new RuntimeException('This student has a university record (enrolment, registrations). Change the university status instead of deleting the student.', 409);
+        }
 
         $this->deleted = [];
         $files = [];

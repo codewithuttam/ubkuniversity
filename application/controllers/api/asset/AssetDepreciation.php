@@ -20,6 +20,11 @@ class AssetDepreciation extends MY_Controller
         try {
             $jwtData = $this->requireJwtData();
             $branchID = resolveAssetBranchID($jwtData);
+            $this->load->helper('university_usage');
+            if (university_assets_live($this->db, (int) $branchID)) {
+                $this->response(409, 'University fixed assets are live: depreciation is charged by university depreciation runs (api/university/asset-depreciation-runs).');
+                return;
+            }
             $user = resolveAssetUserContext($jwtData);
             $params = $this->getJsonBody();
 

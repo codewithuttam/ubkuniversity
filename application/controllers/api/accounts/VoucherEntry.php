@@ -121,6 +121,8 @@ class VoucherEntry extends MY_Controller
 
             $data = $this->VoucherEntryModel->getVoucherById($id);
             $this->response(200, 'Voucher created successfully', $data);
+        } catch (UniversityVoucherLockedException $e) {
+            $this->response(409, $e->getMessage());
         } catch (InvalidArgumentException $e) {
             $this->response(400, $e->getMessage());
          } catch (Exception $e) {
@@ -152,6 +154,8 @@ class VoucherEntry extends MY_Controller
 
             $data = $this->VoucherEntryModel->getVoucherById($id);
             $this->response(200, 'Voucher updated successfully', $data);
+        } catch (UniversityVoucherLockedException $e) {
+            $this->response(409, $e->getMessage());
         } catch (InvalidArgumentException $e) {
             $this->response(400, $e->getMessage());
          } catch (Exception $e) {
@@ -193,6 +197,9 @@ class VoucherEntry extends MY_Controller
             $this->activitylog->save($logEntry);
 
             $this->response(200, 'Voucher deleted successfully', []);
+        } catch (UniversityVoucherLockedException $e) {
+            // University finance: posted voucher or closed month (helpers/university_usage_helper.php).
+            $this->response(409, $e->getMessage());
          } catch (Exception $e) {
             $this->response(401, $e->getMessage());
         }

@@ -293,6 +293,12 @@ class PaymentProcess extends My_Controller
             $fine_details = $postData['udf7'];
             $student_id = $udf3;
             writeLogFile('hdfcStage', $postData, 'INFO=>' . $branchID);
+            $this->load->helper('university_usage');
+            if (university_fee_student($this->db, (int) $branchID, (int) $student_id)) {
+                http_response_code('409');
+                echo json_encode(array('Status' => "Failed", 'msg' => 'University student finance is live for this student: pay through the university fee payment (student-fees/pay).'));
+                return;
+            }
 
             if ((empty($order_id) || empty($student_id) || empty($postData['amount']) || empty($udf5) || $postData['amount'] == 0)) {
                 writeLogFile('hdfcStage', ['order_id' => $order_id, 'error' => REQUIRED_FIELD], 'ERROR=>' . $branchID);

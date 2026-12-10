@@ -478,6 +478,12 @@ class FessStatement extends MY_Controller
                     $role_type = 'Employee';
                 }
                 $academy_session_id = $postData['session_id'];
+                $this->load->helper('university_usage');
+                if (university_fee_student($this->db, (int) $branchID, (int) $student_id)) {
+                    http_response_code('409');
+                    echo json_encode(array('Status' => "Failed", 'msg' => 'University student finance is live for this student: collect fees in the university fee screens (fee demands and receipts).'));
+                    return;
+                }
                 if (empty($payment_type) || empty($student_id) || empty($academy_session_id)) {
                     http_response_code('400');
                     $arr = array(
@@ -1115,6 +1121,12 @@ class FessStatement extends MY_Controller
             $academy_session_raw = isset($postData['session_id']) ? $postData['session_id'] : 0;
             $academy_session_id = is_numeric($academy_session_raw) ? intval($academy_session_raw) : 0;
             $due_amount = isset($postData['dueamount']) ? $postData['dueamount'] : 0;
+            $this->load->helper('university_usage');
+            if (university_fee_student($this->db, (int) ($jwtData['branchID'] ?? 0), $student_id) || university_fee_receipt($this->db, $recipt_id) || university_fee_receipt($this->db, $parent_recipt_id)) {
+                http_response_code('409');
+                echo json_encode(array('Status' => "Failed", 'msg' => 'University student finance is live for this student: collect fees in the university fee screens (fee demands and receipts).'));
+                return;
+            }
      
             $receipt_date = $postData['receipt_date'];
 
@@ -1752,6 +1764,11 @@ class FessStatement extends MY_Controller
             if ($receipt_id <= 0) {
                 $this->response(400, 'Receipt ID is required');
             }
+            $this->load->helper('university_usage');
+            if (university_fee_receipt($this->db, $receipt_id)) {
+                $this->response(409, 'This receipt was made by university student finance: change or cancel it in the university fee screens.');
+                return;
+            }
             $userType = (($jwtData['role'] ?? '') === 'school') ? 'admin' : 'staff';
             $oldReceipt = $this->CommonModel->fetch_all_table_new('fee_receipt', array('id' => $receipt_id, 'fk_branchID' => $branchID));
 
@@ -1798,6 +1815,11 @@ class FessStatement extends MY_Controller
             $receipt_raw = $payload['receipt_id'] ?? 0;
             if (!is_numeric($receipt_raw) || intval($receipt_raw) <= 0) {
                 $this->response(400, 'Receipt ID is required');
+            }
+            $this->load->helper('university_usage');
+            if (university_fee_receipt($this->db, intval($receipt_raw))) {
+                $this->response(409, 'This receipt was made by university student finance: change or cancel it in the university fee screens.');
+                return;
             }
             if (!isset($payload['receipt_amount']) || !is_numeric($payload['receipt_amount'])) {
                 $this->response(400, 'Receipt Amount is required');
