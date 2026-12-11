@@ -918,6 +918,11 @@ class UniversityPhdThesisService
         $this->closeScholar($actor, $s, $today, 'PhD awarded (' . $notification . ')');
         $this->setStage($actor, $s, 'awarded', $today, 'awarded', UniversityPhdModel::AWARDS, $id, $notification);
         $this->u3Status($actor, $s, 'passed_out', $today, 'PhD awarded, notification ' . $notification, $notification);
+        // U6-Q4: the award enters the U6 register (degree certificate, convocation) without a check of its own.
+        if ($this->model->db->table_exists('uni_awd_awards')) {
+            require_once __DIR__ . '/UniversityAwardService.php';
+            UniversityAwardService::fromPhdAward($branchId, $id, $actor, $this->today, $this->now, $this->audit);
+        }
     }
 
     /** Provisional certificate (PDF) of an approved award. The scholar can download their own. */

@@ -184,6 +184,10 @@ class UniversityStructureModel extends CI_Model
             $usage['phd_supervisors'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_phd_supervisors');
             $usage['phd_drcs'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_phd_drcs');
         }
+        if ($this->db->table_exists('uni_awd_clearance_sections')) {
+            $usage['clearance_sections'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_awd_clearance_sections');
+            $usage['clearance_items'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_awd_clearance_items');
+        }
 
         return $usage;
     }

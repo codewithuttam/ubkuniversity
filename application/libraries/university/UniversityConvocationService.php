@@ -268,6 +268,32 @@ class UniversityConvocationService
             'registration_status' => $regs[(int) $w['id']]['status'] ?? null], $this->eligibleAwards($actor['branch_id'], $id));
     }
 
+    /** Student: convocations in registration (or later) that cover one of their awards, with their registration. */
+    public function myConvocations(array $actor): array
+    {
+        $this->assertAwdReady($actor);
+        if (!self::isStudent($actor)) {
+            throw new UniversityException(403, 'Only a student login can use this.', 'FORBIDDEN');
+        }
+        $out = [];
+        foreach ($this->model->rows(UniversityAwardModel::CONVOCATIONS, ['fk_branchID' => $actor['branch_id']], 'convocation_date DESC') as $c) {
+            if (in_array($c['status'], ['planning', 'cancelled'], true)) {
+                continue;
+            }
+            $this->confirmPaid((int) $c['id']);
+            $mine = array_values(array_filter($this->eligibleAwards($actor['branch_id'], (int) $c['id']), static fn ($w) => (int) $w['student_id'] === (int) $actor['id']));
+            $regs = array_values(array_filter($this->model->registrations((int) $c['id'], ['live' => true]), fn ($g) => in_array((int) $g['award_id'], array_map(static fn ($w) => (int) $w['id'], $mine), true)
+                || (int) ($this->model->row(UniversityAwardModel::AWARDS, ['id' => (int) $g['award_id']])['student_id'] ?? 0) === (int) $actor['id']));
+            if ($mine === [] && $regs === []) {
+                continue;
+            }
+            $out[] = $this->presentConvocation($c) + ['award_ids' => array_map(static fn ($w) => (int) $w['id'], $mine),
+                'registrations' => array_map([$this, 'presentRegistration'], $regs)];
+        }
+
+        return $out;
+    }
+
     // ---------------------------------------------------------------- registration
 
     /** Registrations whose fee is now paid or waived become confirmed. */
@@ -907,7 +933,7 @@ class UniversityConvocationService
                 }
                 $w = $this->model->award($actor['branch_id'], (int) $mw['award_id']);
                 $a = $this->model->academic($actor['branch_id'], (int) $w['student_academic_id']);
-                $snapshot = $this->docsSnapshot($a, $w, ['medal' => ['code' => $m['code'], 'name' => $m['name'], 'citation' => $m['citation'], 'donor' => $m['donor_name']],
+                $snapshot = $this->docs()->snapshot('medal', $a, $w, ['medal' => ['code' => $m['code'], 'name' => $m['name'], 'citation' => $m['citation'], 'donor' => $m['donor_name']],
                     'convocation' => ['number' => (int) $c['number'], 'date' => $c['convocation_date'], 'title' => $c['title']]]);
                 $doc = $this->docs()->write($actor, 'medal', $a, $w, $snapshot);
                 $this->model->update(UniversityAwardModel::MEDAL_WINNERS, ['id' => (int) $mw['id']], ['document_id' => $doc]);
@@ -918,13 +944,5 @@ class UniversityConvocationService
         });
 
         return ['issued' => count($made), 'document_ids' => $made, 'list' => $this->medalList($actor, $id)];
-    }
-
-    private function docsSnapshot(array $a, array $w, array $extra): array
-    {
-        $ref = new ReflectionMethod(UniversityAwardDocumentService::class, 'snapshot');
-        $ref->setAccessible(true);
-
-        return $ref->invoke($this->docs(), 'medal', $a, $w, $extra);
     }
 }

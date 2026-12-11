@@ -48,6 +48,8 @@ class UniversityStudentService
     private $today;
     /** Set while U8 applies a status itself (award, withdrawal, cancellation). */
     private bool $fromPhd = false;
+    /** Set while U6 applies passed_out / exited on an award. */
+    private bool $fromAward = false;
 
     public function __construct($model, UniversityScopeService $scopes, ?callable $audit = null, ?callable $today = null)
     {
@@ -547,6 +549,9 @@ class UniversityStudentService
         if (!$this->fromPhd && $event !== 'readmitted' && $this->managedByPhd($actor['branch_id'], $id)) {
             throw UniversityException::conflict('The status of a PhD scholar is changed through the PhD module (U8): award, withdrawal or cancellation.', 'MANAGED_BY_U8');
         }
+        if (!$this->fromPhd && !$this->fromAward && in_array($event, ['passed_out', 'exited'], true) && $this->managedByAwards($actor['branch_id'])) {
+            throw UniversityException::conflict('Passed out and exited are set by the award of the degree or exit award (U6 award lists).', 'MANAGED_BY_U6');
+        }
         $date = $this->dateValue($input['effective_date'] ?? null, 'effective_date', $errors, true, 'Effective date');
         $reason = $this->text($input['reason'] ?? null, 500, 'reason', $errors, true, 'Reason');
         $reference = $this->text($input['reference_no'] ?? null, 100, 'reference_no', $errors, false, 'Reference number');
@@ -612,6 +617,29 @@ class UniversityStudentService
         } finally {
             $this->fromPhd = false;
         }
+    }
+
+    /** U6 applies passed_out (award) or exited (NEP exit award) itself; the actor is the U6 decision maker. */
+    public function changeStatusFromAward(array $actor, int $id, array $input): array
+    {
+        $this->fromAward = true;
+        try {
+            return $this->changeStatus(['is_admin' => true] + $actor, $id, $input);
+        } finally {
+            $this->fromAward = false;
+        }
+    }
+
+    /** U6 is live: passed_out and exited come from award lists (U6-Q1). */
+    private function managedByAwards(int $branchId): bool
+    {
+        $db = $this->model->db;
+        if (!$db->table_exists('uni_awd_settings')) {
+            return false;
+        }
+        $live = $db->select('is_live')->where('fk_branchID', $branchId)->get('uni_awd_settings')->row_array();
+
+        return $live !== null && (int) $live['is_live'] === 1;
     }
 
     /** A live U8 scholar record keeps this academic record (U8-Q3). */

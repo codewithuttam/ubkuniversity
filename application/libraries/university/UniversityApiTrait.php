@@ -126,6 +126,9 @@ trait UniversityApiTrait
         require_once __DIR__ . '/UniversityPhdProgressService.php';
         require_once __DIR__ . '/UniversityPhdThesisService.php';
         require_once __DIR__ . '/UniversityPhdFellowshipService.php';
+        require_once __DIR__ . '/UniversityAwardService.php';
+        require_once __DIR__ . '/UniversityAwardDocumentService.php';
+        require_once __DIR__ . '/UniversityConvocationService.php';
         $this->load->model('UniversityScopeModel');
         $this->load->model('UniversityWorkflowModel');
         $this->load->model('UniversityCurriculumModel');
@@ -147,6 +150,7 @@ trait UniversityApiTrait
         $this->load->model('UniversityRecruitmentModel');
         $this->load->model('UniversityResearchModel');
         $this->load->model('UniversityPhdModel');
+        $this->load->model('UniversityAwardModel');
         // The requisition listener may raise an over-budget approval itself, so it gets the engine once it exists.
         $holder = new stdClass();
         $holder->workflow = null;
@@ -194,7 +198,10 @@ trait UniversityApiTrait
                 + UniversityPhdScholarService::workflowListeners($this->UniversityPhdModel)
                 + UniversityPhdProgressService::workflowListeners($this->UniversityPhdModel, null, null, $this->auditCallback())
                 + UniversityPhdThesisService::workflowListeners($this->UniversityPhdModel, null, null, $this->auditCallback())
-                + UniversityPhdFellowshipService::workflowListeners($this->UniversityPhdModel, $this->UniversityFinanceModel, $this->voucherPoster()),
+                + UniversityPhdFellowshipService::workflowListeners($this->UniversityPhdModel, $this->UniversityFinanceModel, $this->voucherPoster())
+                + UniversityAwardService::workflowListeners($this->UniversityAwardModel, null, null, $this->auditCallback())
+                + UniversityAwardDocumentService::workflowListeners($this->UniversityAwardModel, null, null, $this->auditCallback())
+                + UniversityConvocationService::workflowListeners($this->UniversityAwardModel, null, null, $this->auditCallback()),
             UniversityExpenseClaimService::piResolvers($this->UniversityExpenseModel) + UniversityExpenseBillService::piResolvers($this->UniversityExpenseModel)
                 + UniversityResearchGrantService::piResolvers($this->UniversityResearchModel) + UniversityResearchMoneyService::piResolvers($this->UniversityResearchModel)
                 + UniversityResearchStaffService::piResolvers($this->UniversityResearchModel) + UniversityResearchConsultancyService::piResolvers($this->UniversityResearchModel)

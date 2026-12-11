@@ -689,15 +689,40 @@ class UniversityAwardService
         return $this->award($actor, $awardId);
     }
 
+    /** Student self-service: own records with their awards (and documents), award and migration clearances. */
+    public function myOverview(array $actor): array
+    {
+        $this->assertAwdReady($actor);
+        if (!self::isStudent($actor)) {
+            throw new UniversityException(403, 'Only a student login can use this.', 'FORBIDDEN');
+        }
+        $out = [];
+        $clearances = $this->clearanceService();
+        foreach ($this->ownAcademics($actor) as $a) {
+            $awards = $this->model->awards((int) $actor['branch_id'], ['student_academic_id' => (int) $a['id']]);
+            $confirmed = $this->model->nadConfirmed(array_map(static fn ($w) => (int) $w['id'], $awards));
+            $out[] = ['student_academic_id' => (int) $a['id'], 'enrolment_no' => $a['enrolment_no'], 'programme_code' => $a['programme_code'], 'programme_name' => $a['programme_name'],
+                'status' => $a['status'],
+                'awards' => array_map(fn ($w) => $this->presentAward($w) + ['in_digilocker' => in_array((int) $w['id'], $confirmed, true)], $awards),
+                'documents' => array_map(static fn ($d) => ['id' => (int) $d['id'], 'kind' => $d['kind'], 'serial_no' => $d['serial_no'], 'status' => $d['status'],
+                    'issued_at' => $d['issued_at'], 'digital_copy' => $d['status'] === 'valid' && in_array($d['kind'], ['transcript', 'provisional', 'marksheet'], true)],
+                    $this->model->documents((int) $actor['branch_id'], ['student_academic_id' => (int) $a['id']])),
+                'clearance' => ['award' => $clearances->summary((int) $a['fk_branchID'], (int) $a['id'], 'award'),
+                    'migration' => $clearances->summary((int) $a['fk_branchID'], (int) $a['id'], 'migration')]];
+        }
+
+        return ['records' => $out];
+    }
+
     // ---------------------------------------------------------------- result changes (U6-Q8)
 
     /** U5c calls this when a version is published: awarded awards of the record are flagged. Inside U5c's transaction. */
     public static function flagResultChange($db, int $academicId, string $now): void
     {
-        if (!$db->table_exists(UniversityAwardModel::AWARDS)) {
+        if (!$db->table_exists('uni_awd_awards')) {
             return;
         }
-        $db->query('UPDATE ' . UniversityAwardModel::AWARDS . " SET result_changed = 1, result_changed_at = ? WHERE student_academic_id = ? AND status = 'awarded' AND phd_award_id IS NULL",
+        $db->query("UPDATE uni_awd_awards SET result_changed = 1, result_changed_at = ? WHERE student_academic_id = ? AND status = 'awarded' AND phd_award_id IS NULL",
             [$now, $academicId]);
     }
 

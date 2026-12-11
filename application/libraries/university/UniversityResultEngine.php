@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 defined('BASEPATH') || exit('No direct script access allowed');
 
+require_once __DIR__ . '/UniversityAwardService.php';
 require_once __DIR__ . '/UniversityException.php';
 require_once __DIR__ . '/UniversityResultCalculator.php';
 
@@ -490,6 +491,8 @@ final class UniversityResultEngine
             $this->model->saveStanding(['student_academic_id' => $academicId, 'semester_no' => $sem, 'result_id' => (int) $d['id'], 'result' => $d['result'], 'sgpa' => $d['sgpa'],
                 'credits_registered' => $d['credits_registered'], 'credits_earned' => $d['credits_earned'], 'credit_points' => $d['credit_points'],
                 'cleared' => $cleared ? 1 : 0, 'first_attempt' => $first ? 1 : 0]);
+            // U6-Q8: a newer result after the award flags it for a recheck.
+            UniversityAwardService::flagResultChange($this->model->db, $academicId, $now);
         }
     }
 

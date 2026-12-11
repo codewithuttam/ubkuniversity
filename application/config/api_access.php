@@ -107,6 +107,7 @@ $config['rules'] = array(
     'api/university/studentfees' => array('student'),  // U7 student self-service: own fee account and online payment (student checked again in code)
     'api/university/recruitmentpublic' => 'public',      // U11b candidate portal: school from the URL code, candidate token checked in the controller
     'api/university/phdself' => array('student'),      // U8 scholar self-service: own PhD record (student checked again in code)
+    'api/university/awardself' => array('student'),    // U6 student self-service: own awards, clearance, requests, convocation (student checked again in code)
     // Institution words / features: settings and saving (profile is above).
     'api/institutionprofile' => array('admin'),
     // Library card numbers. cardNumberConfig stays admin/staff (staff read

@@ -136,7 +136,7 @@ class UniversityAwardDocumentService
     }
 
     /** The values a document prints, without the serial (added on issue). */
-    private function snapshot(string $kind, array $a, ?array $w, array $extra = []): array
+    public function snapshot(string $kind, array $a, ?array $w, array $extra = []): array
     {
         $base = ['kind' => $kind, 'university' => $this->university((int) $a['fk_branchID']), 'student' => self::studentBlock($a, $w), 'issued_on' => ($this->today)(),
             'signatories' => array_map(static fn ($p) => ['name' => $p['name'], 'designation' => $p['designation']], $this->signatories((int) $a['fk_branchID'], $kind))];
@@ -470,6 +470,17 @@ class UniversityAwardDocumentService
         $this->model->db->query('UPDATE ' . UniversityAwardModel::DOCS . ' SET digital_copies = digital_copies + 1 WHERE id = ?', [$id]);
 
         return $this->renderPdf($d['kind'] . '-' . $d['serial_no'] . '-digital', self::CSS, $this->pagesOf($d, 'DIGITAL COPY'));
+    }
+
+    /** PDF bytes of one valid document, not counted as a print (NAD bundle). */
+    public function pdfBytes(int $branchId, int $id): string
+    {
+        $d = $this->model->document($branchId, $id);
+        if ($d === null) {
+            throw UniversityException::notFound('Document not found.');
+        }
+
+        return $this->renderPdf('doc', self::CSS, $this->pagesOf($d, null))['pdf'];
     }
 
     private const CSS = 'body{font-family:"DejaVu Sans",sans-serif;font-size:10.5px;color:#111}h1{font-size:17px;margin:0;text-align:center}h2{font-size:14px;margin:6px 0;text-align:center}'
