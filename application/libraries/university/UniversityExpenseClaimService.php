@@ -195,6 +195,8 @@ class UniversityExpenseClaimService
             if (self::dbPaise($r['advance_amount']) > 0) {
                 $this->assertAdvanceAllowed($branch, (int) $r['staff_id']);
             }
+            $this->projectCheck($branch, [['project_id' => $r['project_id'], 'budget_head_id' => (int) $r['budget_head_id'], 'amount' => self::dbPaise($r['estimated_amount']),
+                'date' => $r['start_date'], 'field' => 'project_id']], ['uni_exp_request' => $id]);
             $claimant = ['id' => (int) $r['staff_id'], 'branch_id' => $branch, 'is_admin' => false, 'ip' => null];
             if ($r['status'] === 'returned') {
                 $this->workflow->resubmit($claimant, (int) $r['workflow_instance_id'], ['amount' => $r['estimated_amount']]);
@@ -373,11 +375,15 @@ class UniversityExpenseClaimService
                 throw UniversityException::validation(['lines' => 'Add at least one line with an amount.']);
             }
             $this->checkSendable($branch, $c, $lines);
+            $projectWarnings = $this->projectCheck($branch, array_map(static fn ($l) => ['project_id' => $l['project_id'], 'budget_head_id' => (int) $l['budget_head_id'],
+                'amount' => self::dbPaise($l['approved_amount']), 'date' => $l['expense_date'], 'field' => 'lines.' . ((int) $l['line_no'] - 1) . '.project_id'], $lines),
+                ['uni_exp_claim' => $id, 'uni_exp_request' => (int) ($c['request_id'] ?? 0)]);
             $round = (int) $c['submit_round'] + 1;
             $groups = self::budgetGroups(array_map(static fn ($l) => ['head' => (int) $l['budget_head_id'], 'fund' => (int) $l['fund_id'], 'amount' => self::dbPaise($l['approved_amount'])], $lines));
             $warnings = $this->raiseRequestCommitment($actor, $c, $groups, 'clm' . $id . 'r' . $round);
             unset($groups[$this->requestKey($c) ?? '']);
             array_push($warnings, ...$this->reserveRound($actor, 'uni_exp_claim', $id, $c['claim_no'], $round, (int) $c['org_unit_id'], $groups, ($this->today)()));
+            array_push($warnings, ...$projectWarnings);
             $this->model->updateClaim($id, ['submit_round' => $round]);
             $claimant = ['id' => (int) $c['staff_id'], 'branch_id' => $branch, 'is_admin' => false, 'ip' => null];
             if ($c['status'] === 'returned') {

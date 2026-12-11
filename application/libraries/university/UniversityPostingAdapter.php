@@ -50,8 +50,9 @@ final class UniversityPostingAdapter
     }
 
     /**
-     * @param array{source_module:string, document_id:int, event:string, date:string, voucher_type?:string, narration?:string, payment_mode_id?:?int,
+     * @param array{source_module:string, document_id:int, event:string, date:string, voucher_type?:string, narration?:string, payment_mode_id?:?int, tag_date?:string,
      *              lines: list<array{role:string, entry_type:string, amount:string|int, tags?:array, narration?:string}>} $doc
+     * tag_date (optional, YYYY-MM-DD): the date the line tags are checked on instead of the voucher date (M13: a refund after a project's end still names it).
      * @return array{posting_id:int, voucher_id:int, amount:string, already_posted:bool}
      */
     public function post(array $actor, array $doc): array
@@ -120,7 +121,8 @@ final class UniversityPostingAdapter
                     $tagInput[$column] = $line['tags'][$column] ?? $rule[$column];
                 }
                 $tagInput['campus_id'] = $line['tags']['campus_id'] ?? null;
-                [$tags, $tagProblems] = $this->resolveTags($actor['branch_id'], $tagInput, $line['ledger_id'], $date);
+                $tagDate = is_string($doc['tag_date'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $doc['tag_date']) ? $doc['tag_date'] : $date;
+                [$tags, $tagProblems] = $this->resolveTags($actor['branch_id'], $tagInput, $line['ledger_id'], $tagDate);
                 if ($tagProblems !== []) {
                     $this->throwTagProblems($tagProblems, "lines.$i.tags");
                 }

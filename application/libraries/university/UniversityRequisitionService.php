@@ -375,9 +375,15 @@ class UniversityRequisitionService
             if (!in_array($r['status'], ['draft', 'returned'], true)) {
                 throw UniversityException::conflict('Only a draft or returned requisition can be sent; this one is ' . $r['status'] . '.', 'INVALID_STATUS');
             }
-            if ($this->model->requisitionLines($branch, ['requisition_ids' => [$id]]) === []) {
+            $lines = $this->model->requisitionLines($branch, ['requisition_ids' => [$id]]);
+            if ($lines === []) {
                 throw UniversityException::validation(['lines' => 'Add at least one line.']);
             }
+            // M13 project head check (block refuses with 409 PROJECT_HEAD_EXCEEDED; warn lets it through).
+            require_once __DIR__ . '/UniversityResearchControl.php';
+            (new UniversityResearchControl(null, $this->today))->check($branch, array_map(static fn ($l) => ['project_id' => (int) ($l['project_id'] ?? 0),
+                'budget_head_id' => (int) $l['budget_head_id'], 'amount' => self::dbPaise($l['estimated_amount']), 'date' => $r['req_date'], 'field' => 'lines.' . ((int) $l['line_no'] - 1) . '.project_id'],
+                $lines), ['proc_requisition' => $id]);
             $this->model->updateRequisition($id, ['submitted_by' => $actor['id'], 'submitted_at' => ($this->now)()]);
             if ($r['status'] === 'returned') {
                 $this->workflow->resubmit($actor, (int) $r['workflow_instance_id'], ['amount' => $r['estimated_total']]);
@@ -657,6 +663,20 @@ class UniversityRequisitionService
         }
         $rate = $this->amountIn($line['estimated_rate'] ?? null, $f . 'estimated_rate', $errors, false, 'Estimated rate');
         [, $head, $fund] = $this->budgetKey($branchId, ['org_unit_id' => $unitId] + $line, $errors, $f);
+        // M13: a line may name a project / grant of its fund; a fund that requires a project needs one.
+        $project = null;
+        if (($line['project_id'] ?? null) !== null && $line['project_id'] !== '') {
+            $p = ($pid = self::id($line['project_id'])) === null || !$this->model->hasLineProjects() ? null : $this->model->finProject($branchId, $pid);
+            if ($p === null || $p['status'] !== 'active') {
+                $errors[$f . 'project_id'] = 'Choose an active project / grant.';
+            } elseif ($fund !== null && (int) $p['fund_id'] !== $fund) {
+                $errors[$f . 'project_id'] = 'Project ' . $p['code'] . ' belongs to another fund.';
+            } else {
+                $project = $pid;
+            }
+        } elseif ($fund !== null && (int) ($this->model->listRow('fund', $branchId, $fund)['requires_project'] ?? 0) === 1 && $this->model->hasLineProjects()) {
+            $errors[$f . 'project_id'] = 'This fund needs a project / grant on every line.';
+        }
         if (count($errors) > $count) {
             return null;
         }
@@ -667,7 +687,8 @@ class UniversityRequisitionService
             return null;
         }
 
-        return $row + ['quantity' => self::qtyText($qty), 'estimated_rate' => self::rupees($rate), 'estimated_amount' => self::rupees($amount), 'budget_head_id' => $head, 'fund_id' => $fund];
+        return $row + ['quantity' => self::qtyText($qty), 'estimated_rate' => self::rupees($rate), 'estimated_amount' => self::rupees($amount), 'budget_head_id' => $head, 'fund_id' => $fund]
+            + ($project === null ? [] : ['_project_id' => $project]);
     }
 
     private function requireRequisition(array $actor, int $id, bool $write = false): array
@@ -704,6 +725,7 @@ class UniversityRequisitionService
             'product_id' => $l['product_id'] === null ? null : (int) $l['product_id'], 'description' => $l['description'], 'unit_name' => $l['unit_name'], 'hsn_sac' => $l['hsn_sac'],
             'item_class' => $l['item_class'], 'specification' => $l['specification'], 'quantity' => $l['quantity'], 'estimated_rate' => $l['estimated_rate'],
             'estimated_amount' => $l['estimated_amount'], 'budget_head_id' => (int) $l['budget_head_id'], 'head_code' => $l['head_code'], 'fund_id' => (int) $l['fund_id'],
+            'project_id' => isset($l['project_id']) && $l['project_id'] !== null ? (int) $l['project_id'] : null,
             'fund_code' => $l['fund_code'], 'ordered_quantity' => $l['ordered_quantity'], 'approved_quantity' => self::qtyText(self::dbMilli($l['approved_quantity'])),
             'approved_amount' => self::rupees(self::dbPaise($l['approved_amount'])), 'status' => $l['status'],
             'budget' => $l['commitment_id'] === null ? null : ['commitment_id' => (int) $l['commitment_id'], 'status' => $l['commitment_status'], 'amount' => $l['commitment_amount'],

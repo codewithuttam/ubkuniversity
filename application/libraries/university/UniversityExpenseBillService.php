@@ -190,8 +190,10 @@ class UniversityExpenseBillService
             if (($why = $this->vendorProblem($branch, (int) $b['vendor_id'], ($this->today)())) !== null) {
                 throw UniversityException::conflict($why, 'VENDOR_NOT_ALLOWED');
             }
+            $projectWarnings = $this->projectCheck($branch, array_map(static fn ($l) => ['project_id' => $l['project_id'], 'budget_head_id' => (int) $l['budget_head_id'],
+                'amount' => self::dbPaise($l['budget_amount']), 'date' => $b['vendor_bill_date'], 'field' => 'lines.' . ((int) $l['line_no'] - 1) . '.project_id'], $lines), ['uni_exp_bill' => $id]);
             $round = (int) $b['submit_round'] + 1;
-            $warnings = $this->reserveRound($actor, 'uni_exp_bill', $id, $b['bill_no'], $round, (int) $b['org_unit_id'], self::groupsOf($lines), ($this->today)());
+            $warnings = array_merge($this->reserveRound($actor, 'uni_exp_bill', $id, $b['bill_no'], $round, (int) $b['org_unit_id'], self::groupsOf($lines), ($this->today)()), $projectWarnings);
             $this->model->updateBill($id, ['submit_round' => $round]);
             if ($b['status'] === 'returned') {
                 $this->workflow->resubmit($actor, (int) $b['workflow_instance_id'], ['amount' => $b['bill_total']]);

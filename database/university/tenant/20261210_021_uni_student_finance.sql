@@ -2,7 +2,7 @@
 -- DRAFT — NOT REGISTERED. Owner approved U7-Q1..Q10 as recommended on 2026-12-10 (docs/university/E6_U7_Student_Finance_Design.html).
 -- On approval: copy without this header to easy_erp_admin/database/migrations/ and register it in the Migration Manager (include_baseline), after 20261209_020.
 -- =====================================================================================================
--- @name: University student finance (U7): semester fee demands from the fee masters, instalments and late fee, concessions, scholarships, collection with legacy receipts, refunds under the UGC slabs, automatic fee clearance
+-- @name: University student finance (U7): semester fee demands, instalments, late fee, concessions, scholarships, collection with legacy receipts, UGC refunds, fee clearance
 -- @module: ERP
 -- @type: schema
 -- @risk: low

@@ -79,8 +79,11 @@ trait UniversityApiTrait
      * uni_proc_payment; M8c: uni_proc_tender, uni_proc_award; M9: uni_exp_request, uni_exp_claim,
      * uni_exp_bill, uni_exp_imprest; M10: uni_inv_indent, uni_inv_adjustment; M11: uni_ast_condemnation, uni_ast_auction;
      * U7: uni_fee_concession, uni_fee_scholarship, uni_fee_instalment, uni_fee_refund; U11a: uni_fac_pay_change, uni_fac_increment_run,
-     * uni_fac_appraisal, uni_fac_cas, uni_fac_special_leave; U11b: uni_rec_requisition, uni_rec_advertisement, uni_rec_selection), so every approval updates the document's status in the same
-     * transaction. M9 also gives the PIs of the projects on its documents (approver type project_pi).
+     * uni_fac_appraisal, uni_fac_cas, uni_fac_special_leave; U11b: uni_rec_requisition, uni_rec_advertisement, uni_rec_selection; M13: uni_rsh_proposal, uni_rsh_revision,
+     * uni_rsh_utilisation, uni_rsh_engagement, uni_rsh_pay_sheet, uni_rsh_consultancy, uni_rsh_distribution; U8: uni_phd_supervision, uni_phd_proposal, uni_phd_request,
+     * uni_phd_panel, uni_phd_award, uni_phd_contingency, uni_phd_examiner_pay), so every approval updates the document's status in the same
+     * transaction. M9 and M13 also give the PIs of the projects on their documents (approver type project_pi); on U8 documents project_pi means the scholar's
+     * current supervisor and co-supervisors.
      */
     private function buildWorkflowService(): UniversityWorkflowService
     {
@@ -115,6 +118,14 @@ trait UniversityApiTrait
         require_once __DIR__ . '/UniversityFacultyLeaveService.php';
         require_once __DIR__ . '/UniversityRecruitmentAdvertService.php';
         require_once __DIR__ . '/UniversityRecruitmentSelectionService.php';
+        require_once __DIR__ . '/UniversityResearchGrantService.php';
+        require_once __DIR__ . '/UniversityResearchMoneyService.php';
+        require_once __DIR__ . '/UniversityResearchStaffService.php';
+        require_once __DIR__ . '/UniversityResearchConsultancyService.php';
+        require_once __DIR__ . '/UniversityPhdScholarService.php';
+        require_once __DIR__ . '/UniversityPhdProgressService.php';
+        require_once __DIR__ . '/UniversityPhdThesisService.php';
+        require_once __DIR__ . '/UniversityPhdFellowshipService.php';
         $this->load->model('UniversityScopeModel');
         $this->load->model('UniversityWorkflowModel');
         $this->load->model('UniversityCurriculumModel');
@@ -134,6 +145,8 @@ trait UniversityApiTrait
         $this->load->model('UniversityFeeModel');
         $this->load->model('UniversityFacultyModel');
         $this->load->model('UniversityRecruitmentModel');
+        $this->load->model('UniversityResearchModel');
+        $this->load->model('UniversityPhdModel');
         // The requisition listener may raise an over-budget approval itself, so it gets the engine once it exists.
         $holder = new stdClass();
         $holder->workflow = null;
@@ -173,8 +186,20 @@ trait UniversityApiTrait
                 + UniversityFacultyCasService::workflowListeners($this->UniversityFacultyModel)
                 + UniversityFacultyLeaveService::workflowListeners($this->UniversityFacultyModel)
                 + UniversityRecruitmentAdvertService::workflowListeners($this->UniversityRecruitmentModel)
-                + UniversityRecruitmentSelectionService::workflowListeners($this->UniversityRecruitmentModel),
+                + UniversityRecruitmentSelectionService::workflowListeners($this->UniversityRecruitmentModel)
+                + UniversityResearchGrantService::workflowListeners($this->UniversityResearchModel)
+                + UniversityResearchMoneyService::workflowListeners($this->UniversityResearchModel)
+                + UniversityResearchStaffService::workflowListeners($this->UniversityResearchModel, $this->UniversityFinanceModel, $this->voucherPoster())
+                + UniversityResearchConsultancyService::workflowListeners($this->UniversityResearchModel, $this->UniversityFinanceModel, $this->voucherPoster())
+                + UniversityPhdScholarService::workflowListeners($this->UniversityPhdModel)
+                + UniversityPhdProgressService::workflowListeners($this->UniversityPhdModel, null, null, $this->auditCallback())
+                + UniversityPhdThesisService::workflowListeners($this->UniversityPhdModel, null, null, $this->auditCallback())
+                + UniversityPhdFellowshipService::workflowListeners($this->UniversityPhdModel, $this->UniversityFinanceModel, $this->voucherPoster()),
             UniversityExpenseClaimService::piResolvers($this->UniversityExpenseModel) + UniversityExpenseBillService::piResolvers($this->UniversityExpenseModel)
+                + UniversityResearchGrantService::piResolvers($this->UniversityResearchModel) + UniversityResearchMoneyService::piResolvers($this->UniversityResearchModel)
+                + UniversityResearchStaffService::piResolvers($this->UniversityResearchModel) + UniversityResearchConsultancyService::piResolvers($this->UniversityResearchModel)
+                + UniversityPhdScholarService::piResolvers($this->UniversityPhdModel) + UniversityPhdProgressService::piResolvers($this->UniversityPhdModel)
+                + UniversityPhdThesisService::piResolvers($this->UniversityPhdModel) + UniversityPhdFellowshipService::piResolvers($this->UniversityPhdModel)
         );
 
         return $holder->workflow;

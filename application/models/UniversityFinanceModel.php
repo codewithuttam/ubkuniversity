@@ -337,6 +337,14 @@ class UniversityFinanceModel extends CI_Model
             }
         }
 
+        // M13: agency heads cover budget heads; consultancy assignments name their fund.
+        if ($column === 'budget_head_id' && $this->db->table_exists('uni_rsh_head_type_budget_heads') && $this->db->where('budget_head_id', $id)->count_all_results('uni_rsh_head_type_budget_heads') > 0) {
+            return true;
+        }
+        if ($column === 'fund_id' && $this->db->table_exists('uni_rsh_consultancies') && $this->db->where('fund_id', $id)->count_all_results('uni_rsh_consultancies') > 0) {
+            return true;
+        }
+
         return $column === 'fund_id' && $this->db->table_exists('uni_fee_scholarship_schemes') && $this->db->where('fund_id', $id)->count_all_results('uni_fee_scholarship_schemes') > 0;
     }
 

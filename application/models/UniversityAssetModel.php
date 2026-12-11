@@ -181,7 +181,9 @@ class UniversityAssetModel extends UniversityInventoryModel
     /** Requisition tags of an order line: the source line with the largest quantity (unit, head, fund). */
     public function orderLineTags(int $orderLineId): ?array
     {
-        $row = $this->db->query('SELECT r.org_unit_id, rl.budget_head_id, rl.fund_id FROM proc_order_line_sources s JOIN proc_requisition_lines rl ON rl.id = s.requisition_line_id
+        // The project of the requisition line (M13, proc_requisition_line_projects) is the default project of the asset.
+        $project = $this->db->table_exists('proc_requisition_line_projects') ? '(SELECT lp.project_id FROM proc_requisition_line_projects lp WHERE lp.line_id = rl.id)' : 'NULL';
+        $row = $this->db->query('SELECT r.org_unit_id, rl.budget_head_id, rl.fund_id, ' . $project . ' AS project_id FROM proc_order_line_sources s JOIN proc_requisition_lines rl ON rl.id = s.requisition_line_id
             JOIN proc_requisitions r ON r.id = rl.requisition_id WHERE s.order_line_id = ? ORDER BY s.quantity DESC, s.id ASC LIMIT 1', [$orderLineId])->row_array();
 
         return $row ?: null;

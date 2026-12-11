@@ -340,6 +340,7 @@ class UniversityRecruitmentAdvertService
                 $input['designation_id'] = $req['designation_id'];
                 $input['engagement'] = $req['engagement'];
                 $input['specialisation'] ??= $req['specialisation'];
+                $input['posts_count'] ??= $req['posts_count'];
             }
         }
         $unit = ($u = self::id($input['org_unit_id'] ?? null)) === null ? null : $this->model->orgUnit($b, $u);

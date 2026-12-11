@@ -16,6 +16,8 @@ class UniversityProcurementModel extends UniversityBudgetModel
     private const METHODS = 'proc_methods';
     private const REQS = 'proc_requisitions';
     private const REQ_LINES = 'proc_requisition_lines';
+    private const LINE_PROJECTS = 'proc_requisition_line_projects';
+    private ?bool $lineProjects = null;
     private const ORDERS = 'proc_orders';
     private const ORDER_LINES = 'proc_order_lines';
     private const SOURCES = 'proc_order_line_sources';
@@ -227,6 +229,7 @@ class UniversityProcurementModel extends UniversityBudgetModel
     public function requisitionLines(int $branchId, array $filters): array
     {
         $this->db->select('l.*, r.req_no, r.org_unit_id, r.req_date, r.status AS requisition_status, r.fk_branchID, u.name AS org_unit_name, h.code AS head_code, f.code AS fund_code,
+            ' . ($this->hasLineProjects() ? '(SELECT lp.project_id FROM ' . self::LINE_PROJECTS . ' lp WHERE lp.line_id = l.id)' : 'NULL') . ' AS project_id,
             (SELECT COALESCE(SUM(c.quantity), 0) FROM ' . self::COMMITTED . ' c WHERE c.requisition_line_id = l.id) AS approved_quantity,
             (SELECT COALESCE(SUM(c.amount), 0) FROM ' . self::COMMITTED . ' c WHERE c.requisition_line_id = l.id) AS approved_amount,
             bc.id AS commitment_id, bc.status AS commitment_status, bc.amount AS commitment_amount, bc.warning AS commitment_warning', false)
@@ -263,12 +266,37 @@ class UniversityProcurementModel extends UniversityBudgetModel
         return array_column($this->requisitionLines($branchId, ['ids' => $ids]), null, 'id');
     }
 
+    /** Replaces the lines; a line's '_project_id' (M13) goes to proc_requisition_line_projects. */
     public function replaceRequisitionLines(int $requisitionId, array $lines): void
     {
         $this->db->where('requisition_id', $requisitionId)->delete(self::REQ_LINES);
-        if ($lines !== []) {
-            $this->db->insert_batch(self::REQ_LINES, array_map(static fn ($l) => $l + ['requisition_id' => $requisitionId], $lines));
+        $projects = [];
+        foreach ($lines as $l) {
+            $project = $l['_project_id'] ?? null;
+            unset($l['_project_id']);
+            $this->db->insert(self::REQ_LINES, $l + ['requisition_id' => $requisitionId]);
+            if ($project !== null) {
+                $projects[(int) $this->db->insert_id()] = (int) $project;
+            }
         }
+        if ($projects !== [] && $this->hasLineProjects()) {
+            foreach ($projects as $lineId => $projectId) {
+                $this->db->insert(self::LINE_PROJECTS, ['line_id' => $lineId, 'project_id' => $projectId]);
+            }
+        }
+    }
+
+    /** M13 (migration 024) present: requisition lines may name a project. */
+    public function hasLineProjects(): bool
+    {
+        return $this->lineProjects ??= $this->db->table_exists(self::LINE_PROJECTS);
+    }
+
+    public function finProject(int $branchId, int $id): ?array
+    {
+        $row = $this->db->where('fk_branchID', $branchId)->where('id', $id)->get('uni_fin_projects')->row_array();
+
+        return $row ?: null;
     }
 
     public function updateRequisitionLine(int $id, array $row): void

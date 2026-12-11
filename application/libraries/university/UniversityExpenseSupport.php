@@ -306,6 +306,20 @@ trait UniversityExpenseSupport
         return $warnings;
     }
 
+    // ------------------------------------------------------------------- M13 project heads
+
+    /**
+     * M13 head check of the lines naming a project (M13-Q4): block mode refuses (409 PROJECT_HEAD_EXCEEDED, OVERHEAD_HEAD, CLEARANCE_MISSING ...),
+     * warn mode returns warnings. Nothing happens where M13 is not installed or not live.
+     * @param list<array{project_id:?int|string, budget_head_id:int|string, amount:int, date:string, field:string}> $items
+     */
+    private function projectCheck(int $branchId, array $items, array $exclude): array
+    {
+        require_once __DIR__ . '/UniversityResearchControl.php';
+
+        return (new UniversityResearchControl(null, $this->today))->check($branchId, array_map(static fn ($i) => ['project_id' => (int) ($i['project_id'] ?? 0)] + $i, $items), $exclude);
+    }
+
     // ------------------------------------------------------------------- files
 
     /** {kind, claim_line_no?} + upload -> file row id, stored under secure/uniexp/{branch}/{folder}/. */

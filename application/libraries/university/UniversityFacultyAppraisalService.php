@@ -718,11 +718,34 @@ class UniversityFacultyAppraisalService
         }
     }
 
+    private function phdLive(int $branchId): bool
+    {
+        $db = $this->model->db;
+        if (!$db->table_exists('uni_phd_settings')) {
+            return false;
+        }
+        $row = $db->select('is_live')->where('fk_branchID', $branchId)->get('uni_phd_settings')->row_array();
+
+        return $row !== null && (int) $row['is_live'] === 1;
+    }
+
     /** @return array{0: array, 1: list<array>} */
     private function validateOutput(array $actor, array $input, ?int $id): array
     {
         $branch = $actor['branch_id'];
         $errors = [];
+        $kind = $input['output_kind'] ?? null;
+        if (in_array($kind, ['research_project', 'consultancy', 'patent'], true)) {
+            // M13 keeps these outputs itself once it is live (M13-Q10).
+            require_once __DIR__ . '/UniversityResearchControl.php';
+            if ((new UniversityResearchControl())->isLive($branch)) {
+                throw UniversityException::conflict('Projects, consultancy and patents are recorded in the research module (M13), which keeps their outputs for you.', 'MANAGED_BY_M13');
+            }
+        }
+        if ($kind === 'phd_guided' && $this->phdLive($branch)) {
+            // U8 makes a verified phd_guided output for each supervisor on the award (U8-Q9).
+            throw UniversityException::conflict('PhDs guided are recorded by the PhD module (U8) when the degree is awarded.', 'MANAGED_BY_U8');
+        }
         $row = ['output_kind' => $this->choice($input['output_kind'] ?? null, self::OUTPUT_KINDS, 'output_kind', $errors, null, 'Kind'),
             'title' => $this->text($input['title'] ?? null, 500, 'title', $errors, true, 'Title'),
             'venue' => $this->text($input['venue'] ?? null, 300, 'venue', $errors, false, 'Venue'),

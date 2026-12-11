@@ -595,7 +595,8 @@ class UniversityVendorInvoiceService
                 }
                 $out[] = ['invoice_line_id' => (int) $l['id'], 'order_line_id' => (int) $ol['id'], 'requisition_line_id' => $reqLineId, 'requisition_id' => (int) $s['requisition_id'],
                     'quantity' => max(1, $qty), 'budget' => $budget, 'release' => min($budget, $cap), 'unit' => (int) $s['org_unit_id'], 'head' => (int) $s['budget_head_id'], 'fund' => (int) $s['fund_id'],
-                    'capital' => $ol['item_class'] === 'capital', 'commitment_status' => $reqLines[$reqLineId]['commitment_status']];
+                    'capital' => $ol['item_class'] === 'capital', 'commitment_status' => $reqLines[$reqLineId]['commitment_status'],
+                    'project' => isset($reqLines[$reqLineId]['project_id']) && $reqLines[$reqLineId]['project_id'] !== null ? (int) $reqLines[$reqLineId]['project_id'] : null];
             }
         }
 
@@ -683,8 +684,9 @@ class UniversityVendorInvoiceService
         $debits = [];
         foreach ($plan as $c) {
             $r = $role($c['capital'], $c['head']);
-            $k = $r . ':' . $c['unit'] . ':' . $c['head'] . ':' . $c['fund'];
-            $debits[$k] ??= ['role' => $r, 'entry_type' => 'Dr', 'amount' => 0, 'tags' => ['org_unit_id' => $c['unit'], 'budget_head_id' => $c['head'], 'fund_id' => $c['fund']]];
+            $k = $r . ':' . $c['unit'] . ':' . $c['head'] . ':' . $c['fund'] . ':' . ($c['project'] ?? '');
+            $debits[$k] ??= ['role' => $r, 'entry_type' => 'Dr', 'amount' => 0, 'tags' => ['org_unit_id' => $c['unit'], 'budget_head_id' => $c['head'], 'fund_id' => $c['fund']]
+                + ($c['project'] === null ? [] : ['project_id' => $c['project']])];
             $debits[$k]['amount'] += $c['budget'];
         }
         $gst = ['cgst' => 0, 'sgst' => 0, 'igst' => 0];

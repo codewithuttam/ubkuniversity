@@ -416,6 +416,12 @@ class UniversityFinanceService
         }
         if ($kind === 'project') {
             $row['project_type'] = $this->choice($pick('project_type'), self::PROJECT_TYPES, 'project_type', $errors, 'research');
+            // M13 keeps research / grant / consultancy projects once it is live in the branch (M13-Q2).
+            require_once __DIR__ . '/UniversityResearchControl.php';
+            if ((in_array($row['project_type'], ['research', 'grant', 'consultancy'], true) || in_array($current['project_type'] ?? null, ['research', 'grant', 'consultancy'], true))
+                && (new UniversityResearchControl())->isLive($branch)) {
+                throw UniversityException::conflict('Research, grant and consultancy projects are kept in the research module (M13) now; change them there.', 'MANAGED_BY_M13');
+            }
             $fundId = $this->positiveInt($pick('fund_id'));
             $fund = $fundId === null ? null : $this->model->listRow('fund', $branch, $fundId);
             if ($fund === null || ($fund['status'] !== 'active' && $fundId !== (int) ($current['fund_id'] ?? 0))) {

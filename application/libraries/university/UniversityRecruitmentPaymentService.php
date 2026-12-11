@@ -116,8 +116,9 @@ class UniversityRecruitmentPaymentService
         if (!$this->model->isRecAvailable()) {
             throw new PaymentGatewayException('Recruitment fee orders are not available here.', 'ORDER_NOT_STAGED');
         }
-        $actor = ['id' => 0, 'branch_id' => $branchId, 'is_admin' => true, 'ip' => null];
-        $result = $this->model->transaction(function () use ($actor, $branchId, $orderId, $verified) {
+        $actor = ['id' => 0, 'branch_id' => $branchId, 'is_admin' => true, 'role' => 'candidate', 'ip' => null];
+        // The paying candidate is the actor once the order is known (as U7 does for students: vouchers need a creator).
+        $result = $this->model->transaction(function () use (&$actor, $branchId, $orderId, $verified) {
             $this->model->lockRecSettings($branchId);
             $p = $this->model->payment($orderId, true);
             if ($p === null) {
@@ -140,6 +141,7 @@ class UniversityRecruitmentPaymentService
                 throw new PaymentGatewayException('Payment response does not belong to this order.', 'ORDER_ID_MISMATCH');
             }
             $a = $this->model->row(UniversityRecruitmentModel::APPLICATIONS, ['id' => (int) $p['application_id']], true);
+            $actor['id'] = (int) $a['candidate_id'];
             $ref = $verified['student_ref'] ?? null;
             if ($ref !== null && $ref !== '' && (string) $ref !== (string) $a['candidate_id']) {
                 throw new PaymentGatewayException('Payment response does not belong to this candidate.', 'ORDER_STUDENT_MISMATCH');

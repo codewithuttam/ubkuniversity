@@ -173,6 +173,17 @@ class UniversityStructureModel extends CI_Model
             $usage['recruitment_rosters'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_rec_rosters');
             $usage['recruitment_adverts'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_rec_adverts');
         }
+        if ($this->db->table_exists('uni_rsh_proposals')) {
+            $usage['research_proposals'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_rsh_proposals');
+            $usage['research_consultancies'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_rsh_consultancies');
+            $usage['research_iprs'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_rsh_iprs');
+            $usage['research_centres'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_rsh_centres');
+        }
+        if ($this->db->table_exists('uni_phd_scholars')) {
+            $usage['phd_scholars'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_phd_scholars');
+            $usage['phd_supervisors'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_phd_supervisors');
+            $usage['phd_drcs'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_phd_drcs');
+        }
 
         return $usage;
     }

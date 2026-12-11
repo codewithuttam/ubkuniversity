@@ -2,7 +2,7 @@
 -- DRAFT — NOT REGISTERED. Owner approved M11-Q1..Q10 as recommended on 2026-12-09 (docs/university/E5_M11_Fixed_Assets_Design.html).
 -- On approval: copy without this header to easy_erp_admin/database/migrations/ and register it in the Migration Manager (include_baseline), after 20261209_019.
 -- =====================================================================================================
--- @name: University fixed assets (M11): asset tables where missing, capitalisation rules, GRN asset queue, university asset profiles with tags, moves, depreciation runs, warranty / AMC / insurance, condemnation, auction and disposal
+-- @name: University fixed assets (M11): asset tables, capitalisation rules, GRN asset queue, asset profiles, moves, depreciation, warranty / AMC / insurance, condemnation, auction, disposal
 -- @module: ERP
 -- @type: schema
 -- @risk: low

@@ -46,6 +46,8 @@ class UniversityStudentService
     private $audit;
     /** @var callable */
     private $today;
+    /** Set while U8 applies a status itself (award, withdrawal, cancellation). */
+    private bool $fromPhd = false;
 
     public function __construct($model, UniversityScopeService $scopes, ?callable $audit = null, ?callable $today = null)
     {
@@ -542,6 +544,9 @@ class UniversityStudentService
         $current = $this->requireAcademic($actor, $id);
         $errors = [];
         $event = $this->choice($input['event'] ?? null, array_keys(self::EVENTS), 'event', $errors);
+        if (!$this->fromPhd && $event !== 'readmitted' && $this->managedByPhd($actor['branch_id'], $id)) {
+            throw UniversityException::conflict('The status of a PhD scholar is changed through the PhD module (U8): award, withdrawal or cancellation.', 'MANAGED_BY_U8');
+        }
         $date = $this->dateValue($input['effective_date'] ?? null, 'effective_date', $errors, true, 'Effective date');
         $reason = $this->text($input['reason'] ?? null, 500, 'reason', $errors, true, 'Reason');
         $reference = $this->text($input['reference_no'] ?? null, 100, 'reference_no', $errors, false, 'Reference number');
@@ -596,5 +601,31 @@ class UniversityStudentService
         $this->log($actor, 'UPDATE', $id, ['status' => $current['status'], 'scheme_id' => (int) $current['scheme_id']], $data + ['event' => $event, 'reason' => $reason, 'reference_no' => $reference], 'University student status: ' . $event);
 
         return $this->studentDetail($actor, $id);
+    }
+
+    /** U8 applies passed_out (award), dropped (withdrawal) or cancelled (cancellation) itself; the actor is the U8 decision maker. */
+    public function changeStatusFromPhd(array $actor, int $id, array $input): array
+    {
+        $this->fromPhd = true;
+        try {
+            return $this->changeStatus(['is_admin' => true] + $actor, $id, $input);
+        } finally {
+            $this->fromPhd = false;
+        }
+    }
+
+    /** A live U8 scholar record keeps this academic record (U8-Q3). */
+    private function managedByPhd(int $branchId, int $academicId): bool
+    {
+        $db = $this->model->db;
+        if (!$db->table_exists('uni_phd_scholars')) {
+            return false;
+        }
+        $live = $db->select('is_live')->where('fk_branchID', $branchId)->get('uni_phd_settings')->row_array();
+        if ($live === null || (int) $live['is_live'] !== 1) {
+            return false;
+        }
+
+        return $db->where('student_academic_id', $academicId)->where_not_in('stage', ['awarded', 'withdrawn', 'cancelled'])->count_all_results('uni_phd_scholars') > 0;
     }
 }
