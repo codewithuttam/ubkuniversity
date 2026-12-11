@@ -332,7 +332,7 @@ class UniversityAwardDocumentService
         $row = $this->model->documents($actor['branch_id'], ['ids' => [$id]])[0];
 
         return $this->presentDocument($row) + ['snapshot' => json_decode((string) $d['snapshot'], true),
-            'verification_url' => $d['status'] === 'valid' || $d['status'] === 'superseded' || $d['status'] === 'replaced' ? $this->verifyUrl((int) $d['fk_branchID'], (string) $d['serial_no']) : null];
+            'verification_url' => $this->verifyUrl((int) $d['fk_branchID'], (string) $d['serial_no'])];
     }
 
     private function requireDocument(array $actor, $id, bool $lock = false): array
@@ -470,6 +470,12 @@ class UniversityAwardDocumentService
         $this->model->db->query('UPDATE ' . UniversityAwardModel::DOCS . ' SET digital_copies = digital_copies + 1 WHERE id = ?', [$id]);
 
         return $this->renderPdf($d['kind'] . '-' . $d['serial_no'] . '-digital', self::CSS, $this->pagesOf($d, 'DIGITAL COPY'));
+    }
+
+    /** The PDF renderer (shared with the convocation degree roll). */
+    public function renderer()
+    {
+        return $this->pdf;
     }
 
     /** PDF bytes of one valid document, not counted as a print (NAD bundle). */

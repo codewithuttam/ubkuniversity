@@ -38,6 +38,7 @@ class UniversityConvocationService
     private $today;
     private $now;
     private ?UniversityAwardDocumentService $docs;
+    private $pdf;
 
     public function __construct($model, ?UniversityScopeService $scopes, ?callable $audit = null, ?UniversityWorkflowService $workflow = null, ?callable $today = null, ?callable $now = null,
         ?UniversityAwardDocumentService $docs = null)
@@ -49,6 +50,7 @@ class UniversityConvocationService
         $this->today = $today ?? static fn (): string => date('Y-m-d');
         $this->now = $now ?? static fn (): string => date('Y-m-d H:i:s');
         $this->docs = $docs;
+        $this->pdf = $docs === null ? null : $docs->renderer();
         $this->auditModule = 'UniversityAwards';
     }
 

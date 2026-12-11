@@ -2,7 +2,7 @@
 uploads/*
 HDFC_pay/*
 reports/*
-coverage-html/*
+coverage-html/
 docs/*
 docs/api/*
 application/secure/payment/*
