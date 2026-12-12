@@ -389,6 +389,10 @@ class UniversityExamModel extends CI_Model
      */
     public function debarringCase(int $branchId, int $academicId, int $sessionId): ?array
     {
+        $u12 = $this->debarringPenalty($branchId, $academicId, $sessionId);
+        if ($u12 !== null) {
+            return $u12;
+        }
         if (!$this->db->table_exists('univexam_ufm_cases')) {
             return null;
         }
@@ -999,5 +1003,21 @@ class UniversityExamModel extends CI_Model
         $row = $this->db->select('branch_name, location_name')->where('branch_id', $branchId)->limit(1)->get('branch')->row_array();
 
         return ['name' => (string) ($row['branch_name'] ?? ''), 'address' => (string) ($row['location_name'] ?? '')];
+    }
+
+    /** U12 debarment from this session by a disciplinary penalty in force (only when the welfare office has switched penalty effects on). */
+    public function debarringPenalty(int $branchId, int $academicId, int $sessionId): ?array
+    {
+        if (!$this->db->table_exists('uni_wel_penalties') || !$this->db->table_exists('uni_wel_settings')) {
+            return null;
+        }
+        $live = $this->db->select('penalty_effects_live')->where('fk_branchID', $branchId)->get('uni_wel_settings')->row_array();
+        if (!$live || (int) $live['penalty_effects_live'] !== 1) {
+            return null;
+        }
+        $row = $this->db->select('id, case_id, exam_session_id')->where('fk_branchID', $branchId)->where('student_academic_id', $academicId)->where('kind', 'debar_exam')
+            ->where('exam_session_id', $sessionId)->where('status', 'in_force')->limit(1)->get('uni_wel_penalties')->row_array();
+
+        return $row ? ['id' => (int) $row['id'], 'source' => 'u12', 'case_id' => (int) $row['case_id'], 'session_id' => (int) $row['exam_session_id']] : null;
     }
 }

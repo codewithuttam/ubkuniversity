@@ -19,3 +19,4 @@ secure/*
 .*
 !.gitignore
 !.env.example
+vendor/*

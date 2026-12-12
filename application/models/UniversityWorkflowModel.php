@@ -237,6 +237,14 @@ class UniversityWorkflowModel extends CI_Model
         return $row ?: null;
     }
 
+    /** One task by id (M15 acts on a task placed before a body). */
+    public function findTask(int $taskId): ?array
+    {
+        $row = $this->db->where('id', $taskId)->get(self::TASKS)->row_array();
+
+        return $row ?: null;
+    }
+
     public function hasTaskOn(int $instanceId, int $staffId): bool
     {
         return $this->db->where('instance_id', $instanceId)->where('assignee_staff_id', $staffId)->count_all_results(self::TASKS) > 0;

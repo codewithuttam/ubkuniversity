@@ -339,6 +339,39 @@ final class UniversityWorkflowService
         return $this->instanceDetail($actor, $instanceId);
     }
 
+    /**
+     * M15 only (M15-Q11): a body decided a document whose open task its
+     * assignee had placed before it. Acts on the task as that assignee with
+     * approve | reject | return and the resolution quoted in $comment, through
+     * act(). Runs inside the caller's transaction. A task that is no longer
+     * open on the current step (reassigned, closed, document moved on), or a
+     * return on a step that does not allow it, is left alone.
+     *
+     * @return array{done: bool, note: string, status: ?string}
+     */
+    public function actAsAssignee(int $branchId, int $taskId, string $action, string $comment): array
+    {
+        if (!in_array($action, ['approve', 'reject', 'return'], true)) {
+            throw UniversityException::notFound('Unknown action.');
+        }
+        $task = $this->model->findTask($taskId);
+        $instance = $task === null ? null : $this->model->findInstance($branchId, (int) $task['instance_id']);
+        if ($task === null || $instance === null) {
+            return ['done' => false, 'note' => 'The approval task no longer exists.', 'status' => null];
+        }
+        if ($task['status'] !== 'open' || $instance['status'] !== 'pending' || (int) $instance['current_step_no'] !== (int) $task['step_no']) {
+            return ['done' => false, 'note' => 'The approval task was closed or moved on before the decision; it was left as it is.', 'status' => $instance['status']];
+        }
+        if ($action === 'return' && (int) ($this->model->step((int) $instance['definition_id'], (int) $task['step_no'])['can_return'] ?? 0) !== 1) {
+            return ['done' => false, 'note' => 'This approval step does not allow sending the document back; the task is still open.', 'status' => $instance['status']];
+        }
+        $actor = ['id' => (int) $task['assignee_staff_id'], 'branch_id' => $branchId, 'is_admin' => false, 'ip' => null];
+        $detail = $this->act($actor, (int) $instance['id'], $action, ['comment' => mb_substr($comment, 0, 2000)]);
+
+        return ['done' => true, 'note' => ucfirst($action === 'approve' ? 'approved' : ($action === 'reject' ? 'rejected' : 'returned')) . ' in the approval chain.',
+            'status' => $detail['status']];
+    }
+
     // ---------------------------------------------------------------- reads
 
     /** Open tasks of the signed-in staff member, oldest deadline first. */

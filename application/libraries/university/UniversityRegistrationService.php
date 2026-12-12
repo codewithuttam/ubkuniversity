@@ -38,7 +38,7 @@ class UniversityRegistrationService
     public const FEE_STATUSES = ['pending', 'cleared', 'waived'];
     public const REG_STATUSES = ['provisional', 'registered', 'completed', 'cancelled'];
     public const EXTRA_KINDS = ['backlog', 'additional', 'audit'];
-    public const OVERRIDABLE = ['TERM_PARITY', 'MAX_DURATION', 'SEAT_FULL', 'PREREQUISITE', 'COREQUISITE', 'WINDOW_CLOSED', 'NOT_PROMOTED'];
+    public const OVERRIDABLE = ['TERM_PARITY', 'MAX_DURATION', 'SEAT_FULL', 'PREREQUISITE', 'COREQUISITE', 'WINDOW_CLOSED', 'NOT_PROMOTED', 'STUDENT_SUSPENDED', 'AFFIDAVIT_MISSING'];
 
     private const LEAVING = ['dropped', 'transferred_out', 'migrated_out', 'passed_out', 'exited', 'cancelled'];
     private const MAX_BULK = 500;
@@ -280,6 +280,7 @@ class UniversityRegistrationService
             $hard[] = ['code' => 'YEAR_BEFORE_PLACEMENT', 'message' => 'The student is already placed in a later academic year.'];
         }
         $soft = array_merge($soft, $this->windowChecks($actor, (int) $academic['programme_id'], (int) $year['id'], $term, 'register'));
+        $soft = array_merge($soft, $this->welfareChecks($actor, $academic, (int) $year['id']));
         if (($semesterNo % 2 === 1) !== ($term === 'odd')) {
             $soft[] = ['code' => 'TERM_PARITY', 'message' => 'Semester ' . $semesterNo . ' is normally taken in the ' . ($semesterNo % 2 === 1 ? 'odd' : 'even') . ' term.'];
         }
@@ -921,6 +922,39 @@ class UniversityRegistrationService
      * ($stage register) or after the add/drop date ($stage add_drop). No
      * published calendar = no check (E4-Q2).
      */
+    /**
+     * U12: STUDENT_SUSPENDED while a suspension or rustication is in force (when penalty effects are live) and AFFIDAVIT_MISSING without a
+     * verified anti-ragging affidavit for the year (when the welfare office has switched that on). Both overridable.
+     */
+    private function welfareChecks(array $actor, array $academic, int $yearId): array
+    {
+        $db = $this->model->db;
+        if (!$db->table_exists('uni_wel_settings')) {
+            return [];
+        }
+        $s = $db->where('fk_branchID', $actor['branch_id'])->get('uni_wel_settings')->row_array();
+        if (!$s) {
+            return [];
+        }
+        $out = [];
+        $today = ($this->today)();
+        if ((int) $s['penalty_effects_live'] === 1) {
+            $p = $db->where('student_academic_id', (int) $academic['id'])->where('status', 'in_force')->where_in('kind', ['suspension', 'rustication'])
+                ->where('from_date <=', $today)->where('to_date >=', $today)->order_by('to_date', 'DESC')->limit(1)->get('uni_wel_penalties')->row_array();
+            if ($p) {
+                $out[] = ['code' => 'STUDENT_SUSPENDED', 'message' => 'The student is ' . ($p['kind'] === 'rustication' ? 'rusticated' : 'suspended from classes') . ' until ' . $p['to_date'] . ' (U12 penalty).'];
+            }
+        }
+        if ((int) $s['affidavit_blocks_registration'] === 1) {
+            $n = $db->where('student_id', (int) $academic['student_id'])->where('academy_year_id', $yearId)->where('status', 'verified')->count_all_results('uni_wel_affidavits');
+            if ($n === 0) {
+                $out[] = ['code' => 'AFFIDAVIT_MISSING', 'message' => 'No verified anti-ragging affidavit for this academic year (U12).'];
+            }
+        }
+
+        return $out;
+    }
+
     private function windowChecks(array $actor, int $programmeId, int $yearId, string $term, string $stage): array
     {
         $cal = $this->model->publishedCalendar($actor['branch_id'], $programmeId, $yearId, $term);

@@ -108,6 +108,9 @@ $config['rules'] = array(
     'api/university/recruitmentpublic' => 'public',      // U11b candidate portal: school from the URL code, candidate token checked in the controller
     'api/university/phdself' => array('student'),      // U8 scholar self-service: own PhD record (student checked again in code)
     'api/university/awardself' => array('student'),    // U6 student self-service: own awards, clearance, requests, convocation (student checked again in code)
+    'api/university/caseself' => $withStudent,          // M18 "My cases": students and staff file and follow their own cases (party checked in code; admin refused there)
+    'api/university/casepublic' => 'public',            // M18 public grievance cells page: school from the admission code in the URL, no case data
+    'api/university/welfareself' => array('student'),  // U12 "My welfare": own penalties and anti-ragging affidavits (student checked again in code)
     // Institution words / features: settings and saving (profile is above).
     'api/institutionprofile' => array('admin'),
     // Library card numbers. cardNumberConfig stays admin/staff (staff read

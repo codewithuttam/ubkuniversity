@@ -50,6 +50,8 @@ class UniversityStudentService
     private bool $fromPhd = false;
     /** Set while U6 applies passed_out / exited on an award. */
     private bool $fromAward = false;
+    /** U12 is applying a penalty (rustication -> dropped, expulsion -> cancelled): allowed even for a PhD scholar. */
+    private bool $fromDiscipline = false;
 
     public function __construct($model, UniversityScopeService $scopes, ?callable $audit = null, ?callable $today = null)
     {
@@ -546,7 +548,7 @@ class UniversityStudentService
         $current = $this->requireAcademic($actor, $id);
         $errors = [];
         $event = $this->choice($input['event'] ?? null, array_keys(self::EVENTS), 'event', $errors);
-        if (!$this->fromPhd && $event !== 'readmitted' && $this->managedByPhd($actor['branch_id'], $id)) {
+        if (!$this->fromPhd && !$this->fromDiscipline && $event !== 'readmitted' && $this->managedByPhd($actor['branch_id'], $id)) {
             throw UniversityException::conflict('The status of a PhD scholar is changed through the PhD module (U8): award, withdrawal or cancellation.', 'MANAGED_BY_U8');
         }
         if (!$this->fromPhd && !$this->fromAward && in_array($event, ['passed_out', 'exited'], true) && $this->managedByAwards($actor['branch_id'])) {
@@ -616,6 +618,20 @@ class UniversityStudentService
             return $this->changeStatus(['is_admin' => true] + $actor, $id, $input);
         } finally {
             $this->fromPhd = false;
+        }
+    }
+
+    /** U12 applies dropped (rustication) or cancelled (expulsion) from a penalty order; the actor is the competent authority. */
+    public function changeStatusFromDiscipline(array $actor, int $id, array $input): array
+    {
+        if (!in_array($input['event'] ?? null, ['dropped', 'cancelled'], true)) {
+            throw UniversityException::validation(['event' => 'A penalty can only drop (rusticate) or cancel (expel) a student.']);
+        }
+        $this->fromDiscipline = true;
+        try {
+            return $this->changeStatus(['is_admin' => true] + $actor, $id, $input);
+        } finally {
+            $this->fromDiscipline = false;
         }
     }
 

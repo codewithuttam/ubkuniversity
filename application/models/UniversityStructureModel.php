@@ -188,6 +188,16 @@ class UniversityStructureModel extends CI_Model
             $usage['clearance_sections'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_awd_clearance_sections');
             $usage['clearance_items'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_awd_clearance_items');
         }
+        if ($this->db->table_exists('uni_gov_bodies')) {
+            $usage['governance_bodies'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_gov_bodies');
+            $usage['governance_seats'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_gov_members');
+            $usage['governance_items'] = (int) $this->db->where('proposing_unit_id', $id)->count_all_results('uni_gov_items');
+            $usage['governance_actions'] = (int) $this->db->where('owner_unit_id', $id)->count_all_results('uni_gov_actions');
+        }
+        if ($this->db->table_exists('uni_case_type_bodies')) {
+            $usage['case_routes'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_case_type_bodies');
+            $usage['case_respondents'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_case_parties');
+        }
 
         return $usage;
     }
