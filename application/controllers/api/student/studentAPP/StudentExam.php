@@ -1,6 +1,10 @@
 <?php
 require_once APPPATH . '/libraries/CreatorJwt.php';
-class StudentExam extends MY_Controller
+require_once APPPATH . 'libraries/student/StudentPanelController.php';
+require_once APPPATH . 'libraries/student/StudentPanelService.php';
+
+// getAdmitCard and getTranscript: docs/api/student-panel-services.md sections 4 and 5.
+class StudentExam extends StudentPanelController
 {
     public function __construct()
     {
@@ -307,5 +311,30 @@ class StudentExam extends MY_Controller
             exit;
         }
     }
-}
 
+    /** GET StudentExam/getAdmitCard?exam_id=12 : the student's own hall ticket */
+    public function getAdmitCard()
+    {
+        $this->run('GET', function (array $s): array {
+            $examId = (string) $this->input->get('exam_id');
+            if (!ctype_digit($examId) || (int) $examId <= 0) {
+                throw StudentPanelException::invalid('exam_id is required.');
+            }
+
+            return [$this->panelService()->admitCard($s, (int) $examId), 'Hall ticket.'];
+        });
+    }
+
+    /** GET StudentExam/getTranscript : results of every finished exam, all sessions */
+    public function getTranscript()
+    {
+        $this->run('GET', fn (array $s): array => [$this->panelService()->transcript($s), 'Transcript.']);
+    }
+
+    private function panelService(): StudentPanelService
+    {
+        $this->load->model('StudentPanelModel');
+
+        return new StudentPanelService($this->StudentPanelModel, $this->db);
+    }
+}

@@ -1274,3 +1274,37 @@ $route['api/university/scheme-report'] = 'api/university/WelfareSchemes/report';
 $route['api/university/my-welfare/counselling'] = 'api/university/WelfareSelf/counselling';
 $route['api/university/my-welfare/pwd'] = 'api/university/WelfareSelf/pwd';
 $route['api/university/my-welfare/pwd/file'] = 'api/university/WelfareSelf/pwdFile';
+
+//=====University U13a: legal cases (tenant migration 20261213_032) ---------->>
+// Controllers: application/controllers/api/university/Legal*.php. Docs: docs/api/university-module/legal-cases.md.
+$route['api/university/legal-options'] = 'api/university/LegalSetup/options';
+$route['api/university/legal-settings'] = 'api/university/LegalSetup/settings';
+$route['api/university/legal-courts'] = 'api/university/LegalSetup/courts';
+$route['api/university/legal-courts/(:num)'] = 'api/university/LegalSetup/court/$1';
+$route['api/university/legal-advocates'] = 'api/university/LegalSetup/advocates';
+$route['api/university/legal-advocates/(:num)'] = 'api/university/LegalSetup/advocate/$1';
+$route['api/university/legal-cases'] = 'api/university/LegalCases/index';
+$route['api/university/legal-cases/(:num)'] = 'api/university/LegalCases/show/$1';
+$route['api/university/legal-cases/(:num)/(dispose|appeal-decision|close)'] = 'api/university/LegalCases/action/$1/$2';
+$route['api/university/legal-cases/(:num)/files'] = 'api/university/LegalCases/upload/$1';
+$route['api/university/legal-cases/(:num)/files/(:num)'] = 'api/university/LegalCases/file/$1/$2';
+$route['api/university/legal-cases/(:num)/summary'] = 'api/university/LegalCases/summary/$1';
+$route['api/university/legal-cases/(:num)/(hearings|orders|tasks)'] = 'api/university/LegalDiary/add/$1/$2';
+$route['api/university/legal-hearings/(:num)/record'] = 'api/university/LegalDiary/record/$1';
+$route['api/university/legal-tasks'] = 'api/university/LegalDiary/tasks';
+$route['api/university/legal-tasks/(:num)'] = 'api/university/LegalDiary/task/$1';
+$route['api/university/legal-tasks/(:num)/(done|drop)'] = 'api/university/LegalDiary/finish/$1/$2';
+$route['api/university/legal-cause-list'] = 'api/university/LegalDiary/causeList';
+$route['api/university/legal-attention'] = 'api/university/LegalDiary/attention';
+$route['api/university/legal-cases/(:num)/(engagements|fees)'] = 'api/university/LegalFees/add/$1/$2';
+$route['api/university/legal-engagements/(:num)/end'] = 'api/university/LegalFees/end/$1';
+$route['api/university/legal-fees/(:num)/(bill|delete)'] = 'api/university/LegalFees/fee/$1/$2';
+$route['api/university/legal-reports/(pending|contingent-liability|fees)'] = 'api/university/LegalReports/report/$1';
+$route['api/university/my-legal-work'] = 'api/university/LegalReports/mine';
+// Student panel services (docs/api/student-panel-services.md). StudentRequest and StudentExam/getAdmitCard|getTranscript use default routing;
+// these four map the panel paths to Student* controllers (a plain Hostel/Events class would clash with other controllers).
+$route['api/student/studentAPP/Events'] = 'api/student/studentAPP/StudentEvents/index';
+$route['api/student/studentAPP/Events/register'] = 'api/student/studentAPP/StudentEvents/register';
+$route['api/student/studentAPP/Scholarship'] = 'api/student/studentAPP/StudentScholarship/index';
+$route['api/student/studentAPP/Hostel'] = 'api/student/studentAPP/StudentHostel/index';
+$route['api/student/studentAPP/Canteen/(menu|bills)'] = 'api/student/studentAPP/StudentCanteen/$1';

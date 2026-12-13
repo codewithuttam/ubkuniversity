@@ -134,7 +134,7 @@ if (!function_exists('university_uses_vendor')) {
     {
         foreach (['uni_vendor_profiles', 'uni_vendor_bank_accounts', 'uni_vendor_documents', 'uni_vendor_verifications', 'uni_vendor_blacklist', 'uni_vendor_ratings', 'uni_vendor_complaints',
             'proc_orders', 'proc_quotations', 'proc_invoices', 'proc_payments', 'proc_tender_invitees', 'proc_bids', 'proc_tender_awards', 'uni_exp_bills', 'uni_exp_schedules',
-            'uni_ast_contracts', 'uni_ast_auction_bidders'] as $table) {
+            'uni_ast_contracts', 'uni_ast_auction_bidders', 'uni_legal_advocates'] as $table) {
             if ($db->table_exists($table) && $db->where('vendor_id', $vendorId)->count_all_results($table) > 0) {
                 return true;
             }

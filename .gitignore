@@ -8,6 +8,7 @@ docs/api/*
 application/secure/payment/*
 !application/secure/payment/.gitkeep
 application/secure/certificates/*
+application/secure/student_requests/*
 tests/*
 application/logs/*
 .sonarlint/*

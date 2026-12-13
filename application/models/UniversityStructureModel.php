@@ -198,6 +198,9 @@ class UniversityStructureModel extends CI_Model
             $usage['case_routes'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_case_type_bodies');
             $usage['case_respondents'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_case_parties');
         }
+        if ($this->db->table_exists('uni_legal_cases')) {
+            $usage['legal_cases'] = (int) $this->db->where('org_unit_id', $id)->count_all_results('uni_legal_cases');
+        }
 
         return $usage;
     }

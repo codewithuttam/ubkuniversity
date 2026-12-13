@@ -16,7 +16,7 @@ class MenuModel extends CI_Model
         $this->db->select('menus.*,menus.name as menu_name');
         $this->db->from('menu_permission');
         $this->db->join('menus', 'menus.menu_id = menu_permission.menu_id');
-        $this->db->where('menu_permission.fk_branchID', $branchID);
+        //$this->db->where('menu_permission.fk_branchID', $branchID);
         $query = $this->db->get();
         return $query->result_array();
     }
